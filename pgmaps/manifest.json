@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "mode": "static",
+  "platform": "rn",
+  "framework": "react-native",
+  "bundleBytes": 1775458,
+  "browserRuntimeBytes": 745350,
+  "appName": "PGMaps Field",
+  "previewId": "pgmaps",
+  "baseUrl": "./",
+  "device": "iphone-17-pro",
+  "builtAt": "2026-12-20T23:39:05.759Z",
+  "entryHtml": "index.html",
+  "manifestUrl": "manifest.json",
+  "appBundle": "assets/app.6fc5090d.js",
+  "compositorWorkerUrl": "compositor-worker.e931766f.js",
+  "browserRuntimeUrl": "assets/browser-runtime.31e3c275.js",
+  "assets": {
+    "engineWasmUrl": "assets/openpeach_engine.5416cd6c.wasm",
+    "canvaskitJsUrl": "canvaskit/canvaskit.44377759.js",
+    "canvaskitWasmUrl": "canvaskit/canvaskit.25ebed8e.wasm",
+    "fonts": [
+      "fonts/Inter-Variable.ttf",
+      "fonts/JetBrainsMono-Variable.ttf"
+    ]
+  },
+  "files": [
+    {
+      "path": "assets/app.6fc5090d.js",
+      "sha256": "6fc5090db057cc93f7098ef1748c1d09aa39ae4d160c347a8384f07a3d3c4dd2",
+      "bytes": 1030108
+    },
+    {
+      "path": "assets/browser-runtime.31e3c275.js",
+      "sha256": "31e3c2758ff47380e34adfa49aa73596f8adca8bc2315e2a3d50a4ffc2a40fad",
+      "bytes": 745350
+    },
+    {
+      "path": "compositor-worker.e931766f.js",
+      "sha256": "e931766f04fcd7c4064699a6c2230ec735d32781a1f3202e81226e40eb6f03c9",
+      "bytes": 111430
+    },
+    {
+      "path": "assets/openpeach_engine.5416cd6c.wasm",
+      "sha256": "5416cd6c9e1638c2776a127235f5947f80daf4dbb10da19be9e7db2af57acc15",
+      "bytes": 2692
+    },
+    {
+      "path": "canvaskit/canvaskit.44377759.js",
+      "sha256": "443777592179808354031cf411d8d43cac9f6b98d1227123c5c22d401b0fbf7f",
+      "bytes": 120877
+    },
+    {
+      "path": "canvaskit/canvaskit.25ebed8e.wasm",
+      "sha256": "25ebed8e60158c5854f8dc807b936daca21354f8bfb6a2231266b0a93812f301",
+      "bytes": 7317345
+    },
+    {
+      "path": "fonts/Inter-Variable.ttf",
+      "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+      "bytes": 876576
+    },
+    {
+      "path": "fonts/JetBrainsMono-Variable.ttf",
+      "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+      "bytes": 187208
+    },
+    {
+      "path": "index.html",
+      "sha256": "2a0980a51e2dac97351ff459464cb7836a9639a67e6ba203d52ca07931f0cd4d",
+      "bytes": 211512
+    },
+    {
+      "path": "apple-touch-icon.png",
+      "sha256": "90259e594e97005e92974dfbb2c9994af641df2f8310072b120049e8024d42bb",
+      "bytes": 5436
+    },
+    {
+      "path": "favicon.ico",
+      "sha256": "dec5fe44ad5b528480f80a2f0a5bd8285ca6e91ee1d01fef0bdf1a1831c34b84",
+      "bytes": 3692
+    },
+    {
+      "path": "favicon.svg",
+      "sha256": "48481c2ad1abcd11921e1fb739631a18cdb2eaff9ccb9bd3f74c14c86e13b831",
+      "bytes": 662
+    },
+    {
+      "path": "icon-192.png",
+      "sha256": "5d4c27f98d826a2864812838b439671da9a2632ac2eb524ddd2b5ab084a4f982",
+      "bytes": 7874
+    },
+    {
+      "path": "icon-512.png",
+      "sha256": "888e6772523bbf74557fb111b4833ffda71782787ff49c9df8a2c3c0f6ae3521",
+      "bytes": 25052
+    },
+    {
+      "path": "icon-maskable-512.png",
+      "sha256": "6fe9925069a8d21d51a26a267b1ec87361a636d35eb51926e6a2bcf2fdc7882b",
+      "bytes": 17095
+    },
+    {
+      "path": "site.webmanifest",
+      "sha256": "c1932562eac6eccef429945fbfd3a46ffe5f03d2cd5452d49fe1a5ef181cf838",
+      "bytes": 604
+    }
+  ]
+}
