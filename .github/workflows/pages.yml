@@ -1,0 +1,41 @@
+name: Deploy OpenPeach previews
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/pages/revision.txt
+      - .github/workflows/pages.yml
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the tested site revision
+        id: site
+        run: |
+          ref="$(cat scripts/pages/revision.txt)"
+          [[ "$ref" =~ ^[a-f0-9]{40}$ ]]
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.site.outputs.ref }}
+          path: _site
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
