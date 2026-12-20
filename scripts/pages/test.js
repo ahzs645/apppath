@@ -31,6 +31,28 @@ async function ready(id, label) {
   frame = page.frames().find((f) => f.url().includes('/' + id + '/?embed'));
   assert(frame);
   await expectLabel(label);
+  // Check the actual compositor output too. An accessibility tree alone can
+  // exist while the device is still showing a blank canvas.
+  await frame.waitForFunction(
+    () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 40;
+      canvas.height = 87;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(document.querySelector('#sim-canvas'), 0, 0, 40, 87);
+      const data = ctx.getImageData(0, 0, 40, 87).data;
+      let light = 0,
+        ink = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (!data[i + 3]) continue;
+        if (data[i] > 200) light++;
+        if (data[i] < 160) ink++;
+      }
+      return light > 1500 && ink > 10;
+    },
+    null,
+    { timeout: 15000, polling: 200 },
+  );
   await page.screenshot({ path: 'dist/' + id + '-' + page.viewportSize().width + '-page.png' });
 }
 async function tap(x, y, expected, touch = false) {

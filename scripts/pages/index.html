@@ -529,6 +529,29 @@
         },
       };
       const $ = (s) => document.querySelector(s);
+      // The worker can acknowledge a frame before the browser presents it.
+      // Both initial screens have a light background. Sample a small thumbnail
+      // while the loader is up, with a fallback for browsers that limit readback.
+      const sample = document.createElement('canvas');
+      sample.width = 8;
+      sample.height = 16;
+      const pixels = sample.getContext('2d', { willReadFrequently: true });
+      function painted(frame) {
+        const screen = frame.contentDocument?.querySelector('#sim-canvas');
+        if (!screen || !pixels) return false;
+        try {
+          pixels.clearRect(0, 0, 8, 16);
+          pixels.drawImage(screen, 0, 0, 8, 16);
+          const data = pixels.getImageData(0, 0, 8, 16).data;
+          let light = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i] > 190 && data[i + 3] > 0) light++;
+          }
+          return light > 32;
+        } catch {
+          return false;
+        }
+      }
       let timer;
       function show() {
         const key = location.hash === '#pgmaps' ? 'pgmaps' : 'tcger',
@@ -561,11 +584,23 @@
         loader.textContent = 'Loading ' + data.name + '…';
         clearInterval(timer);
         const start = Date.now();
+        let firstFrame = 0;
         frame.onload = () => {
           clearInterval(timer);
           timer = setInterval(() => {
             const state = frame.contentWindow.__OPENPEACH_STATE__;
-            if (state?.previewId === key && state.lastRenderedFrame > 0) {
+            if (
+              state?.previewId === key &&
+              state.lastRenderedFrame > 0 &&
+              state.ready &&
+              !state.staticBootError
+            ) {
+              if (!firstFrame) firstFrame = Date.now();
+              if (
+                Date.now() - firstFrame < 3000 &&
+                (state.lastRenderedFrame < state.frameNumber || !painted(frame))
+              )
+                return;
               loader.hidden = true;
               clearInterval(timer);
             } else if (state?.staticBootError || Date.now() - start > 90000) {
