@@ -1,0 +1,12 @@
+{
+  "app": "Swiftboard",
+  "title": "Open a conversation",
+  "platform": "ios",
+  "runtime": "swiftboard",
+  "device": "Swiftboard preview",
+  "fixture": true,
+  "steps": [
+    { "id": "chats", "title": "Chat list" },
+    { "id": "conversation", "title": "Conversation", "via": "Tap first chat", "action": { "type": "tap", "x": 0.49, "y": 0.225 }, "wait": 600 }
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 2,
+  "id": "web-review-tcger-desktop-web",
+  "title": "Browse a card collection",
+  "subtitle": "TCGer · Desktop · 1440 × 900 · Chromium",
+  "platform": "desktop-web",
+  "repo": "https://github.com/ahzs645/TCGer",
+  "screens": {
+    "demo": {
+      "title": "Demo sign-in",
+      "platform": "desktop-web",
+      "variants": {
+        "light": {
+          "src": "assets/demo.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "8fb954ef7548dc3d204a8b725bbaaccf180da1f825d08a7623a159db904dd51a",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "Desktop · 1440 × 900",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:04:23.798Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/demo.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "8fb954ef7548dc3d204a8b725bbaaccf180da1f825d08a7623a159db904dd51a",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "Desktop · 1440 × 900",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:04:23.798Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "home": {
+      "title": "Collection dashboard",
+      "platform": "desktop-web",
+      "variants": {
+        "light": {
+          "src": "assets/home.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "01f3ccb6fb6e1be36ddb05199f029541b9854137fca19c7e14216e1ff612fef2",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "Desktop · 1440 × 900",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:04:29.255Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/home.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "01f3ccb6fb6e1be36ddb05199f029541b9854137fca19c7e14216e1ff612fef2",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "Desktop · 1440 × 900",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:04:29.255Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "workspace": {
+      "title": "Collection workspace",
+      "platform": "desktop-web",
+      "variants": {
+        "light": {
+          "src": "assets/workspace.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "972ae549e5df50f49a5bb4f62f69a83514df54b4bac1967daeac00c1d2a1b38b",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "Desktop · 1440 × 900",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:04:33.805Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/workspace.png",
+          "width": 1440,
+          "height": 900,
+          "sha256": "972ae549e5df50f49a5bb4f62f69a83514df54b4bac1967daeac00c1d2a1b38b",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "Desktop · 1440 × 900",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:04:33.805Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 1708,
+    "height": 458,
+    "nodes": [
+      {
+        "id": "demo",
+        "kind": "screen",
+        "screen": "demo",
+        "title": "Demo sign-in",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 440
+      },
+      {
+        "id": "home",
+        "kind": "screen",
+        "screen": "home",
+        "title": "Collection dashboard",
+        "state": "Enter demo",
+        "x": 619,
+        "y": 56,
+        "width": 440
+      },
+      {
+        "id": "workspace",
+        "kind": "screen",
+        "screen": "workspace",
+        "title": "Collection workspace",
+        "state": "Open workspace",
+        "x": 1212,
+        "y": 56,
+        "width": 440
+      }
+    ],
+    "edges": [
+      {
+        "from": "demo",
+        "to": "home",
+        "points": [
+          [
+            496,
+            229
+          ],
+          [
+            619,
+            229
+          ]
+        ],
+        "label": "Enter demo",
+        "labelAt": [
+          558,
+          209
+        ]
+      },
+      {
+        "from": "home",
+        "to": "workspace",
+        "points": [
+          [
+            1059,
+            229
+          ],
+          [
+            1212,
+            229
+          ]
+        ],
+        "label": "Open workspace",
+        "labelAt": [
+          1136,
+          209
+        ]
+      }
+    ]
+  }
+}

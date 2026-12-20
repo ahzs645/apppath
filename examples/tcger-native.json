@@ -1,0 +1,7 @@
+{
+  "app":"TCGer","project":"tcger","title":"Browse a card collection","runtime":"openpeach-app","platform":"ios","fixture":true,
+  "steps":[
+    {"id":"demo","title":"Open a collection","expect":"Try demo"},
+    {"id":"workspace","title":"Collection workspace","via":"Try demo","action":{"type":"press","label":"Try demo"},"expect":"Cards owned"}
+  ]
+}

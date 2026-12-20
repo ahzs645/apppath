@@ -1,0 +1,11 @@
+{
+  "app": "OpenPeach",
+  "title": "React Native counter",
+  "platform": "ios",
+  "runtime": "openpeach",
+  "fixture": true,
+  "steps": [
+    { "id": "counter", "title": "Bridge ready", "wait": 1800 },
+    { "id": "tap", "title": "Increment counter", "via": "Tap counter", "action": { "type": "tap", "x": 0.35, "y": 0.29 }, "wait": 750 }
+  ]
+}

@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 2,
+  "id": "web-map-pgmaps-iphone-web",
+  "title": "Explore flight paths",
+  "subtitle": "PGMaps · iPhone web · 393 × 852 · Chromium",
+  "platform": "mobile",
+  "repo": "https://github.com/ahzs645/PGMaps",
+  "screens": {
+    "catalog": {
+      "title": "Project catalog",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/catalog.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "afe71f6c0bccec367fbc19301db61b5271073babb641aafcd79f489d087b3c6e",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:27.509Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/catalog.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "afe71f6c0bccec367fbc19301db61b5271073babb641aafcd79f489d087b3c6e",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:27.509Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "search": {
+      "title": "Find flight paths",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/search.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "bb2938a81890b568063bf3c6ea8a0c8812a18f947df3d290bf01544524a8b07c",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:29.366Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/search.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "bb2938a81890b568063bf3c6ea8a0c8812a18f947df3d290bf01544524a8b07c",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:29.366Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "details": {
+      "title": "Map story details",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/details.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "91939cd16cfe3163671668d69eb0a8cbcaf2619a9b5f46cb38b310734e1e7e14",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:32.253Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/details.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "91939cd16cfe3163671668d69eb0a8cbcaf2619a9b5f46cb38b310734e1e7e14",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:32.253Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "globe": {
+      "title": "Flight globe",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/globe.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "58aa4a9d0384140a9aa0a8e84b95b4898978ba6eb8efe977f0cfda0bd817c9bd",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:41.515Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/globe.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "58aa4a9d0384140a9aa0a8e84b95b4898978ba6eb8efe977f0cfda0bd817c9bd",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:41.515Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "map": {
+      "title": "Flat map",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/map.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "1f9d82aa7fd42b398fdb5db9953f4518dd703b987b560f6d9db31e614dee7df7",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:43.455Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/map.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "1f9d82aa7fd42b398fdb5db9953f4518dd703b987b560f6d9db31e614dee7df7",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:43.455Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 1656,
+    "height": 617,
+    "nodes": [
+      {
+        "id": "catalog",
+        "kind": "screen",
+        "screen": "catalog",
+        "title": "Project catalog",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "search",
+        "kind": "screen",
+        "screen": "search",
+        "title": "Find flight paths",
+        "state": "Search projects",
+        "x": 406,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "details",
+        "kind": "screen",
+        "screen": "details",
+        "title": "Map story details",
+        "state": "View details",
+        "x": 739,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "globe",
+        "kind": "screen",
+        "screen": "globe",
+        "title": "Flight globe",
+        "state": "Enter project",
+        "x": 1074,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "map",
+        "kind": "screen",
+        "screen": "map",
+        "title": "Flat map",
+        "state": "Choose map",
+        "x": 1400,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "catalog",
+        "to": "search",
+        "points": [
+          [
+            256,
+            309
+          ],
+          [
+            406,
+            309
+          ]
+        ],
+        "label": "Search projects",
+        "labelAt": [
+          331,
+          289
+        ]
+      },
+      {
+        "from": "search",
+        "to": "details",
+        "points": [
+          [
+            606,
+            309
+          ],
+          [
+            739,
+            309
+          ]
+        ],
+        "label": "View details",
+        "labelAt": [
+          673,
+          289
+        ]
+      },
+      {
+        "from": "details",
+        "to": "globe",
+        "points": [
+          [
+            939,
+            309
+          ],
+          [
+            1074,
+            309
+          ]
+        ],
+        "label": "Enter project",
+        "labelAt": [
+          1007,
+          289
+        ]
+      },
+      {
+        "from": "globe",
+        "to": "map",
+        "points": [
+          [
+            1274,
+            309
+          ],
+          [
+            1400,
+            309
+          ]
+        ],
+        "label": "Choose map",
+        "labelAt": [
+          1337,
+          289
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 2,
+  "id": "web-map-pgmaps-pixel-web",
+  "title": "Explore flight paths",
+  "subtitle": "PGMaps · Pixel web · 412 × 915 · Chromium",
+  "platform": "mobile",
+  "repo": "https://github.com/ahzs645/PGMaps",
+  "screens": {
+    "catalog": {
+      "title": "Project catalog",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/catalog.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "43dca5100c8d3aa0abfa5ffb52fdea871719caf688849a4a967c0642b6c19c0f",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:55.141Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/catalog.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "43dca5100c8d3aa0abfa5ffb52fdea871719caf688849a4a967c0642b6c19c0f",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:55.141Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "search": {
+      "title": "Find flight paths",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/search.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "a4a1960fe40bafb5b37d3094c0405489c0f4ea8eaa5d4ee10e59936399addf99",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:57.527Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/search.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "a4a1960fe40bafb5b37d3094c0405489c0f4ea8eaa5d4ee10e59936399addf99",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:57.527Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "details": {
+      "title": "Map story details",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/details.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "1af51c778c7923f0c80577df1614d2ce082315809535a59b5f2ff9f28f80d848",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:59.773Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/details.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "1af51c778c7923f0c80577df1614d2ce082315809535a59b5f2ff9f28f80d848",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:06:59.773Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "globe": {
+      "title": "Flight globe",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/globe.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "1ea3dfb126c61ab75cb4f298e48cbd2a8708691024637762c4602f12b377c3e6",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:07:07.122Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/globe.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "1ea3dfb126c61ab75cb4f298e48cbd2a8708691024637762c4602f12b377c3e6",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:07:07.122Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "map": {
+      "title": "Flat map",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/map.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "c76e5b85f115feade152d45a019808e059d88b517cd56f1e789c87b19d41297f",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:07:09.087Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/map.png",
+          "width": 412,
+          "height": 915,
+          "sha256": "c76e5b85f115feade152d45a019808e059d88b517cd56f1e789c87b19d41297f",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": false,
+            "device": "Pixel web · 412 × 915",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:07:09.087Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 1656,
+    "height": 627,
+    "nodes": [
+      {
+        "id": "catalog",
+        "kind": "screen",
+        "screen": "catalog",
+        "title": "Project catalog",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "search",
+        "kind": "screen",
+        "screen": "search",
+        "title": "Find flight paths",
+        "state": "Search projects",
+        "x": 406,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "details",
+        "kind": "screen",
+        "screen": "details",
+        "title": "Map story details",
+        "state": "View details",
+        "x": 739,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "globe",
+        "kind": "screen",
+        "screen": "globe",
+        "title": "Flight globe",
+        "state": "Enter project",
+        "x": 1074,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "map",
+        "kind": "screen",
+        "screen": "map",
+        "title": "Flat map",
+        "state": "Choose map",
+        "x": 1400,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "catalog",
+        "to": "search",
+        "points": [
+          [
+            256,
+            314
+          ],
+          [
+            406,
+            314
+          ]
+        ],
+        "label": "Search projects",
+        "labelAt": [
+          331,
+          294
+        ]
+      },
+      {
+        "from": "search",
+        "to": "details",
+        "points": [
+          [
+            606,
+            314
+          ],
+          [
+            739,
+            314
+          ]
+        ],
+        "label": "View details",
+        "labelAt": [
+          673,
+          294
+        ]
+      },
+      {
+        "from": "details",
+        "to": "globe",
+        "points": [
+          [
+            939,
+            314
+          ],
+          [
+            1074,
+            314
+          ]
+        ],
+        "label": "Enter project",
+        "labelAt": [
+          1007,
+          294
+        ]
+      },
+      {
+        "from": "globe",
+        "to": "map",
+        "points": [
+          [
+            1274,
+            314
+          ],
+          [
+            1400,
+            314
+          ]
+        ],
+        "label": "Choose map",
+        "labelAt": [
+          1337,
+          294
+        ]
+      }
+    ]
+  }
+}

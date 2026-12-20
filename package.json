@@ -1,0 +1,54 @@
+{
+  "name": "apppath",
+  "version": "0.1.0",
+  "description": "Record and compare mobile and desktop journeys with interchangeable runtimes and browser views.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "start": "node src/cli.js serve",
+    "dev": "npm start",
+    "build": "node src/cli.js build",
+    "capture": "node src/cli.js capture",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node --test test/*.browser.js",
+    "setup:web-sim": "node scripts/setup-web-sim.js",
+    "web-sim": "npm --prefix .runtimes/web-sim start",
+    "format": "prettier --write src test scripts/*.js scripts/native",
+    "sources": "node scripts/sources.js",
+    "capture:web": "node scripts/capture-web.js web",
+    "setup:openpeach": "node scripts/sources.js sync openpeach && cd .runtimes/openpeach && bun install --frozen-lockfile",
+    "openpeach": "cd .runtimes/openpeach && bun packages/cli/src/cli.ts serve --port 4393 --target rn",
+    "test:apps": "node scripts/test-apps.js",
+    "tcger": "cd .sources/tcger && pnpm --filter @tcg/web run sync-assets && DEMO_EXPORT=true pnpm --filter @tcg/web exec vp dev --host 127.0.0.1 --port 4394 --strictPort",
+    "capture:native": "node scripts/capture-web.js native",
+    "capture:all": "node scripts/capture-web.js all",
+    "setup:mobile": "npm run setup:openpeach && node scripts/test-apps.js all --setup-only",
+    "check:openpeach": "bun scripts/check-openpeach.js",
+    "check:swiftui": "bun scripts/openpeach-swift.js",
+    "check:compose": "bun scripts/check-compose.js",
+    "test:swift": "node scripts/test-swift.js",
+    "test:kotlin": "bash scripts/test-kotlin.sh",
+    "check:source-previews": "node scripts/check-source-previews.js",
+    "build:swiftui": "npm run check:swiftui && cd .runtimes/openpeach && bun packages/cli/src/cli.ts build ../../dist/empty-binder/Source --out ../../dist/peach-browser --device iphone-17-pro --embedded force",
+    "test:swiftui:browser": "node scripts/test-swiftui-browser.js",
+    "check:swift-syntax": "bash scripts/check-swift-syntax.sh",
+    "setup:pages": "npm run setup:openpeach && npm run sources -- sync tcger && node scripts/test-apps.js pgmaps --setup-only --pages",
+    "build:pages": "node scripts/pages/build.js",
+    "test:pages": "node scripts/pages/test.js"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "lucide-react": "1.94.0",
+    "playwright-core": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ui-journey-review": "0.3.0"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

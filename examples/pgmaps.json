@@ -1,0 +1,60 @@
+{
+  "app": "PGMaps",
+  "project": "pgmaps",
+  "title": "Explore flight paths",
+  "runtime": "web",
+  "platform": "iphone-web",
+  "steps": [
+    {
+      "id": "catalog",
+      "title": "Project catalog",
+      "expect": "Climate & Health",
+      "wait": 850
+    },
+    {
+      "id": "search",
+      "title": "Find flight paths",
+      "via": "Search projects",
+      "action": {
+        "type": "fill",
+        "selector": "input[placeholder='Search projects']",
+        "text": "Flight paths"
+      },
+      "expect": "Choose a departure airport",
+      "wait": 650
+    },
+    {
+      "id": "details",
+      "title": "Map story details",
+      "via": "View details",
+      "action": {
+        "type": "click",
+        "selector": "button:visible:text-is('Details'), tr button:visible:has-text('Flight paths')"
+      },
+      "expect": "Airport coordinates",
+      "wait": 700
+    },
+    {
+      "id": "globe",
+      "title": "Flight globe",
+      "via": "Enter project",
+      "action": {
+        "type": "click",
+        "selector": "button:visible:text-is('Enter Project')"
+      },
+      "expect": "Drag to rotate",
+      "wait": 1500
+    },
+    {
+      "id": "map",
+      "title": "Flat map",
+      "via": "Choose map",
+      "action": {
+        "type": "click",
+        "selector": "button:visible:text-is('Map')"
+      },
+      "expect": "Drag to pan",
+      "wait": 1000
+    }
+  ]
+}

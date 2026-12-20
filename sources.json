@@ -1,0 +1,79 @@
+{
+  "tcger": {
+    "name": "TCGer",
+    "repo": "ahzs645/TCGer",
+    "revision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+    "web": "https://tcger.ahmadjalil.com/demo/",
+    "submodules": [
+      "packages/pack-core"
+    ],
+    "mobile": "apps/mobile"
+  },
+  "pgmaps": {
+    "name": "PGMaps",
+    "repo": "ahzs645/PGMaps",
+    "revision": "67383c31c67bc75350f29b0b914348747a4ba44a",
+    "web": "https://pgmaps.ahmadjalil.com/dev/projects/",
+    "sparse": [
+      "apps/mobile",
+      "src",
+      "packages/map-apps",
+      "standalone/atlas/src"
+    ],
+    "submodules": [
+      "packages/geo-toolkit"
+    ],
+    "mobile": "apps/mobile"
+  },
+  "web-sim": {
+    "name": "Web Sim",
+    "repo": "nearbycoder/web-sim",
+    "revision": "d07545541f57fd9e6977ab0b869c83e16c3e3805",
+    "demo": "https://nearbycoder.github.io/web-sim/#playground"
+  },
+  "swiftboard": {
+    "name": "Swiftboard",
+    "repo": "tamir-spiritt/swiftboard",
+    "revision": "4fb0720b014ca51c7a4d3f5eac06063276072c9b",
+    "demo": "https://swiftboard.spiritt.app/"
+  },
+  "openpeach": {
+    "name": "OpenPeach",
+    "repo": "Indosaram/openpeach",
+    "revision": "eae0c3b4947ded5dae3aaf49963148f10185c07e"
+  },
+  "zoes": {
+    "name": "Zoes Device",
+    "repo": "usezoes/zoes-device",
+    "revision": "19f1256608b40ef63a73ac5110d2879432ed1be7"
+  },
+  "offloop": {
+    "name": "UI Journey Review",
+    "repo": "OffloopHQ/ui-journey-review",
+    "revision": "15649349d4b14f77968037a5a8e5250ce8fd3dbe"
+  },
+  "isomer": {
+    "name": "Isomer",
+    "repo": "AttilaTheFun/isomer",
+    "revision": "ea9c8b68714ae3699d3f08a69d0aea7d2476d61f",
+    "reference": true
+  },
+  "ui-tune": {
+    "name": "UI Tune",
+    "repo": "tsnAnh/ui-tune",
+    "revision": "fbf851c3356f90eb5147f33718ab169fabf1f776",
+    "reference": true
+  },
+  "a16n-web-sim": {
+    "name": "Web Sim (a16n)",
+    "repo": "a16n-dev/web-sim",
+    "revision": "bef3ef5c2139162235727c3140b50badf1650f52",
+    "reference": true
+  },
+  "peach-plugin": {
+    "name": "Peach for Claude",
+    "repo": "sootbean/peach-claude-plugin",
+    "revision": "53a83e5ad2b1870d5755e2fbc6c07294930f5825",
+    "reference": true
+  }
+}

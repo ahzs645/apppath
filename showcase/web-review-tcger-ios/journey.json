@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 2,
+  "id": "web-review-tcger-ios",
+  "title": "Browse a card collection",
+  "subtitle": "TCGer · iPhone 17 Pro · OpenPeach · React Native",
+  "platform": "mobile",
+  "repo": "https://github.com/ahzs645/TCGer",
+  "screens": {
+    "demo": {
+      "title": "Open a collection",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/demo.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "d4a3c628a720ea7424173f26a689b4b20a9c0a18788dcbce0d616024e52ccdd0",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:53.459Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/demo.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "d4a3c628a720ea7424173f26a689b4b20a9c0a18788dcbce0d616024e52ccdd0",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:53.459Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "workspace": {
+      "title": "Collection workspace",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/workspace.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "3600b6a7e4b18ab38762d4cb28cdbea2ae5f04daa3b721ff4ee082f0652baca5",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:56.390Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/workspace.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "3600b6a7e4b18ab38762d4cb28cdbea2ae5f04daa3b721ff4ee082f0652baca5",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:56.390Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 623,
+    "height": 618,
+    "nodes": [
+      {
+        "id": "demo",
+        "kind": "screen",
+        "screen": "demo",
+        "title": "Open a collection",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "workspace",
+        "kind": "screen",
+        "screen": "workspace",
+        "title": "Collection workspace",
+        "state": "Try demo",
+        "x": 367,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "demo",
+        "to": "workspace",
+        "points": [
+          [
+            256,
+            309
+          ],
+          [
+            367,
+            309
+          ]
+        ],
+        "label": "Try demo",
+        "labelAt": [
+          312,
+          289
+        ]
+      }
+    ]
+  }
+}

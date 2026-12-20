@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 2,
+  "id": "focus",
+  "title": "Focus session",
+  "subtitle": "Focus Dial · Pixel 9 · Web Sim",
+  "platform": "mobile",
+  "screens": {
+    "timer": {
+      "title": "Set timer",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/timer.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "cdcde0536e39a87330352287928097b0a877f43c798aae2da810a35c3ef0e8ab",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:22.255Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/timer.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "cdcde0536e39a87330352287928097b0a877f43c798aae2da810a35c3ef0e8ab",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:22.255Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "running": {
+      "title": "In focus",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/running.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "f16ff354240d9a85e4dc28a9c2d8195d248dc37c3a93137b1da563feefca1d4c",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:23.910Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/running.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "f16ff354240d9a85e4dc28a9c2d8195d248dc37c3a93137b1da563feefca1d4c",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:23.910Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "paused": {
+      "title": "Paused",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/paused.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "2893582a526c580f68a96329ac5cb629bf088b767d042841fbe5830232aed19c",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:24.480Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/paused.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "2893582a526c580f68a96329ac5cb629bf088b767d042841fbe5830232aed19c",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:24.480Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "adjusted": {
+      "title": "45 minutes",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/adjusted.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "40b3fc71d8b25a625270f041c7190b1e6467c8cda9b9c38c9c39d75b592f7e76",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:34.609Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/adjusted.png",
+          "width": 720,
+          "height": 1616,
+          "sha256": "40b3fc71d8b25a625270f041c7190b1e6467c8cda9b9c38c9c39d75b592f7e76",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "Pixel 9",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:34.609Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 939,
+    "height": 684,
+    "nodes": [
+      {
+        "id": "timer",
+        "kind": "screen",
+        "screen": "timer",
+        "title": "Set timer",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "running",
+        "kind": "screen",
+        "screen": "running",
+        "title": "In focus",
+        "state": "Tap start",
+        "x": 367,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "paused",
+        "kind": "screen",
+        "screen": "paused",
+        "title": "Paused",
+        "state": "Tap pause",
+        "x": 683,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "timer",
+        "to": "running",
+        "points": [
+          [
+            256,
+            316
+          ],
+          [
+            367,
+            316
+          ]
+        ],
+        "label": "Tap start",
+        "labelAt": [
+          312,
+          296
+        ]
+      },
+      {
+        "from": "running",
+        "to": "paused",
+        "points": [
+          [
+            567,
+            316
+          ],
+          [
+            683,
+            316
+          ]
+        ],
+        "label": "Tap pause",
+        "labelAt": [
+          625,
+          296
+        ]
+      }
+    ]
+  },
+  "branches": [
+    {
+      "id": "route-0",
+      "title": "Adjust duration",
+      "from": "timer",
+      "action": "Tap dial",
+      "nodes": [
+        {
+          "id": "adjusted",
+          "kind": "screen",
+          "screen": "adjusted",
+          "title": "45 minutes",
+          "state": "Tap dial",
+          "x": 84,
+          "y": 752,
+          "width": 200
+        }
+      ],
+      "bounds": {
+        "x": 56,
+        "y": 716,
+        "width": 256,
+        "height": 600
+      },
+      "edges": [
+        {
+          "from": "timer",
+          "to": "adjusted",
+          "points": [
+            [
+              156,
+              636
+            ],
+            [
+              156,
+              670
+            ],
+            [
+              184,
+              670
+            ],
+            [
+              184,
+              716
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

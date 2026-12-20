@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "id": "openpeach-android",
+  "title": "React Native counter",
+  "subtitle": "OpenPeach · Android preview · OpenPeach",
+  "platform": "mobile",
+  "screens": {
+    "counter": {
+      "title": "Bridge ready",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/counter.png",
+          "width": 804,
+          "height": 1800,
+          "sha256": "a67b9d8c706847859191201ddaf4b20f9dbd4957596659b2327d63ce820f1ecc",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android preview",
+            "runtime": "OpenPeach",
+            "captureDate": "2026-12-20T22:04:58.869Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/counter.png",
+          "width": 804,
+          "height": 1800,
+          "sha256": "a67b9d8c706847859191201ddaf4b20f9dbd4957596659b2327d63ce820f1ecc",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android preview",
+            "runtime": "OpenPeach",
+            "captureDate": "2026-12-20T22:04:58.869Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "tap": {
+      "title": "Increment counter",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/tap.png",
+          "width": 804,
+          "height": 1800,
+          "sha256": "254986b11a377dcf39be0235750813fd534a7df57fa92968121c7161e80b4fcf",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android preview",
+            "runtime": "OpenPeach",
+            "captureDate": "2026-12-20T22:05:00.363Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/tap.png",
+          "width": 804,
+          "height": 1800,
+          "sha256": "254986b11a377dcf39be0235750813fd534a7df57fa92968121c7161e80b4fcf",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android preview",
+            "runtime": "OpenPeach",
+            "captureDate": "2026-12-20T22:05:00.363Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 638,
+    "height": 631,
+    "nodes": [
+      {
+        "id": "counter",
+        "kind": "screen",
+        "screen": "counter",
+        "title": "Bridge ready",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "tap",
+        "kind": "screen",
+        "screen": "tap",
+        "title": "Increment counter",
+        "state": "Tap counter",
+        "x": 382,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "counter",
+        "to": "tap",
+        "points": [
+          [
+            256,
+            316
+          ],
+          [
+            382,
+            316
+          ]
+        ],
+        "label": "Tap counter",
+        "labelAt": [
+          319,
+          296
+        ]
+      }
+    ]
+  }
+}
