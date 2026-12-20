@@ -1,0 +1,8 @@
+{
+  "app": "PGMaps",
+  "platform": "android",
+  "device": "Android Pixel 9",
+  "runtime": "OpenPeach · React Native",
+  "project": "pgmaps",
+  "runId": "web-map"
+}

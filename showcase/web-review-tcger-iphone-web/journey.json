@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 2,
+  "id": "web-review-tcger-iphone-web",
+  "title": "Browse a card collection",
+  "subtitle": "TCGer · iPhone web · 393 × 852 · Chromium",
+  "platform": "mobile",
+  "repo": "https://github.com/ahzs645/TCGer",
+  "screens": {
+    "demo": {
+      "title": "Demo sign-in",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/demo.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "a39b9bc4593e3b04977bd71e7bac0b305da02628abe204e99594251641df1702",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:03:14.364Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/demo.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "a39b9bc4593e3b04977bd71e7bac0b305da02628abe204e99594251641df1702",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:03:14.364Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "home": {
+      "title": "Collection dashboard",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/home.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "552a95b33552f1eaf63b2c875ed4a315f7b6ffc9a2c289477755b4a16cc95d00",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:03:22.121Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/home.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "552a95b33552f1eaf63b2c875ed4a315f7b6ffc9a2c289477755b4a16cc95d00",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:03:22.121Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "workspace": {
+      "title": "Collection workspace",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/workspace.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "2e1e8602c89737628b5bd9c670f9cb26474caecbc6e417b7c6b4c5d00ebece12",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:03:28.812Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/workspace.png",
+          "width": 393,
+          "height": 852,
+          "sha256": "2e1e8602c89737628b5bd9c670f9cb26474caecbc6e417b7c6b4c5d00ebece12",
+          "provenance": {
+            "sourceRevision": "public deployment (revision unknown)",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone web · 393 × 852",
+            "runtime": "Chromium",
+            "captureDate": "2026-12-20T22:03:28.812Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 988,
+    "height": 617,
+    "nodes": [
+      {
+        "id": "demo",
+        "kind": "screen",
+        "screen": "demo",
+        "title": "Demo sign-in",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "home",
+        "kind": "screen",
+        "screen": "home",
+        "title": "Collection dashboard",
+        "state": "Enter demo",
+        "x": 379,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "workspace",
+        "kind": "screen",
+        "screen": "workspace",
+        "title": "Collection workspace",
+        "state": "Open workspace",
+        "x": 732,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "demo",
+        "to": "home",
+        "points": [
+          [
+            256,
+            309
+          ],
+          [
+            379,
+            309
+          ]
+        ],
+        "label": "Enter demo",
+        "labelAt": [
+          318,
+          289
+        ]
+      },
+      {
+        "from": "home",
+        "to": "workspace",
+        "points": [
+          [
+            579,
+            309
+          ],
+          [
+            732,
+            309
+          ]
+        ],
+        "label": "Open workspace",
+        "labelAt": [
+          656,
+          289
+        ]
+      }
+    ]
+  }
+}

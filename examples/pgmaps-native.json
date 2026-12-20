@@ -1,0 +1,7 @@
+{
+  "app":"PGMaps","project":"pgmaps","title":"Explore flight paths","runtime":"openpeach-app","platform":"ios","fixture":true,
+  "steps":[
+    {"id":"globe","title":"Flight globe","expect":"Drag to rotate"},
+    {"id":"map","title":"Flat map","via":"Choose map","action":{"type":"press","label":"Flat map"},"expect":"Drag to pan"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "daylight",
+  "app": "Daylight",
+  "title": "Weather forecast",
+  "platform": "ios",
+  "runtime": "web-sim",
+  "build": "../.runtimes/examples/Daylight.ipa",
+  "sourceRevision": "web-sim v0.1.0",
+  "fixture": true,
+  "locale": "en",
+  "steps": [
+    { "id": "lake", "title": "Alpine Lake", "wait": 1800, "expect": "Alpine Lake" },
+    { "id": "bay", "title": "Cedar Bay", "via": "Tap city", "action": { "type": "tap", "x": 0.28, "y": 0.115 }, "wait": 1800, "expect": "Cedar Bay" },
+    { "id": "pass", "title": "Silver Pass", "via": "Tap city", "action": { "type": "tap", "x": 0.28, "y": 0.115 }, "wait": 1800, "expect": "Silver Pass" }
+  ],
+  "branches": [
+    { "from": "lake", "title": "Switch to Celsius", "steps": [
+      { "id": "lake-c", "title": "Alpine Lake · °C", "via": "Tap °F", "action": { "type": "tap", "x": 0.88, "y": 0.115 }, "wait": 1800, "expect": "20°" },
+      { "id": "bay-c", "title": "Cedar Bay · °C", "via": "Tap city", "action": { "type": "tap", "x": 0.28, "y": 0.115 }, "wait": 1800, "expect": "14°" }
+    ] }
+  ]
+}

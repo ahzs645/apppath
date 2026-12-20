@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 2,
+  "id": "daylight",
+  "title": "Weather forecast",
+  "subtitle": "Daylight · iPhone 16 Pro · Web Sim",
+  "platform": "mobile",
+  "screens": {
+    "lake": {
+      "title": "Alpine Lake",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/lake.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "b3779f9ff2c68e07fc2456d3acbd00a5ef9fd3c974369d8d67a564326a1f1ab4",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:22:48.986Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/lake.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "b3779f9ff2c68e07fc2456d3acbd00a5ef9fd3c974369d8d67a564326a1f1ab4",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:22:48.986Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "bay": {
+      "title": "Cedar Bay",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/bay.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "ab51a2e6d71bc0a67d285ae09e422c1c6d3f3dd206c9f864523326ccc1142f78",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:22:50.330Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/bay.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "ab51a2e6d71bc0a67d285ae09e422c1c6d3f3dd206c9f864523326ccc1142f78",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:22:50.330Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "pass": {
+      "title": "Silver Pass",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/pass.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "c97d46f2a047fbe96207b841f9463c291c1ea1107833eb6bf1934082c6d8ec3b",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:22:51.188Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/pass.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "c97d46f2a047fbe96207b841f9463c291c1ea1107833eb6bf1934082c6d8ec3b",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:22:51.188Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "lake-c": {
+      "title": "Alpine Lake · °C",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/lake-c.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "7778a7be5ec73ef8abe60532dc7d1fe5254e8aa5ed683d17558f67378952bba9",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:01.472Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/lake-c.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "7778a7be5ec73ef8abe60532dc7d1fe5254e8aa5ed683d17558f67378952bba9",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:01.472Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "bay-c": {
+      "title": "Cedar Bay · °C",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/bay-c.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "84929437d5d4ec2546ee04d6d0783720860b469879f7df5b5e115113917b4579",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:02.164Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/bay-c.png",
+          "width": 720,
+          "height": 1565,
+          "sha256": "84929437d5d4ec2546ee04d6d0783720860b469879f7df5b5e115113917b4579",
+          "provenance": {
+            "sourceRevision": "web-sim v0.1.0",
+            "locale": "en",
+            "fixture": true,
+            "device": "iPhone 16 Pro",
+            "runtime": "Web Sim",
+            "captureDate": "2026-12-20T20:23:02.164Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 924,
+    "height": 670,
+    "nodes": [
+      {
+        "id": "lake",
+        "kind": "screen",
+        "screen": "lake",
+        "title": "Alpine Lake",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "bay",
+        "kind": "screen",
+        "screen": "bay",
+        "title": "Cedar Bay",
+        "state": "Tap city",
+        "x": 362,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "pass",
+        "kind": "screen",
+        "screen": "pass",
+        "title": "Silver Pass",
+        "state": "Tap city",
+        "x": 668,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "lake",
+        "to": "bay",
+        "points": [
+          [
+            256,
+            309
+          ],
+          [
+            362,
+            309
+          ]
+        ],
+        "label": "Tap city",
+        "labelAt": [
+          309,
+          289
+        ]
+      },
+      {
+        "from": "bay",
+        "to": "pass",
+        "points": [
+          [
+            562,
+            309
+          ],
+          [
+            668,
+            309
+          ]
+        ],
+        "label": "Tap city",
+        "labelAt": [
+          615,
+          289
+        ]
+      }
+    ]
+  },
+  "branches": [
+    {
+      "id": "route-0",
+      "title": "Switch to Celsius",
+      "from": "lake",
+      "action": "Tap °F",
+      "nodes": [
+        {
+          "id": "lake-c",
+          "kind": "screen",
+          "screen": "lake-c",
+          "title": "Alpine Lake · °C",
+          "state": "Tap °F",
+          "x": 84,
+          "y": 738,
+          "width": 200
+        },
+        {
+          "id": "bay-c",
+          "kind": "screen",
+          "screen": "bay-c",
+          "title": "Cedar Bay · °C",
+          "state": "Tap city",
+          "x": 390,
+          "y": 738,
+          "width": 200
+        }
+      ],
+      "bounds": {
+        "x": 56,
+        "y": 702,
+        "width": 562,
+        "height": 586
+      },
+      "edges": [
+        {
+          "from": "lake",
+          "to": "lake-c",
+          "points": [
+            [
+              156,
+              622
+            ],
+            [
+              156,
+              656
+            ],
+            [
+              184,
+              656
+            ],
+            [
+              184,
+              702
+            ]
+          ]
+        },
+        {
+          "from": "lake-c",
+          "to": "bay-c",
+          "points": [
+            [
+              284,
+              999
+            ],
+            [
+              390,
+              999
+            ]
+          ],
+          "label": "Tap city",
+          "labelAt": [
+            337,
+            979
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+html.embed,
+html.embed body {
+  display: block !important;
+  background: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.embed body > header,
+.embed .workbench > :not(.stage),
+.embed .stage > :not(.bezel),
+.embed #hmr-hud,
+.embed .bottom-bar {
+  display: none !important;
+}
+.embed .workbench,
+.embed .stage {
+  display: flex !important;
+  width: 100% !important;
+  height: 100% !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  overflow: hidden !important;
+}
+.embed .bezel {
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+.embed .bezel-stage-wrap {
+  border-radius: 0 !important;
+  position: relative;
+}
+.embed .island {
+  top: 1.35% !important;
+  width: 32% !important;
+  height: 3.8% !important;
+}
+.embed #sim-canvas {
+  cursor: pointer;
+  touch-action: manipulation;
+}

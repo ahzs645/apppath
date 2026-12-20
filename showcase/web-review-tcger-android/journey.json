@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 2,
+  "id": "web-review-tcger-android",
+  "title": "Browse a card collection",
+  "subtitle": "TCGer · Android Pixel 9 · OpenPeach · React Native",
+  "platform": "mobile",
+  "repo": "https://github.com/ahzs645/TCGer",
+  "screens": {
+    "demo": {
+      "title": "Open a collection",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/demo.png",
+          "width": 823,
+          "height": 1847,
+          "sha256": "461baafd22e4628d5c334dd5c5ad655735b381219451fb3e146482f814440a6d",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android Pixel 9",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:30.737Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/demo.png",
+          "width": 823,
+          "height": 1847,
+          "sha256": "461baafd22e4628d5c334dd5c5ad655735b381219451fb3e146482f814440a6d",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android Pixel 9",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:30.737Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "workspace": {
+      "title": "Collection workspace",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/workspace.png",
+          "width": 823,
+          "height": 1847,
+          "sha256": "f9335bfc28235a5950d6929a8b19fc38ace3994dca1b2d2b631e917b1438f03a",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android Pixel 9",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:34.185Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/workspace.png",
+          "width": 823,
+          "height": 1847,
+          "sha256": "f9335bfc28235a5950d6929a8b19fc38ace3994dca1b2d2b631e917b1438f03a",
+          "provenance": {
+            "sourceRevision": "4a67a93699ebf881eafa8128bb114947e2b3d329",
+            "locale": "und",
+            "fixture": true,
+            "device": "Android Pixel 9",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:34.185Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 623,
+    "height": 632,
+    "nodes": [
+      {
+        "id": "demo",
+        "kind": "screen",
+        "screen": "demo",
+        "title": "Open a collection",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "workspace",
+        "kind": "screen",
+        "screen": "workspace",
+        "title": "Collection workspace",
+        "state": "Try demo",
+        "x": 367,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "demo",
+        "to": "workspace",
+        "points": [
+          [
+            256,
+            316
+          ],
+          [
+            367,
+            316
+          ]
+        ],
+        "label": "Try demo",
+        "labelAt": [
+          312,
+          296
+        ]
+      }
+    ]
+  }
+}

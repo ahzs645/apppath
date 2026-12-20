@@ -1,0 +1,21 @@
+{
+  "id": "focus",
+  "app": "Focus Dial",
+  "title": "Focus session",
+  "platform": "android",
+  "runtime": "web-sim",
+  "build": "../.runtimes/examples/FocusDial.apk",
+  "sourceRevision": "web-sim v0.1.0",
+  "fixture": true,
+  "locale": "en",
+  "steps": [
+    { "id": "timer", "title": "Set timer", "expect": "Start" },
+    { "id": "running", "title": "In focus", "via": "Tap start", "action": { "type": "tap", "x": 0.73, "y": 0.91 }, "wait": 1150, "expect": "Pause" },
+    { "id": "paused", "title": "Paused", "via": "Tap pause", "action": { "type": "tap", "x": 0.73, "y": 0.91 }, "expect": "Resume" }
+  ],
+  "branches": [
+    { "from": "timer", "title": "Adjust duration", "steps": [
+      { "id": "adjusted", "title": "45 minutes", "via": "Tap dial", "action": { "type": "tap", "x": 0.15, "y": 0.519 }, "expect": "45:00" }
+    ] }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "id": "swiftboard-ios",
+  "title": "Open a conversation",
+  "subtitle": "Swiftboard · Swiftboard preview · Swiftboard",
+  "platform": "mobile",
+  "screens": {
+    "chats": {
+      "title": "Chat list",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/chats.png",
+          "width": 264,
+          "height": 576,
+          "sha256": "71daec90fed4e4862e566b5777b639b0c7f679d1ca6f3b66d75295e04f02979f",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Swiftboard preview",
+            "runtime": "Swiftboard",
+            "captureDate": "2026-12-20T22:04:26.769Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/chats.png",
+          "width": 264,
+          "height": 576,
+          "sha256": "71daec90fed4e4862e566b5777b639b0c7f679d1ca6f3b66d75295e04f02979f",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Swiftboard preview",
+            "runtime": "Swiftboard",
+            "captureDate": "2026-12-20T22:04:26.769Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "conversation": {
+      "title": "Conversation",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/conversation.png",
+          "width": 264,
+          "height": 576,
+          "sha256": "aa8348ecc01b4a54d9ea94aa6041e96a394a0b5e2d59024bf9b898fe2783b81b",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Swiftboard preview",
+            "runtime": "Swiftboard",
+            "captureDate": "2026-12-20T22:04:28.733Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/conversation.png",
+          "width": 264,
+          "height": 576,
+          "sha256": "aa8348ecc01b4a54d9ea94aa6041e96a394a0b5e2d59024bf9b898fe2783b81b",
+          "provenance": {
+            "sourceRevision": "local",
+            "locale": "und",
+            "fixture": true,
+            "device": "Swiftboard preview",
+            "runtime": "Swiftboard",
+            "captureDate": "2026-12-20T22:04:28.733Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 652,
+    "height": 619,
+    "nodes": [
+      {
+        "id": "chats",
+        "kind": "screen",
+        "screen": "chats",
+        "title": "Chat list",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "conversation",
+        "kind": "screen",
+        "screen": "conversation",
+        "title": "Conversation",
+        "state": "Tap first chat",
+        "x": 396,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "chats",
+        "to": "conversation",
+        "points": [
+          [
+            256,
+            310
+          ],
+          [
+            396,
+            310
+          ]
+        ],
+        "label": "Tap first chat",
+        "labelAt": [
+          326,
+          290
+        ]
+      }
+    ]
+  }
+}

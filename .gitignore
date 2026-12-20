@@ -1,0 +1,10 @@
+node_modules/
+.runtimes/
+dist/
+captures/
+*.log
+.env
+.DS_Store
+.test-*/
+
+.sources/

@@ -1,0 +1,8 @@
+{
+  "app": "PGMaps",
+  "platform": "desktop-web",
+  "device": "Desktop · 1440 × 900",
+  "runtime": "Chromium",
+  "project": "pgmaps",
+  "runId": "web-map"
+}

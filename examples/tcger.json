@@ -1,0 +1,8 @@
+{
+  "app":"TCGer","project":"tcger","title":"Browse a card collection","runtime":"web","platform":"iphone-web","fixture":true,
+  "steps":[
+    {"id":"demo","title":"Demo sign-in","expect":"Enter Demo","wait":1200},
+    {"id":"home","title":"Collection dashboard","via":"Enter demo","actions":[{"type":"fill","selector":"input[type=password]","text":"demo"},{"type":"click","selector":"button:text-is('Enter Demo')"}],"expect":"Collection workspace","wait":600},
+    {"id":"workspace","title":"Collection workspace","via":"Open workspace","action":{"type":"click","selector":"a:has-text('Collection workspace')"},"expect":"Cards owned","wait":2500}
+  ]
+}

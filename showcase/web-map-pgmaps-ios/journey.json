@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 2,
+  "id": "web-map-pgmaps-ios",
+  "title": "Explore flight paths",
+  "subtitle": "PGMaps · iPhone 17 Pro · OpenPeach · React Native",
+  "platform": "mobile",
+  "repo": "https://github.com/ahzs645/PGMaps",
+  "screens": {
+    "globe": {
+      "title": "Flight globe",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/globe.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "38866ca681782cd2f89acfe038fc52d697337bb6da1016a750bb59f02753096b",
+          "provenance": {
+            "sourceRevision": "67383c31c67bc75350f29b0b914348747a4ba44a",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:36.072Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/globe.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "38866ca681782cd2f89acfe038fc52d697337bb6da1016a750bb59f02753096b",
+          "provenance": {
+            "sourceRevision": "67383c31c67bc75350f29b0b914348747a4ba44a",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:36.072Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    "map": {
+      "title": "Flat map",
+      "platform": "mobile",
+      "variants": {
+        "light": {
+          "src": "assets/map.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "cdeb9c28ef822f4ed4cc224f0303eabeeb60b81df8e0e397ee6dbe701c5e72a7",
+          "provenance": {
+            "sourceRevision": "67383c31c67bc75350f29b0b914348747a4ba44a",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:41.753Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "light"
+          }
+        },
+        "dark": {
+          "src": "assets/map.png",
+          "width": 804,
+          "height": 1748,
+          "sha256": "cdeb9c28ef822f4ed4cc224f0303eabeeb60b81df8e0e397ee6dbe701c5e72a7",
+          "provenance": {
+            "sourceRevision": "67383c31c67bc75350f29b0b914348747a4ba44a",
+            "locale": "und",
+            "fixture": true,
+            "device": "iPhone 17 Pro",
+            "runtime": "OpenPeach · React Native",
+            "captureDate": "2026-12-20T22:25:41.753Z",
+            "capture": "Same capture in both viewer themes",
+            "theme": "dark"
+          }
+        }
+      }
+    }
+  },
+  "graph": {
+    "width": 638,
+    "height": 618,
+    "nodes": [
+      {
+        "id": "globe",
+        "kind": "screen",
+        "screen": "globe",
+        "title": "Flight globe",
+        "state": "Entry screen",
+        "x": 56,
+        "y": 56,
+        "width": 200
+      },
+      {
+        "id": "map",
+        "kind": "screen",
+        "screen": "map",
+        "title": "Flat map",
+        "state": "Choose map",
+        "x": 382,
+        "y": 56,
+        "width": 200
+      }
+    ],
+    "edges": [
+      {
+        "from": "globe",
+        "to": "map",
+        "points": [
+          [
+            256,
+            309
+          ],
+          [
+            382,
+            309
+          ]
+        ],
+        "label": "Choose map",
+        "labelAt": [
+          319,
+          289
+        ]
+      }
+    ]
+  }
+}
