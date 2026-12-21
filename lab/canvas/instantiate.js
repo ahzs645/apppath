@@ -1,7 +1,7 @@
 // @ts-check
 import { SwiftRuntime } from "./runtime.js";
 
-export const MODULE_PATH = "Counter.wasm";
+export const MODULE_PATH = "Counter.wasm.gz";
 
 /**
  * @param {import('./instantiate.d').InstantiateOptions} options
