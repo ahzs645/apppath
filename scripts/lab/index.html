@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Glass lab · AppPath</title>
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url(../tcger/fonts/Inter-Variable.ttf);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #182d34;
+      background: #f5f6f4;
+      font:
+        14px/1.5 Inter,
+        system-ui,
+        sans-serif;
+    }
+    a {
+      color: inherit;
+      text-underline-offset: 4px;
+    }
+    header,
+    .top,
+    .actions,
+    .bar,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    .top {
+      justify-content: space-between;
+    }
+    header {
+      padding: 16px 5vw;
+      border-bottom: 1px solid #dfe4df;
+      background: white;
+    }
+    header a {
+      text-decoration: none;
+      font-weight: 550;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+    }
+    nav {
+      gap: 24px;
+      font-size: 13px;
+    }
+    main {
+      max-width: 1080px;
+      margin: auto;
+      padding: 28px 20px 54px;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.2;
+      letter-spacing: -1.6px;
+      margin: 6px 0 8px;
+      font-weight: 650;
+    }
+    small,
+    .side {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: #197368;
+    }
+    p {
+      color: #54646b;
+      margin: 4px 0 14px;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #d6deda;
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+    select {
+      font-weight: 600;
+      min-width: 0;
+      flex: 1;
+    }
+    button:hover,
+    select:hover {
+      border-color: #126354;
+    }
+    .actions {
+      gap: 7px;
+      margin: 6px 0;
+    }
+    .actions button[aria-pressed='true'] {
+      background: #183d3c;
+      color: white;
+      border-color: #183d3c;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 14px 0;
+    }
+    article {
+      min-width: 0;
+      background: white;
+      border: 1px solid #dbe3de;
+      border-radius: 20px;
+      padding: 16px;
+    }
+    .bar {
+      flex-wrap: nowrap;
+      gap: 9px;
+    }
+    .side {
+      display: grid;
+      place-items: center;
+      background: #dff4ec;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+    }
+    article p {
+      font-size: 13px;
+      min-height: 40px;
+      margin: 10px 0;
+    }
+    .stage {
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #e6efed;
+      display: grid;
+      place-items: center;
+      padding: 14px 0;
+      background-image:
+        radial-gradient(at top right, #cedaf5, transparent 65%),
+        radial-gradient(at bottom left, #bfe6d8, transparent 65%);
+    }
+    .viewport {
+      position: relative;
+      overflow: hidden;
+      border-radius: 25px;
+      background: white;
+      box-shadow: 0 4px 16px #203a4020;
+    }
+    iframe {
+      border: 0;
+      width: 402px;
+      height: 874px;
+      transform-origin: 0 0;
+      display: block;
+    }
+    .tune {
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .tune input {
+      max-width: 100px;
+      vertical-align: middle;
+    }
+    .tune select {
+      padding: 5px;
+    }
+    footer {
+      padding: 14px 2px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+    }
+    details {
+      background: white;
+      border: 1px solid #dbe3de;
+      padding: 15px 18px;
+      border-radius: 14px;
+    }
+    summary {
+      font-weight: 600;
+      cursor: pointer;
+    }
+    details p {
+      margin-top: 12px;
+    }
+    @media (max-width: 700px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      main {
+        padding: 18px 10px;
+      }
+      article {
+        padding: 12px;
+      }
+      nav {
+        gap: 12px;
+      }
+      button {
+        padding: 8px;
+        font-size: 13px;
+      }
+    }
+  </style>
+  <header>
+    <a class="brand" href="../"
+      ><svg width="32" height="32" viewBox="0 0 36 36">
+        <rect width="36" height="36" rx="10" fill="#213239" />
+        <path d="M10 23V13a4 4 0 0 1 8 0v10a4 4 0 0 0 8 0V13" stroke="#a4efca" stroke-width="3" fill="none" />
+        <g fill="white">
+          <circle cx="10" cy="24" r="3" />
+          <circle cx="26" cy="12" r="3" />
+        </g></svg
+      >AppPath</a
+    >
+    <nav><a href="../">App previews</a><a href="../compare.html">Captures ↗</a></nav>
+  </header>
+  <main>
+    <div class="top">
+      <div>
+        <small>iOS 26 &nbsp; / &nbsp; RENDERER LAB</small>
+        <h1>Liquid Glass comparison</h1>
+      </div>
+      <button id="reset">↻ &nbsp; Reset both</button>
+    </div>
+    <p>Compare renderers at 402 × 874. Each preview runs independently. Glass effects are approximations.</p>
+    <div class="actions" id="pairs"></div>
+    <div class="grid"></div>
+    <details>
+      <summary>What’s running in each pane?</summary>
+      <p>
+        Swift probes use the Charizard ex quantity and Prince George stop 180053 from AppPath’s sample
+        journeys. Try adding a copy ($42 → $84), saving the stop and tapping a glass button. The probes have
+        local state and no camera or GPS. OpenPeach runs the larger TCGer SwiftUI and PGMaps React Native
+        previews with simulated services.
+      </p>
+      <p>
+        The glass examples come from
+        <a href="https://github.com/pchelnikov/Liquid-Glass-Examples">Michael Pchelnikov’s gallery</a>.
+        Browser rendering cannot establish native refraction, animation or performance. Compare against the
+        author’s screenshots for visual context.
+      </p>
+    </details>
+    <details style="margin-top: 10px">
+      <summary>Explore all 33 Liquid Glass source examples</summary>
+      <p>
+        Open the original Swift files on GitHub. Results describe isolated type checks against the DOM
+        framework before source transformations. A diagnostic can also reflect a missing helper. A pass does
+        not verify runtime behavior.
+      </p>
+      <div
+        id="catalog"
+        style="display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(202px, 1fr))"
+      ></div>
+    </details>
+  </main>
+  <template
+    ><article>
+      <div class="bar">
+        <span class="side"></span
+        ><select class="renderer"></select
+        ><button title="Reload pane" aria-label="Reload pane">↻</button>
+      </div>
+      <p></p>
+      <div class="stage"><div class="viewport"></div></div>
+      <div class="tune" hidden>
+        <label
+          >Glass
+          <select aria-label="Material">
+            <option value="original">Original</option>
+            <option value="regular">Regular</option>
+            <option value="clear">Clear</option>
+          </select></label
+        >
+        <label>Radius <input type="range" min="2" max="23" value="23" /></label>
+      </div>
+      <footer>
+        <a class="source" target="_blank" rel="noopener">Source ↗</a
+        ><a class="launch" target="_blank" rel="noopener">Open alone ↗</a>
+      </footer>
+    </article></template
+  >
+  <script type="module" src="lab.js"></script>
+</html>
