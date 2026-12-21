@@ -37,7 +37,11 @@
     "check:swift-syntax": "bash scripts/check-swift-syntax.sh",
     "setup:pages": "npm run setup:openpeach && npm run sources -- sync tcger && node scripts/test-apps.js pgmaps --setup-only --pages",
     "build:pages": "node scripts/pages/build.js",
-    "test:pages": "node scripts/pages/test.js"
+    "test:pages": "node scripts/pages/test.js",
+    "build:lab": "bash scripts/lab/build.sh",
+    "assemble:lab": "node scripts/lab/assemble.js",
+    "test:lab": "bash scripts/lab/check.sh",
+    "check:gallery": "bash scripts/lab/gallery.sh"
   },
   "dependencies": {
     "esbuild": "0.28.2",
@@ -49,6 +53,7 @@
     "ui-journey-review": "0.3.0"
   },
   "devDependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.1",
     "prettier": "3.10.3"
   }
 }
