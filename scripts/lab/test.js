@@ -24,7 +24,7 @@ const expectText = (f, needle) =>
     (needle) => {
       const debug = window.__swiftuiwebDebug;
       return [
-        document.body.innerText,
+        document.body?.innerText,
         JSON.stringify(window.__OPENPEACH_STATE__?.accessibilityTree),
         JSON.stringify(debug?.displayList?.()),
         JSON.stringify(debug?.semantics?.()),
@@ -54,6 +54,25 @@ async function act(f, key, label) {
 }
 try {
   assert.deepEqual(modes, ['dom', 'canvas', 'uikit', 'cross', 'paint', 'objc', 'gallery']);
+  await page.goto(new URL('../', base).href, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('link', { name: 'Glass lab' }).click();
+  await page.waitForURL(base + '#dom/canvas');
+  const left = await frame(0),
+    right = await frame(1);
+  await Promise.all([expectText(left, '$42'), expectText(right, '$42')]);
+  await act(left, 'dom', 'Add copy');
+  await act(right, 'canvas', 'Save stop');
+  await Promise.all([expectText(left, '$84'), expectText(right, '$42'), expectText(right, '180053 saved')]);
+  await page.screenshot({ path: 'dist/lab-swiftui.png', fullPage: true });
+  await page.getByRole('button', { name: 'ARM64', exact: true }).click();
+  await page.waitForURL(base + '#uikit/objc');
+  const swift = await frame(0),
+    objc = await frame(1);
+  await Promise.all([expectText(swift, 'Regular glass'), expectText(objc, '$42')]);
+  await act(swift, 'uikit', 'Save / remove stop');
+  await act(objc, 'objc', 'Glass button');
+  await Promise.all([expectText(swift, '180053 saved'), expectText(objc, 'Button taps: 1')]);
+  await page.screenshot({ path: 'dist/lab-arm64.png', fullPage: true });
   await page.goto(base + '#paint/glass-variants');
   await pane(1)
     .locator('img')
