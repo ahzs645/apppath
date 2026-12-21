@@ -1,0 +1,43 @@
+# AppPath renderer lab
+
+Run two independent 402 × 874 previews on Linux. Open **SwiftUI** to compare the DOM and Canvas versions, **ARM64** for UIKitWeb and Web Sim, or **Gallery** for the compiled SwiftUI examples and the author's screenshot. The address remembers both selections. Reload either pane or reset both to start over. The same renderer can run on both sides.
+
+## What the comparison measures
+
+| Mode | Code running in Chromium | Interpretation |
+| --- | --- | --- |
+| OpenPeach | AppPath's [pinned previews](PREVIEWS.md) of TCGer SwiftUI and PGMaps Field React Native | Selected flows use app code and local sample data. Scanner, position and map services are simulated. |
+| [SwiftUI DOM](https://github.com/Vitorsilveira31/SwiftUIWeb/tree/bd9bd8287b2597637bb01768f12466cdc3634d6c) | Embedded Swift compiled to Wasm with browser DOM rendering | Original ButtonStylesExample plus a sample screen. Glass buttons look flat and the orange tint is lost. |
+| [SwiftUI Canvas](https://github.com/iamcgn/swiftui-web/tree/2e19cf19e229dbc51057ecb06789b9f3c21bde5f) | SwiftUIWeb Wasm with a Canvas renderer | The original overlay painted but ignored taps in this test. Replacing the overlay with a ZStack made the buttons interactive. Contrast and symbols vary. |
+| UIKit Canvas | Swift UIKitWeb and the Regular and Clear surfaces extracted from UIKitIntegrationExample | AppPath supplies a view controller and replaces the SwiftUI representable wrapper. The two surfaces differ visibly in opacity. |
+| [Web Sim ARM64](https://github.com/nearbycoder/web-sim/tree/216901bc9a1c1d0868762066f3cd1d8b698ca423) | [Objective-C UIKit program](scripts/lab/Records.m) compiled with Clang and LLD to an ARM64 Mach-O, executed with Web Sim, Oil and Unicorn in the browser | The guest owns layout, state, text and target/action. AppPath annotates the view tree for glass painting. The guest targets iOS 16 using Web Sim declarations. This does not exercise Apple's iOS 26 SDK. |
+| Web Sim Paint | Web Sim's canvas glass painter with HTML controls and local JS state | Change the material or radius below either pane. Compare two settings without relaunching an app. |
+| [CrossSwift](https://github.com/crossswift/crossswift/tree/8f7c357b076e4d83e3db6aaf041df09d02a039b6) | SwiftUI compiled from a staged Xcode project to browser HTML and Wasm | Standard control baseline. The build omits glass modifiers and unused demo resources. |
+
+The five compiled sample screens and the Paint fixture share two tasks. Add a Charizard ex copy and verify the total changes from $42 to $84. Save stop 180053 at N Nechako Rd at Arend Dr. The PGMaps sample is a Swift or Objective-C recreation of one interaction from the React Native preview. These screens do not load either full production application. The existing AppPath branches, local pane state and Paint controls do not implement Swiftboard source branching or UI Tune code editing.
+
+## Liquid Glass Examples
+
+The [gallery](https://github.com/pchelnikov/Liquid-Glass-Examples/tree/07ef7a2ca5e1d361a41dc14a076f9f8a2b6ec0bc) is pinned to 07ef7a2. The **Gallery** pane runs six source examples through the DOM renderer. Switch among Variants, Containers, Contrast, Light & dark, Icons and Tint. In Tint, click Like to change the Swift state. The DOM renderer draws a translucent panel even for Identity and replaces some symbols with dots. Open the original screenshots in either pane to check the differences. Reference images are static and screen layouts differ. There is no iOS device measurement of refraction, accessibility, animation timing or GPU performance here.
+
+All 42 Swift files parsed. Of the 33 individual example files, 12 passed a separate type check and 21 reported diagnostics. See [the first diagnostic for each example](scripts/lab/results.tsv). The check uses SwiftUIWeb and WebFoundation aliases, includes common helpers and runs before the DOM compiler's lowering step. A missing helper, Embedded Swift restriction or framework gap can all produce diagnostics. The counts are not app compatibility rates. The separate UIKit build illustrates why a missing UIKit import in this check need not rule out a port.
+
+## Reproduce on Linux
+
+Use a case-sensitive checkout, Git, Bash, Python 3, curl, Node 22.14 or newer, npm, Bun, Chromium and Swift.org 6.4.2 with both matching Wasm SDKs. Put the real toolchain bin directory on PATH so Swift can find its host SwiftSyntax modules. Use Clang and Debian LLD 19 for Web Sim. Put /usr/lib/llvm-19/bin ahead of Swift's ld64.lld if the latter rejects iOS targets. Check that swift sdk list includes swift-6.4.2-RELEASE_wasm and swift-6.4.2-RELEASE_wasm-embedded. Building needs network access for pinned sources, SwiftPM, npm and notices. No Apple SDK, signing key, simulator or Mac is used.
+
+```sh
+npm ci
+git fetch origin gh-pages
+for mode in web-sim dom gallery canvas uikit cross; do
+  npm run build:lab -- "$mode" || exit 1
+done
+npm run check:gallery -- --typecheck
+npm run assemble:lab
+npm run test:lab
+python3 -m http.server 4677 --bind 127.0.0.1 --directory dist/pages
+```
+
+Open [the lab](http://127.0.0.1:4677/lab/). Set CHROME_PATH if Chromium is outside the usual locations. Build one mode at a time. The script pins dependencies and prepares temporary SwiftPM manifests under .runtimes, using Swift's installed syntax libraries for host macros and reduced optimization for memory-intensive builds. These are development artifacts and load times should not be used to rank performance.
+
+The assembler reuses the existing static site or extracts the commit in scripts/pages/revision.txt. Run it after building the previews because the Pages build replaces dist/pages. The lab displays locally built modes only. The smoke test expects the full set, exercises both app journeys, verifies separate state, checks mobile layout, and writes captures under dist. A normal AppPath test or build has no dependency on the lab. Publishing uses the existing explicit [Pages procedure](PREVIEWS.md).
