@@ -1,0 +1,97 @@
+/* Transparent rims, light-catching edges and a moving highlight on interactive controls. */
+:where([data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs'], [data-material]) {
+  --tint: rgb(251 253 255 / 0.57);
+  --shine: rgb(255 255 255 / 0.56);
+  --edge: rgb(255 255 255 / 0.76);
+  --frost: saturate(170%) blur(12px) brightness(1.035);
+  background-image:
+    radial-gradient(ellipse 86% 135% at var(--hot, 18%) -45%, var(--shine), transparent),
+    linear-gradient(155deg, var(--tint), transparent 160%, var(--tint)) !important;
+  box-shadow:
+    inset 0 1px 1px var(--edge),
+    inset 1px 0 1px #fffb,
+    inset 0 -1px 1px #fff9,
+    inset -1px 0 2px #a6b5c755,
+    0 0 0 0.55px #0a274222,
+    0 3px 12px #081c3622,
+    0 1px 3px #04172a14 !important;
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--lens,) var(--frost);
+  transition:
+    scale 0.24s cubic-bezier(0.2, 0.95, 0.3, 1.32),
+    box-shadow 0.2s;
+}
+[data-testid='glass-tabs'] {
+  background-color: rgba(250, 253, 255, 0.42) !important;
+}
+[data-testid='glass-tabs'] [role='button'] {
+  transition:
+    background-color 0.24s,
+    scale 0.24s;
+}
+:is([data-testid='glass'], [data-testid='glass-tabs'] [role='button'], [data-testid='glass-clear']):active {
+  scale: 1.045;
+}
+[data-material] {
+  --tint: #eef8ff61;
+  --shine: #fff4;
+  --edge: #ffffff8a;
+  --frost: blur(10px) saturate(160%) brightness(1.13);
+}
+[data-material] svg[data-background-material] {
+  visibility: hidden;
+}
+[data-testid='glass-clear'],
+[data-material='Clear'] {
+  --frost: blur(1px) saturate(115%) brightness(1.06);
+  --tint: #ffffff0d;
+  --shine: #ffffff1f;
+  --edge: #ffffff63;
+}
+[data-material='Identity'] {
+  background: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+[data-sparkle] {
+  display: inline-block;
+  color: transparent !important;
+  position: relative;
+}
+[data-sparkle]::after {
+  content: '✦';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-size: 26px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-testid^='glass'],
+  [data-testid^='glass'] [role='button'] {
+    transition: none !important;
+    scale: 1 !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  [data-testid^='glass'],
+  [data-material]:not([data-material='Identity']) {
+    background: Canvas !important;
+    box-shadow: none !important;
+    outline: 1px solid GrayText;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-material]:not([data-material='Identity']) span {
+    color: CanvasText !important;
+  }
+}
+[data-material='Identity'] .backdrop-layer,
+[data-material='Identity'] .shape-layer {
+  background: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
