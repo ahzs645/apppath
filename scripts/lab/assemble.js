@@ -16,7 +16,8 @@ if (
 )
   throw Error('Check gallery revision');
 mkdirSync(lab + '/references', { recursive: true });
-for (const file of ['index.html', 'lab.js']) copyFileSync('scripts/lab/' + file, lab + '/' + file);
+for (const file of ['index.html', 'lab.js', 'material.css', 'material.js'])
+  copyFileSync('scripts/lab/' + file, lab + '/' + file);
 for (const file of [
   'glass-variants',
   'glass-container',
@@ -34,7 +35,7 @@ writeFileSync(lab + '/available.js', 'export default ' + JSON.stringify(modes) +
 const page = readFileSync('scripts/pages/index.html', 'utf8');
 writeFileSync(
   site + '/index.html',
-  page.replace('<nav>', '<nav><a class="link" href="./lab/">Glass lab</a>'),
+  page.replace('<nav>', '<nav><a class="link" href="./lab/">Apps &amp; glass</a>'),
 );
 console.log('Lab renderers:', modes.join(', '));
 // Keep the gallery index tied to the upstream switch and its human-readable labels.
@@ -66,3 +67,20 @@ if (existsSync(file) && readFileSync(file, 'utf8').trim().split('\n').length ===
   }
 }
 writeFileSync(lab + '/catalog.js', 'export default ' + JSON.stringify(entries) + ';\n');
+
+const apps = ['tcger-web', 'pgmaps-web', 'tcger-peach', 'pgmaps-peach'].filter((k) =>
+  existsSync(lab + '/' + k + '/index.html'),
+);
+writeFileSync(lab + '/apps.js', 'export default ' + JSON.stringify(apps) + ';\n');
+if (modes.includes('gallery')) {
+  const file = lab + '/gallery/index.html';
+  const html = readFileSync(file, 'utf8');
+  if (!html.includes('../material.js'))
+    writeFileSync(
+      file,
+      html.replace(
+        '</head>',
+        '<link rel="stylesheet" href="../material.css"><script defer src="../material.js"></script></head>',
+      ),
+    );
+}
