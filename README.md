@@ -2,6 +2,8 @@
 
 **[Open the interactive previews](https://projects.ahmadjalil.com/apppath/)** · [TCGer SwiftUI](https://projects.ahmadjalil.com/apppath/#tcger) · [PGMaps Field](https://projects.ahmadjalil.com/apppath/#pgmaps) · [Compare captures](https://projects.ahmadjalil.com/apppath/compare.html)
 
+See the [live renderer lab](https://projects.ahmadjalil.com/apppath/lab/) and [Linux build instructions](RENDERERS.md) for side-by-side SwiftUI, UIKit, Web Sim and iOS 26 Liquid Glass comparisons.
+
 **My recommendation** is to keep OpenPeach as the browser renderer for both SwiftUI and React Native, with native simulator testing for camera, mapping and other platform-specific features.
 
 TCGer runs compiled Swift with selected iOS views and a simulated scanner. PGMaps Field runs React Native with its own transit and navigation logic and a browser map. The two interactive previews cover selected flows. See [what works, which features are simulated, and how to build and test the site](PREVIEWS.md).

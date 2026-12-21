@@ -1,0 +1,33 @@
+AccessibilityExample	missing argument label '_embedded:' in call
+AppCompositionExample	cannot convert value of type 'KeyPath<Root, Value>' to expected argument type 'Value.Type'
+BackgroundExtensionExample	argument passed to call that takes no arguments
+ButtonStylesExample	pass
+ContainersExample	pass
+ContrastExample	pass
+CoreTextGlassExample	no such module 'CoreText'
+CustomNavigationExample	missing argument label '_embedded:' in call
+DynamicAdaptationExample	pass
+ExpandablePlayerExample	missing argument label '_embedded:' in call
+FloatingActionsExample	missing argument label '_embedded:' in call
+GestureIntegrationExample	missing argument label '_embedded:' in call
+GlassBadgesExample	missing argument label '_embedded:' in call
+GlassSettingsSheetExample	missing argument label '_embedded:' in call
+MorphingExample	missing argument label '_embedded:' in call
+MorphingSheetExample	pass
+ParallaxClustersExample	pass
+PhotoStudioExample	pass
+PresentationsExample	missing argument label '_embedded:' in call
+RenderingCompositionExample	pass
+ScrollEdgeDockExample	cannot find 'ExampleDetailView' in scope
+SearchExample	cannot find 'DefaultToolbarItem' in scope
+ShapesExample	cannot find type 'AnyShape' in scope
+SplitViewExample	missing argument label '_embedded:' in call
+SymbolReplacementExample	missing argument label '_embedded:' in call
+TabsExample	cannot convert value of type 'KeyPath<Root, Value>' to expected argument type 'Value.Type'
+TextAndIconsExample	pass
+TintedInteractiveExample	pass
+ToolbarExample	generic parameter 'Content' could not be inferred
+TransitionsExample	missing argument label '_embedded:' in call
+UIKitIntegrationExample	no such module 'UIKit'
+UnionsExample	pass
+VariantsExample	pass

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>AppPath · Web Sim glass</title>
+  <style>
+    body {
+      margin: 0;
+      font: 17px system-ui;
+      text-align: center;
+      color: #1e2e3e;
+      background: white;
+    }
+    main {
+      width: 402px;
+      position: relative;
+      margin: auto;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 402px;
+      height: 874px;
+      z-index: -1;
+    }
+    h2,
+    p,
+    button {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      margin: 0;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    button {
+      background: none;
+      border: none;
+      height: 46px;
+      border-radius: 24px;
+      font: 600 16px system-ui;
+      color: #13213d;
+      cursor: pointer;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+  </style>
+  <main>
+    <canvas></canvas>
+    <h2 style="top: 83px">TCGer &nbsp;/&nbsp; Favorites Binder</h2>
+    <p style="top: 122px">Charizard ex &nbsp;·&nbsp; Paldean Fates</p>
+    <p id="count" style="top: 160px">Copies: 1 · $42</p>
+    <button style="top: 192px; left: 64px; width: 130px">Remove</button>
+    <button style="top: 192px; left: 208px; width: 130px" data-tint="#458dff">Add copy</button>
+    <h2 style="top: 280px">PGMaps Field &nbsp;/&nbsp; Transit</h2>
+    <p style="top: 318px">N Nechako Rd at Arend Dr</p>
+    <p id="stop" style="top: 356px">Stop 180053</p>
+    <button style="top: 388px; left: 119px; width: 164px" data-tint="#28c98c">Save stop</button>
+    <button style="top: 534px; left: 108px; width: 186px">Glass button</button>
+    <button style="top: 596px; left: 108px; width: 186px" data-tint="#ff9911">Prominent action</button>
+    <button aria-label="Add one" style="top: 658px; left: 178px; width: 46px" data-style="clear">+</button>
+    <p id="taps" style="top: 784px">Button taps: 0</p>
+  </main>
+  <script src="paint.js"></script>
+</html>
