@@ -1,6 +1,32 @@
+import apps from './apps.js';
 import available from './available.js';
 const gallery = 'pchelnikov/Liquid-Glass-Examples';
 const all = {
+  ...Object.fromEntries(
+    apps.map((key) => {
+      const [id, mode] = key.split('-'),
+        tc = id === 'tcger',
+        peach = mode === 'peach';
+      const app = tc ? 'TCGer' : 'PGMaps';
+      return [
+        key,
+        [
+          app + ' · ' + (peach ? 'OpenPeach' : 'RN Web'),
+          tc
+            ? 'Mobile app · Choose Try demo for 12 cards or start a local library. No server sign-in.'
+            : 'Mobile app · Explore Prince George, then try Maps or Saved. ' +
+              (peach ? 'Map updates in snapshots.' : 'Pan and zoom the live map.'),
+          'ahzs645/' +
+            app +
+            '/blob/' +
+            (tc ? '4a67a93699ebf881eafa8128bb114947e2b3d329' : 'b861bd0c742815acb2d022b53928dec94282ca4c') +
+            '/apps/mobile/src/App.tsx',
+          './' + key + '/' + (peach ? '?embed' : ''),
+        ],
+      ];
+    }),
+  ),
+
   objc: [
     'Web Sim · ARM64',
     'Compiled Objective-C UIKit sample. Web Sim executes the code and AppPath adds glass styling to its buttons.',
@@ -37,13 +63,13 @@ const all = {
     'crossswift/crossswift',
   ],
   tcger: [
-    'OpenPeach · TCGer',
+    'Preview · TCGer',
     'SwiftUI preview. Open Favorites Binder → Charizard ex → add a copy. The scanner is simulated.',
     'ahzs645/apppath/blob/main/scripts/pages/Preview.swift',
     '../tcger/?embed',
   ],
   pgmaps: [
-    'OpenPeach · PGMaps',
+    'Preview · PGMaps',
     'React Native preview. Switch to Transit, tap the map and save a stop. Local map and fixed position.',
     'ahzs645/apppath/blob/main/scripts/pages/Field.jsx',
     '../pgmaps/?embed',
@@ -67,7 +93,7 @@ const all = {
     ]),
   ),
 };
-const keys = [...available, ...Object.keys(all).filter((k) => all[k][3])];
+const keys = [...new Set([...apps, ...available, ...Object.keys(all).filter((k) => all[k][3])])];
 const make = (side) => {
   const node = document.querySelector('template').content.firstElementChild.cloneNode(true);
   node.querySelector('.side').textContent = side;
@@ -102,7 +128,7 @@ const make = (side) => {
     const [label, note, source, url = './' + key + '/'] = all[key];
     node.querySelector('p').textContent = note;
     node.querySelector('.source').href = 'https://github.com/' + source;
-    node.querySelector('.launch').href = url.replace('?embed', '');
+    node.querySelector('.launch').href = apps.includes(key) ? url : url.replace('?embed', '');
     const isImage = url.endsWith('.png');
     const item = document.createElement(isImage ? 'img' : 'iframe');
     item.title = label;
@@ -123,15 +149,17 @@ const make = (side) => {
   return { render, select };
 };
 const panes = ['A', 'B'].map(make);
-const primary = available.find((k) => k !== 'paint' && k !== 'gallery') || available[0];
+
 const presets = [
+  ['Mobile apps', 'tcger-web', 'pgmaps-web'],
+  ['TCGer', 'tcger-web', 'tcger-peach'],
+  ['PGMaps', 'pgmaps-web', 'pgmaps-peach'],
+  ['OpenPeach', 'tcger-peach', 'pgmaps-peach'],
   ['Gallery', 'gallery', 'glass-variants'],
   ['Painter', 'paint', 'glass-variants'],
   ['SwiftUI', 'dom', 'canvas'],
   ['UIKit', 'canvas', 'uikit'],
   ['ARM64', 'uikit', 'objc'],
-  ['TCGer', 'tcger', primary],
-  ['PGMaps', 'pgmaps', primary],
   ['Glass reference', 'glass-variants', 'uikit'],
   ['App previews', 'tcger', 'pgmaps'],
 ];

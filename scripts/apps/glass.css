@@ -1,0 +1,28 @@
+#mobile,
+html:has(#mobile),
+body:has(#mobile) {
+  margin: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+#mobile {
+  isolation: isolate;
+}
+.maplibregl-ctrl-top-left {
+  top: 121px !important;
+  left: 6px !important;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+}
+[data-testid='glass'] {
+  --tint: rgba(255, 255, 255, 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  [data-testid='glass'] {
+    --tint: rgb(28 30 35 / 0.89);
+    --shine: #ffffff47;
+    --edge: #ffffff52;
+  }
+}

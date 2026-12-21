@@ -234,19 +234,29 @@
     <div class="top">
       <div>
         <small>iOS 26 &nbsp; / &nbsp; RENDERER LAB</small>
-        <h1>Liquid Glass comparison</h1>
+        <h1>Mobile apps & Liquid Glass</h1>
       </div>
       <button id="reset">↻ &nbsp; Reset both</button>
     </div>
-    <p>Compare renderers at 402 × 874. Each preview runs independently. Glass effects are approximations.</p>
+    <p>
+      Compare two independent sessions at 402 × 874. Reloading a pane clears its local data. Use test data
+      only.
+    </p>
     <div class="actions" id="pairs"></div>
     <div class="grid"></div>
     <details>
       <summary>What’s running in each pane?</summary>
       <p>
+        Mobile apps loads the React Native entry points of TCGer and PGMaps. Select either name to run the
+        same bundle with React Native Web and OpenPeach. They use browser substitutes for native iOS controls.
+        OpenPeach draws MapLibre snapshots, so use RN Web for direct map gestures. Some screens and icons are
+        incomplete. Sign-in, GPS, camera, native exports, offline maps and background tasks are unavailable.
+        The glass is a browser approximation. <a href="./mobile/NOTICES.txt">Licences</a>
+      </p>
+      <p>
         Swift probes use the Charizard ex quantity and Prince George stop 180053 from AppPath’s sample
         journeys. Try adding a copy ($42 → $84), saving the stop and tapping a glass button. The probes have
-        local state and no camera or GPS. OpenPeach runs the larger TCGer SwiftUI and PGMaps React Native
+        local state and no camera or GPS. App previews opens the smaller TCGer SwiftUI and PGMaps React Native
         previews with simulated services.
       </p>
       <p>
