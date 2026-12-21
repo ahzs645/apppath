@@ -55,7 +55,8 @@ async function act(f, key, label) {
 try {
   assert.deepEqual(modes, ['dom', 'canvas', 'uikit', 'cross', 'paint', 'objc', 'gallery']);
   await page.goto(new URL('../', base).href, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('link', { name: 'Glass lab' }).click();
+  await page.getByRole('link', { name: 'Apps & glass' }).click();
+  await page.getByRole('button', { name: 'SwiftUI', exact: true }).click();
   await page.waitForURL(base + '#dom/canvas');
   const left = await frame(0),
     right = await frame(1);
