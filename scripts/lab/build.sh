@@ -122,3 +122,8 @@ if [[ $mode == dom || $mode == gallery ]]; then
 else
   cp -f "../JavaScriptKit/LICENSE" "$out/$mode/JavaScriptKit-LICENSE.txt"
 fi
+case "$mode" in
+  canvas) python3 "$root/scripts/lab/compact.py" "$out/canvas/Counter.wasm" ;;
+  uikit) python3 "$root/scripts/lab/compact.py" "$out/uikit/UIKitSettings.wasm" ;;
+  cross) python3 "$root/scripts/lab/compact.py" "$out/cross/app/XcodeDemo.wasm" ;;
+esac

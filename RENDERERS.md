@@ -38,6 +38,8 @@ npm run test:lab
 python3 -m http.server 4677 --bind 127.0.0.1 --directory dist/pages
 ```
 
+The Canvas, UIKitWeb and CrossSwift builds remove debug metadata and use gzip with browser-side streaming decompression. Use a recent Chromium browser and GNU gzip on the build host.
+
 Open [the lab](http://127.0.0.1:4677/lab/). Set CHROME_PATH if Chromium is outside the usual locations. Build one mode at a time. The script pins dependencies and prepares temporary SwiftPM manifests under .runtimes, using Swift's installed syntax libraries for host macros and reduced optimization for memory-intensive builds. These are development artifacts and load times should not be used to rank performance.
 
 The assembler reuses the existing static site or extracts the commit in scripts/pages/revision.txt. Run it after building the previews because the Pages build replaces dist/pages. The lab displays locally built modes only. The smoke test expects the full set, exercises both app journeys, verifies separate state, checks mobile layout, and writes captures under dist. A normal AppPath test or build has no dependency on the lab. Publishing uses the existing explicit [Pages procedure](PREVIEWS.md).

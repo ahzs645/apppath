@@ -2,7 +2,7 @@
 
 **[Open the interactive previews](https://projects.ahmadjalil.com/apppath/)** · [TCGer SwiftUI](https://projects.ahmadjalil.com/apppath/#tcger) · [PGMaps Field](https://projects.ahmadjalil.com/apppath/#pgmaps) · [Compare captures](https://projects.ahmadjalil.com/apppath/compare.html)
 
-See the [Linux renderer lab](RENDERERS.md) for side-by-side SwiftUI, UIKit, Web Sim and iOS 26 Liquid Glass comparisons.
+See the [live renderer lab](https://projects.ahmadjalil.com/apppath/lab/) and [Linux build instructions](RENDERERS.md) for side-by-side SwiftUI, UIKit, Web Sim and iOS 26 Liquid Glass comparisons.
 
 **My recommendation** is to keep OpenPeach as the browser renderer for both SwiftUI and React Native, with native simulator testing for camera, mapping and other platform-specific features.
 
