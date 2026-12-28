@@ -37,7 +37,7 @@ const hasKit = existsSync(lab + '/mobile/uikit/AppPathUIKit.wasm.gz');
 cpSync('scripts/lab/support', lab + '/support', { recursive: true });
 const guide = lab + '/pgmaps-pages';
 mkdirSync(guide, { recursive: true });
-for (const file of ['index.html', 'pages.json', 'catalogue.json'])
+for (const file of ['index.html', 'pages.json', 'catalogue.json', 'projects.json'])
   copyFileSync('scripts/apps/pgmaps/' + file, guide + '/' + file);
 if (existsSync('dist/pgmaps-views')) cpSync('dist/pgmaps-views', guide + '/views', { recursive: true });
 const legacy = page.replace(
