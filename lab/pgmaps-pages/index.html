@@ -116,6 +116,13 @@
       .controls div {
         gap: 9px;
       }
+      .jump {
+        display: flex;
+        gap: 8px 18px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        font-size: 13px;
+      }
       input {
         width: 260px;
       }
@@ -260,15 +267,20 @@
         <div>
           <h1>PGMaps pages</h1>
           <p>
-            Browse the four tabs, map panels, Field tools and all 30 catalogue entries. Select a screenshot to
-            enlarge it or open the view in a fresh UIKitWeb session.
+            Select a screenshot to enlarge it. Open live goes to the view in PGMaps. Start here opens the
+            first step for screens that need a tap.
           </p>
+          <div class="jump">
+            <a href="?section=app" id="apps">App screens</a>
+            <a href="?section=Map+catalogue">Map catalogue</a>
+            <a href="?section=projects" id="projects">Projects</a>
+          </div>
         </div>
         <a class="launch" href="../../#pgmaps">Launch PGMaps ↗</a>
       </header>
       <div class="controls">
         <div>
-          <input type="search" aria-label="Find a page" placeholder="Find a page or map" /><select
+          <input type="search" aria-label="Find a page" placeholder="Find a page, map or project" /><select
             aria-label="Section"
           >
             <option value="">All sections</option>
@@ -279,9 +291,9 @@
       <section></section>
       <footer>
         <p>
-          Captured at 402 × 874 from PGMaps’ iOS layout in Chromium. Results and online layers can change.
-          Your data clears when you close or reload a page. GPS, camera capture, device files and offline
-          basemap packs require the native app.
+          Captured at 402 × 874 from PGMaps’ iOS layout in Chromium. Results and online layers can change. App
+          sessions reset on reload. Online planners use the PGMaps website’s separate browser storage. GPS,
+          camera capture, device files and offline basemap packs require the native app.
           <a
             href="https://github.com/ahzs645/PGMaps/tree/b861bd0c742815acb2d022b53928dec94282ca4c/apps/mobile/src"
             >PGMaps source ↗</a
@@ -308,6 +320,7 @@
       const $ = (s) => document.querySelector(s);
       const groups = await fetch('pages.json').then((r) => r.json());
       const catalogue = await fetch('catalogue.json').then((r) => r.json());
+      const projects = await fetch('projects.json').then((r) => r.json());
       groups['Map catalogue'] = catalogue.map(([key, name]) => [
         key,
         name,
@@ -319,6 +332,15 @@
           'mode-parcelmap': 'Parcel boundaries require the online PMTiles source.',
         }[key] || 'Choose ' + name + ' from the Maps tab.',
       ]);
+      const appCount = Object.values(groups).flat().length;
+      const projectCount = Object.values(projects).flat().length;
+      $('#apps').textContent = appCount + ' app views';
+      $('#projects').textContent = projectCount + ' projects';
+      $('select').add(new Option('App views (' + appCount + ')', 'app'));
+      $('select').add(new Option('Projects (' + projectCount + ')', 'projects'));
+      for (const [name, rows] of Object.entries(projects)) {
+        groups[name] = rows.map(([key, title, region]) => [key, title, name + ' · ' + region]);
+      }
       const entries = Object.entries(groups).flatMap(([section, rows]) => {
         $('select').add(new Option(section + ' (' + rows.length + ')', section));
         return rows.map(([key, title, help, route = key]) => ({ section, key, title, help, route }));
@@ -354,7 +376,10 @@
           term = $('input').value.trim().toLowerCase();
         shown = entries.filter(
           (item) =>
-            (!group || group === item.section) &&
+            (!group ||
+              group === item.section ||
+              (group === 'projects' && Object.hasOwn(projects, item.section)) ||
+              (group === 'app' && !Object.hasOwn(projects, item.section))) &&
             [item.title, item.help, item.section].join(' ').toLowerCase().includes(term),
         );
         $('small').textContent = shown.length
@@ -376,8 +401,24 @@
           }),
         );
       }
-      $('input').oninput = update;
-      $('select').onchange = update;
+      const params = new URL(location.href).searchParams;
+      $('select').value = params.get('section') || '';
+      if (!$('select').value) $('select').value = '';
+      $('input').value = params.get('q') || '';
+      function filter() {
+        const url = new URL(location.href);
+        for (const [name, field] of [
+          ['q', 'input'],
+          ['section', 'select'],
+        ]) {
+          if ($(field).value) url.searchParams.set(name, $(field).value);
+          else url.searchParams.delete(name);
+        }
+        history.replaceState(null, '', url);
+        update();
+      }
+      $('input').oninput = filter;
+      $('select').onchange = filter;
       update();
     </script>
   </body>
