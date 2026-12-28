@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>UIKit support · AppPath</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f8faf9;
+        color: #162d35;
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+      }
+      nav,
+      main {
+        max-width: 1190px;
+        margin: auto;
+        padding: 20px 5%;
+      }
+      nav {
+        display: flex;
+        gap: 22px;
+        align-items: center;
+        flex-wrap: wrap;
+        border-bottom: 1px solid #cbdcd5;
+      }
+      nav a:first-child {
+        margin-right: auto;
+        font-size: 21px;
+        letter-spacing: -1px;
+        font-weight: 750;
+        color: #162d35;
+      }
+      a {
+        color: #08634d;
+        text-underline-offset: 3px;
+        font-weight: 600;
+      }
+      nav a {
+        text-decoration: none;
+      }
+      h1,
+      h2,
+      h3 {
+        letter-spacing: -0.045em;
+        line-height: 1.1;
+      }
+      h1 {
+        font-size: clamp(36px, 5vw, 58px);
+        margin: 30px 0 15px;
+      }
+      h2 {
+        margin: 42px 0 12px;
+        font-size: 29px;
+      }
+      p {
+        color: #465f65;
+        max-width: 75ch;
+      }
+      article,
+      .table,
+      aside {
+        border: 1px solid #d7e1de;
+        background: white;
+        border-radius: 17px;
+        padding: 20px;
+      }
+      article > h3 {
+        font-size: 19px;
+        margin: 6px 0;
+      }
+      article p {
+        font-size: 14px;
+      }
+      article small {
+        color: #49726a;
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+        gap: 14px;
+        margin: 20px auto;
+      }
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 24px;
+      }
+      .links a {
+        padding: 10px 14px;
+        text-decoration: none;
+        border-radius: 10px;
+        background: #e1efe9;
+      }
+      .links a:first-child {
+        color: white;
+        background: #096953;
+      }
+      .table {
+        overflow: auto;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        text-align: center;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #e8eeec;
+        padding: 9px;
+      }
+      th {
+        font-size: 13px;
+        background: #e9f1ee;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: 18px;
+        min-width: 185px;
+      }
+      td {
+        color: #116c51;
+      }
+      td.fail {
+        color: #925115;
+      }
+      td button {
+        font: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        text-align: left;
+        color: #162d35;
+      }
+      tr[data-current],
+      tbody tr:hover {
+        background: #e9f5f0;
+        cursor: pointer;
+      }
+      aside {
+        margin-top: 16px;
+      }
+      pre {
+        overflow: auto;
+        background: #172e35;
+        color: white;
+        padding: 15px;
+        border-radius: 9px;
+        font-size: 13px;
+      }
+      aside p {
+        font-size: 14px;
+        max-width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="../../">AppPath</a><a href="../">Renderer lab</a><a href="../pgmaps-pages/">PGMaps pages</a>
+    </nav>
+    <main>
+      <h1>UIKit support</h1>
+      <p>
+        UIKitWeb is the default for Swift source. The TCGer preview compiles selected iOS views with an
+        in-memory collection. PGMaps uses its Expo entry point with UIKitWeb controls, RN Web layout and a
+        MapLibre map. These previews run in the browser. Device authentication, GPS, camera capture and
+        offline packs require a native build.
+      </p>
+      <div class="links">
+        <a href="../../#both">Open both apps</a><a href="../#tcger-ios/tcger-uikit">TCGer iOS and RN</a
+        ><a href="../#uikit/objc">Swift and Objective-C</a><a href="../#objc/wasmany">Compare ARM64 hosts</a>
+      </div>
+      <h2>Which calls compile?</h2>
+      <p>
+        Select a row to see the Swift code and diagnostics. The counts measure 15 individual type checks in
+        Swift 5 language mode. UIKitWeb, OpenPeach and Swiftboard target WebAssembly. Piki targets Linux. A
+        pass can still leave a control unable to respond or a layout unfinished.
+      </p>
+      <div class="table">
+        <table>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <aside id="detail" aria-live="polite"></aside>
+      <h2>Ten projects compared</h2>
+      <p>
+        The links below distinguish running examples in AppPath from projects available for source review.
+        Select a project name for its source or vendor documentation.
+      </p>
+      <section></section>
+    </main>
+    <script type="module">
+      const [probes, wasm, linux, projects] = await Promise.all(
+        ['probes', 'wasm', 'linux', 'projects'].map((k) => fetch(k + '.json').then((r) => r.json())),
+      );
+      const el = (parent, tag, text) => {
+        const child = document.createElement(tag);
+        child.textContent = text ?? '';
+        parent.append(child);
+        return child;
+      };
+      const links = {
+        canvas: ['UIKitWeb sample', 'uikit/'],
+        openpeach: ['OpenPeach previews', '../legacy.html'],
+        dom: ['SwiftUI DOM', 'dom/'],
+        crossswift: ['SwiftUI browser sample', 'cross/'],
+        websim: ['Objective-C sample', 'objc/'],
+        wasmany: ['Run Records.ipa', 'wasmany/'],
+      };
+      for (const item of projects) {
+        const a = el(document.querySelector('section'), 'article');
+        el(a, 'small', item.kind);
+        el(el(a, 'h3'), 'a', item.name).href = item.repo;
+        el(a, 'p', item.surface);
+        el(a, 'p', item.limits);
+        const example = links[item.id];
+        if (example) el(a, 'a', example[0] + ' →').href = '../' + example[1];
+      }
+      const columns = {
+        UIKitWeb: wasm.UIKitWeb,
+        OpenPeach: wasm.OpenPeach,
+        Swiftboard: wasm.Swiftboard,
+        Piki: linux.Piki.checks,
+      };
+      const header = el(document.querySelector('thead'), 'tr');
+      el(header, 'th', 'Swift example');
+      for (const [name, rows] of Object.entries(columns))
+        el(header, 'th', name + ' · ' + rows.filter((e) => e === 'ok').length + '/15');
+      const detail = document.querySelector('aside');
+      probes.forEach(({ title, key, src }, i) => {
+        const row = el(document.querySelector('tbody'), 'tr');
+        const button = el(el(row, 'td'), 'button', title);
+        for (const rows of Object.values(columns))
+          if (rows[i] === 'ok') el(row, 'td', 'Pass');
+          else el(row, 'td', 'Error').className = 'fail';
+        row.onclick = () => {
+          document.querySelector('tr[data-current]')?.removeAttribute('data-current');
+          row.dataset.current = 'true';
+          detail.replaceChildren();
+          el(detail, 'h3', title);
+          el(detail, 'pre', src);
+          for (const [name, rows] of Object.entries(columns))
+            if (rows[i] !== 'ok') el(detail, 'p', name + ' — ' + rows[i]);
+          if (key === 'layout')
+            el(
+              detail,
+              'p',
+              'Linux layout check · UIKitWeb produced [' +
+                linux.UIKitWeb.frame.join(', ') +
+                '] as requested. Piki produced [' +
+                linux.Piki.frame.join(', ') +
+                '].',
+            );
+          if (key === 'story')
+            el(
+              detail,
+              'p',
+              'UIKitWeb accepts the initializer but returns no initial scene. WasmAny can read some compiled storyboards.',
+            );
+          detail.scrollIntoView({ block: 'nearest' });
+        };
+        if (key === 'layout') {
+          row.click();
+          window.scrollTo(0, 0);
+        }
+      });
+    </script>
+  </body>
+</html>

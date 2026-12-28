@@ -1,9 +1,8 @@
 # Click through the OpenPeach previews
 
-[TCGer in SwiftUI](https://projects.ahmadjalil.com/apppath/#tcger) · [PGMaps Field in React Native](https://projects.ahmadjalil.com/apppath/#pgmaps) · [Compare saved captures](https://projects.ahmadjalil.com/apppath/compare.html)
+[TCGer in SwiftUI](https://projects.ahmadjalil.com/apppath/legacy.html#tcger) · [PGMaps Field in React Native](https://projects.ahmadjalil.com/apppath/legacy.html#pgmaps) · [Compare saved captures](https://projects.ahmadjalil.com/apppath/compare.html)
 
-**Recommendation**
-Keep OpenPeach as the browser renderer for both SwiftUI and React Native, with native simulator testing for camera, mapping and other platform-specific features. Confirm real camera input, GPS accuracy and device performance on hardware.
+The [default homepage](https://projects.ahmadjalil.com/apppath/) now uses [UIKitWeb](scripts/apps/README.md). The two earlier OpenPeach journeys below remain available at `legacy.html`. Confirm real camera input, GPS accuracy and device performance on hardware.
 
 The browser runs two purpose-built preview targets. Neither is the complete production app. They use an iPhone 17 Pro layout. The same page supports desktop pointers and phone touch input. The comparison viewer has separate desktop, iPhone web, Pixel web and OpenPeach React Native iOS and Android captures. A device preset in OpenPeach cannot validate an operating system.
 

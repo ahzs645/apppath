@@ -2,14 +2,11 @@
 
 **[Open the interactive previews](https://projects.ahmadjalil.com/apppath/)** · [TCGer SwiftUI](https://projects.ahmadjalil.com/apppath/#tcger) · [PGMaps Field](https://projects.ahmadjalil.com/apppath/#pgmaps) · [Compare captures](https://projects.ahmadjalil.com/apppath/compare.html)
 
-**[Compare mobile apps](https://projects.ahmadjalil.com/apppath/lab/)** · [TCGer in both renderers](https://projects.ahmadjalil.com/apppath/lab/#tcger-web/tcger-peach) · [PGMaps in both renderers](https://projects.ahmadjalil.com/apppath/lab/#pgmaps-web/pgmaps-peach) · [Build and limits](scripts/apps/README.md)
+[Browse PGMaps pages](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) · [Compare TCGer iOS and React Native](https://projects.ahmadjalil.com/apppath/lab/#tcger-ios/tcger-uikit) · [UIKit support](https://projects.ahmadjalil.com/apppath/lab/support/) · [Build and limits](scripts/apps/README.md)
 
+The homepage defaults to **UIKitWeb**. TCGer hosts its SwiftUI dashboard and binder views in a Swift UIKit window, using sample cards and local edits. PGMaps loads its Expo app with the iOS layout, UIKitWeb controls and a live MapLibre map. Both run as web previews. Closing a pane discards its session.
 
-See the [live renderer lab](https://projects.ahmadjalil.com/apppath/lab/) and [Linux build instructions](RENDERERS.md) for side-by-side SwiftUI, UIKit, Web Sim and iOS 26 Liquid Glass comparisons.
-
-**My recommendation** is to keep OpenPeach as the browser renderer for both SwiftUI and React Native, with native simulator testing for camera, mapping and other platform-specific features.
-
-TCGer runs compiled Swift with selected iOS views and a simulated scanner. PGMaps Field runs React Native with its own transit and navigation logic and a browser map. The two interactive previews cover selected flows. See [what works, which features are simulated, and how to build and test the site](PREVIEWS.md).
+The [renderer lab](https://projects.ahmadjalil.com/apppath/lab/) also compares RN Web, OpenPeach, SwiftUI, Web Sim, WasmAny and Liquid Glass examples. See the [Linux build instructions](RENDERERS.md) and [original OpenPeach journeys](PREVIEWS.md). Hardware, system services and native fidelity require device testing.
 
 ## Compare recorded journeys
 

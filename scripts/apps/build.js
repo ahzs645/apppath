@@ -18,6 +18,7 @@ for (const id of ['tcger-web', 'pgmaps-web']) {
   const alias = pg
     ? {
         ...remap,
+        'apppath-pgmaps-launch': host + '/pgmaps/launch.js',
         '@': repo + '/src',
         'bc-climate': repo + '/vendor/bcdatamapper/datascrapers/climate/climatedata-ca/bc-climate',
       }
@@ -87,6 +88,29 @@ for (const id of ['tcger-web', 'pgmaps-web']) {
       {
         name: 'bridges',
         setup(b) {
+          if (pg) {
+            b.onLoad({ filter: /\/apps\/mobile\/src\/App\.tsx$/ }, ({ path }) => {
+              const code = read(path, 'utf8');
+              const anchor = '  const pages = useMapPages(';
+              if (code.split(anchor).length !== 2) throw Error('Check PGMaps launch hook');
+              const launch = '  usePreviewRoute(!!state,workspace,navigation,setMiniApps,showCloudburst)\n';
+              return {
+                contents:
+                  "import {usePreviewRoute} from 'apppath-pgmaps-launch'\n" +
+                  code.replace(anchor, launch + anchor),
+                loader: 'tsx',
+              };
+            });
+            // Browser fetch has a cache option. Sending a native Cache-Control
+            // request header for update checks would force a CORS preflight.
+            b.onLoad({ filter: /\/offline\/checkUpdates\.ts$/ }, ({ path }) => ({
+              contents: read(path, 'utf8').replace(
+                "headers: { 'Cache-Control': 'no-cache' }",
+                "cache: 'no-cache'",
+              ),
+              loader: 'ts',
+            }));
+          }
           b.onLoad({ filter: /.*/ }, (args) =>
             args.suffix === '?raw' ? { contents: read(args.path, 'utf8'), loader: 'text' } : undefined,
           );

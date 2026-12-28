@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Run TCGer and PGMaps side by side with UIKitWeb, RN Web or OpenPeach."
+    />
+    <link rel="icon" href="data:," />
+    <title>Mobile apps · AppPath</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(./tcger/fonts/Inter-Variable.ttf) format('truetype');
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #162d35;
+        --muted: #566970;
+        --line: #d8e2e0;
+        --accent: #096953;
+        color: var(--ink);
+        font:
+          14px/1.55 Inter,
+          system-ui,
+          sans-serif;
+      }
+      body,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      body {
+        background: #f8faf9;
+      }
+      a,
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      a {
+        text-decoration: none;
+      }
+      a:hover,
+      button:hover {
+        color: var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid #e38536;
+        outline-offset: 3px;
+      }
+      header,
+      .brand,
+      nav,
+      .bar,
+      .tools,
+      .foot,
+      .choice {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        justify-content: space-between;
+        padding: 16px 4vw;
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        font-weight: 740;
+        font-size: 21px;
+        letter-spacing: -1px;
+        gap: 10px;
+      }
+      nav {
+        gap: clamp(14px, 2vw, 32px);
+        font-weight: 550;
+        font-size: 13px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(240px, 0.8fr) repeat(2, minmax(0, 1fr));
+        align-items: center;
+        gap: clamp(25px, 4.6vw, 80px);
+        max-width: 1370px;
+        min-height: calc(100svh - 69px);
+        padding: 30px 5%;
+        margin: auto;
+      }
+      main[data-layout='one'] {
+        grid-template-columns: minmax(270px, 360px) minmax(0, 420px);
+        justify-content: center;
+        gap: 9vw;
+      }
+      h1 {
+        font-size: clamp(36px, 3.7vw, 58px);
+        font-weight: 670;
+        letter-spacing: -0.055em;
+        line-height: 1.03;
+        margin: 0 0 15px;
+      }
+      p {
+        color: var(--muted);
+      }
+      .choice {
+        isolation: isolate;
+        background: #e8eeec;
+        border-radius: 13px;
+        padding: 4px;
+        margin: 25px 0 16px;
+        gap: 4px;
+      }
+      .choice a {
+        flex: 1;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 9px 0;
+        border-radius: 9px;
+        color: #49615f;
+      }
+      .choice a[aria-current='page'] {
+        background: white;
+        color: #0b5545;
+        box-shadow: 0 1px 4px #1324211a;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 570;
+      }
+      select {
+        min-width: 135px;
+        padding: 9px 12px;
+        border: 1px solid #c1d1ce;
+        border-radius: 10px;
+        font-weight: 600;
+        background: white;
+      }
+      .guide {
+        border-top: 1px solid var(--line);
+        margin-top: 24px;
+        font-size: 13px;
+      }
+      .guide p {
+        margin: 16px 0;
+      }
+      .guide b {
+        display: block;
+        font-size: 14px;
+        font-weight: 640;
+        letter-spacing: -0.2px;
+        color: var(--ink);
+        margin-bottom: 3px;
+      }
+      .guide a,
+      .foot a {
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .details {
+        border-top: 1px solid var(--line);
+        padding-top: 17px;
+        font-size: 12px;
+      }
+      .device {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .device > .screen,
+      .device > .bar,
+      .device > .foot {
+        width: min(100%, 402px, max(257px, calc((100svh - 232px) * 0.46)));
+      }
+      .bar,
+      .foot {
+        justify-content: space-between;
+        gap: 7px;
+      }
+      .bar {
+        margin-bottom: 16px;
+      }
+      h2 {
+        font-size: 19px;
+        font-weight: 660;
+        letter-spacing: -0.7px;
+      }
+      .tools {
+        gap: 6px;
+      }
+      .tools button,
+      .tools a {
+        padding: 0;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        background: white;
+        border-radius: 10px;
+      }
+      .tools button:hover,
+      .tools a:hover {
+        border-color: var(--accent);
+      }
+      .tools svg {
+        height: 16px;
+        width: 16px;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        stroke-width: 1.75;
+      }
+      .screen {
+        position: relative;
+        aspect-ratio: 402/874;
+        border-radius: 11% / 5.06%;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 6px #202830,
+          0 0 0 7.5px #788389,
+          0 18px 32px -10px #14282d44;
+        background: #fff;
+        isolation: isolate;
+      }
+      iframe {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 402px;
+        height: 874px;
+        border: 0;
+        transform-origin: 0 0;
+      }
+      .foot {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 21px;
+      }
+      .state {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .state:before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #cb8928;
+      }
+      .state[data-ready='true']:before {
+        background: #078361;
+      }
+      .state[data-ready='false']:before {
+        background: #c04836;
+      }
+      .help {
+        display: none;
+      }
+      @media (max-width: 960px) {
+        main,
+        main[data-layout='one'] {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 20px 38px;
+          max-width: 850px;
+          align-content: start;
+          padding-top: 16px;
+        }
+        .intro {
+          grid-column: 1/-1;
+          display: flex;
+          gap: 14px;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+        }
+        .intro > p,
+        .guide,
+        h1 {
+          display: none;
+        }
+        .choice {
+          width: 275px;
+          margin: 0;
+        }
+        label {
+          gap: 10px;
+        }
+        .help {
+          display: block;
+          font-size: 12px;
+          text-align: center;
+          grid-column: 1/-1;
+          color: var(--muted);
+        }
+        main[data-layout='one'] .device {
+          grid-column: 1/-1;
+        }
+        .device > .screen,
+        .device > .bar,
+        .device > .foot {
+          width: min(100%, 402px, max(245px, calc((100svh - 280px) * 0.46)));
+        }
+      }
+      @media (max-width: 660px) {
+        header {
+          padding: 12px 4%;
+        }
+        nav {
+          gap: 12px;
+          font-size: 12px;
+        }
+        nav .extra {
+          display: none;
+        }
+        .brand {
+          font-size: 17px;
+          gap: 6px;
+        }
+        .brand svg {
+          width: 26px;
+          height: 26px;
+        }
+        main,
+        main[data-layout='one'] {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 12px 5% 24px;
+          gap: 14px;
+        }
+        .intro {
+          flex-wrap: nowrap;
+          gap: 8px;
+        }
+        label span,
+        .choice a:first-child {
+          display: none;
+        }
+        .choice {
+          width: 55%;
+          padding: 3px;
+        }
+        .choice a {
+          font-size: 12px;
+          padding: 7px 0;
+        }
+        select {
+          min-width: 0;
+          font-size: 12px;
+          padding: 8px;
+        }
+        .device > .screen,
+        .device > .bar,
+        .device > .foot {
+          width: min(94%, 402px, max(242px, calc((100svh - 241px) * 0.46)));
+        }
+        .bar {
+          margin-bottom: 11px;
+        }
+        .foot {
+          margin-top: 16px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"
+        ><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#213239" />
+          <path
+            d="M10 23V13a4 4 0 1 1 8 0v10a4 4 0 1 0 8 0V13"
+            stroke="#a4efca"
+            stroke-width="3"
+            fill="none"
+          />
+          <g fill="white">
+            <circle cx="10" cy="24" r="3" />
+            <circle cx="26" cy="12" r="3" />
+          </g></svg
+        >AppPath</a
+      >
+      <nav>
+        <a href="./lab/">Renderer lab</a><a href="./lab/support/">UIKit support</a
+        ><a class="extra" href="./compare.html">Captures</a
+        ><a class="extra" href="https://github.com/ahzs645/apppath">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Mobile apps</h1>
+        <p>Explore the card library and Prince George map. Each phone runs an independent session.</p>
+        <div class="choice" aria-label="Choose apps">
+          <a href="#both">Both</a><a href="#tcger">TCGer</a><a href="#pgmaps">PGMaps</a>
+        </div>
+        <label
+          ><span>Renderer</span
+          ><select aria-label="Renderer">
+            <option value="uikit">UIKitWeb</option>
+            <option value="hybrid">UIKitWeb · RN</option>
+            <option value="web">RN Web</option>
+            <option value="peach">OpenPeach</option>
+          </select></label
+        >
+        <div class="guide">
+          <p data-guide="tcger"><b>TCGer</b><span></span> <a href="./lab/tcger-uikit/"></a></p>
+          <p data-guide="pgmaps">
+            <b>PGMaps</b><span></span> <a href="./lab/pgmaps-pages/">Browse PGMaps pages</a>
+          </p>
+          <p class="details"></p>
+          <a href="./legacy.html" id="legacy">Original OpenPeach previews</a>
+        </div>
+      </div>
+      <template>
+        <section class="device">
+          <div class="bar">
+            <h2></h2>
+            <div class="tools">
+              <button>
+                <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></svg>
+              </button>
+              <a target="_blank" rel="noopener"
+                ><svg viewBox="0 0 24 24">
+                  <path
+                    d="M14 4h6v6M20 4l-9 9M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"
+                  /></svg
+              ></a>
+            </div>
+          </div>
+          <div class="screen"></div>
+          <div class="foot"><span role="status" class="state"></span><a>Compare</a></div>
+        </section>
+      </template>
+      <p class="help">
+        Temporary sessions · <a href="./lab/pgmaps-pages/">PGMaps pages</a> ·
+        <a href="./lab/support/">Browser limits</a>
+      </p>
+    </main>
+    <script type="module">
+      const main = document.querySelector('main');
+      const select = document.querySelector('select');
+      const narrow = matchMedia('(max-width:660px)');
+      const params = new URLSearchParams(location.search);
+      const requested = params.get('renderer');
+      if (['peach', 'web', 'uikit', 'hybrid'].includes(requested)) select.value = requested;
+      const apps = [
+        ['tcger', 'TCGer'],
+        ['pgmaps', 'PGMaps'],
+      ].map(([id, name]) => {
+        const node = document.querySelector('template').content.firstElementChild.cloneNode(true);
+        node.dataset.app = id;
+        node.querySelector('h2').textContent = name;
+        const reload = node.querySelector('button');
+        const open = node.querySelector('.tools a');
+        reload.title = 'Restart ' + name;
+        reload.setAttribute('aria-label', reload.title);
+        open.title = 'Open ' + name + ' alone';
+        open.setAttribute('aria-label', open.title);
+        const screen = node.querySelector('.screen');
+        const status = node.querySelector('.state');
+        let timer;
+        const fit = () => {
+          if (screen.firstChild)
+            screen.firstChild.style.transform = 'scale(' + screen.getBoundingClientRect().width / 402 + ')';
+        };
+        new ResizeObserver(fit).observe(screen);
+        function load() {
+          clearInterval(timer);
+          const ios = id === 'tcger' && select.value === 'uikit';
+          const mode = ios ? 'ios' : select.value === 'hybrid' ? 'uikit' : select.value;
+          const renderer = ios
+            ? 'iOS · UIKitWeb'
+            : mode === 'uikit'
+              ? 'RN · UIKitWeb'
+              : select.selectedOptions[0].text;
+          const frame = document.createElement('iframe');
+          frame.title = name + ' · ' + renderer;
+          frame.src = './lab/' + id + '-' + mode + '/' + (mode === 'peach' ? '?embed' : '');
+          if (id === 'pgmaps' && params.has('page') && mode !== 'peach') {
+            const link = new URL(frame.src);
+            link.searchParams.set('page', params.get('page'));
+            frame.src = link.href;
+          }
+          open.href = frame.src;
+          node.querySelector('.foot a').href =
+            './lab/#' +
+            id +
+            '-' +
+            mode +
+            '/' +
+            id +
+            '-' +
+            (ios ? 'uikit' : id === 'tcger' ? 'ios' : mode === 'uikit' ? 'web' : 'uikit');
+          status.textContent = 'Loading ' + renderer + '…';
+          delete status.dataset.ready;
+          screen.replaceChildren(frame);
+          fit();
+          const deadline = Date.now() + 90000;
+          timer = setInterval(() => {
+            const doc = frame.contentDocument;
+            const ready =
+              mode === 'peach'
+                ? frame.contentWindow.__OPENPEACH_STATE__?.lastRenderedFrame > 0
+                : doc?.querySelector(
+                    ios
+                      ? '#app canvas'
+                      : mode === 'uikit'
+                        ? 'canvas[data-uikit="UILabel"]'
+                        : '#mobile [role=button]',
+                  );
+            if (ready || doc?.querySelector('#status[data-error]') || Date.now() > deadline) {
+              clearInterval(timer);
+              status.dataset.ready = String(!!ready);
+              status.textContent = ready ? renderer : 'Could not start · Try reloading';
+            }
+          }, 200);
+        }
+        reload.onclick = load;
+        main.insertBefore(node, main.querySelector('.help'));
+        return {
+          id,
+          show(visible, refresh) {
+            node.hidden = !visible;
+            document.querySelector('[data-guide=' + id + ']').hidden = !visible;
+            if (!visible) {
+              clearInterval(timer);
+              screen.replaceChildren();
+            } else if (refresh || !screen.firstChild) load();
+          },
+        };
+      });
+      function update(refresh = false) {
+        const key = location.hash.slice(1);
+        const choice = apps.some((a) => a.id === key) ? key : narrow.matches ? 'tcger' : 'both';
+        main.dataset.layout = choice === 'both' ? 'both' : 'one';
+        for (const a of document.querySelectorAll('.choice a')) {
+          if (a.hash === '#' + choice) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        }
+        for (const app of apps) app.show(choice === 'both' || choice === app.id, refresh);
+        document.querySelector('#legacy').href = './legacy.html' + (choice === 'both' ? '' : '#' + choice);
+        const kit = select.value === 'uikit',
+          peach = select.value === 'peach';
+        const tip = document.querySelector('[data-guide=tcger]');
+        tip.querySelector('a').href = kit ? '?renderer=hybrid#tcger' : './#tcger';
+        tip.querySelector('a').textContent = kit ? 'Open React Native app' : 'Open iOS dashboard';
+        tip.querySelector('span').textContent = kit
+          ? 'Open First editions, change a card count, then return to the dashboard.'
+          : 'Choose Try demo to browse the 12-card library.';
+        document.querySelector('[data-guide=pgmaps] span').textContent = peach
+          ? 'Try Maps or Saved. This renderer uses periodic map snapshots.'
+          : 'Tap Explorer for results, Maps for the catalogue or Field to place a point.';
+        document.querySelector('.details').textContent =
+          (kit
+            ? 'TCGer runs selected iOS SwiftUI views with sample data. PGMaps uses UIKitWeb controls, RN Web layout and MapLibre. '
+            : '') + 'Sessions reset on reload. Camera, GPS and sign-in are unavailable.';
+      }
+      select.onchange = () => {
+        const url = new URL(location.href);
+        if (select.value === 'uikit') url.searchParams.delete('renderer');
+        else url.searchParams.set('renderer', select.value);
+        history.replaceState(null, '', url);
+        update(true);
+      };
+      addEventListener('hashchange', () => update());
+      narrow.addEventListener('change', () => update());
+      update();
+    </script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 // Per-frame, in-memory services. This comparison must never write to a device or a real account.
 const dbs = new Map(),
-  files = new Map();
+  files = new Map(),
+  directories = new Set();
 let ready;
 const SQL = () =>
   (ready ??= window.initSqlJs({ locateFile: () => new URL('../mobile/sql-wasm.wasm', location.href).href }));
@@ -84,7 +85,8 @@ class File {
     return files.has(this.uri);
   }
   get size() {
-    return files.get(this.uri)?.length || 0;
+    const data = files.get(this.uri);
+    return typeof data === 'string' ? new TextEncoder().encode(data).byteLength : (data?.byteLength ?? 0);
   }
   create() {
     files.set(this.uri, '');
@@ -95,10 +97,19 @@ class File {
   write(data) {
     files.set(this.uri, data);
   }
+  move(destination) {
+    if (!this.exists) throw new Error('No file to move');
+    files.set(destination.uri, files.get(this.uri));
+    files.delete(this.uri);
+    this.uri = destination.uri;
+    this.name = destination.name;
+  }
   async bytes() {
     if (!this.exists) {
       if (!this.uri.startsWith('./assets/')) throw Error('File unavailable');
-      return new Uint8Array(await (await fetch(new URL(this.uri, window.mobileBase))).arrayBuffer());
+      const response = await fetch(new URL(this.uri, window.mobileBase));
+      if (!response.ok) throw new Error('Could not load the bundled asset');
+      return new Uint8Array(await response.arrayBuffer());
     }
     let b = files.get(this.uri);
     return typeof b === 'string' ? new TextEncoder().encode(b) : b;
@@ -107,9 +118,45 @@ class File {
     return new TextDecoder().decode(await this.bytes());
   }
 }
+// PGMaps commits a completed data download by moving a staging directory.
+// Keep the transaction entirely inside the iframe, including nested files.
 class Directory extends File {
+  get exists() {
+    return directories.has(this.uri);
+  }
+  create({ intermediates } = {}) {
+    directories.add(this.uri);
+    if (intermediates) {
+      let path = this.uri;
+      while (path.includes('/')) {
+        path = path.slice(0, path.lastIndexOf('/'));
+        directories.add(path);
+      }
+    }
+  }
   list() {
-    return [];
+    const child = (path) => path.startsWith(this.uri + '/') && !path.slice(this.uri.length + 1).includes('/');
+    return [
+      ...Array.from(directories)
+        .filter(child)
+        .map((path) => new Directory(path)),
+      ...Array.from(files.keys())
+        .filter(child)
+        .map((path) => new File(path)),
+    ];
+  }
+  delete() {
+    for (const entry of this.list()) entry.delete();
+    directories.delete(this.uri);
+  }
+  move(destination) {
+    if (!this.exists || destination.exists || destination.uri.startsWith(this.uri + '/'))
+      throw new Error('Invalid directory move');
+    destination.create({ intermediates: true });
+    for (const entry of this.list()) entry.move(new entry.constructor(destination, entry.name));
+    directories.delete(this.uri);
+    this.uri = destination.uri;
+    this.name = destination.name;
   }
 }
 const none = async () => ({ canceled: true }),
@@ -163,7 +210,20 @@ export const services = {
     useCameraPermissions: () => [{ granted: false, canAskAgain: false }, denied],
   },
   'expo/fetch': { fetch: window.fetch.bind(window) },
-  'expo-asset': { Asset: { fromModule: (uri) => ({ uri, localUri: uri }) } },
+  'expo-asset': {
+    Asset: {
+      fromModule: (uri) => {
+        if (!uri) throw new Error('Asset unavailable in the browser.');
+        return {
+          uri,
+          localUri: uri,
+          async downloadAsync() {
+            return this;
+          },
+        };
+      },
+    },
+  },
   'expo-location': {
     Accuracy: { Balanced: 3, High: 4, Highest: 5, BestForNavigation: 6 },
     getForegroundPermissionsAsync: denied,
@@ -175,21 +235,22 @@ export const services = {
     getLastKnownPositionAsync: async () => null,
   },
   'expo-haptics': {
-    impactAsync: noop,
-    selectionAsync: noop,
-    notificationAsync: noop,
+    impactAsync: async () => {},
+    selectionAsync: async () => {},
+    notificationAsync: async () => {},
     ImpactFeedbackStyle: {},
     NotificationFeedbackType: {},
   },
   'expo-task-manager': { defineTask: noop, isTaskRegisteredAsync: no },
   'expo-status-bar': { StatusBar: () => null },
   'expo-constants': { expoConfig: { version: 'AppPath' }, executionEnvironment: 'browser' },
-  'expo-splash-screen': { hide: noop, hideAsync: noop, preventAutoHideAsync: noop },
+  'expo-splash-screen': { hide: noop, hideAsync: async () => {}, preventAutoHideAsync: async () => {} },
   'expo-updates': {
     useUpdates: () => ({ currentlyRunning: { isEmbeddedLaunch: true } }),
     isEnabled: false,
     checkForUpdateAsync: async () => ({ isAvailable: false }),
   },
-  'pgmaps-ski-assets': {},
+  // Let SkiMap use its online terrain fallback when no native archive is installed.
+  'pgmaps-ski-assets': { revelstoke: {}, hart: {} },
   '@expo/dom-webview': { DomWebView: () => null },
 };

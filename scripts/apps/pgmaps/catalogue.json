@@ -1,0 +1,122 @@
+[
+  [
+    "mode-explorer",
+    "Explorer"
+  ],
+  [
+    "mode-food",
+    "Food Safety"
+  ],
+  [
+    "mode-parks",
+    "Parks & Trails"
+  ],
+  [
+    "mode-transit",
+    "Transit"
+  ],
+  [
+    "mode-ev",
+    "EV Chargers"
+  ],
+  [
+    "mode-projects",
+    "Projects"
+  ],
+  [
+    "open-ski-hills",
+    "Ski Hills"
+  ],
+  [
+    "open-unbc",
+    "UNBC campus"
+  ],
+  [
+    "mode-air",
+    "Air Quality"
+  ],
+  [
+    "mode-heatShade",
+    "Heat & Shade"
+  ],
+  [
+    "mode-water",
+    "Drinking water"
+  ],
+  [
+    "mode-flood",
+    "Flood"
+  ],
+  [
+    "mode-drought",
+    "Drought"
+  ],
+  [
+    "mode-monitoring",
+    "Monitoring"
+  ],
+  [
+    "mode-canue",
+    "CANUE"
+  ],
+  [
+    "mode-openLitterMap",
+    "Litter"
+  ],
+  [
+    "mode-census",
+    "Census"
+  ],
+  [
+    "mode-crime",
+    "Property Crime"
+  ],
+  [
+    "mode-walkability",
+    "Walkability"
+  ],
+  [
+    "mode-network",
+    "Network coverage"
+  ],
+  [
+    "mode-icbc",
+    "ICBC crashes"
+  ],
+  [
+    "mode-wars",
+    "WARS wildlife collisions"
+  ],
+  [
+    "mode-assessment",
+    "BC Assessment"
+  ],
+  [
+    "mode-parcelmap",
+    "ParcelMap"
+  ],
+  [
+    "mode-bcer",
+    "BCER wells"
+  ],
+  [
+    "mode-remediation",
+    "Remediation"
+  ],
+  [
+    "mode-index",
+    "Index Lab"
+  ],
+  [
+    "mode-density",
+    "Density Lab"
+  ],
+  [
+    "mode-correlate",
+    "Correlation Lab"
+  ],
+  [
+    "open-cloudburst",
+    "Cloudburst"
+  ]
+]

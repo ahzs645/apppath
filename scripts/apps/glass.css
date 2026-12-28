@@ -26,3 +26,23 @@ body:has(#mobile) {
     --edge: #ffffff52;
   }
 }
+[data-uikit-fill] {
+  background-color: transparent !important;
+  isolation: isolate;
+}
+[data-uikit-fill] > canvas[data-uikit] {
+  z-index: -1;
+}
+#status {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: #f6f8fb;
+  color: #32465a;
+  font:
+    500 14px/1.5 system-ui,
+    sans-serif;
+  text-align: center;
+}

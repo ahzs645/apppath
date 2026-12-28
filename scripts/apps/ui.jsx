@@ -62,62 +62,184 @@ export function MapTabs({ tabs, selectedTab, onSelectionChange }) {
     </View>
   );
 }
+// A native state handle keeps its identity across edits. PGMaps puts these
+// handles in effect dependency arrays, including the effect that clears search.
 function useNativeState(initial) {
   const [value, set] = useState(initial);
-  return useMemo(() => ({ value, get: () => value, set, setValue: set }), [value]);
+  const handle = useMemo(() => ({ get: () => handle.value, set, setValue: set }), []);
+  handle.value = value;
+  return handle;
 }
+const mod = (mods, name) => mods?.find((m) => m?.name === name)?.args[0];
+const labelOf = (p) => p.accessibilityLabel || mod(p.modifiers, 'accessibilityLabel');
+const inactive = (p) => p.disabled || mod(p.modifiers, 'disabled');
 const part = (p) => (typeof p === 'string' || typeof p === 'number' ? <Text>{p}</Text> : p);
-const group = ({ children, style, spacing }) => (
-  <View style={[{ gap: spacing ?? 3 }, style]}>{React.Children.map(children, part)}</View>
+const group = ({ children, style, spacing, alignment }) => (
+  <View style={[{ gap: spacing ?? 3, alignItems: alignment === 'center' ? 'center' : undefined }, style]}>
+    {React.Children.map(children, part)}
+  </View>
 );
-const row = (p) => group({ ...p, style: [{ flexDirection: 'row', alignItems: 'center' }, p.style] });
-const button = ({ label, title, children, onPress, systemImage, disabled, modifiers = [] }) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={modifiers.find((m) => m?.name === 'accessibilityLabel')?.args[0]}
-    disabled={disabled}
-    onPress={onPress}
-    style={{ padding: 8, flexDirection: 'row', alignItems: 'center', gap: 5 }}
-  >
-    {systemImage && <SymbolView name={systemImage} />}
-    {React.Children.map(children ?? label ?? title, part)}
-  </Pressable>
-);
+const row = (p) =>
+  group({ ...p, style: [{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }, p.style] });
+function button(props) {
+  const { label, title, children, onPress, systemImage, modifiers, role, testID } = props;
+  const iconOnly = mod(modifiers, 'labelStyle') === 'iconOnly' && systemImage;
+  const caption = children ?? label ?? title ?? (role === 'close' ? 'Done' : '');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={labelOf(props) || label || (role === 'close' ? 'Close' : undefined)}
+      testID={testID}
+      disabled={inactive(props)}
+      onPress={onPress}
+      style={{
+        minHeight: 38,
+        padding: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        opacity: inactive(props) ? 0.45 : 1,
+      }}
+    >
+      {systemImage && <SymbolView name={systemImage} />}
+      {!iconOnly &&
+        (typeof caption === 'string' ? (
+          <Text style={{ color: '#0069d9', fontSize: 16, flexShrink: 1 }}>{caption}</Text>
+        ) : (
+          React.Children.map(caption, part)
+        ))}
+    </Pressable>
+  );
+}
+function ListItem(props) {
+  const { leading, trailing, children, supportingText, onPress, onLongPress, testID } = props;
+  const clickable = !!(onPress || onLongPress);
+  const Item = clickable ? Pressable : View;
+  const disabled = inactive(props);
+  return (
+    <Item
+      testID={testID}
+      accessibilityRole={clickable ? 'button' : undefined}
+      accessibilityLabel={labelOf(props)}
+      {...(clickable ? { onPress, onLongPress, disabled } : {})}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: 40,
+        paddingVertical: 5,
+        gap: 10,
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      {part(leading)}
+      <View style={{ flex: 1, gap: 3 }}>
+        {typeof children === 'string' ? (
+          <Text style={{ fontSize: 16 }}>{children}</Text>
+        ) : (
+          React.Children.map(children, part)
+        )}
+        {part(supportingText)}
+      </View>
+      {part(trailing)}
+    </Item>
+  );
+}
+// The OpenPeach RN renderer cannot consume the Modal host object as a
+// React child. A screen-sized presenter keeps the same controls and events.
+const Presenter = PEACH
+  ? ({ children }) => (
+      <View style={{ position: 'absolute', top: 0, left: 0, width: 402, height: 874, zIndex: 1000 }}>
+        {children}
+      </View>
+    )
+  : Modal;
 function Sheet({ isPresented, onIsPresentedChange, onDismiss, children }) {
+  const shown = React.useRef(false);
+  React.useEffect(() => {
+    if (!isPresented && shown.current) onDismiss?.();
+    shown.current = !!isPresented;
+  }, [isPresented]);
   if (!isPresented) return null;
   const close = () => {
     onIsPresentedChange?.(false);
-    onDismiss?.();
   };
   return (
-    <Modal visible transparent onRequestClose={close}>
+    <Presenter visible transparent onRequestClose={close}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable onPress={close} style={{ flex: 1 }} />
-        <Glass style={{ maxHeight: 720, borderRadius: 27, padding: 15, backgroundColor: '#f4f7faf5' }}>
-          <Pressable onPress={close}>
+        <Glass
+          style={{
+            maxHeight: '90%',
+            borderTopLeftRadius: 27,
+            borderTopRightRadius: 27,
+            paddingTop: 4,
+            backgroundColor: '#f4f7faf5',
+          }}
+        >
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss sheet" onPress={close}>
             <Text style={{ alignSelf: 'center', fontSize: 24 }}>━</Text>
           </Pressable>
-          <ScrollView>{children}</ScrollView>
+          <ScrollView contentContainerStyle={{ paddingBottom: 18 }}>{children}</ScrollView>
         </Glass>
       </View>
-    </Modal>
+    </Presenter>
   );
 }
-function field({ value, text, placeholder, onValueChange, onChangeText, ...p }) {
+const field = React.forwardRef((props, ref) => {
+  const {
+    value,
+    text,
+    placeholder,
+    onValueChange,
+    onChangeText,
+    onTextChange,
+    onFocusChange,
+    testID,
+    autoFocus,
+  } = props;
+  const input = React.useRef(null);
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      focus: async () => input.current?.focus(),
+      blur: async () => input.current?.blur(),
+      clear: async () => input.current?.clear(),
+    }),
+    [],
+  );
   return (
     <TextInput
-      style={{ minHeight: 36, padding: 8 }}
+      ref={input}
+      testID={testID}
+      autoFocus={autoFocus}
+      onFocus={() => onFocusChange?.(true)}
+      onBlur={() => onFocusChange?.(false)}
+      accessibilityLabel={labelOf(props) || placeholder}
+      style={{
+        minHeight: 40,
+        flexGrow: 1,
+        flexShrink: 1,
+        minWidth: 0,
+        fontSize: 16,
+        padding: 9,
+        backgroundColor: '#e7e9ee',
+        borderRadius: 11,
+      }}
       value={value?.value ?? text?.value ?? value ?? text}
       placeholder={placeholder}
+      maxLength={props.maxLength}
+      multiline={props.multiline}
+      editable={!inactive(props)}
       onChangeText={(s) => {
         value?.set?.(s);
         text?.set?.(s);
         onValueChange?.(s);
         onChangeText?.(s);
+        onTextChange?.(s);
       }}
     />
   );
-}
+});
 function Popover({ children, isPresented, onIsPresentedChange }) {
   const [trigger, content] = React.Children.toArray(children);
   return (
@@ -129,12 +251,45 @@ function Popover({ children, isPresented, onIsPresentedChange }) {
     </>
   );
 }
-function Menu({ children, label, title, systemImage, onPrimaryAction, testID }) {
+function Menu({
+  children,
+  label,
+  title,
+  systemImage,
+  onPrimaryAction,
+  testID,
+  modifiers,
+  accessibilityLabel,
+}) {
   const [open, set] = useState(false);
   return (
     <>
-      <Pressable testID={testID} onLongPress={() => set(true)} onPress={onPrimaryAction || (() => set(true))}>
-        {label ? part(label) : systemImage ? <SymbolView name={systemImage} /> : part(title || '•••')}
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={
+          accessibilityLabel ||
+          mod(modifiers, 'accessibilityLabel') ||
+          (typeof label === 'string' ? label : undefined)
+        }
+        style={{
+          minHeight: 36,
+          justifyContent: 'center',
+          paddingHorizontal: typeof label === 'string' ? 7 : 0,
+          flexShrink: 1,
+        }}
+        onLongPress={() => set(true)}
+        onPress={onPrimaryAction || (() => set(true))}
+      >
+        {systemImage && mod(modifiers, 'labelStyle') === 'iconOnly' ? (
+          <SymbolView name={systemImage} />
+        ) : label ? (
+          part(label)
+        ) : systemImage ? (
+          <SymbolView name={systemImage} />
+        ) : (
+          part(title || '•••')
+        )}
       </Pressable>
       <Sheet isPresented={open} onIsPresentedChange={set}>
         <Pressable onPress={() => set(false)}>
@@ -153,11 +308,50 @@ function Menu({ children, label, title, systemImage, onPrimaryAction, testID }) 
     </>
   );
 }
-function Picker({ children, onValueChange, selectedValue, accessibilityLabel }) {
-  const opts = React.Children.toArray(children);
+function Picker(props) {
+  const { children, selectedValue, selection, onSelectionChange, onValueChange, modifiers, testID } = props;
+  const choices = React.Children.toArray(children).map((c) => ({
+    value: c.props.value ?? mod(c.props.modifiers, 'tag'),
+    label: c.props.label ?? c.props.children,
+  }));
+  const selected = selection ?? selectedValue;
+  const pick = onSelectionChange ?? onValueChange;
+  if (mod(modifiers, 'pickerStyle') === 'segmented')
+    return (
+      <View
+        testID={testID}
+        style={{ flexDirection: 'row', padding: 3, borderRadius: 11, backgroundColor: '#e5e7eb' }}
+      >
+        {choices.map((o) => (
+          <Pressable
+            key={o.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: selected === o.value }}
+            disabled={inactive(props)}
+            onPress={() => pick(o.value)}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: 8,
+              paddingVertical: 8,
+              backgroundColor: selected === o.value ? 'white' : 'transparent',
+            }}
+          >
+            {part(o.label)}
+          </Pressable>
+        ))}
+      </View>
+    );
   return (
-    <Menu label={opts.find((c) => c.props.value === selectedValue)?.props.label || accessibilityLabel}>
-      {opts.map((c) => React.cloneElement(c, { onPress: () => onValueChange?.(c.props.value) }))}
+    <Menu
+      testID={testID}
+      accessibilityLabel={labelOf(props)}
+      label={choices.find((c) => c.value === selected)?.label || labelOf(props)}
+    >
+      {choices.map((o) => (
+        <ui.Button key={o.value} label={o.label} onPress={() => pick?.(o.value)} />
+      ))}
     </Menu>
   );
 }
@@ -181,12 +375,36 @@ function NavigationStack({ path = [], onPathChange, children }) {
 }
 function Toolbar({ children }) {
   const parts = React.Children.toArray(children);
+  const body = parts.find((p) => p.type !== ui.Toolbar.Content);
+  const controls = parts.find((p) => p.type === ui.Toolbar.Content);
+  // The Form can be inside a VStack when search is open.
+  const forms = [body, ...React.Children.toArray(body?.props?.children)].filter(React.isValidElement);
+  const form = forms.find((c) => mod(c.props.modifiers, 'navigationTitle'));
+  const name = mod(form?.props.modifiers, 'navigationTitle');
+  const search = form?.props.modifiers?.find((m) => m?.name === 'searchable')?.args;
+  const custom = React.Children.toArray(controls?.props.children).some(
+    (p) => p.props?.placement === 'principal',
+  );
   return (
-    <View style={{ flex: 1, paddingTop: PEACH ? 52 : 12, backgroundColor: '#f3f4f8' }}>
-      {parts.find((p) => p.type === ui.Toolbar.Content)}
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 125 }}>
-        {parts.filter((p) => p.type !== ui.Toolbar.Content)}
-      </ScrollView>
+    <View style={{ flex: 1, paddingTop: PEACH ? 52 : 9, backgroundColor: '#f3f4f8' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 12,
+          gap: 6,
+          justifyContent: 'space-between',
+        }}
+      >
+        {!!name && !custom && <Text style={{ fontSize: 22, fontWeight: '700', flexShrink: 1 }}>{name}</Text>}
+        {controls}
+      </View>
+      {search && (
+        <View style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+          <ui.TextField text={search[0]} placeholder={search[1].prompt} onTextChange={search[1].onChange} />
+        </View>
+      )}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 115 }}>{body}</ScrollView>
     </View>
   );
 }
@@ -206,24 +424,44 @@ export const ui = {
   Column: group,
   FieldGroup: slot({ Section: section, SectionFooter: group, Title: Text }),
   Row: row,
-  Text,
+  Text: ({ textStyle, style, children, ...props }) => (
+    <Text
+      style={[{ flexShrink: 1 }, textStyle, style]}
+      numberOfLines={props.numberOfLines ?? mod(props.modifiers, 'lineLimit')}
+    >
+      {children}
+    </Text>
+  ),
   TextInput: field,
-  Switch,
+  Switch: ({ label, ...props }) =>
+    label ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42 }}>
+        <Text style={{ fontSize: 16, flex: 1 }}>{label}</Text>
+        <Switch accessibilityLabel={label} {...props} />
+      </View>
+    ) : (
+      <Switch {...props} />
+    ),
   ScrollView,
   Host: group,
   Spacer: () => <View style={{ flex: 1 }} />,
-  RNHostView: group,
+  // A native grid waits for a nonzero host measurement before mounting its
+  // virtualized rows. A nested ScrollView has no intrinsic height to offer.
+  RNHostView: ({ children, matchContents, onLayout, style }) => (
+    <View onLayout={onLayout} style={[!matchContents && onLayout && { height: 460 }, style]}>
+      {children}
+    </View>
+  ),
   Button: button,
   BottomSheet: Sheet,
   Group: group,
   Form: slot({ Section: section }),
   VStack: group,
   HStack: row,
-  ListItem: slot({ Title: Text, Subtitle: Text, Leading: group, Trailing: group }),
+  ListItem: Object.assign(ListItem, { Title: Text, Subtitle: Text, Leading: group, Trailing: group }),
   TabView: slot({ Tab: group }),
   Toolbar: Object.assign(Toolbar, {
-    Content: (p) =>
-      row({ ...p, style: { paddingHorizontal: 12, justifyContent: 'space-between', flexWrap: 'wrap' } }),
+    Content: (p) => row({ ...p, style: { justifyContent: 'flex-end', flexWrap: 'wrap', flexShrink: 1 } }),
   }),
   ToolbarItem: group,
   NavigationStack,

@@ -1,0 +1,53 @@
+{
+  "UIKitWeb": [
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "ok"
+  ],
+  "OpenPeach": [
+    "'AppDelegate' is annotated with '@main' and must provide a main static function of type () -> Void, () throws -> Void, () async -> Void, or () async throws -> Void",
+    "ok",
+    "ok",
+    "ok",
+    "cannot find 'UIAction' in scope",
+    "cannot find 'NSLayoutConstraint' in scope",
+    "cannot find 'UIStackView' in scope",
+    "ok",
+    "cannot find 'UIAction' in scope",
+    "ok",
+    "ok",
+    "cannot find 'UICollectionView' in scope",
+    "cannot find 'UIAlertController' in scope",
+    "cannot find 'UIStoryboard' in scope",
+    "cannot find 'UIGlassEffect' in scope"
+  ],
+  "Swiftboard": [
+    "'AppDelegate' is annotated with '@main' and must provide a main static function of type () -> Void, () throws -> Void, () async -> Void, or () async throws -> Void",
+    "ok",
+    "ok",
+    "ok",
+    "ok",
+    "cannot find 'NSLayoutConstraint' in scope",
+    "cannot find 'UIStackView' in scope",
+    "ok",
+    "ok",
+    "ok",
+    "cannot find 'UITableView' in scope",
+    "cannot find 'UICollectionView' in scope",
+    "cannot find 'UIAlertController' in scope",
+    "cannot find 'UIStoryboard' in scope",
+    "cannot find 'UIGlassEffect' in scope"
+  ]
+}

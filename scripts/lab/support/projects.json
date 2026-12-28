@@ -1,0 +1,82 @@
+[
+  {
+    "id": "canvas",
+    "name": "SwiftUI-Web · UIKitWeb",
+    "kind": "Swift source",
+    "surface": "App delegate, views, controllers, actions, anchors, tables, collections and SwiftUI bridges. The project also has an optional Objective-C toolchain.",
+    "limits": "The storyboard API returns no initial scene. Nibs produce no objects. Advanced layouts and visual effects still need checks.",
+    "repo": "https://github.com/iamcgn/swiftui-web/tree/987c6bd89042acd31d147f297898a1fbb6a173c6"
+  },
+  {
+    "id": "peach",
+    "name": "Reference",
+    "kind": "Swift source",
+    "surface": "The vendor documents Xcode and SwiftPM projects, Swift and Objective-C sources, app and scene callbacks, UIHostingController, text input and gestures.",
+    "limits": "No storyboard roots, multiple connected scenes or multiple windows. Closed binary frameworks need replacements. The proof collection mixes frameworks.",
+    "repo": "https://example.com/"
+  },
+  {
+    "id": "websim",
+    "name": "Web Sim · nearbycoder",
+    "kind": "ARM64 binary",
+    "surface": "Runs guest ARM64 instructions and Objective-C actions. Includes navigation, tabs, alerts, table editing, collection views, input, gestures and layout adapters.",
+    "limits": "Use compatible unencrypted device builds. The UIKit guide excludes nibs, storyboards and scene-delegate startup. Missing system calls can still block the app.",
+    "repo": "https://github.com/nearbycoder/web-sim/tree/fa007ea3445f349116d50cf4eb14e55664600be1"
+  },
+  {
+    "id": "wasmany",
+    "name": "WasmAny",
+    "kind": "ARM64 binary",
+    "surface": "Loads compiled storyboard metadata and nib objects. Includes initial controllers, outlet connections, show segues, stack layout, reusable cells and text fields.",
+    "limits": "Unwind segues explicitly stop. Unknown framework calls, dynamic libraries and complex Swift code can still fail. The storyboard tests use constructed archives.",
+    "repo": "https://github.com/felix021/wasmany/tree/4e0d40506dbe38a52ea7e83beb7a044ce7b24a46"
+  },
+  {
+    "id": "openpeach",
+    "name": "OpenPeach",
+    "kind": "Swift source",
+    "surface": "The standard SDK has manual views, labels, buttons, first responders, table views, navigation and SwiftUI hosting. The embedded SDK is much smaller.",
+    "limits": "The tested SDK lacks UIAction, NSLayoutConstraint, UIStackView and UICollectionView. UIControl.addTarget ignores its arguments. The embedded module has no UIViewController.",
+    "repo": "https://github.com/Indosaram/openpeach/tree/c0a9350514ee8ace3ffcfd393c6b5fdfad2cd0b5"
+  },
+  {
+    "id": "swiftboard",
+    "name": "Swiftboard",
+    "kind": "Swift source",
+    "surface": "The separate compiled platform contains views, basic controls, UIAction, text and navigation. Its Telegram example draws chat-list cells with sample data.",
+    "limits": "An ordinary @main delegate, anchors, tables, collections and alerts failed these checks. Mixed code can need preprocessing, replacement modules and source patches.",
+    "repo": "https://github.com/tamir-spiritt/swiftboard/tree/4fb0720b014ca51c7a4d3f5eac06063276072c9b"
+  },
+  {
+    "id": "piki",
+    "name": "Piki",
+    "kind": "Host or bridge",
+    "surface": "Runs Swift on the host and offers a browser viewer. The Linux PikiUIKit target accepted basic views, text fields, alerts and navigation.",
+    "limits": "UILabel and UIButton did not resolve in the target tested. Its Linux selector dispatch does nothing. Constraint activation stores flags but did not place the child view.",
+    "repo": "https://github.com/0x63616c/pikisim/tree/c7c67e1f5926c9fbb793229ed1c01604d823dabf"
+  },
+  {
+    "id": "crossswift",
+    "name": "CrossSwift",
+    "kind": "Host or bridge",
+    "surface": "CrossUIKit for Linux and Windows includes constraints, stack views, controls, lists, collections and SwiftUI hosting through NativeAPI.",
+    "limits": "The WebAssembly build exposes SwiftUI without UIKit. Desktop support excludes storyboards, XIBs, full multi-touch physics and GPU Core Animation.",
+    "repo": "https://github.com/crossswift/crossswift/tree/e059600176e07d76da4a33c1c50dd175027c0e3a"
+  },
+  {
+    "id": "openswiftui",
+    "name": "OpenSwiftUI",
+    "kind": "Host or bridge",
+    "surface": "Integrates with existing UIKit on supported Apple targets. Its project goal is a SwiftUI implementation.",
+    "limits": "The documented Linux renderer writes to stdout. The experimental WASI path does not establish a standalone UIKit runtime.",
+    "repo": "https://github.com/OpenSwiftUIProject/OpenSwiftUI/tree/2dd4001af4f06f603495866b1bd52f851904becc"
+  },
+  {
+    "id": "dom",
+    "name": "SwiftUIWeb · DOM",
+    "kind": "Host or bridge",
+    "surface": "Vitorsilveira31’s project maps SwiftUI to browser elements and offers DOMViewRepresentable. It is separate from iamcgn’s UIKitWeb.",
+    "limits": "The project explicitly excludes UIKit and AppKit. A UIViewRepresentable requires a different implementation or host.",
+    "repo": "https://github.com/Vitorsilveira31/SwiftUIWeb/tree/bd9bd8287b2597637bb01768f12466cdc3634d6c"
+  }
+]

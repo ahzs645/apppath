@@ -38,7 +38,7 @@ async function tap(f, name) {
   await label(f, name);
   const rect = await f.evaluate((name) => {
     function find(t) {
-      return t.label === name ? t.bounds : t.children?.map(find).find(Boolean);
+      return t.testID === name || t.label === name ? t.bounds : t.children?.map(find).find(Boolean);
     }
     return find(window.__OPENPEACH_STATE__.accessibilityTree);
   }, name);
@@ -51,8 +51,7 @@ async function tap(f, name) {
   );
 }
 try {
-  await p.goto(url, { waitUntil: 'domcontentloaded' });
-  await p.waitForURL(url + '#tcger-web/pgmaps-web');
+  await compare('tcger-web', 'pgmaps-web');
   const local = await frame(0);
   await local.getByText('Open local library', { exact: true }).click();
   await local.getByText('Dashboard', { exact: true }).waitFor();
@@ -96,7 +95,7 @@ try {
     const k = tab.toLowerCase();
     await web.getByTestId('tab-' + k).click();
     await web.getByTestId('current-' + k).waitFor();
-    await tap(peach, tab);
+    await tap(peach, 'tab-' + k);
     await label(peach, 'current-' + k);
     await p.waitForTimeout(700);
     await p.screenshot({ path: 'dist/mobile-' + k + '.png', fullPage: true });
