@@ -10,6 +10,7 @@ const iconData = Object.fromEntries(
 );
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 import { readFileSync as read, writeFileSync as write, copyFileSync as cp, mkdirSync } from 'node:fs';
 const base = 'dist/pages/lab',
   shared = base + '/mobile';
@@ -21,6 +22,26 @@ for (const file of ['sql-wasm.js', 'sql-wasm.wasm', 'maplibre-gl.js', 'maplibre-
   );
 }
 cp('scripts/apps/uikit-boot.js', shared + '/uikit-boot.js');
+// Package only the five geodata files used by PGMaps' route planner. Retain
+// the mobile app's per-file checks both here and when it reads the assets.
+const pgSource = resolve(process.env.MOBILE_SOURCES || '.sources/mobile', 'pgmaps');
+const hillSource = resolve(pgSource, 'vendor/hart-ski-hill');
+const hillIndex = JSON.parse(read(resolve(pgSource, 'apps/mobile/src/ski/packages.json'), 'utf8'));
+const skiAssets = {};
+for (const [id, folder] of Object.entries({ hart: 'hart-highlands', revelstoke: 'revelstoke' })) {
+  const files = (skiAssets[id] = {});
+  const dest = base + '/pgmaps-web/assets/hills/' + folder;
+  mkdirSync(dest, { recursive: true });
+  for (const name of ['hill.json', 'terrain.bin', 'runs.geojson', 'lifts.geojson', 'boundary.geojson']) {
+    const bytes = read(resolve(hillSource, 'public/hills', folder, name));
+    if (createHash('sha256').update(bytes).digest('hex') !== hillIndex.packages[folder][name].sha256)
+      throw Error('Mismatched PGMaps planner input ' + folder + '/' + name);
+    write(dest + '/' + name, bytes);
+    files[name] = './assets/hills/' + folder + '/' + name;
+  }
+}
+for (const name of ['NOTICE.md', 'LICENSE'])
+  cp(resolve(hillSource, name), base + '/pgmaps-web/assets/hills/' + name);
 for (const mode of ['uikit', 'web', 'peach']) {
   const op = mode === 'peach',
     kit = mode === 'uikit';
@@ -34,6 +55,7 @@ for (const mode of ['uikit', 'web', 'peach']) {
     define: {
       global: 'globalThis',
       ICON_DATA: JSON.stringify(iconData),
+      SKI_ASSETS: JSON.stringify(skiAssets),
       PEACH: String(op),
       'process.env.NODE_ENV': '"production"',
     },

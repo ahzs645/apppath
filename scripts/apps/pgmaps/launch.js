@@ -3,13 +3,31 @@
 import { useEffect, useRef } from 'react';
 import catalogue from './catalogue.json';
 
-export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst) {
+export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst, openSpecialist, layers) {
   const route = useRef(new URLSearchParams(location.search).get('page'));
   useEffect(() => {
     if (!ready || !route.current) return;
     const page = route.current;
     route.current = null;
     if (['maps', 'saved', 'field', 'explore'].includes(page)) return w.navigate(page);
+    if (page === 'forestry') {
+      w.navigate('field');
+      layers.startSurvey();
+      navigation.setSheet('layers');
+      return;
+    }
+    const specialist = new Map([
+      ['trip', 'outdoors'],
+      ['online-planner', 'outdoorsOnline'],
+      ['online-tools', 'library'],
+      ['online-forestry', 'forestry'],
+      ['online-road', 'road'],
+      ['online-blocks', 'blocks'],
+    ]).get(page);
+    if (specialist) {
+      w.navigate('field');
+      return openSpecialist(specialist);
+    }
     if (['add', 'layers', 'packs', 'observations', 'library', 'measure', 'record'].includes(page)) {
       w.navigate('field');
       if (page === 'record') {
@@ -32,13 +50,14 @@ export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst) 
       return;
     }
     if (page === 'search') return w.setPanel(page);
-    const map = page === 'tool' ? 'parks' : page === 'flight' ? 'projects' : 'explorer';
+    const project = page === 'flight' ? 'flight-paths' : /^project-([a-z0-9_-]+)$/i.exec(page)?.[1];
+    const map = page === 'tool' ? 'parks' : project ? 'projects' : 'explorer';
     if (w.app.id !== map) {
       route.current = page;
       void w.open(map);
       return;
     }
-    if (w.error || (w.panel && page !== 'flight')) return;
+    if (w.error || (w.panel && !project)) return;
     if (!w.results.length || w.pending || w.previous) {
       route.current = page;
       return;
@@ -46,9 +65,11 @@ export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst) 
     if (['results', 'table', 'legend'].includes(page)) return w.setPanel(page);
     if (page === 'download' || page === 'data') return w.prepareMap('explorer', page === 'download');
     if (page === 'detail') return w.selectResult(w.results[0]);
-    if (page === 'flight') {
-      const item = w.results.find((place) => place.title === 'Flight paths');
+    if (project) {
+      const item = w.results.find((place) => place.project === project);
       if (item) w.selectResult(item);
+      else w.setPanel('results');
+      return;
     }
     if (page === 'tool') {
       const guide = w.tools?.find((t) => t.id === 'parks');

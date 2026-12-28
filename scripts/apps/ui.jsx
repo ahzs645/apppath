@@ -355,6 +355,55 @@ function Picker(props) {
     </Menu>
   );
 }
+function Stepper({ label, testID, value, min = 0, max = 100, step = 1, onValueChange, ...props }) {
+  return (
+    <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+      <Text style={{ flex: 1 }}>{label || value}</Text>
+      {[-1, 1].map((direction) => {
+        const next = Math.max(min, Math.min(max, value + direction * step));
+        return (
+          <Pressable
+            key={direction}
+            accessibilityRole="button"
+            disabled={inactive(props) || next === value}
+            accessibilityLabel={(direction < 0 ? 'Decrease ' : 'Increase ') + (label || 'value')}
+            onPress={() => onValueChange(next)}
+            style={{
+              backgroundColor: '#e7e9ee',
+              padding: 10,
+              borderRadius: 10,
+              opacity: next === value ? 0.4 : 1,
+            }}
+          >
+            <Text style={{ fontSize: 18 }}>{direction < 0 ? '−' : '+'}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+function Slider(props) {
+  const { min = 0, max = 1, step = 'any', testID, value, onValueChange } = props;
+  const label = labelOf(props) || testID?.replaceAll('-', ' ') || 'Value';
+  if (PEACH)
+    return (
+      <Stepper {...props} label={label + ' ' + value} step={step === 'any' ? (max - min) / 100 : step} />
+    );
+  return (
+    <input
+      type="range"
+      data-testid={testID}
+      aria-label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      disabled={inactive(props)}
+      onChange={(e) => onValueChange(e.target.valueAsNumber)}
+      style={{ width: '100%', margin: 0, height: 36, accentColor: '#007aff' }}
+    />
+  );
+}
 function NavigationStack({ path = [], onPathChange, children }) {
   const parts = React.Children.toArray(children);
   if (!path.length)
@@ -474,8 +523,8 @@ export const ui = {
   Divider: () => <View style={{ height: 1, backgroundColor: '#ddd' }} />,
   Picker: Object.assign(Picker, { Item: button }),
   ProgressView: ActivityIndicator || (() => <Text>…</Text>),
-  Slider: () => null,
-  Stepper: button,
+  Slider,
+  Stepper,
   useNativeState,
 };
 const factory = new Proxy(

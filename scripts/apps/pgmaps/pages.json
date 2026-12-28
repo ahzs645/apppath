@@ -26,10 +26,48 @@
     ["library","Library","Open Notes, then Library, to find saved items."],
     ["record","New point","Tap Place, then tap the map. The direct link opens an unsaved point at the map centre."]
   ],
+  "Layers and planning": [
+    ["appearance","Appearance","In Map layers, tap Appearance to choose the theme, accent colour and legend.","layers"],
+    ["forecast","Weather forecast","In Map layers, turn on Forecast layer. The model, time and opacity controls appear underneath.","layers"],
+    ["imagery","Imagery by date","Turn on Historical and daily imagery in Map layers to browse sources and dates.","layers"],
+    ["regional","BC layers","Tap Show BC layers in Map layers to browse provincial datasets.","layers"],
+    ["trip","Outdoors planner","Choose Outdoors planner in Map layers to prepare a local trip."],
+    ["trip-place","Trip waypoint","In Outdoors planner, choose Add waypoint at map centre to edit its name and type.","trip"],
+    ["trip-library","Add from library","Select Add from library in Outdoors planner. A new session has no saved drawings.","trip"],
+    ["forestry","Forestry site review","Choose Forestry tools in Map layers, then zoom to the site to review the inventory."],
+    ["blocks","Block planning","Select Blocks in Forestry tools. Add corners to sketch a boundary.","forestry"],
+    ["road","Road design","Select Road in Forestry tools. Add pegs to sketch an alignment.","forestry"]
+  ],
+  "Online workspaces": [
+    ["online-planner","Sentinel-2 and outdoors","From Map layers, select Sentinel-2 scenes and online planning. Trip notes stay in the app."],
+    ["online-forestry","Forestry tools online","In Forestry tools, choose More forestry tools online."],
+    ["online-blocks","Online block planner","In Forestry tools, open Blocks and select Block planning online."],
+    ["online-road","Online road designer","In Forestry tools, open Road and select Road designer online."],
+    ["online-tools","Development library","In Map layers, choose More online tools to open the PGMaps development library."]
+  ],
   "Saved items": [
     ["favourite","Favourite","In the details panel choose Save to favourites, then tap the saved place.","detail"],
     ["data","Download data","From Map options, choose Download data. The records stay in this session."],
     ["downloadInfo","Download details","In Download data, tap Download, then select the saved dataset.","data"]
+  ],
+  "UNBC campus": [
+    ["unbc-search","Find a place","Use the magnifying glass in UNBC campus. Type a room number, name or path.","open-unbc"],
+    ["unbc-info","Map information","Use the information button for floor display settings and campus sources.","open-unbc"],
+    ["unbc-directions","Campus directions","Choose Directions to set a route or try an example.","open-unbc"],
+    ["unbc-from","Starting point","Open Directions, then choose a starting point.","open-unbc"],
+    ["unbc-to","Destination","Open Directions and choose a destination.","open-unbc"],
+    ["unbc-entrances","Entrances","Choose Directions, then Review entrances to change which doors are used.","open-unbc"],
+    ["unbc-route","Route overview","Open Directions and select the first example under Try a route.","open-unbc"],
+    ["unbc-steps","Route steps","Choose the first example in Directions, then tap Steps for the full list.","open-unbc"],
+    ["unbc-follow","Follow a route","Choose the first example in Directions, then tap Start to walk through the instructions.","open-unbc"]
+  ],
+  "Ski Hills": [
+    ["ski-hills","Choose a hill","Select the resort name in Ski Hills to change mountains.","open-ski-hills"],
+    ["ski-runs","Runs and lifts","Tap Trails in Ski Hills to browse runs and lifts.","open-ski-hills"],
+    ["ski-details","Trail details","Tap Trails, choose a trail, then open its detail card above the controls.","open-ski-hills"],
+    ["ski-options","Ski map options","Use the three-dot menu to choose terrain layers and labels.","open-ski-hills"],
+    ["ski-route","Plan a ski route","Choose Plan a route in the three-dot menu.","open-ski-hills"],
+    ["ski-forecast","Avalanche forecast","Archived example only. Check Avalanche Canada for current conditions. Turn on Avalanche forecasts in map options, close the menu and tap the banner.","open-ski-hills"]
   ],
   "More views": [
     ["maps-filter","Filter maps","Tap Search maps and enter parks.","maps"],
@@ -37,7 +75,6 @@
     ["mini","Mini maps","Tap the plus button in Maps to see import options. Native file access is limited."],
     ["query","Place search results","Enter Park in Search Explorer.","search"],
     ["columns","Table columns","In the map table choose Columns to set visible fields.","table"],
-    ["summary","Table summary","In the map table choose Summary to review matching records.","table"],
-    ["flight","Flight paths","Open Projects, then Flight paths to switch between a globe and a flat map."]
+    ["summary","Table summary","In the map table choose Summary to review matching records.","table"]
   ]
 }

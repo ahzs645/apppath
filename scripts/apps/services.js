@@ -250,7 +250,5 @@ export const services = {
     isEnabled: false,
     checkForUpdateAsync: async () => ({ isAvailable: false }),
   },
-  // Let SkiMap use its online terrain fallback when no native archive is installed.
-  'pgmaps-ski-assets': { revelstoke: {}, hart: {} },
-  '@expo/dom-webview': { DomWebView: () => null },
+  'pgmaps-ski-assets': SKI_ASSETS,
 };

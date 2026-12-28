@@ -31,6 +31,56 @@ const safeModule = {
   ),
 };
 const mapsApp = location.pathname.includes('pgmaps-');
+// Only the public PGMaps site gets an embedded document. The document has
+// its own origin, no native bridge, and cannot navigate the surrounding app.
+function OnlineDocument({ source, style, onMessage }) {
+  let url;
+  try {
+    url = new URL(source?.uri);
+  } catch {
+    return <Native.Text>This document needs the device app.</Native.Text>;
+  }
+  if (!mapsApp || url.protocol !== 'https:' || url.username || url.password)
+    return <Native.Text>This document cannot open in the preview.</Native.Text>;
+  const external = url.origin !== 'https://pgmaps.ahmadjalil.com' || location.origin === url.origin;
+  if (external || PEACH)
+    return (
+      <Native.View style={[style, { backgroundColor: '#fff', justifyContent: 'center', padding: 20 }]}>
+        <Native.Pressable
+          accessibilityRole="link"
+          onPress={() => window.open(url.href, '_blank', 'noopener,noreferrer')}
+        >
+          <Native.Text style={{ color: '#007aff', fontSize: 16 }}>
+            Open {url.hostname} in a browser ↗
+          </Native.Text>
+        </Native.Pressable>
+      </Native.View>
+    );
+  return (
+    <Native.View style={[style, { backgroundColor: '#fff' }]}>
+      <iframe
+        src={url.href}
+        title="PGMaps online workspace"
+        referrerPolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin"
+        style={{ width: '100%', flex: 1, border: 0, minHeight: 0 }}
+        onLoad={() => {
+          // Only signal document load. There is no cross-origin script injection.
+          if (/^\/dev\/ski-hills\/?$/.test(url.pathname))
+            onMessage?.({ nativeEvent: { url: url.href, data: 'ski-document' } });
+        }}
+      />
+      <a
+        href={url.href}
+        target="_blank"
+        rel="noreferrer"
+        style={{ color: '#08614e', textAlign: 'center', font: '14px system-ui', padding: 9 }}
+      >
+        Open on {url.hostname} ↗
+      </a>
+    </Native.View>
+  );
+}
 const rn = {
   ...Native,
   LayoutAnimation: Native.LayoutAnimation || {
@@ -126,6 +176,16 @@ const expo = {
   requireOptionalNativeModule: (name) => (name === 'PGMapsMapTabs' ? { available: true } : null),
   requireNativeView: (name) => (name === 'PGMapsMapTabs' ? MapTabs : () => null),
 };
+// Some chart packages import the default component as CommonJS while the
+// mobile app uses named ESM components. Both imports must be renderable.
+function Svg({ style, children, ...props }) {
+  if (PEACH) return null;
+  return (
+    <svg {...props} style={Native.StyleSheet.flatten(style)}>
+      {children}
+    </svg>
+  );
+}
 window.AppPathModules = {
   ...services,
   'lucide-react-native': lucide,
@@ -133,12 +193,13 @@ window.AppPathModules = {
   'react/jsx-runtime': jsx,
   'react-native': rn,
   'react-native-safe-area-context': safeModule,
-  'react-native-svg': Object.assign(svg, { __esModule: true, default: svg.Svg }),
+  'react-native-svg': Object.assign(Svg, svg, { __esModule: true, default: Svg, Svg }),
   expo,
   'expo/dom': { useDOMImperativeHandle: R.useImperativeHandle },
   'expo-glass-effect': { GlassView: Glass, GlassContainer: Native.View, isLiquidGlassAvailable: () => true },
   'expo-symbols': { SymbolView },
   '@expo/ui': ui,
+  '@expo/dom-webview': { DomWebView: OnlineDocument },
   '@expo/ui/swift-ui': ui,
   '@expo/ui/swift-ui/modifiers': modifiers,
   '@maplibre/maplibre-react-native': maps,

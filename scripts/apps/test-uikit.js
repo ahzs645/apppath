@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chromePath } from '../../src/runtimes/web.js';
 const browser = await chromium.launch({
   executablePath: chromePath(),
@@ -89,7 +90,20 @@ try {
     .getByText(/UIAlertController/)
     .waitFor();
   await page.goto(new URL('lab/pgmaps-pages/', base).href);
-  await page.locator('article').nth(60).waitFor();
+  const guide = (name) => JSON.parse(readFileSync('scripts/apps/pgmaps/' + name + '.json', 'utf8'));
+  const projects = Object.values(guide('projects')).flat();
+  const views = [...Object.values(guide('pages')).flat(), ...guide('catalogue')];
+  const entries = [...views, ...projects];
+  await page
+    .locator('article')
+    .nth(entries.length - 1)
+    .waitFor();
+  assert.deepEqual(
+    await page
+      .locator('article a')
+      .evaluateAll((links) => links.map((link) => new URL(link.href).searchParams.get('page'))),
+    entries.map(([key, , , route = key]) => route),
+  );
   await page.getByRole('searchbox').fill('Parks & Trails');
   await page.getByRole('button', { name: 'Enlarge Parks & Trails', exact: true }).click();
   await page.locator('dialog img').evaluate((img) => img.decode());
@@ -107,11 +121,32 @@ try {
       }),
     );
   });
+  await page.locator('#projects').click();
+  await page
+    .locator('article')
+    .nth(projects.length - 1)
+    .waitFor();
+  assert.equal(await page.locator('article').count(), projects.length);
+  await page.getByRole('searchbox').fill('Flight paths');
+  await page.getByRole('link', { name: /Open live .* Flight paths$/ }).click();
+  await pg.getByText('Flat map', { exact: true }).waitFor();
+  await page.goto(new URL('lab/pgmaps-pages/?section=app', base).href);
+  await page
+    .locator('article')
+    .nth(views.length - 1)
+    .waitFor();
+  assert.equal(await page.locator('article').count(), views.length);
   await page.getByRole('link', { name: /Open live .* Settings$/ }).click();
   await pg.getByText('Maps layout', { exact: true }).waitFor();
   assert.equal(await page.locator('iframe').count(), 1);
   assert.deepEqual(errors, []);
-  console.log('OK support matrix and PGMaps guide');
+  console.log(
+    'OK support matrix and PGMaps guide,',
+    views.length,
+    'app views and',
+    projects.length,
+    'projects',
+  );
 } catch (e) {
   await page.screenshot({ path: 'dist/uikit-failed.png', fullPage: true });
   throw e;

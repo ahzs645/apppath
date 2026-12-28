@@ -93,7 +93,8 @@ for (const id of ['tcger-web', 'pgmaps-web']) {
               const code = read(path, 'utf8');
               const anchor = '  const pages = useMapPages(';
               if (code.split(anchor).length !== 2) throw Error('Check PGMaps launch hook');
-              const launch = '  usePreviewRoute(!!state,workspace,navigation,setMiniApps,showCloudburst)\n';
+              const launch =
+                '  usePreviewRoute(!!state,workspace,navigation,setMiniApps,showCloudburst,openSpecialist,layers)\n';
               return {
                 contents:
                   "import {usePreviewRoute} from 'apppath-pgmaps-launch'\n" +
