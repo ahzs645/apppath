@@ -8,8 +8,13 @@ import React, {
   useImperativeHandle,
 } from 'react';
 import { View, Image } from 'react-native-web';
+import { Protocol } from 'pmtiles';
+import { createPortal } from 'react-dom';
+// The native SDK installs PMTiles itself. Web MapLibre needs its protocol once per frame.
+if (window.maplibregl) window.maplibregl.addProtocol('pmtiles', new Protocol().tile);
 const Context = createContext(null),
   SourceId = createContext(null);
+const pointXY = (point) => point && [point.x, point.y];
 const bounds = (b) =>
   b?.length === 4
     ? [
@@ -20,26 +25,39 @@ const bounds = (b) =>
 const Camera = forwardRef(({ initialViewState }, ref) => {
   const { holder } = useContext(Context);
   holder.initial ??= initialViewState;
+  // MapLibre GL tests for the *presence* of pitch/bearing. RN serializes
+  // undefined fields away. Passing them through would produce a NaN camera.
+  function cameraOptions(target) {
+    if (!target || typeof target !== 'object') return target;
+    return Object.fromEntries(
+      Object.entries(target).filter(
+        ([key, value]) => value != null && !(key === 'easing' && typeof value === 'string'),
+      ),
+    );
+  }
   useImperativeHandle(
     ref,
-    () =>
-      Object.fromEntries(
-        ['jumpTo', 'flyTo', 'easeTo', 'fitBounds', 'zoomTo'].map((method) => [
-          method,
-          (target, options) => {
-            const args = method === 'fitBounds' ? [bounds(target), options] : [target, options];
-            if (typeof target?.easing === 'string') args[0] = { ...target, easing: undefined };
-            holder.map?.[method](...args);
-          },
-        ]),
-      ),
+    () => ({
+      jumpTo: async (target) => holder.map?.jumpTo(cameraOptions(target)),
+      flyTo: async (target) => holder.map?.flyTo(cameraOptions(target)),
+      easeTo: async (target) => holder.map?.easeTo(cameraOptions(target)),
+      fitBounds: async (target, options) => holder.map?.fitBounds(bounds(target), cameraOptions(options)),
+      zoomTo: async (zoom, options) => holder.map?.zoomTo(zoom, cameraOptions(options)),
+      setStop: async ({ bounds: area, ...target }) => {
+        const map = holder.map;
+        const options = cameraOptions(target);
+        if (area) map?.fitBounds(bounds(area), options);
+        else if (target.easing === 'fly') map?.flyTo(options);
+        else map?.easeTo(options);
+      },
+    }),
     [holder],
   );
   return null;
 });
 const Field = forwardRef((props, ref) => {
   const latest = useRef(props),
-    holder = useRef({}).current,
+    holder = useRef({ handlers: new Map() }).current,
     container = useRef(),
     [epoch, update] = useState(0),
     [photo, setPhoto] = useState();
@@ -49,7 +67,7 @@ const Field = forwardRef((props, ref) => {
     getZoom: async () => holder.map?.getZoom(),
     getViewState: async () => holder.state?.(),
     getBounds: async () => holder.state?.().bounds,
-    project: async (p) => holder.map?.project(p).toArray(),
+    project: async (p) => pointXY(holder.map?.project(p)),
     unproject: async (p) => holder.map?.unproject(p).toArray(),
     queryRenderedFeatures: async (p, o) => holder.map?.queryRenderedFeatures(p, o) || [],
   }));
@@ -89,9 +107,20 @@ const Field = forwardRef((props, ref) => {
       map.on(event, (e) =>
         latest.current[key]?.({ nativeEvent: { ...holder.state(), userInteraction: !!e.originalEvent } }),
       );
-    map.on('click', (e) =>
-      latest.current.onPress?.({ nativeEvent: { point: e.point.toArray(), lngLat: e.lngLat.toArray() } }),
-    );
+    map.on('click', (e) => {
+      const nativeEvent = { point: pointXY(e.point), lngLat: e.lngLat.toArray() };
+      // Only the topmost interactive source gets the tap. Sending an extra map
+      // tap would immediately dismiss the selection or cancel cluster zoom.
+      const hits = map.queryRenderedFeatures(e.point);
+      const hit = hits.find((feature) => holder.handlers.get(feature.source)?.current);
+      if (hit) {
+        const features = hits.filter((f) => f.source === hit.source);
+        holder.handlers.get(hit.source).current({
+          nativeEvent: { ...nativeEvent, features },
+          stopPropagation: () => e.originalEvent.stopPropagation(),
+        });
+      } else latest.current.onPress?.({ nativeEvent });
+    });
     let pending;
     map.on('idle', () => latest.current.onDidFinishRenderingMapFully?.());
     if (PEACH)
@@ -139,24 +168,46 @@ const Field = forwardRef((props, ref) => {
   );
 });
 function source(type) {
-  return function Source({
-    id,
-    children,
-    data,
-    url,
-    coordinates,
-    tiles,
-    tileSize,
-    minzoom,
-    maxzoom,
-    attribution,
-  }) {
+  return forwardRef(function Source(
+    {
+      id,
+      children,
+      data,
+      url,
+      coordinates,
+      tiles,
+      tileSize,
+      minzoom,
+      maxzoom,
+      attribution,
+      cluster,
+      clusterProperties,
+      clusterRadius,
+      clusterMaxZoom,
+      onPress,
+    },
+    ref,
+  ) {
     data = React.useMemo(
       () => (typeof data === 'string' && data.trimStart().startsWith('{') ? JSON.parse(data) : data),
       [data],
     );
     const { holder, epoch } = useContext(Context),
       [ready, set] = useState(0);
+    const press = useRef(onPress);
+    press.current = onPress;
+    useEffect(() => {
+      holder.handlers.set(id, press);
+      return () => holder.handlers.delete(id);
+    }, [id, holder]);
+    useImperativeHandle(
+      ref,
+      () => ({
+        getClusterLeaves: (...args) => holder.map?.getSource(id)?.getClusterLeaves(...args),
+        getClusterExpansionZoom: (...args) => holder.map?.getSource(id)?.getClusterExpansionZoom(...args),
+      }),
+      [holder, id],
+    );
     useEffect(() => {
       const m = holder.map;
       if (!epoch || !m) return;
@@ -164,7 +215,18 @@ function source(type) {
         m.addSource(
           id,
           JSON.parse(
-            JSON.stringify({ type, data, url, coordinates, tiles, tileSize, minzoom, maxzoom, attribution }),
+            JSON.stringify({
+              type,
+              data,
+              url,
+              coordinates,
+              tiles,
+              tileSize,
+              minzoom,
+              maxzoom,
+              attribution,
+              ...(cluster && { cluster, clusterProperties, clusterRadius, clusterMaxZoom }),
+            }),
           ),
         );
       set(epoch);
@@ -173,14 +235,26 @@ function source(type) {
         for (const l of m.getStyle()?.layers || []) if (l.source === id) m.removeLayer(l.id);
         m.removeSource(id);
       };
-    }, [epoch, id, url]);
+    }, [epoch, id, url, cluster, clusterRadius, clusterMaxZoom]);
     useEffect(() => {
       if (data) holder.map?.getSource(id)?.setData?.(data);
     }, [data, id]);
     return ready && ready === epoch ? <SourceId.Provider value={id}>{children}</SourceId.Provider> : null;
-  };
+  });
 }
-function Layer({ id, type, source, sourceLayer, paint, layout, filter, minzoom, maxzoom, beforeId }) {
+function Layer({
+  id,
+  type,
+  source,
+  'source-layer': nativeSourceLayer,
+  sourceLayer = nativeSourceLayer,
+  paint,
+  layout,
+  filter,
+  minzoom,
+  maxzoom,
+  beforeId,
+}) {
   const { holder, epoch } = useContext(Context),
     parent = useContext(SourceId);
   const spec = JSON.stringify({
@@ -204,6 +278,68 @@ function Layer({ id, type, source, sourceLayer, paint, layout, filter, minzoom, 
   }, [spec, epoch, beforeId]);
   return null;
 }
+function Marker({ id, lngLat, anchor, offset, children, onPress, pointerEvents, accessibilityLabel }) {
+  const { holder, epoch } = useContext(Context);
+  const [element] = useState(() => document.createElement('div'));
+  useEffect(() => {
+    if (!holder.map || !epoch) return;
+    element.style.pointerEvents = pointerEvents === 'none' ? 'none' : 'auto';
+    if (accessibilityLabel) element.setAttribute('aria-label', accessibilityLabel);
+    const pin = new window.maplibregl.Marker({ element, anchor, offset }).setLngLat(lngLat).addTo(holder.map);
+    const click = (e) => {
+      if (!onPress) return;
+      e.stopPropagation();
+      onPress({ nativeEvent: { id, lngLat } });
+    };
+    element.addEventListener('click', click);
+    return () => {
+      element.removeEventListener('click', click);
+      pin.remove();
+    };
+  }, [holder, element, epoch, id, anchor, offset, lngLat, onPress, pointerEvents, accessibilityLabel]);
+  return createPortal(children, element);
+}
+
+function Images({ images, onImageMissing }) {
+  const { holder, epoch } = useContext(Context);
+  const missing = useRef(onImageMissing);
+  missing.current = onImageMissing;
+  const registered = useRef(new Set());
+  useEffect(() => {
+    const map = holder.map;
+    if (!map || !epoch) return;
+    const ask = ({ id }) => missing.current?.({ nativeEvent: { image: id } });
+    map.on('styleimagemissing', ask);
+    const installed = registered.current;
+    return () => {
+      map.off('styleimagemissing', ask);
+      for (const key of installed) if (holder.map && map.hasImage(key)) map.removeImage(key);
+      installed.clear();
+    };
+  }, [holder, epoch]);
+  useEffect(() => {
+    const map = holder.map;
+    if (!map || !epoch) return;
+    let active = true;
+    for (const [id, source] of Object.entries(images || {})) {
+      const url = typeof source === 'string' ? source : source?.uri;
+      if (!url || map.hasImage(id)) continue;
+      map
+        .loadImage(url)
+        .then(({ data }) => {
+          if (!active || map.hasImage(id)) return;
+          map.addImage(id, data);
+          registered.current.add(id);
+        })
+        .catch((error) => console.warn('Map image', id, error.message));
+    }
+    return () => {
+      active = false;
+    };
+  }, [holder, epoch, images]);
+  return null;
+}
+
 export const maps = {
   Map: Field,
   Camera,
@@ -213,6 +349,6 @@ export const maps = {
   RasterDEMSource: source('raster-dem'),
   RasterSource: source('raster'),
   VectorSource: source('vector'),
-  Marker: () => null,
-  Images: () => null,
+  Marker: PEACH ? () => null : Marker,
+  Images,
 };

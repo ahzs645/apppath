@@ -1,11 +1,15 @@
 # AppPath renderer lab
 
+The [default pair](scripts/apps/README.md) runs a Swift iOS preview of TCGer and the PGMaps Expo app with UIKitWeb controls. The [support matrix](https://projects.ahmadjalil.com/apppath/lab/support/) lists ten projects and includes 15 compiler probes. Run `npm run check:uikit` to reproduce the Linux probes and layout check for UIKitWeb and Piki with Swift 6.4.4. The Wasm diagnostics are pinned observations.
+
 Run two independent 402 × 874 previews on Linux. Open **SwiftUI** to compare the DOM and Canvas versions, **ARM64** for UIKitWeb and Web Sim, or **Gallery** for the compiled SwiftUI examples and the author's screenshot. The address remembers both selections. Reload either pane or reset both to start over. The same renderer can run on both sides.
 
 ## What the comparison measures
 
 | Mode | Code running in Chromium | Interpretation |
 | --- | --- | --- |
+| [Mobile UIKitWeb](https://github.com/iamcgn/swiftui-web/tree/987c6bd89042acd31d147f297898a1fbb6a173c6) | Swift UIApplicationDelegate and UIHostingController for TCGer, hosted UIView, UILabel and UIButton trees for RN | Selected iOS views with a local session. RN uses web layout and MapLibre. |
+| [WasmAny](https://github.com/felix021/wasmany/tree/4e0d40506dbe38a52ea7e83beb7a044ce7b24a46) | The same Records ARM64 guest as Web Sim, packaged in Records.ipa | A Go WebAssembly worker runs the guest. Browser controls draw the resulting tree and forward taps. Build after the Objective-C sample with Go 1.27.5 and `npm run build:wasmany`. |
 | OpenPeach | AppPath's [pinned previews](PREVIEWS.md) of TCGer SwiftUI and PGMaps Field React Native | Selected flows use app code and local sample data. Scanner, position and map services are simulated. |
 | [SwiftUI DOM](https://github.com/Vitorsilveira31/SwiftUIWeb/tree/bd9bd8287b2597637bb01768f12466cdc3634d6c) | Embedded Swift compiled to Wasm with browser DOM rendering | Original ButtonStylesExample plus a sample screen. The prominent button keeps its orange tint. Glass buttons look flat. |
 | [SwiftUI Canvas](https://github.com/iamcgn/swiftui-web/tree/2e19cf19e229dbc51057ecb06789b9f3c21bde5f) | SwiftUIWeb Wasm with a Canvas renderer | The original overlay painted but ignored taps in this test. Replacing the overlay with a ZStack made the buttons interactive. The prominent button renders blue and the regular button has low contrast. |

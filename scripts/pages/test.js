@@ -63,7 +63,7 @@ async function tap(x, y, expected, touch = false) {
   await expectLabel(expected);
 }
 try {
-  await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(new URL('legacy.html', base).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await ready('tcger', '$113.00');
   await tap(146, 465, 'Charizard ex');
   await tap(114, 280, 'Card details');

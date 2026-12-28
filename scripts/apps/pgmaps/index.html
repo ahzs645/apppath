@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PGMaps pages · AppPath</title>
+    <link rel="icon" href="data:," />
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(../../tcger/fonts/Inter-Variable.ttf) format('truetype');
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f9f8;
+        color: #162d35;
+        font:
+          14px/1.55 Inter,
+          system-ui,
+          sans-serif;
+      }
+      main,
+      nav {
+        max-width: 1330px;
+        margin: auto;
+        padding: 19px 5%;
+      }
+      nav,
+      header,
+      .controls,
+      .caption,
+      .dialog-bar,
+      .controls div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      nav {
+        border-bottom: 1px solid #d9e4df;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      nav a:first-child {
+        font-size: 21px;
+        color: #162d35;
+        margin-right: auto;
+        letter-spacing: -1px;
+        font-weight: 750;
+      }
+      nav a {
+        text-decoration: none;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(36px, 5vw, 54px);
+        letter-spacing: -0.055em;
+        line-height: 1.1;
+        margin-bottom: 13px;
+      }
+      header {
+        margin: 18px auto 28px;
+      }
+      header p {
+        max-width: 64ch;
+      }
+      p {
+        color: #51696f;
+      }
+      a {
+        color: #08634d;
+        font-weight: 600;
+        text-underline-offset: 3px;
+      }
+      button,
+      input,
+      select,
+      .launch {
+        font: inherit;
+        border: 1px solid #c9d8d4;
+        border-radius: 10px;
+        color: #162d35;
+        background: white;
+        padding: 10px 14px;
+      }
+      button,
+      select,
+      .launch {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .launch {
+        background: #08634d;
+        color: white;
+        border-color: transparent;
+        text-decoration: none;
+      }
+      :focus-visible {
+        outline: 3px solid #ce812a;
+        outline-offset: 3px;
+      }
+      .controls {
+        border-block: 1px solid #d9e4df;
+        padding: 15px 0;
+        gap: 12px;
+      }
+      .controls div {
+        gap: 9px;
+      }
+      input {
+        width: 260px;
+      }
+      small {
+        color: #536d72;
+        font-size: 13px;
+      }
+      section {
+        display: grid;
+        gap: 23px;
+        grid-template-columns: repeat(auto-fill, minmax(min(222px, 100%), 1fr));
+        margin: 26px 0 55px;
+      }
+      article {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: white;
+        border: 1px solid #d4e0db;
+        border-radius: 20px;
+      }
+      .capture {
+        border: 0;
+        border-radius: 0;
+        background: #e6efec;
+        padding: 20px 17%;
+        display: block;
+        overflow: hidden;
+        width: 100%;
+      }
+      .capture img {
+        display: block;
+        width: 100%;
+        border-radius: 10% / 4.6%;
+        aspect-ratio: 402/874;
+        box-shadow:
+          0 0 0 3px #2a3b42,
+          0 9px 23px -7px #35444066;
+        transition: transform 0.2s;
+      }
+      .capture:hover img {
+        transform: scale(1.03);
+      }
+      .caption {
+        padding: 17px 17px 8px;
+        gap: 6px;
+      }
+      h2 {
+        font-size: 17px;
+        letter-spacing: -0.04em;
+        line-height: 1.2;
+      }
+      article p {
+        padding: 0 17px 18px;
+        font-size: 13px;
+      }
+      article > a {
+        align-self: start;
+        margin: auto 17px 18px;
+      }
+      dialog {
+        max-height: 97svh;
+        max-width: min(94vw, 530px);
+        width: 100%;
+        padding: 16px 21px;
+        border: 0;
+        border-radius: 18px;
+        color: #152e35;
+      }
+      dialog::backdrop {
+        background: rgb(12 31 38 / 80%);
+      }
+      dialog img {
+        display: block;
+        height: min(71svh, calc(188vw - 94px));
+        max-width: 100%;
+        margin: 17px auto;
+        object-fit: contain;
+        border: 1px solid #d4e0db;
+        border-radius: 13px;
+      }
+      .dialog-bar {
+        gap: 7px;
+      }
+      dialog p {
+        margin-bottom: 14px;
+      }
+      dialog button {
+        padding: 6px 12px;
+      }
+      footer {
+        padding-bottom: 35px;
+        font-size: 13px;
+      }
+      @media (max-width: 560px) {
+        section {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+        nav {
+          gap: 13px;
+        }
+        .controls div {
+          width: 100%;
+        }
+        input {
+          width: 100%;
+        }
+        select {
+          flex: 1;
+        }
+        .caption {
+          padding: 14px 11px 6px;
+        }
+        h2 {
+          font-size: 15px;
+        }
+        article p {
+          font-size: 12px;
+          padding: 0 11px 14px;
+        }
+        article > a {
+          margin: auto 11px 15px;
+          font-size: 13px;
+        }
+        .capture {
+          padding: 16px 13%;
+        }
+        header {
+          margin-top: 5px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="../../">AppPath</a><a href="../">Renderer lab</a><a href="../support/">UIKit support</a>
+    </nav>
+    <main>
+      <header>
+        <div>
+          <h1>PGMaps pages</h1>
+          <p>
+            Browse the four tabs, map panels, Field tools and all 30 catalogue entries. Select a screenshot to
+            enlarge it or open the view in a fresh UIKitWeb session.
+          </p>
+        </div>
+        <a class="launch" href="../../#pgmaps">Launch PGMaps ↗</a>
+      </header>
+      <div class="controls">
+        <div>
+          <input type="search" aria-label="Find a page" placeholder="Find a page or map" /><select
+            aria-label="Section"
+          >
+            <option value="">All sections</option>
+          </select>
+        </div>
+        <small role="status"></small>
+      </div>
+      <section></section>
+      <footer>
+        <p>
+          Captured at 402 × 874 from PGMaps’ iOS layout in Chromium. Results and online layers can change.
+          Your data clears when you close or reload a page. GPS, camera capture, device files and offline
+          basemap packs require the native app.
+          <a
+            href="https://github.com/ahzs645/PGMaps/tree/b861bd0c742815acb2d022b53928dec94282ca4c/apps/mobile/src"
+            >PGMaps source ↗</a
+          >
+        </p>
+      </footer>
+    </main>
+    <dialog aria-labelledby="name">
+      <div class="dialog-bar">
+        <h2 id="name"></h2>
+        <button id="close">Close</button>
+      </div>
+      <img alt="" />
+      <p></p>
+      <div class="dialog-bar">
+        <div>
+          <button id="prev" aria-label="Previous page">←</button>
+          <button id="next" aria-label="Next page">→</button>
+        </div>
+        <a class="launch">Open live ↗</a>
+      </div>
+    </dialog>
+    <script type="module">
+      const $ = (s) => document.querySelector(s);
+      const groups = await fetch('pages.json').then((r) => r.json());
+      const catalogue = await fetch('catalogue.json').then((r) => r.json());
+      groups['Map catalogue'] = catalogue.map(([key, name]) => [
+        key,
+        name,
+        {
+          'open-unbc': 'Indoor campus map with floor controls.',
+          'open-ski-hills': 'Trail map with online relief. Native terrain packs require a device.',
+          'open-cloudburst': 'Hold to create a cloud, then release for rain.',
+          'mode-projects': 'Browse published projects, including Flight paths.',
+          'mode-parcelmap': 'Parcel boundaries require the online PMTiles source.',
+        }[key] || 'Choose ' + name + ' from the Maps tab.',
+      ]);
+      const entries = Object.entries(groups).flatMap(([section, rows]) => {
+        $('select').add(new Option(section + ' (' + rows.length + ')', section));
+        return rows.map(([key, title, help, route = key]) => ({ section, key, title, help, route }));
+      });
+      const dialog = $('dialog');
+      let current,
+        shown = [];
+      const screenshot = (item) => 'views/' + item.key + '.png';
+      function link(a, item) {
+        a.href = '../../?page=' + encodeURIComponent(item.route) + '#pgmaps';
+        a.textContent = item.route === item.key ? 'Open live ↗' : 'Start here ↗';
+        a.setAttribute('aria-label', a.textContent + ' ' + item.title);
+      }
+      function preview(i) {
+        current = (i + shown.length) % shown.length;
+        const item = shown[current];
+        $('#name').textContent = item.title;
+        $('dialog img').src = screenshot(item);
+        $('dialog img').alt = item.title + ' in PGMaps';
+        $('dialog p').textContent = item.help;
+        link($('dialog a'), item);
+        if (!dialog.open) dialog.showModal();
+      }
+      $('#close').onclick = () => dialog.close();
+      $('#prev').onclick = () => preview(current - 1);
+      $('#next').onclick = () => preview(current + 1);
+      dialog.onkeydown = (e) => {
+        if (e.key === 'ArrowLeft') preview(current - 1);
+        if (e.key === 'ArrowRight') preview(current + 1);
+      };
+      function update() {
+        const group = $('select').value,
+          term = $('input').value.trim().toLowerCase();
+        shown = entries.filter(
+          (item) =>
+            (!group || group === item.section) &&
+            [item.title, item.help, item.section].join(' ').toLowerCase().includes(term),
+        );
+        $('small').textContent = shown.length
+          ? shown.length + ' of ' + entries.length + ' views'
+          : 'No matches. Try another search.';
+        $('section').replaceChildren(
+          ...shown.map((item, i) => {
+            const node = document.createElement('article');
+            node.innerHTML =
+              '<button class="capture"><img loading="lazy" alt=""></button><div class="caption"><h2></h2></div><p></p><a></a>';
+            const img = node.querySelector('img');
+            img.src = screenshot(item);
+            img.alt = 'Enlarge ' + item.title;
+            node.querySelector('button').onclick = () => preview(i);
+            node.querySelector('h2').textContent = item.title;
+            node.querySelector('p').textContent = item.help;
+            link(node.querySelector('a'), item);
+            return node;
+          }),
+        );
+      }
+      $('input').oninput = update;
+      $('select').onchange = update;
+      update();
+    </script>
+  </body>
+</html>

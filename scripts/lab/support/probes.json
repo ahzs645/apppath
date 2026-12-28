@@ -1,0 +1,77 @@
+[
+  {
+    "key": "root",
+    "title": "@main app delegate and window",
+    "src": "@main\nfinal class AppDelegate: UIResponder, UIApplicationDelegate {\n    var window: UIWindow?\n    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {\n        let win = UIWindow(frame: UIScreen.main.bounds)\n        win.rootViewController = UIViewController()\n        win.makeKeyAndVisible()\n        self.window = win\n        return true\n    }\n}"
+  },
+  {
+    "key": "manual",
+    "title": "Subview with a manual frame",
+    "src": "let parent = UIView(frame: .zero)\nlet child = UIView(frame: .zero)\nparent.addSubview(child)\nchild.frame = CGRect(x: 10, y: 15, width: 70, height: 40)"
+  },
+  {
+    "key": "label",
+    "title": "UILabel text",
+    "src": "let label = UILabel(frame: .zero)\nlabel.text = \"Ready\""
+  },
+  {
+    "key": "button",
+    "title": "UIButton title",
+    "src": "let button = UIButton(type: .system)\nbutton.setTitle(\"Save\", for: .normal)"
+  },
+  {
+    "key": "action",
+    "title": "Primary UIAction and dispatch",
+    "src": "let button = UIButton(type: .system, primaryAction: UIAction(title: \"Tap\") { _ in })\nbutton.sendActions(for: .primaryActionTriggered)"
+  },
+  {
+    "key": "layout",
+    "title": "Four Auto Layout anchors",
+    "src": "let parent = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))\nlet child = UIView(frame: .zero)\nchild.translatesAutoresizingMaskIntoConstraints = false\nparent.addSubview(child)\nNSLayoutConstraint.activate([\n    child.leadingAnchor.constraint(equalTo: parent.leadingAnchor, constant: 12),\n    child.topAnchor.constraint(equalTo: parent.topAnchor, constant: 18),\n    child.widthAnchor.constraint(equalToConstant: 120),\n    child.heightAnchor.constraint(equalToConstant: 44)\n])\nparent.layoutIfNeeded()"
+  },
+  {
+    "key": "stack",
+    "title": "Vertical UIStackView",
+    "src": "let stack = UIStackView(arrangedSubviews: [UIView(frame: .zero)])\nstack.axis = .vertical\nstack.spacing = 8"
+  },
+  {
+    "key": "text",
+    "title": "Text field and focus request",
+    "src": "let field = UITextField(frame: .zero)\nfield.text = \"Hello\"\n_ = field.becomeFirstResponder()"
+  },
+  {
+    "key": "editing",
+    "title": "Text editing action",
+    "src": "let field = UITextField(frame: .zero)\nfield.addAction(UIAction { _ in }, for: .editingChanged)"
+  },
+  {
+    "key": "nav",
+    "title": "Push and pop a controller",
+    "src": "let nav = UINavigationController(rootViewController: UIViewController())\nnav.pushViewController(UIViewController(), animated: false)\n_ = nav.popViewController(animated: false)"
+  },
+  {
+    "key": "table",
+    "title": "Table cell registration and reload",
+    "src": "let table = UITableView(frame: .zero, style: .plain)\ntable.register(UITableViewCell.self, forCellReuseIdentifier: \"row\")\ntable.reloadData()"
+  },
+  {
+    "key": "collection",
+    "title": "Collection flow layout and reload",
+    "src": "let grid = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewFlowLayout())\ngrid.reloadData()"
+  },
+  {
+    "key": "alert",
+    "title": "Present an alert with an action",
+    "src": "let alert = UIAlertController(title: \"Save?\", message: nil, preferredStyle: .alert)\nalert.addAction(UIAlertAction(title: \"OK\", style: .default, handler: nil))\nUIViewController().present(alert, animated: false, completion: nil)"
+  },
+  {
+    "key": "story",
+    "title": "Storyboard initial controller call",
+    "src": "let story = UIStoryboard(name: \"Main\", bundle: nil)\n_ = story.instantiateInitialViewController()"
+  },
+  {
+    "key": "glass",
+    "title": "Regular UIGlassEffect",
+    "src": "let effect = UIGlassEffect(style: .regular)\n_ = UIVisualEffectView(effect: effect)"
+  }
+]

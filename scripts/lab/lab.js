@@ -8,10 +8,20 @@ const all = {
         tc = id === 'tcger',
         peach = mode === 'peach';
       const app = tc ? 'TCGer' : 'PGMaps';
+      if (mode === 'ios')
+        return [
+          key,
+          [
+            'TCGer · iOS on UIKitWeb',
+            'Compiled SwiftUI dashboard and binder views. Local cards, sample art and temporary edits.',
+            'ahzs645/TCGer/blob/4a67a93699ebf881eafa8128bb114947e2b3d329/mobile-apps/ios/TCGer/TCGer/Views/DashboardView.swift',
+            './tcger-ios/',
+          ],
+        ];
       return [
         key,
         [
-          app + ' · ' + (peach ? 'OpenPeach' : 'RN Web'),
+          app + ' · ' + { peach: 'OpenPeach', web: 'RN Web', uikit: 'RN + UIKitWeb' }[mode],
           tc
             ? 'Mobile app · Choose Try demo for 12 cards or start a local library. No server sign-in.'
             : 'Mobile app · Explore Prince George, then try Maps or Saved. ' +
@@ -27,6 +37,11 @@ const all = {
     }),
   ),
 
+  wasmany: [
+    'WasmAny · ARM64',
+    'WasmAny runs Records.ipa in a worker. AppPath draws the guest’s live UIKit tree with browser controls.',
+    'felix021/wasmany/tree/4e0d40506dbe38a52ea7e83beb7a044ce7b24a46/pkg/ios',
+  ],
   objc: [
     'Web Sim · ARM64',
     'Compiled Objective-C UIKit sample. Web Sim executes the code and AppPath adds glass styling to its buttons.',
@@ -53,7 +68,7 @@ const all = {
     'iamcgn/swiftui-web',
   ],
   uikit: [
-    'UIKit · Canvas',
+    'UIKitWeb · Swift sample',
     'Programmatic UIKit with the gallery’s regular and clear surfaces adapted for UIKitWeb.',
     'iamcgn/swiftui-web/tree/main/Packages/UIKitWeb',
   ],
@@ -151,15 +166,18 @@ const make = (side) => {
 const panes = ['A', 'B'].map(make);
 
 const presets = [
-  ['Mobile apps', 'tcger-web', 'pgmaps-web'],
-  ['TCGer', 'tcger-web', 'tcger-peach'],
-  ['PGMaps', 'pgmaps-web', 'pgmaps-peach'],
+  ['UIKitWeb', 'tcger-ios', 'pgmaps-uikit'],
+  ['TCGer', 'tcger-ios', 'tcger-uikit'],
+  ['RN + UIKitWeb', 'tcger-uikit', 'pgmaps-uikit'],
+  ['PGMaps', 'pgmaps-uikit', 'pgmaps-web'],
+  ['RN Web', 'tcger-web', 'pgmaps-web'],
   ['OpenPeach', 'tcger-peach', 'pgmaps-peach'],
   ['Gallery', 'gallery', 'glass-variants'],
   ['Painter', 'paint', 'glass-variants'],
   ['SwiftUI', 'dom', 'canvas'],
   ['UIKit', 'canvas', 'uikit'],
   ['ARM64', 'uikit', 'objc'],
+  ['Web Sim vs WasmAny', 'objc', 'wasmany'],
   ['Glass reference', 'glass-variants', 'uikit'],
   ['App previews', 'tcger', 'pgmaps'],
 ];

@@ -1,4 +1,4 @@
-import { mkdirSync, existsSync, copyFileSync, writeFileSync, readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, existsSync, copyFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const site = 'dist/pages',
   lab = site + '/lab';
@@ -28,15 +28,26 @@ for (const file of [
 ])
   copyFileSync(source + '/Documentation/Images/' + file + '.png', lab + '/references/' + file + '.png');
 copyFileSync(source + '/LICENSE', lab + '/references/LICENSE.txt');
-const modes = ['dom', 'canvas', 'uikit', 'cross', 'paint', 'objc', 'gallery'].filter((k) =>
+const modes = ['dom', 'canvas', 'uikit', 'cross', 'paint', 'objc', 'gallery', 'wasmany'].filter((k) =>
   existsSync(lab + '/' + k + '/index.html'),
 );
 writeFileSync(lab + '/available.js', 'export default ' + JSON.stringify(modes) + ';\n');
 const page = readFileSync('scripts/pages/index.html', 'utf8');
-writeFileSync(
-  site + '/index.html',
-  page.replace('<nav>', '<nav><a class="link" href="./lab/">Apps &amp; glass</a>'),
+const hasKit = existsSync(lab + '/mobile/uikit/AppPathUIKit.wasm.gz');
+cpSync('scripts/lab/support', lab + '/support', { recursive: true });
+const guide = lab + '/pgmaps-pages';
+mkdirSync(guide, { recursive: true });
+for (const file of ['index.html', 'pages.json', 'catalogue.json'])
+  copyFileSync('scripts/apps/pgmaps/' + file, guide + '/' + file);
+if (existsSync('dist/pgmaps-views')) cpSync('dist/pgmaps-views', guide + '/views', { recursive: true });
+const legacy = page.replace(
+  '<nav>',
+  '<nav><a class="link" href="./">Mobile apps</a><a class="link" href="./lab/">Renderer lab</a>',
 );
+writeFileSync(site + '/legacy.html', legacy);
+if (hasKit && existsSync(lab + '/tcger-ios/TCGerIOS.wasm.gz'))
+  copyFileSync('scripts/apps/home.html', site + '/index.html');
+else writeFileSync(site + '/index.html', legacy);
 console.log('Lab renderers:', modes.join(', '));
 // Keep the gallery index tied to the upstream switch and its human-readable labels.
 const swift = source + '/LiquidGlassGallery';
@@ -68,9 +79,13 @@ if (existsSync(file) && readFileSync(file, 'utf8').trim().split('\n').length ===
 }
 writeFileSync(lab + '/catalog.js', 'export default ' + JSON.stringify(entries) + ';\n');
 
-const apps = ['tcger-web', 'pgmaps-web', 'tcger-peach', 'pgmaps-peach'].filter((k) =>
-  existsSync(lab + '/' + k + '/index.html'),
-);
+const apps = [
+  ...(hasKit ? ['tcger-ios', 'pgmaps-uikit', 'tcger-uikit'] : []),
+  'tcger-web',
+  'pgmaps-web',
+  'tcger-peach',
+  'pgmaps-peach',
+].filter((k) => existsSync(lab + '/' + k + '/index.html'));
 writeFileSync(lab + '/apps.js', 'export default ' + JSON.stringify(apps) + ';\n');
 if (modes.includes('gallery')) {
   const file = lab + '/gallery/index.html';

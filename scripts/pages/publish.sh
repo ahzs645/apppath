@@ -22,10 +22,11 @@ tree="$(
   export GIT_INDEX_FILE="$index/pages"
   cd "$GIT_WORK_TREE"
   git add -f -- .nojekyll index.html compare.html licenses pgmaps tcger
+  if [[ -f legacy.html ]]; then git add -f -- legacy.html; fi
   if [[ -f lab/index.html ]]; then git add -f -- lab; fi
   git write-tree
 )"
-commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Publish tested TCGer and PGMaps OpenPeach previews')"
+commit="$(git commit-tree "$tree" "${parents[@]}" -m 'Publish tested TCGer and PGMaps browser renderers')"
 git push origin "$commit:$ref"
 printf '%s\n' "$commit" > scripts/pages/revision.txt
 echo "Publish the updated revision.txt with the corresponding source changes on main."

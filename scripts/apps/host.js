@@ -2,13 +2,14 @@ import * as icons from 'lucide-react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 const names =
-  'Album ArrowLeft ArrowUpRight BookOpen Camera Check ChevronRight CirclePlus Ellipsis Heart House Layers Library Pencil RefreshCw Search Settings SlidersHorizontal X Compass Map Grid2x2 Bookmark LocateFixed Plus Info ChevronDown Ruler Route List Folder Bus Utensils Trees Zap Mountain School Wind Sun Droplet Globe Minus MapPin Download ChartBar Share Navigation Scan Crosshair Circle'.split(
+  'Album ArrowLeft ArrowUpRight BookOpen Camera Check ChevronRight CirclePlus Ellipsis Heart House Layers Library Pencil RefreshCw Search Settings SlidersHorizontal X Compass Map Grid2x2 Bookmark LocateFixed Plus Info ChevronDown Ruler Route List Folder Bus Utensils Trees Zap Mountain School Wind Sun Droplet Globe Minus MapPin Download ChartBar Share Navigation Scan Crosshair Circle SquareParking CircleX Trash2 Clock Star Footprints Image Inbox HardDrive CloudRain Building2'.split(
     ' ',
   );
 const iconData = Object.fromEntries(
   names.map((name) => [name, renderToStaticMarkup(createElement(icons[name], { size: 72 }))]),
 );
 import { build } from 'esbuild';
+import { resolve } from 'node:path';
 import { readFileSync as read, writeFileSync as write, copyFileSync as cp, mkdirSync } from 'node:fs';
 const base = 'dist/pages/lab',
   shared = base + '/mobile';
@@ -19,8 +20,10 @@ for (const file of ['sql-wasm.js', 'sql-wasm.wasm', 'maplibre-gl.js', 'maplibre-
     shared + '/' + file,
   );
 }
-for (const op of [false, true]) {
-  const mode = op ? 'peach' : 'web';
+cp('scripts/apps/uikit-boot.js', shared + '/uikit-boot.js');
+for (const mode of ['uikit', 'web', 'peach']) {
+  const op = mode === 'peach',
+    kit = mode === 'uikit';
   await build({
     entryPoints: ['scripts/apps/host.jsx'],
     outfile: shared + '/' + mode + '.js',
@@ -29,6 +32,7 @@ for (const op of [false, true]) {
     jsx: 'automatic',
     minify: true,
     define: {
+      global: 'globalThis',
       ICON_DATA: JSON.stringify(iconData),
       PEACH: String(op),
       'process.env.NODE_ENV': '"production"',
@@ -39,7 +43,7 @@ for (const op of [false, true]) {
             name: 'peach',
             setup(b) {
               b.onResolve(
-                { filter: /^(react|react\/jsx-runtime|react-native-web|react-dom\/client)$/ },
+                { filter: /^(react|react\/jsx-runtime|react-native-web|react-dom|react-dom\/client)$/ },
                 ({ path }) => ({ path, namespace: 'op' }),
               );
               b.onLoad({ filter: /.*/, namespace: 'op' }, ({ path }) => ({
@@ -51,7 +55,18 @@ for (const op of [false, true]) {
             },
           },
         ]
-      : [],
+      : kit
+        ? [
+            {
+              name: 'uikitweb',
+              setup(b) {
+                b.onResolve({ filter: /^react-native-web$/ }, ({ importer }) => {
+                  if (!importer.endsWith('/uikit.jsx')) return { path: resolve('scripts/apps/uikit.jsx') };
+                });
+              },
+            },
+          ]
+        : [],
   });
   for (const app of ['tcger', 'pgmaps']) {
     const target = base + '/' + app + '-' + mode;
@@ -64,15 +79,15 @@ for (const op of [false, true]) {
         ? '<script src="../mobile/sql-wasm.js"></script>' +
           '<link rel="stylesheet" href="../mobile/maplibre-gl.css"><script src="../mobile/maplibre-gl.js"></script>'
         : '') +
-      '<script src="../mobile/' +
-      mode +
-      '.js"></script>';
+      (kit
+        ? '<div id="status" role="status">Starting UIKitWeb…</div><script type="module" src="../mobile/uikit-boot.js"></script>'
+        : '<script src="../mobile/' + mode + '.js"></script>');
     let html =
-      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+      '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
       app +
       ' · Mobile</title><div id="mobile"></div>' +
       tags +
-      '<script src="bundle.js"></script>';
+      (kit ? '' : '<script src="bundle.js"></script>');
     if (op) {
       html = read('dist/pages/pgmaps/index.html', 'utf8')
         .replaceAll('./assets/browser-runtime', '../../pgmaps/assets/browser-runtime')
@@ -99,6 +114,7 @@ const included = new Set([
   'lucide-react',
   'sql.js',
   'maplibre-gl',
+  'pmtiles',
 ]);
 for (const id of ['tcger', 'pgmaps']) {
   const inputs = JSON.parse(read('dist/' + id + '-web-meta.json')).inputs;

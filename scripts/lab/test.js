@@ -53,9 +53,9 @@ async function act(f, key, label) {
   } else await control.click();
 }
 try {
-  assert.deepEqual(modes, ['dom', 'canvas', 'uikit', 'cross', 'paint', 'objc', 'gallery']);
+  assert.deepEqual(modes, ['dom', 'canvas', 'uikit', 'cross', 'paint', 'objc', 'gallery', 'wasmany']);
   await page.goto(new URL('../', base).href, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('link', { name: 'Apps & glass' }).click();
+  await page.getByRole('link', { name: 'Renderer lab' }).click();
   await page.getByRole('button', { name: 'SwiftUI', exact: true }).click();
   await page.waitForURL(base + '#dom/canvas');
   const left = await frame(0),
@@ -112,7 +112,7 @@ try {
       await expectText(f, 'Regular glass');
       await expectText(f, 'Clear glass');
     }
-    if (['dom', 'canvas', 'paint', 'objc'].includes(key)) {
+    if (['dom', 'canvas', 'paint', 'objc', 'wasmany'].includes(key)) {
       await act(f, key, 'Glass button');
       await expectText(f, 'Button taps: 1');
       await act(f, key, 'Prominent action');

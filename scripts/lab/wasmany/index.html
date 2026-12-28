@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="data:," /><title>Records · WasmAny</title>
+  <style>
+    body {
+      margin: 0;
+      background: #fff;
+      color: #152634;
+      font:
+        16px system-ui,
+        sans-serif;
+    }
+    main {
+      position: relative;
+      margin: auto;
+      width: 402px;
+      height: 874px;
+      text-align: center;
+    }
+    main * {
+      box-sizing: border-box;
+      position: absolute;
+    }
+    span,
+    button {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font: inherit;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      color: #114ca8;
+      background: #eaf2ff;
+      border: 0;
+      border-radius: 24px;
+    }
+    button:active {
+      background: #cce0ff;
+    }
+    p {
+      margin: 25px;
+      text-align: center;
+    }
+  </style>
+  <p role="status">Starting WasmAny…</p>
+  <main></main>
+  <script>
+    const worker = new Worker('./worker.js');
+    const statusLine = document.querySelector('p');
+    function fail(message) {
+      statusLine.hidden = false;
+      statusLine.textContent = 'Unable to run Records. ' + message;
+    }
+    function view(n) {
+      const action = n.class === 'UIButton';
+      const el = document.createElement(action ? 'button' : n.text ? 'span' : 'div');
+      el.style.left = n.x + 'px';
+      el.style.top = n.y + 'px';
+      el.style.width = n.w + 'px';
+      el.style.height = n.h + 'px';
+      if (n.fontSize) el.style.fontSize = n.fontSize + 'px';
+      if (n.text) el.textContent = n.text;
+      if (action) {
+        el.disabled = !n.enabled;
+        el.onclick = () => worker.postMessage(n.ptr);
+      }
+      for (const child of n.children || []) if (!child.hidden) el.append(view(child));
+      return el;
+    }
+    worker.onmessage = ({ data }) => {
+      if (data.error) return fail(data.error);
+      const root = JSON.parse(data);
+      if (!root) return fail('No root window');
+      statusLine.hidden = true;
+      document.querySelector('main').replaceChildren(view(root));
+    };
+    worker.onerror = () => fail('Reload this pane to try again.');
+    addEventListener('pagehide', () => worker.terminate());
+  </script>
+</html>

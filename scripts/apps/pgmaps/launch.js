@@ -1,0 +1,71 @@
+// One-shot links from the page guide. Use PGMaps' navigation actions and data.
+// A URL can select a screen, never save a place, start a transfer or edit a record.
+import { useEffect, useRef } from 'react';
+import catalogue from './catalogue.json';
+
+export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst) {
+  const route = useRef(new URLSearchParams(location.search).get('page'));
+  useEffect(() => {
+    if (!ready || !route.current) return;
+    const page = route.current;
+    route.current = null;
+    if (['maps', 'saved', 'field', 'explore'].includes(page)) return w.navigate(page);
+    if (['add', 'layers', 'packs', 'observations', 'library', 'measure', 'record'].includes(page)) {
+      w.navigate('field');
+      if (page === 'record') {
+        const { lng, lat } = w.resultCenter();
+        navigation.setTarget({ coordinate: [lng, lat], source: 'map' });
+      } else navigation.setSheet(page);
+      return;
+    }
+    if (page === 'mini') return showMini({});
+    if (page === 'open-cloudburst') return showCloudburst(true);
+    if (page === 'open-unbc') return w.openIndoor();
+    if (page === 'open-ski-hills') return w.openSki('revelstoke');
+    if (page.startsWith('mode-') && catalogue.some(([id]) => id === page)) {
+      if (page !== 'mode-explorer') void w.open(page.slice(5));
+      return;
+    }
+    if (['downloads', 'settings'].includes(page)) {
+      w.navigate('maps');
+      w.setPanel(page);
+      return;
+    }
+    if (page === 'search') return w.setPanel(page);
+    const map = page === 'tool' ? 'parks' : page === 'flight' ? 'projects' : 'explorer';
+    if (w.app.id !== map) {
+      route.current = page;
+      void w.open(map);
+      return;
+    }
+    if (w.error || (w.panel && page !== 'flight')) return;
+    if (!w.results.length || w.pending || w.previous) {
+      route.current = page;
+      return;
+    }
+    if (['results', 'table', 'legend'].includes(page)) return w.setPanel(page);
+    if (page === 'download' || page === 'data') return w.prepareMap('explorer', page === 'download');
+    if (page === 'detail') return w.selectResult(w.results[0]);
+    if (page === 'flight') {
+      const item = w.results.find((place) => place.title === 'Flight paths');
+      if (item) w.selectResult(item);
+    }
+    if (page === 'tool') {
+      const guide = w.tools?.find((t) => t.id === 'parks');
+      if (guide) w.openTool(guide);
+    }
+    if (page === 'matches') {
+      // Select the busiest actual point, just as tapping its marker does.
+      const points = new Map();
+      w.results.forEach(({ geometry }, row) => {
+        if (geometry?.type !== 'Point') return;
+        const key = geometry.coordinates.join(',');
+        if (!points.has(key)) points.set(key, []);
+        points.get(key).push({ properties: { row } });
+      });
+      const hits = [...points.values()].sort((a, b) => b.length - a.length)[0];
+      if (hits?.length > 1) w.chooseHits(hits);
+      else w.setPanel('results');
+    }
+  });
+}

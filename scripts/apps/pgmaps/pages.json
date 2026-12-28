@@ -1,0 +1,43 @@
+{
+  "Tabs": [
+    ["explore","Explore","Pan or zoom the map. Tap the heading to browse results."],
+    ["maps","Maps","Select a map or use the search button to filter the catalogue."],
+    ["saved","Saved","Find favourites and downloaded areas here."],
+    ["field","Field","Tap Place to add a point without GPS."]
+  ],
+  "Map panels": [
+    ["search","Search","Tap the magnifying glass in Explore and enter a place or layer."],
+    ["results","Results","Tap the Explorer heading to browse layers and locations."],
+    ["detail","Place details","Select a result. The first result can change as records update."],
+    ["matches","Overlapping markers","Tap a group at the same coordinates. This example uses Pine Centre."],
+    ["legend","Legend","Tap the Map layers key on the left in Explore."],
+    ["tool","Park guide","Choose Parks & Trails in Maps, open its results, then tap Park guide."],
+    ["table","Table","Use the table button in Explore to browse the records."],
+    ["settings","Settings","Go to Maps, open the three-dot menu and select Settings."],
+    ["download","Download basemap","The setup form opens from Map options. Native tile packs are unavailable."],
+    ["downloads","Downloads","Choose Manage downloads in Map options. Each session starts empty."]
+  ],
+  "Field": [
+    ["add","Add to map","Use the plus button for points, photos, lines and polygons."],
+    ["layers","Map layers","Change the basemap and choose overlays."],
+    ["packs","Packs and basemaps","Tap the Field heading. Importing native files requires the device app."],
+    ["observations","Field notes","Tap Notes in Field to manage local observations."],
+    ["measure","Measurements","Use the ruler menu and choose GPS and saved measurements. GPS is unavailable."],
+    ["library","Library","Open Notes, then Library, to find saved items."],
+    ["record","New point","Tap Place, then tap the map. The direct link opens an unsaved point at the map centre."]
+  ],
+  "Saved items": [
+    ["favourite","Favourite","In the details panel choose Save to favourites, then tap the saved place.","detail"],
+    ["data","Download data","From Map options, choose Download data. The records stay in this session."],
+    ["downloadInfo","Download details","In Download data, tap Download, then select the saved dataset.","data"]
+  ],
+  "More views": [
+    ["maps-filter","Filter maps","Tap Search maps and enter parks.","maps"],
+    ["options","Map options","Open the three-dot menu in Maps.","maps"],
+    ["mini","Mini maps","Tap the plus button in Maps to see import options. Native file access is limited."],
+    ["query","Place search results","Enter Park in Search Explorer.","search"],
+    ["columns","Table columns","In the map table choose Columns to set visible fields.","table"],
+    ["summary","Table summary","In the map table choose Summary to review matching records.","table"],
+    ["flight","Flight paths","Open Projects, then Flight paths to switch between a globe and a flat map."]
+  ]
+}
