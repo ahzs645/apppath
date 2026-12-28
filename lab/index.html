@@ -2,7 +2,7 @@
 <html lang="en">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:," />
-  <title>Glass lab · AppPath</title>
+  <title>Renderer lab · AppPath</title>
   <style>
     @font-face {
       font-family: Inter;
@@ -228,12 +228,15 @@
         </g></svg
       >AppPath</a
     >
-    <nav><a href="../">App previews</a><a href="../compare.html">Captures ↗</a></nav>
+    <nav>
+      <a href="../">Mobile apps</a><a href="./support/">UIKit support</a
+      ><a href="../compare.html">Captures</a>
+    </nav>
   </header>
   <main>
     <div class="top">
       <div>
-        <small>iOS 26 &nbsp; / &nbsp; RENDERER LAB</small>
+        <small>APPPATH &nbsp; / &nbsp; RENDERER LAB</small>
         <h1>Mobile apps & Liquid Glass</h1>
       </div>
       <button id="reset">↻ &nbsp; Reset both</button>
@@ -247,11 +250,13 @@
     <details>
       <summary>What’s running in each pane?</summary>
       <p>
-        Mobile apps loads the React Native entry points of TCGer and PGMaps. Select either name to run the
-        same bundle with React Native Web and OpenPeach. They use browser substitutes for native iOS controls.
-        OpenPeach draws MapLibre snapshots, so use RN Web for direct map gestures. Some screens and icons are
-        incomplete. Sign-in, GPS, camera, native exports, offline maps and background tasks are unavailable.
-        The glass is a browser approximation. <a href="./mobile/NOTICES.txt">Licences</a>
+        The iOS pane compiles TCGer’s Swift dashboard and binder components for UIKitWeb with a local sample
+        session. The RN panes load the React Native entry points of TCGer and PGMaps. UIKitWeb compiles Swift
+        to WebAssembly for labels, buttons and panel backgrounds. RN Web supplies layout, accessibility,
+        inputs and nested text. Both UIKitWeb and RN Web use an interactive MapLibre map. OpenPeach draws
+        snapshots. Some screens and icons are incomplete. Sign-in, GPS, camera, native exports, offline maps
+        and background tasks are unavailable. The glass is a browser approximation.
+        <a href="./mobile/NOTICES.txt">Licences</a>
       </p>
       <p>
         Swift probes use the Charizard ex quantity and Prince George stop 180053 from AppPath’s sample
@@ -260,7 +265,8 @@
         previews with simulated services.
       </p>
       <p>
-        The glass examples come from
+        Web Sim and WasmAny run the same small compiled Objective-C sample. They do not boot either mobile
+        app. The glass examples come from
         <a href="https://github.com/pchelnikov/Liquid-Glass-Examples">Michael Pchelnikov’s gallery</a>.
         Browser rendering cannot establish native refraction, animation or performance. Compare against the
         author’s screenshots for visual context.

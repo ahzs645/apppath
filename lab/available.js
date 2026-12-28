@@ -1,1 +1,1 @@
-export default ["dom","canvas","uikit","cross","paint","objc","gallery"];
+export default ["dom","canvas","uikit","cross","paint","objc","gallery","wasmany"];
