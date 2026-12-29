@@ -70,7 +70,11 @@ function SheetPanel({ host, group, close }) {
   // that midpoint as its top and includes the lower safe area below it.
   // The ride's resting edge bisects the area clear of the 44pt bar.
   const medium=ride ? height-44 : max;
-  const size=value=>form && value==='medium'?height-gap-sheetSize(value,medium):sheetSize(value,max);
+  const size=value=>{
+    if(value==='large' && title==='Explorer' && height>width && width<700)
+      return Math.max(1,height-(window.appPathSafeArea?.top ?? top));
+    return form && value==='medium'?height-gap-sheetSize(value,medium):sheetSize(value,max);
+  };
   const stops = sizes
     .map((value) => ({ value, id: key(value), height: size(value) }))
     .filter((s) => s.height > 0)

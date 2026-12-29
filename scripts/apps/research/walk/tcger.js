@@ -28,7 +28,7 @@ import { tracker, graph, reveal, signature } from './tcger-graph.js';
 import {sheetFrame} from './tcger-sheet.js';
 import {dragTouch} from './tcger-gestures.js';
 import {readyState} from './tcger-ready.js';
-import {inventory,needsRun} from './tcger-inventory.js';
+import {inventory,needsRun,sampleCameraSession} from './tcger-inventory.js';
 import {readControls,visibleControls,beginNames,readLayout,readUIKitNames,visitMetrics,
   dashboardTypography} from './tcger-controls.js';
 
@@ -516,8 +516,7 @@ async function walk(mode,subset){
     reveal:(label,options)=>reveal({stats,scroll,wait},label,options)};
   let reset=false;
   for(const [number,name] of select.entries()){
-    const camera=name==='scanner'||name==='setScanner'||
-      mode==='project'&&['scanOptions','scanModes','sharedSession','binderRescan'].includes(name);
+    const camera=sampleCameraSession(mode,name);
     // A cold frame is the default. During development only reuse a frame
     // after a read-only route with a checked return and the exact same
     // Dashboard. Anything else, including a sample edit, gets a cold start.

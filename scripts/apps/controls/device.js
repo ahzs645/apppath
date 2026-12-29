@@ -2,6 +2,7 @@ import * as typography from './typography.js';
 import { installMaterials } from './material.js';
 import { swiftTabs, tabBar } from './tabbar.js';
 import { attachKeyboard } from './keyboard.js';
+import { installScrollIndicators } from './scroll-indicators.js';
 
 export { tabBar };
 window.AppPathFont = typography;
@@ -111,7 +112,13 @@ async function start(mode,options) {
   if(mode==='tcger')window.appPathTabs=swiftTabs(safeTop);
   if(options.status!==false)statusBar(listing?'9:41':options.time,listing);
   const stop=installMaterials();
-  addEventListener('pagehide',e=>{if(!e.persisted)stop?.();},{once:true});
+  const stopIndicators=installScrollIndicators();
+  addEventListener('pagehide',e=>{
+    if(!e.persisted) {
+      stop?.();
+      stopIndicators();
+    }
+  });
   if(options.keyboard!==false)window.appPathKeyboard=attachKeyboard(options.keyboard);
   return font;
 }

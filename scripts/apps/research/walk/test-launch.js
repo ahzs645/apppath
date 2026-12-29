@@ -12,6 +12,7 @@ import source from './launches.cjs';
 import {pgState} from './pg-state.js';
 import {sheetFrame} from './tcger-sheet.js';
 import {swiftLabels} from './launch-swift.js';
+import {checkSwiftEvidence,swiftCameraSize,swiftCaptures} from './swift-evidence.js';
 import scanMatch from './scan-match.cjs';
 import money from './tcger-prices.cjs';
 import {checkControls,checkPosition,counterpart} from './uikit-state.js';
@@ -31,7 +32,7 @@ for(const {id} of queries.screens||[])ui.set(id,queries.evidence[id]);
 const picks=source.read('uikit-picks/verified');
 for(const {id} of picks.screens||[])ui.set(id,picks.evidence[id]);
 const pg=new Map(Object.values(source.read('pgmaps/walk')).flatMap(v=>v.captures.map(c=>[c.screen.id,c])));
-const swift=new Map(Object.values(source.read('tcger/checks')).flatMap(build=>Object.values(build.sessions).flatMap(v=>(v.captures||[]).map(c=>[c.id,c]))));
+const swift=swiftCaptures(source.read('tcger/checks'));
 const names=args.filter(a=>!a.startsWith('--'));
 const rows=known.filter(r=>r.active&&(!names.length||names.some(key=>r.id===key||r.build===key)));
 const report={engine:wk?'WebKit':'Chromium',items:[]};
@@ -53,6 +54,10 @@ if(args.includes('--resume')&&existsSync(root+'/results.json')){
     const needsShell=args.includes('--shared')&&['project','release'].includes(entry.build);
     if(entry.passed&&!entry.icons?.length&&(!needsShell||entry.shared===true)&&
        rows.some(row=>row.id===entry.id&&row.build===entry.build&&row.token===entry.token)){
+      if(swift.has(entry.id)){
+        try{checkSwiftEvidence(entry,swift.get(entry.id))}
+        catch{continue} // Revisit old passes missing foreground or camera evidence.
+      }
       previous.set(entry.id,entry);
       report.items.push(entry);
     }
@@ -191,6 +196,12 @@ async function checkMap(frame,id,item){
 async function checkSwift(frame,id,item){
  const desired=swift.get(id);
  assert(desired,id);
+ // The sample backdrop may paint after the scanner controls. Wait for
+ // the real image operation and store dimensions only.
+ if(desired.camera){
+   const size=await frame.waitForFunction(swiftCameraSize,null,{polling:300,timeout:15000});
+   try{item.camera=await size.jsonValue()}finally{await size.dispose()}
+ }
  const state=await frame.evaluate(()=>{
    const host=window.__scHost;
    const ops=host.renderer?._backdropList?.ops||host.list.ops;
@@ -204,15 +215,9 @@ async function checkSwift(frame,id,item){
  Object.assign(item,swiftLabels(id,state.text,desired.expected,desired.absent,aliases));
  item.icons=state.missing;
  const sheet=await frame.evaluate(sheetFrame);
- if(sheet){
-   item.sheet=sheet;
-   assert(sheet.settled,'The app labels were found in an offscreen or transitioning sheet');
- }
+ if(sheet)item.sheet=sheet;
  assert.deepEqual(state.errors,[]);
- assert.deepEqual(item.icons,[],'Unresolved symbols in '+id);
- assert.deepEqual(item.missing,[]);
- assert.deepEqual(item.unexpected,[]);
- assert.equal(!!state.keyboard,!!desired.keyboard);
+ checkSwiftEvidence(item,desired);
 }
 
 async function checkExample(frame,example,item){

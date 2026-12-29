@@ -28,6 +28,11 @@ export const missingMenuLabels=s=>(s?.captures||[]).filter(c=>menuTitles[c.id]&&
     !c.expected?.includes(menuTitles[c.id])).map(c=>c.id);
 export const needsRun=s=>!complete(s)||!!s.missing?.length||!!missingMenuLabels(s).length;
 
+// The scanner keeps a sample image behind the options and sharing panels.
+// A settings screen or a permission notice alone does not use this surface.
+export const sampleCameraSession=(mode,name)=>name==='scanner'||name==='setScanner'||
+  mode==='project'&&['scanOptions','scanModes','sharedSession','binderRescan'].includes(name);
+
 // Old traces include the total image count and a de-duplicated list of
 // symbols. An equal count proves no camera image was drawn on entry.
 // New walks check the actual surface identifier at each capture.

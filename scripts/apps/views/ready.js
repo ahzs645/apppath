@@ -13,7 +13,18 @@ export function isVisible(doc, row) {
   if (!root?.childElementCount || doc.defaultView.appPathUIKit?.name !== 'UIKitWeb') return;
   const { id } = row;
   const campus = id === 'open-unbc' || id.startsWith('unbc-');
-  const requiresMap = campus || id === 'map-credits' || id === 'explore' || id.startsWith('mode-');
+  const requiresMap = campus || id === 'map-credits' || id === 'explore' || id === 'sample-loop' || id.startsWith('mode-');
+  if (id === 'sample-loop') {
+    const text = doc.body.innerText;
+    if (/could not be opened|Map unavailable/i.test(text)) return 'manual';
+    if (
+      !doc.querySelector('.maplibregl-canvas') ||
+      !doc.querySelector('.pg-sheet[aria-label="Plan a loop"]') ||
+      !text.includes('Sample loops') ||
+      !text.includes('Loop 2') ||
+      !text.includes('2.77 km · 41 min')
+    ) return;
+  }
   if (id.startsWith('ski-last-spike')) {
     // Explorer stays mounted behind the hill. The in-ride toolbar only
     // becomes available after the simulator reports its first frame.
@@ -66,12 +77,32 @@ export function isVisible(doc, row) {
     )
   )
     return 'manual';
+  if (project && /Couldn[’']t load both maps\./i.test(text)) return 'manual';
   if (/Loading(?:…|\.\.\.| terrain)|Opening (UNBC|floor)/i.test(text.slice(0, 650))) return;
   if (project) {
     // A title and Retry appear while a slow guide is still loading. The map
     // can also be pending farther down the sheet after the guide arrives.
     if (/(?:still )?loading(?: map)?(?:…|\.\.\.)|Updating buildings…/i.test(text)) return;
     if (/^Retry$/m.test(text)) return 'manual';
+    // The comparison covers a live Explorer map. Its spinner has an
+    // accessibility label only. Check both clipped maps beside the handle.
+    const loading = reader.querySelector('[aria-label="Loading both maps"]');
+    const hidden = '[hidden],[aria-hidden=true],[inert]';
+    if (loading?.getClientRects().length && !loading.closest(hidden)) return;
+    const divider = reader.querySelector('[data-testid="comparison-divider"]');
+    const comparing = divider?.getClientRects().length && !divider.closest(hidden);
+    if (id === 'project-example-prague--chapter-4' && !comparing) return;
+    if (comparing) {
+      const pair = divider.parentElement.querySelectorAll('.maplibregl-canvas');
+      if (
+        pair.length !== 2 ||
+        Array.from(pair).some(
+          (canvas) =>
+            !canvas.width || !canvas.height || !canvas.clientWidth || !canvas.clientHeight ||
+            canvas.closest(hidden + ',[data-map-drawing="pending"]'),
+        )
+      ) return;
+    }
   }
   if (row.chapter) {
     const article = story('narrative')?.getBoundingClientRect();

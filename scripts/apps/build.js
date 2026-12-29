@@ -4,6 +4,7 @@ import { installLabExport } from './pgmaps/lab-export-loader.js';
 import { installParcelReads } from './pgmaps/parcel-loader.js';
 import { installTableBounds } from './pgmaps/table-loader.js';
 import { installWheel } from './pgmaps/wheel-loader.js';
+import { installWinterRange } from './pgmaps/winter-range-loader.js';
 import { installRideSchool } from './pgmaps/ride-school-loader.js';
 import { build } from 'esbuild';
 import { resolve, dirname, join } from 'node:path';
@@ -155,6 +156,7 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
             if (!snapshot) installParcelReads(b, root);
             if (!snapshot) installTableBounds(b, root);
             if (!snapshot) installWheel(b, root);
+            if (!snapshot) installWinterRange(b, root);
             // Notice is an ordinary View, not a glass control. Include it
             // in the map attribution layout just like the position banner.
             b.onLoad({filter:/\/apps\/mobile\/src\/components\/MapChrome\.tsx$/},({path})=>{

@@ -25,6 +25,17 @@ function locate(state,a,id,previous){
     const lines=state.ops.flatMap(op=>op.lines?.filter(l=>l.s===a.label)
        .map(l=>[Math.round(op.x+l.x),Math.round(op.y+l.y),Math.round(l.w)])||[]);
     const candidates=lines.map(([x,y,w])=>[Math.round(x+w/2+(a.offsetX||0)),y+(a.offsetY??-5)]);
+    // The release copy walkthrough recorded Favorites below Trade.
+    // Last Opened can swap the two sample rows on a fresh launch. Only
+    // follow the unique title in a confirmed, unfiltered Collections list.
+    if((id==='release-binder-middle'||id==='release-binder-copies')&&a.label==='Favorites Binder'){
+      if(previous?.kind!=='tap'||previous.x!==144||previous.y!==904||
+         candidates.length!==1||state.keyboard||state.text.includes('Cancel')||
+         !['Binders','Search binders','Unsorted Library','Trade Binder'].every(t=>state.text.includes(t)))return;
+      const [x,y]=candidates[0];
+      if(Math.abs(x-a.x)<=10&&[517,705].some(row=>Math.abs(y-row)<=10))return [x,y];
+      return;
+    }
     // Last Opened can put the new sample binder above Favorites. Follow
     // its unique label only after Create, in the visible binder column.
     if((id==='release-binder-empty'||id==='release-binder-first-card')&&

@@ -59,20 +59,62 @@
     await document.fonts.ready;
     const start=performance.now(),data=document.documentElement.dataset;
     const expectMap=maps&&(/^(project-|mode-|store-)/.test(route)||['explore','forecast'].includes(route));
+    const project=maps&&route.startsWith('project-');
+    const comparison=route==='project-example-prague'&&Number(chapter??destination.chapter)===4;
     const terrain=maps&&route==='open-cloudburst'&&!destination.jump;
     const ride=maps&&destination.shortcut?.startsWith('ski-last-spike');
     // Most layers settle in seconds. A dense assessment map can take
     // longer on a software GPU, even after its labels are visible.
     const timeout=ride?415000:destination.shortcut?.startsWith('unbc-')?270000:
       destination.shortcut?195000:expectMap||terrain||destination.chapter?148000:85000;
+    const requested=new Set();
+    const failedPair='Comparison could not load both maps';
+    const waitingFor=text=>{
+      if(project&&/Couldn[’']t load both maps\./i.test(text))return failedPair;
+      if(chapter&&!chapterVisible(chapter))return 'selected chapter';
+      const visible=Array.from(activeMaps).filter(({map})=>map.getCanvas()?.isConnected);
+      if(expectMap&&!visible.length)return 'map canvas';
+      if(project){
+        const divider=document.querySelector('[data-testid="comparison-divider"]');
+        if(document.querySelector('[aria-label="Loading both maps"]')?.getClientRects().length)
+          return 'comparison layers';
+        if(comparison||divider){
+          if(!divider?.getClientRects().length)return 'comparison divider';
+          const pair=divider.parentElement.querySelectorAll('.maplibregl-canvas');
+          if(pair.length!==2||Array.from(pair).some(canvas=>!canvas.width||!canvas.height||!canvas.clientWidth||!canvas.clientHeight||
+            !visible.some(({map})=>map.getCanvas()===canvas)))return 'both comparison canvases';
+        }
+      }
+      const waiting=Array.from(root.querySelectorAll('[role="progressbar"]')).some(e=>{
+        const r=e.getBoundingClientRect();
+        return r.width>=innerWidth/2&&r.height>45&&r.bottom>0&&r.top<innerHeight;
+      });
+      if(waiting||/Loading…|Loading\.\.\./i.test(text.slice(0,320)))return 'loading indicator';
+      for(const {map,idle,changed} of visible){
+        const quiet=performance.now()-changed;
+        if(quiet<650||map.isMoving())return 'stationary map';
+        if(!map.isStyleLoaded())return 'map style';
+        if(!map.areTilesLoaded())return 'map tiles';
+        if(!idle){
+          // A resize can invalidate the preceding idle after the last
+          // paint. Request one frame from that map, then require real idle.
+          if(project&&!interrupted&&quiet>=2500&&!requested.has(map)&&map.loaded()){
+            requested.add(map);
+            map.triggerRepaint();
+          }
+          return 'map idle';
+        }
+      }
+    };
+    const frames=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     let ready=false;
     while(performance.now()-start<timeout){
       await new Promise(resolve=>setTimeout(resolve,maps?210:80));
       if(!root.isConnected || data.shortcut==='manual')return false;
       if(!root.childElementCount||destination.shortcut&&data.shortcut!=='ready')continue;
       if(!maps){ready=true;break}
-      if(/The source took too long\.|The guide does not match this project\.|PGMaps couldn’t display/.test(root.innerText.slice(0,400)))return false;
-      if(chapter&&!chapterVisible(chapter))continue;
+      const text=(project?document.body:root).innerText;
+      if(/The source took too long\.|The guide does not match this project\.|PGMaps couldn’t display/.test(text.slice(0,400)))return false;
       if(ride){
         const widget=document.querySelector('iframe[data-widget=SkiRide]');
         const canvas=widget?.contentDocument?.querySelector('canvas.ride-canvas');
@@ -92,22 +134,27 @@
         if(!gl||gl.isContextLost())return false;
       }
       if(performance.now()-start<750)continue;
-      const visible=Array.from(activeMaps).filter(({map})=>map.getCanvas()?.isConnected);
-      if(expectMap&&!visible.length)continue;
-      const waiting=Array.from(root.querySelectorAll('[role="progressbar"]')).some(e=>{
-        const r=e.getBoundingClientRect();
-        return r.width>=innerWidth/2&&r.height>45&&r.bottom>0&&r.top<innerHeight;
-      });
-      if(waiting||/Loading…|Loading\.\.\./i.test(root.innerText.slice(0,320)))continue;
-      if(visible.some(({map,idle,changed})=>!idle||performance.now()-changed<650||
-        map.isMoving()||!map.isStyleLoaded()||!map.areTilesLoaded()))continue;
+      let pending=waitingFor(text);
+      if(project){
+        // A style swap can start on the next frame, after the old camera
+        // was idle. Don't hand a stale map to the screen browser.
+        if(!pending){
+          await frames();
+          if(!root.isConnected)return false;
+          pending=waitingFor(document.body.innerText);
+        }
+        if(!pending){delete data.previewWaiting;return true}
+        if(data.previewWaiting!==pending)data.previewWaiting=pending;
+        if(pending===failedPair)return false;
+      }
+      if(pending)continue;
       ready=true;
       break;
     }
     // A slow frame can cross the deadline while the final sample runs.
     // Keep its result only when every paint and navigation check passed.
     if(!ready)return false;
-    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await frames();
     return !chapter||chapterVisible(chapter);
   }
   async function openContents(number){

@@ -70,8 +70,15 @@ export async function observeMaps(page, includeFrames = false) {
       if(!map)return null;
       const terrain=map.getTerrain();
       const source=terrain && map.getStyle()?.sources?.[terrain.source];
-      return {source:terrain?.source,encoding:source?.encoding ?? (terrain && map.getSource(terrain.source)?.encoding),
-        elevation:terrain && map.queryTerrainElevation(map.getCenter()),...window.previewCamera()};
+      // GL JS includes exaggeration in queryTerrainElevation. Keep both
+      // the rendered height and the underlying ground measurement.
+      const elevation=terrain ? map.queryTerrainElevation(map.getCenter()) : null;
+      const exaggeration=terrain ? terrain.exaggeration ?? 1 : null;
+      const groundMeters=Number.isFinite(elevation) && Number.isFinite(exaggeration) && exaggeration>0
+        ? elevation/exaggeration : null;
+      return {source:terrain?.source,sourceType:source?.type,
+        encoding:source?.encoding ?? (terrain && map.getSource(terrain.source)?.encoding),
+        elevation,exaggeration,groundMeters,...window.previewCamera()};
     };
     // Derive screen coordinates from a real, rendered indoor feature, then
     // confirm its hitbox before the driver sends a touch through the app.
@@ -95,12 +102,19 @@ export async function observeMaps(page, includeFrames = false) {
       const width=canvas.clientWidth,height=canvas.clientHeight;
       const order=map.getLayersOrder().filter(id=>['unbc-floor-rooms','unbc-floor-volumes','unbc-plan-selection'].includes(id));
       const features=map.queryRenderedFeatures({layers});
-      const rooms=features.filter(f=>f.properties.kind==='room' && f.properties.id);
-      const labels=features.filter(f=>f.properties.kind==='label' && f.properties.id);
+      // Tiles and the fill, extrusion and selection layers can repeat the
+      // same room. PGMaps uses properties.id, even for shared footprints.
+      const isKind=(f,kind)=>f.properties?.kind===kind && typeof f.properties.id==='string' && f.properties.id.length>0;
+      const idsOf=list=>[...new Set(list.map(f=>f.properties.id))];
+      const rooms=features.filter(f=>isKind(f,'room'));
+      const labels=features.filter(f=>isKind(f,'label'));
       const volumes=map.getLayoutProperty('unbc-floor-volumes','visibility');
-      const info={order,volumes,rooms:rooms.length,labels:labels.length};
+      const selected=idsOf(rooms.filter(f=>f.layer?.id==='unbc-plan-selection'));
+      const info={order,volumes,rooms:idsOf(rooms).length,labels:idsOf(labels).length,
+        roomFeatures:rooms.length,labelFeatures:labels.length,selected};
+      if(!rect.width||!rect.height||!width||!height)return info;
       // Locate a particular painted label before the optional WebGL
-      // floor takes over. It hides the ordinary MapLibre floor layers.
+      // floor takes over. Keep all tile copies until one is tappable.
       const targets=room?labels.filter(f=>f.properties.id===room):[...labels,...rooms];
       for(const feature of targets){
         const polygon=feature.geometry.type==='Polygon'?feature.geometry.coordinates[0]:null;
@@ -111,16 +125,23 @@ export async function observeMaps(page, includeFrames = false) {
         if(x<24||y<235||x>width-24||y>height-225)continue;
         const left=Math.round(rect.left+x*rect.width/width),top=Math.round(rect.top+y*rect.height/height);
         if(document.elementFromPoint(left,top)!==canvas)continue;
-        const hits=map.queryRenderedFeatures([[x-5,y-5],[x+5,y+5]],{layers});
-        const ids=[...new Set(hits.map(h=>h.properties.id).filter(Boolean))];
-        if(ids.includes(feature.properties.id)){
-          const point={x:left,y:top,ids};
-          if(room){
-            point.label=feature.properties.text;
-            point.building=map.queryRenderedFeatures([x,y],{layers:['campus-buildings']}).length>0;
-          }
-          return {...info,point};
+        // Check the exact integer touch the driver will send, including
+        // a CSS-scaled phone. floorPick prefers labels over room fills.
+        const px=(left-rect.left)*width/rect.width,py=(top-rect.top)*height/rect.height;
+        const hits=map.queryRenderedFeatures([[px-5,py-5],[px+5,py+5]],{layers});
+        const ids=idsOf(hits.filter(f=>isKind(f,'room')||isKind(f,'label')));
+        const hitLabels=idsOf(hits.filter(f=>isKind(f,'label')));
+        const {id,kind,text}=feature.properties;
+        const clearLabel=hitLabels.length===1 && hitLabels[0]===id;
+        const clearFill=!hitLabels.length && ids.length===1 && ids[0]===id;
+        if(kind==='label' ? !clearLabel : !clearFill)continue;
+        const point={x:left,y:top,id,ids};
+        if(room){
+          point.label=text;
+          point.building=!!map.getLayer('campus-buildings') &&
+            map.queryRenderedFeatures([px,py],{layers:['campus-buildings']}).length>0;
         }
+        return {...info,point};
       }
       return info;
     };

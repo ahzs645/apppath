@@ -23,6 +23,7 @@ export const marker = {
   downloads: 'Storage on this device',
   data: '@area-name',
   mini: 'Mini maps',
+  'sample-loop': '2.77 km · 41 min',
   trip: '@trip-stage',
   forestry: '@forestry-tool',
   'open-ski-hills': 'Revelstoke Mountain Resort',

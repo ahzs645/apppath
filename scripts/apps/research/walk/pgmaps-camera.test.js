@@ -72,6 +72,82 @@ test('additional padding is applied once on each side without accumulating',()=>
   }
 });
 
+test('rotating a padded floor to landscape can fit the campus in a single move',()=>{
+  for(const linear of [false,true]){
+    const map=camera();
+    map.jumpTo({zoom:15.54,center:[-122.8137,53.8917],pitch:42,padding:floor});
+    map.transform.resize(874,402);
+    const padding=Object.freeze({top:80,bottom:90,left:30,right:30});
+    const options=Object.freeze({padding,linear,duration:0,pitch:0});
+    let starts=0,ends=0;
+    map.on('movestart',()=>starts++);
+    map.on('moveend',()=>ends++);
+    fitCameraBounds(map,campus,options);
+    assert.equal(starts,1);
+    assert.equal(ends,1);
+    assert.deepEqual(map.getPadding(),{...floor,top:80,bottom:90});
+    assert.equal(map.getPitch(),0);
+    const [w,s,e,n]=campus;
+    close(point(map,w,n).y,80);
+    close(point(map,e,s).y,312);
+    const zoom=map.getZoom();
+    fitCameraBounds(map,campus,options);
+    close(map.getZoom(),zoom);
+    close(point(map,w,n).y,80);
+    close(point(map,e,s).y,312);
+  }
+});
+
+test('an old side panel and a new right inset cannot consume the portrait width',()=>{
+  const map=camera(874,402);
+  map.jumpTo({zoom:14,padding:{left:350,right:10,top:40,bottom:35}});
+  map.transform.resize(402,874);
+  // The old and new insets each fit alone. Taking the larger edge on
+  // both sides leaves no width for the camera.
+  fitCameraBounds(map,campus,{padding:{left:30,right:52},duration:0});
+  assert.deepEqual(map.getPadding(),{left:30,right:52,top:40,bottom:35});
+  const [w,s,e,n]=campus;
+  close(point(map,w,n).x,30);
+  close(point(map,e,s).x,350);
+});
+
+test('a repaired fit keeps animation, bearing and offset options on its one transition',()=>{
+  for(const linear of [false,true]){
+    const map=camera();
+    map.jumpTo({padding:floor});
+    map.transform.resize(874,402);
+    const options=Object.freeze({padding:40,linear,duration:380,bearing:20,maxZoom:13,offset:[-3,7]});
+    const moves=[];
+    map.flyTo=move=>moves.push(['fly',move]);
+    map.easeTo=move=>moves.push(['ease',move]);
+    fitCameraBounds(map,campus,options);
+    assert.equal(moves.length,1);
+    const [method,move]=moves[0];
+    assert.equal(method,linear?'ease':'fly');
+    assert.deepEqual(move.padding,{...floor,top:40,bottom:40});
+    assert.equal(move.zoom,13);
+    assert.equal(move.duration,380);
+    assert.equal(move.bearing,20);
+    assert.deepEqual(move.offset,[-3,7]);
+    assert.deepEqual(map.getPadding(),floor);
+  }
+});
+
+test('oversized requests clip proportionally and an omitted inset clears a blocked axis',()=>{
+  const map=camera(874,402);
+  fitCameraBounds(map,campus,{padding:{top:200,bottom:400},duration:0});
+  const {top,bottom}=map.getPadding();
+  close(top+bottom,401);
+  close(bottom/top,2);
+  assert(Number.isFinite(map.getZoom()));
+  map.transform.resize(874,360);
+  fitCameraBounds(map,campus,{duration:0});
+  assert.deepEqual(map.getPadding(),{top:0,bottom:0,left:0,right:0});
+  const [w,s,e,n]=campus;
+  close(point(map,w,n).y,0);
+  close(point(map,e,s).y,360);
+});
+
 test('numeric and partial padding keep larger retained edges and all unrelated options',()=>{
   const area=[-123,53,-122,54];
   const map={

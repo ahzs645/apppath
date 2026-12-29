@@ -6,6 +6,10 @@ import { boundedGunzip, readMiniApp } from '@/lib/mapApps/miniApp';
 import { openTrailTiles } from '@/lib/mapApps/trailTiles';
 import sample from 'apppath-store-loop';
 
+// The live guide uses the current Field skin, clock and insets. Only the
+// historical listing comparison sets data-store-view and forces dark mode.
+const guideLoop = (window.previewRoute ?? new URL(location.href).searchParams.get('page')) === 'sample-loop';
+
 // Approximate the listing's seven taps using Cottonwood Island Park's
 // boundary as a geographic reference. PGMaps measures these coordinates.
 const cottonwood = { lng: -122.72763158, lat: 53.9230963, z: 14 };
@@ -59,7 +63,7 @@ export function useStoreView(ready, w, tools) {
   }
 
   useEffect(() => {
-    if (!ready || route !== 'store-loop') return;
+    if (!ready || (route !== 'store-loop' && !guideLoop)) return;
     let disposed = false;
     let uri;
     readSample()
