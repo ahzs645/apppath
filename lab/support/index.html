@@ -162,119 +162,318 @@
         font-size: 14px;
         max-width: 100%;
       }
+      [hidden] {
+        display: none !important;
+      }
+      @font-face {
+        font-family: Inter;
+        src: url('../mobile/Inter.woff2') format('woff2');
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+      }
+      nav,
+      main {
+        max-width: 1410px;
+      }
+      #matrix td,
+      #matrix th {
+        padding: 10px 6px;
+      }
+      #matrix td:first-child,
+      #matrix th:first-child {
+        background: #fff;
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        padding-left: 12px;
+        min-width: 200px;
+        max-width: 240px;
+      }
+      #matrix thead th:first-child {
+        background: #e9f1ee;
+      }
+      #matrix tr[data-current] td:first-child,
+      #matrix tr:hover td:first-child {
+        background: #e9f5f0;
+      }
+      #matrix th:not(:first-child) {
+        min-width: 94px;
+      }
+      #matrix th span {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        margin-top: 4px;
+      }
+      #matrix th a {
+        color: inherit;
+      }
+      #matrix tr[data-current] button {
+        color: #08634d;
+        font-weight: 680;
+      }
+      #actions th:first-child {
+        min-width: 120px;
+      }
+      #actions tbody tr:hover {
+        background: transparent;
+        cursor: default;
+      }
+      .source {
+        font-size: 13px;
+        max-width: 90ch;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 9px;
+        margin: 20px auto 14px;
+      }
+      .toolbar input,
+      .toolbar select,
+      #clear {
+        padding: 10px 12px;
+        border: 1px solid #cbdbd5;
+        background: white;
+        font: inherit;
+        border-radius: 10px;
+        min-width: 0;
+        color: inherit;
+      }
+      .toolbar select,
+      #clear {
+        cursor: pointer;
+      }
+      .toolbar input {
+        flex: 1;
+        min-width: min(100%, 255px);
+      }
+      #total {
+        min-width: 94px;
+        text-align: right;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      #detail h3 {
+        margin: 2px 0;
+      }
+      #detail p:last-child,
+      article p:last-child {
+        margin-bottom: 0;
+      }
+      article {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      article:target {
+        outline: 2px solid #14816a;
+        outline-offset: 3px;
+      }
+      #catalogue small {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        gap: 10px;
+      }
+      #catalogue small strong {
+        color: #12634d;
+      }
+      #catalogue [data-evidence='review'] small strong {
+        color: #6b5a32;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid #12634d;
+        outline-offset: 2px;
+      }
+      @media (max-width: 730px) {
+        nav {
+          gap: 9px 14px;
+          font-size: 13px;
+        }
+        nav a:first-child {
+          width: 100%;
+        }
+        h1 {
+          margin-top: 10px;
+        }
+        h2 {
+          font-size: 25px;
+        }
+        .links {
+          gap: 8px;
+        }
+        .links a {
+          font-size: 13px;
+          padding: 9px 10px;
+        }
+        .toolbar input,
+        .toolbar select {
+          font-size: 16px;
+        }
+        .toolbar select {
+          max-width: 100%;
+        }
+        #mode {
+          width: 100%;
+        }
+        #left,
+        #right {
+          flex: 1;
+          max-width: calc(50% - 5px);
+          font-size: 14px;
+          padding-inline: 5px;
+        }
+        #matrix {
+          font-size: 12px;
+        }
+        #matrix td:first-child,
+        #matrix th:first-child {
+          min-width: 106px;
+          padding-left: 5px;
+          max-width: 40vw;
+        }
+        #matrix th:not(:first-child) {
+          min-width: 73px;
+          overflow-wrap: normal;
+          font-size: clamp(10.5px, 3.3vw, 12px);
+          letter-spacing: -0.025em;
+        }
+        #matrix th {
+          font-size: 12px;
+        }
+        #matrix td,
+        #matrix th {
+          padding: 9px 3px;
+        }
+        #actions {
+          font-size: 13px;
+        }
+        #actions td,
+        #actions th {
+          min-width: 96px;
+        }
+        #actions td:first-child,
+        #actions th:first-child {
+          padding-left: 8px;
+          min-width: 96px;
+        }
+        #total {
+          margin-left: auto;
+        }
+        aside {
+          padding: 15px;
+        }
+      }
     </style>
   </head>
   <body>
     <nav>
-      <a href="../../">AppPath</a><a href="../">Renderer lab</a><a href="../pgmaps-pages/">PGMaps pages</a>
+      <a href="../../">AppPath</a>
+      <a href="../../AppPath-Views.html">Browse views</a>
+      <a href="../">Renderer lab</a>
+      <a href="../pgmaps-pages/">PGMaps pages</a>
     </nav>
     <main>
       <h1>UIKit support</h1>
       <p>
-        UIKitWeb is the default for Swift source. The TCGer preview compiles selected iOS views with an
-        in-memory collection. PGMaps uses its Expo entry point with UIKitWeb controls, RN Web layout and a
-        MapLibre map. These previews run in the browser. Device authentication, GPS, camera capture and
-        offline packs require a native build.
+        AppPath starts with <strong>UIKitWeb</strong>. TCGer runs selected SwiftUI views in a Swift UIKit
+        window. PGMaps uses its Expo app with Swift controls, React Native Web layout and a MapLibre map.
+        Camera capture, GPS and native authentication still need a device.
       </p>
       <div class="links">
-        <a href="../../#both">Open both apps</a><a href="../#tcger-ios/tcger-uikit">TCGer iOS and RN</a
-        ><a href="../#uikit/objc">Swift and Objective-C</a><a href="../#objc/wasmany">Compare ARM64 hosts</a>
+        <a href="../../#both">Open both apps</a>
+        <a href="#runtime">Runtime checks</a>
+        <a href="#projects">Compare projects</a>
+        <a href="https://github.com/ahzs645/apppath/blob/main/RENDERERS.md">Methods and sources</a>
       </div>
-      <h2>Which calls compile?</h2>
+      <h2 id="compiler">Which calls compile?</h2>
       <p>
-        Select a row to see the Swift code and diagnostics. The counts measure 15 individual type checks in
-        Swift 5 language mode. UIKitWeb, OpenPeach and Swiftboard target WebAssembly. Piki targets Linux. A
-        pass can still leave a control unable to respond or a layout unfinished.
+        The same 15 Swift examples test ten compiler configurations. Select an example for its code and
+        diagnostics. A pass means the compiler accepted that example. Some controls still need an adapter to
+        respond to taps.
       </p>
-      <div class="table">
-        <table>
+      <div class="toolbar" aria-label="Select compiler targets">
+        <select id="mode" aria-label="Comparison mode">
+          <option value="all">All targets</option>
+          <option value="pair">Compare two</option>
+        </select>
+        <select id="left" aria-label="First target" hidden></select>
+        <select id="right" aria-label="Second target" hidden></select>
+      </div>
+      <div class="table" tabindex="0" role="region" aria-label="Swift compiler checks">
+        <table id="matrix">
           <thead></thead>
           <tbody></tbody>
         </table>
       </div>
       <aside id="detail" aria-live="polite"></aside>
-      <h2>Ten projects compared</h2>
-      <p>
-        The links below distinguish running examples in AppPath from projects available for source review.
-        Select a project name for its source or vendor documentation.
+      <p class="source">
+        The two isim builds target iOS 17 and iOS 26 on Linux. Other checks use each project's supported
+        compiler and SDK. <a href="probes.json">Swift examples</a> · <a href="wasm.json">Wasm results</a> ·
+        <a href="linux.json">Linux results</a> ·
+        <a href="additional.json">Additional targets and runtime results</a>
       </p>
-      <section></section>
+      <h2 id="runtime">Which actions worked?</h2>
+      <p>
+        The Linux test sent a primary button action twice, sent one editing event and pushed a view
+        controller. It also tried the tab methods PGMaps uses. OpenUIKit responded to touch in a separate
+        test. Its programmatic actions produced no callbacks. QuillUI lacked the tab delegate and selected
+        image APIs.
+      </p>
+      <div class="table" tabindex="0" role="region" aria-label="Runtime results">
+        <table id="actions">
+          <thead>
+            <tr>
+              <th scope="col">Target</th>
+              <th scope="col">Button calls</th>
+              <th scope="col">Editing events</th>
+              <th scope="col">Navigation pushes</th>
+              <th scope="col">PGMaps tab methods</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="source">
+        Each run placed the test view at (12, 18) with a size of 120 × 44. The isim test needed an NSObject
+        coordinator. A working tab bar only covers the tab interaction. Map data, symbols, sheets and device
+        services each have their own dependencies.
+      </p>
+      <h2 id="projects">Compare projects</h2>
+      <p>
+        Find a runtime, framework or way to stream a native device. Local tests range from a single library to
+        a running app. Entries marked <strong>Review only</strong> describe published capabilities. Select a
+        name for the project source.
+      </p>
+      <div class="toolbar" id="filters">
+        <input
+          type="search"
+          id="query"
+          aria-label="Search projects"
+          placeholder="Search projects or features"
+        />
+        <select id="evidence" aria-label="Evidence">
+          <option value="">All evidence</option>
+          <option value="tested">Tested locally</option>
+          <option value="review">Review only</option>
+        </select>
+        <output id="total" aria-live="polite"></output>
+      </div>
+      <p id="no-match" hidden>No projects match those filters. <button id="clear">Clear filters</button></p>
+      <section id="catalogue" aria-label="Projects"></section>
+      <p id="load-error" role="alert" hidden>
+        The results could not be loaded. Reload this page with a connection to AppPath.
+      </p>
+      <noscript>Enable JavaScript to browse results or use the linked JSON files.</noscript>
     </main>
-    <script type="module">
-      const [probes, wasm, linux, projects] = await Promise.all(
-        ['probes', 'wasm', 'linux', 'projects'].map((k) => fetch(k + '.json').then((r) => r.json())),
-      );
-      const el = (parent, tag, text) => {
-        const child = document.createElement(tag);
-        child.textContent = text ?? '';
-        parent.append(child);
-        return child;
-      };
-      const links = {
-        canvas: ['UIKitWeb sample', 'uikit/'],
-        openpeach: ['OpenPeach previews', '../legacy.html'],
-        dom: ['SwiftUI DOM', 'dom/'],
-        crossswift: ['SwiftUI browser sample', 'cross/'],
-        websim: ['Objective-C sample', 'objc/'],
-        wasmany: ['Run Records.ipa', 'wasmany/'],
-      };
-      for (const item of projects) {
-        const a = el(document.querySelector('section'), 'article');
-        el(a, 'small', item.kind);
-        el(el(a, 'h3'), 'a', item.name).href = item.repo;
-        el(a, 'p', item.surface);
-        el(a, 'p', item.limits);
-        const example = links[item.id];
-        if (example) el(a, 'a', example[0] + ' →').href = '../' + example[1];
-      }
-      const columns = {
-        UIKitWeb: wasm.UIKitWeb,
-        OpenPeach: wasm.OpenPeach,
-        Swiftboard: wasm.Swiftboard,
-        Piki: linux.Piki.checks,
-      };
-      const header = el(document.querySelector('thead'), 'tr');
-      el(header, 'th', 'Swift example');
-      for (const [name, rows] of Object.entries(columns))
-        el(header, 'th', name + ' · ' + rows.filter((e) => e === 'ok').length + '/15');
-      const detail = document.querySelector('aside');
-      probes.forEach(({ title, key, src }, i) => {
-        const row = el(document.querySelector('tbody'), 'tr');
-        const button = el(el(row, 'td'), 'button', title);
-        for (const rows of Object.values(columns))
-          if (rows[i] === 'ok') el(row, 'td', 'Pass');
-          else el(row, 'td', 'Error').className = 'fail';
-        row.onclick = () => {
-          document.querySelector('tr[data-current]')?.removeAttribute('data-current');
-          row.dataset.current = 'true';
-          detail.replaceChildren();
-          el(detail, 'h3', title);
-          el(detail, 'pre', src);
-          for (const [name, rows] of Object.entries(columns))
-            if (rows[i] !== 'ok') el(detail, 'p', name + ' — ' + rows[i]);
-          if (key === 'layout')
-            el(
-              detail,
-              'p',
-              'Linux layout check · UIKitWeb produced [' +
-                linux.UIKitWeb.frame.join(', ') +
-                '] as requested. Piki produced [' +
-                linux.Piki.frame.join(', ') +
-                '].',
-            );
-          if (key === 'story')
-            el(
-              detail,
-              'p',
-              'UIKitWeb accepts the initializer but returns no initial scene. WasmAny can read some compiled storyboards.',
-            );
-          detail.scrollIntoView({ block: 'nearest' });
-        };
-        if (key === 'layout') {
-          row.click();
-          window.scrollTo(0, 0);
-        }
-      });
-    </script>
+    <script type="module" src="./support.js"></script>
   </body>
 </html>
