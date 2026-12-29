@@ -46,7 +46,7 @@ nav a[aria-current] small{color:#24765e}
 #nothing{flex:1;padding:8px 22px;color:var(--muted)}
 #clear{margin-top:6px;color:var(--teal);font-weight:600}
 footer{gap:10px;padding:16px 24px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-main{display:grid;grid-template-rows:auto 1fr auto;position:relative}
+main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;position:relative}
 header{gap:14px;background:#fff;min-height:78px;padding:12px clamp(18px,3vw,46px);border-bottom:1px solid var(--line)}
 .description{min-width:0;flex:1}
 #context,h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -78,7 +78,7 @@ iframe{width:402px;height:874px;display:block;transform-origin:top left;border:0
 #play svg{width:15px;height:15px}
 @media(max-width:900px){#open-app span{display:none}#open-app{border:0;margin-left:0}.transport{padding-inline:14px;gap:5px}.buttons{gap:2px}#play{width:89px}}
 @media(max-width:750px){
-  body{display:block}main{height:100%}
+  body{display:block}main{height:100%;width:100%}
   aside{position:fixed;inset:0 auto 0 0;width:min(380px,94%);visibility:hidden;transform:translateX(-110%)}
   body.menu aside{visibility:visible;transform:none}
   #scrim{position:fixed;inset:0;background:#162b2f73;z-index:4}

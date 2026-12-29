@@ -12,7 +12,9 @@ const browser = await chromium.launch({
 });
 const base = new URL(process.env.PAGES_URL || 'http://127.0.0.1:4677/');
 const page = await browser.newPage({ viewport: { width: 1440, height: 990 }, hasTouch: true });
-page.setDefaultTimeout(45000);
+const scale = Number(process.env.APPPATH_TEST_SCALE || 1);
+assert(Number.isFinite(scale) && scale >= 1 && scale <= 6);
+page.setDefaultTimeout(45000 * scale);
 const errors = [];
 page.on('pageerror', (e) => {
   console.log('Page error', e.message);
