@@ -18,6 +18,9 @@ const marks={appearance:'Accent colour',regional:'Hide BC layers',forecast:'@for
   'unbc-route':'Start','unbc-steps':'@indoor-step-0','unbc-follow':'@indoor-maneuver',
   'map-credits':'MapLibre Native iOS','unbc-credits':'MapLibre Native iOS','unbc-sources':'@indoor-basemap-credits',
   'unbc-floor-picker':'@indoor-floor-campus','unbc-outdoors':'Campus','unbc-floor-2':'Floor 2','unbc-flat':'3D',
+  'unbc-paths':'@indoor-floor','unbc-sport-centre':'@indoor-floor',
+  'ski-last-spike':'!Pause ride','ski-last-spike-paused':'@ride-resume',
+  'ski-last-spike-options':'Ride options','ski-last-spike-expanded':'Ride options',
   'ski-hills':'@ski-hill-hart','ski-runs':'Runs and lifts','ski-details':'Check signs at the hill for current closures.',
   'ski-options':'@ski-plan','ski-route':'@ski-swap','ski-forecast':'Avalanche forecast',
   'maps-filter':'@mode-parks',options:'Manage downloads',query:'@match-place-0',columns:'Restore default columns',summary:'Median'};
@@ -41,7 +44,7 @@ const newPage=async()=>{
 try{
   for(const [index,id] of ids.entries()){
     assert(keys.includes(id),id);key=id;
-    const time=Number(process.env.SHORTCUT_TIMEOUT||(id.startsWith('unbc-')?270000:52000));
+    const time=Number(process.env.SHORTCUT_TIMEOUT||(id.startsWith('ski-last-spike')?415000:id.startsWith('unbc-')?270000:52000));
     const start=Date.now();
     const initial=index%7===0||!page||page.isClosed();
     if(initial)await newPage();
@@ -51,7 +54,8 @@ try{
     const host=page.locator(lab?'.stage iframe':'#left iframe').first();
     const frame=host.contentFrame();
     const expected=marks[id];
-    const marker=expected.startsWith('@')?frame.getByTestId(expected.slice(1)).first():frame.getByText(expected,{exact:true}).last();
+    const marker=expected.startsWith('@')?frame.getByTestId(expected.slice(1)).first():
+      expected.startsWith('!')?frame.getByLabel(expected.slice(1),{exact:true}).last():frame.getByText(expected,{exact:true}).last();
     try{
       await marker.waitFor({timeout:time});
       await frame.locator('html[data-shortcut=ready]').waitFor({state:'attached',timeout:time});
@@ -63,6 +67,13 @@ try{
         assert(await campus.locator(':scope > canvas[data-uikit=UIButton]').isVisible());
         assert.equal(await frame.getByTestId('indoor-floor').getAttribute('aria-label'),'Floor, Campus');
         assert(await frame.getByLabel('Fit campus',{exact:true}).isVisible());
+      }else if(id==='unbc-paths'||id==='unbc-sport-centre'){
+        assert.equal(await marker.getAttribute('aria-label'),id==='unbc-paths'?'Floor, Campus':'Floor, Main');
+        assert(!(await frame.getByTestId('indoor-paths').isVisible()));
+      }else if(id.startsWith('ski-last-spike')){
+        assert(await frame.frameLocator('iframe[data-widget=SkiRide]').locator('canvas.ride-canvas').isVisible());
+        if(id.endsWith('-options')||id.endsWith('-expanded'))
+          assert.equal(await frame.locator('.pg-sheet[aria-label="Ride options"]').getAttribute('data-detent'),id.endsWith('-expanded')?'large':'medium');
       }else if(id==='maps-filter'){
         assert.equal(await frame.getByPlaceholder('Find a map').inputValue(),'parks');
         assert(!(await frame.getByTestId('mode-food').isVisible()));

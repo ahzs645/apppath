@@ -58,13 +58,25 @@ const label = (name) => p.getByLabel(name, { exact: true }).last();
 async function visit(id, title, route) {
   key = id;
   if(id==='open-cloudburst')await (await import('./pgmaps/test-terrain.js')).installTerrain(p);
-  await p.goto(new URL('?page=' + encodeURIComponent(route), root).href, {
+  const ride = id.startsWith('ski-last-spike');
+  const directCampus = id === 'unbc-paths' || id === 'unbc-sport-centre';
+  const destination = new URL('?page=' + encodeURIComponent(route), root);
+  // Gallery captures should match the first frame of the named-run
+  // shortcut. test-ride.js covers selecting the run and equipment by hand.
+  if (ride || directCampus) destination.searchParams.set('ap-view', id);
+  await p.goto(destination.href, {
     waitUntil: 'domcontentloaded',
     timeout: 45000*auditScale,
   });
   await p.waitForFunction(() => window.appPathUIKit?.name === 'UIKitWeb', null, { timeout: 45000*auditScale });
   const expected = marker[route];
-  if (route.startsWith('project-')) {
+  if (ride || directCampus) {
+    const status = await p.waitForFunction(() => {
+      const state = document.documentElement.dataset.shortcut;
+      if (state === 'manual' || state === 'ready') return state;
+    }, null, { polling: 350, timeout: ride ? 415000 : 275000 });
+    assert.equal(await status.jsonValue(), 'ready', id + ' failed to open');
+  } else if (route.startsWith('project-')) {
     // A match in the catalogue alone does not count. Inline iOS navigation
     // exposes a Close icon. The older stacked host used a visible Done label.
     await p.waitForFunction(
@@ -149,6 +161,18 @@ async function visit(id, title, route) {
   if (id === 'map-credits') {
     await label('Map information').click();
     await credits();
+  } else if (directCampus) {
+    if (id === 'unbc-paths') {
+      await label('Floor, Campus').waitFor();
+      await testId('indoor-paths').waitFor({ state: 'hidden' });
+      await p.waitForFunction(() => {
+        const campus = window.previewCampus();
+        return campus?.painted && campus.paths === 'visible' && campus.targets === 'visible';
+      }, null, { polling: 350 });
+    } else {
+      await label('Floor, Main').waitFor();
+      await p.waitForFunction(() => window.previewFloor()?.rooms > 0, null, { polling: 350 });
+    }
   } else if (id === 'open-unbc') {
     // The basemap can reach idle before the separate floor geometry
     // arrives. Floor 1 must show its rooms and labels in the guide.
@@ -216,7 +240,30 @@ async function visit(id, title, route) {
       }
     }
   } else if (id.startsWith('ski-')) {
-    if (id === 'ski-hills') {
+    if (ride) {
+      const rendered = await p.evaluate(() => {
+        const frame = document.querySelector('iframe[data-widget=SkiRide]');
+        const doc = frame?.contentDocument;
+        const canvas = doc?.querySelector('canvas.ride-canvas');
+        return {
+          scripts: frame?.sandbox.contains('allow-scripts'),
+          width: canvas?.clientWidth, height: canvas?.clientHeight,
+          pixels: canvas?.width * canvas?.height,
+          gear: doc?.querySelector('.hud-gear-value')?.textContent,
+          saved: localStorage.getItem('hart-ski-gear'),
+        };
+      });
+      assert(rendered.scripts && rendered.pixels > 0 && rendered.width > 260 && rendered.height > 380);
+      assert.equal(rendered.saved, null, 'A preview wrote a gear preference in a fresh profile');
+      assert.equal(rendered.gear, 'Skis');
+      if (id === 'ski-last-spike-paused') await testId('ride-resume').waitFor();
+      else if (id === 'ski-last-spike') await label('Pause ride').waitFor();
+      else {
+        const target = id === 'ski-last-spike-expanded' ? 'large' : 'medium';
+        await p.locator('.pg-sheet[aria-label="Ride options"][data-detent=' + target + ']').waitFor();
+        await text('Switch to snowboard').waitFor();
+      }
+    } else if (id === 'ski-hills') {
       await text('Revelstoke Mountain Resort').click();
       await testId('ski-hill-hart').waitFor();
     } else if (id === 'ski-runs' || id === 'ski-details') {

@@ -248,6 +248,34 @@ test('Cloudburst waits for the terrain portal and reports renderer failures', ()
   assert.equal(check('550 m – 930 m'), undefined);
 });
 
+test('Ski destinations wait for the in-ride canvas and the selected control or detent', () => {
+  const rows = catalogue();
+  const check = (id, { width = 402, height = 874, menu, playing, paused, blocked, minimapOnly } = {}) => {
+    const doc = mapDocument('Revelstoke Mountain Resort');
+    doc.documentElement.dataset.shortcut = 'ready';
+    const canvas = { width, height, clientWidth: width, clientHeight: height };
+    doc.querySelector = (selector) => {
+      if (selector === 'iframe[data-widget="SkiRide"]') return {
+        sandbox: { contains: (token) => !blocked && token === 'allow-scripts' },
+        contentDocument: { querySelector: (key) => !minimapOnly || key === 'canvas' ? canvas : null },
+      };
+      if (selector === '[aria-label="Pause ride"]') return playing;
+      if (selector === '[data-testid="ride-resume"]') return paused;
+      if (selector === '.pg-sheet[aria-label="Ride options"]') return { dataset: { detent: menu } };
+    };
+    return isVisible(doc, rows.find(row => row.id === 'ski-last-spike' + id));
+  };
+  assert.equal(check('', { playing: true, width: 0 }), undefined);
+  assert.equal(check('', { playing: true, blocked: true }), undefined);
+  assert.equal(check('', { playing: true, minimapOnly: true }), undefined);
+  assert.equal(check('', { playing: true }), 'ready');
+  assert.equal(check('-paused', { playing: true }), undefined);
+  assert.equal(check('-paused', { paused: true }), 'ready');
+  assert.equal(check('-options', { menu: 'medium' }), 'ready');
+  assert.equal(check('-expanded', { menu: 'medium' }), undefined);
+  assert.equal(check('-expanded', { menu: 'large' }), 'ready');
+});
+
 test('Campus waits for its map controls and permits the maneuver card in place of the legend', () => {
   const rows = catalogue();
   const widget = 'iframe[data-widget="IndoorDOM"]';

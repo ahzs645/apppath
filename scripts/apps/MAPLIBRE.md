@@ -7,6 +7,7 @@
 | Start here | What to try |
 | --- | --- |
 | [Campus outdoors](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-outdoors) | Pan and zoom over UNBC. Tap a numbered badge or the building name next to it. Use **Fit campus** to restore the overview. |
+| [Outdoor paths](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-paths) · [Northern Sport Centre](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-sport-centre) | See the path network on the outdoor map or enter building 14 and identify the reception desk, gym facilities and access notice. |
 | [Choose a floor](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker) | The checkmark starts on **Campus outdoors**. Choose Basement or a floor in the Main building. Dismiss by tapping outside the popover or pressing Escape. |
 | [First floor](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#open-unbc) · [Floor 2](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-2) · [Plan view](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-flat) | Switch between 3D and plan. Tap a room, clear the selection and use **Fit floor**. The angle button names the view it will switch to. |
 | [Map information](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-info) · [Campus sources](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-sources) | Review the current renderer, change display settings, or switch on **Show outdoor paths**. Slope colours use available LidarBC measurements. They do not establish accessibility. |
@@ -33,6 +34,8 @@ The street basemap, visitor data and elevation tiles use network requests. The a
 - [Export](pgmaps/lab-export.js) connects the source app’s Lens capture and PDF renderer to an in-browser preview and download. The browser handles files and decides where they go. A missing map, unrendered layer or blocked canvas can prevent export.
 
 ### Ski Hills
+
+[Ride The Last Spike](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike) · [Pause](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-paused) · [Ride options](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-options) · [Expanded options](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-expanded)
 
 [Revelstoke](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#open-ski-hills) has two ways to reach The Last Spike. **Free ride** starts lower down. For the upper start, open **Find runs and lifts**, choose **The Last Spike**, then **Ride this run**. Use the three dots to open Ride options. Tap the grabber to expand the panel and set the weather. The [ride guide](pgmaps/RIDE.md) explains the two starts, mini-map, terrain data, touch controls and settings.
 

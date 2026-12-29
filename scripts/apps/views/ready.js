@@ -13,6 +13,19 @@ export function isVisible(doc, row) {
   const { id } = row;
   const campus = id === 'open-unbc' || id.startsWith('unbc-');
   const requiresMap = campus || id === 'map-credits' || id === 'explore' || id.startsWith('mode-');
+  if (id.startsWith('ski-last-spike')) {
+    // Explorer stays mounted behind the hill. The in-ride toolbar only
+    // becomes available after the simulator reports its first frame.
+    const widget = doc.querySelector('iframe[data-widget="SkiRide"]');
+    if (!widget?.sandbox.contains('allow-scripts')) return;
+    const canvas = widget.contentDocument?.querySelector('canvas.ride-canvas');
+    if (!canvas?.width || !canvas.height || !canvas.clientWidth || !canvas.clientHeight) return;
+    if (id === 'ski-last-spike-paused') return doc.querySelector('[data-testid="ride-resume"]') ? 'ready' : undefined;
+    if (id === 'ski-last-spike') return doc.querySelector('[aria-label="Pause ride"]') ? 'ready' : undefined;
+    const menu = doc.querySelector('.pg-sheet[aria-label="Ride options"]');
+    if (menu?.dataset.detent === (id === 'ski-last-spike-expanded' ? 'large' : 'medium')) return 'ready';
+    return;
+  }
   if (id === 'open-cloudburst') {
     // The terrain modal is outside #mobile. Its map can be blank even
     // after Explorer has finished drawing underneath it.

@@ -88,7 +88,7 @@ async function check(id) {
   await page.waitForFunction(
     () => ['ready', 'manual'].includes(document.querySelector('#state').dataset.phase),
     null,
-    { timeout: 365000 },
+    { timeout: id.startsWith('ski-last-spike') ? 455000 : 365000 },
   );
   const status = await page.locator('#state').getAttribute('data-phase');
   const f = await frame();
