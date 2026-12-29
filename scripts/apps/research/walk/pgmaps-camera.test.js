@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {compileFunction} from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
+import {applyGestures,cameraOptions,initialCamera} from '../../pgmaps/camera.js';
 
 // Run the actual MapLibre Mercator camera and the RN bounds adapter without
 // a GPU or network. Only zero-duration moves are needed for this check.
@@ -102,4 +103,59 @@ test('ordinary 440 × 956 listing fits match MapLibre itself when there is no re
     close(app.getCenter().lat,reference.getCenter().lat);
     assert.deepEqual(app.getPadding(),reference.getPadding());
   }
+});
+
+
+test('Field and mini map constructor fits leave room for the controls on first paint',()=>{
+  const initial=Object.freeze({bounds:campus,padding:floor,zoom:undefined,bearing:undefined});
+  const options=initialCamera(initial);
+  assert(!('padding' in options));
+  assert(!('zoom' in options));
+  assert.deepEqual(options.fitBoundsOptions,{padding:floor});
+  const map=camera();
+  // GL JS 5.15 applies constructor bounds with fitBoundsOptions and duration zero.
+  map.fitBounds(options.bounds,{...options.fitBoundsOptions,duration:0});
+  close(point(map,campus[0],campus[3]).y,floor.top);
+  close(point(map,campus[2],campus[1]).y,874-floor.bottom);
+});
+
+test('RN linear location updates stay linear and omit undefined camera properties',()=>{
+  const options=cameraOptions(Object.freeze({easing:'linear',bearing:0,pitch:undefined,duration:160}));
+  assert.equal(options.easing(.32),.32);
+  assert.equal(options.bearing,0);
+  assert(!('pitch' in options));
+  for (const easing of ['ease','fly']) assert.deepEqual(cameraOptions({easing,duration:0}),{duration:0});
+});
+
+test('ski limits constrain the centre without cropping the initial hill overview',()=>{
+  const options=initialCamera({zoom:12,center:[-122.814,53.89]},
+    {minZoom:11,maxZoom:19,maxBounds:campus},LngLat);
+  assert.equal(options.minZoom,11);
+  assert.equal(options.maxZoom,19);
+  assert(!('maxBounds' in options));
+  const map=camera();
+  map.transformCameraUpdate=options.transformCameraUpdate;
+  map.jumpTo(options);
+  close(map.getZoom(),12);
+  assert(point(map,campus[0],campus[1]).x>0);
+  map.jumpTo({center:[-125,58]});
+  assert.deepEqual(map.getCenter().toArray(),[campus[0],campus[3]]);
+  close(map.getZoom(),12);
+  map.easeTo({center:[-118,47],duration:0});
+  assert.deepEqual(map.getCenter().toArray(),[campus[2],campus[1]]);
+});
+
+test('flat ski maps and download framing restrict rotation without disabling pinch zoom',()=>{
+  const state={};
+  const handler=key=>({
+    enable:()=>{state[key]=true;},disable:()=>{state[key]=false;},
+    enableRotation:()=>{state[key]=true;},disableRotation:()=>{state[key]=false;}
+  });
+  const map={touchPitch:handler('pitch'),touchZoomRotate:handler('pinch'),keyboard:handler('keys'),dragRotate:handler('drag')};
+  map.touchZoomRotate.disable=()=>assert.fail('pinch zoom must stay enabled');
+  map.keyboard.disable=()=>assert.fail('keyboard pan must stay enabled');
+  applyGestures(map,{touchPitch:false,touchRotate:false});
+  assert.deepEqual(state,{pitch:false,pinch:false,keys:false,drag:false});
+  applyGestures(map,{});
+  assert.deepEqual(state,{pitch:true,pinch:true,keys:true,drag:true});
 });

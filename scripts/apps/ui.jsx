@@ -10,7 +10,7 @@ import {
   Modal,
 } from 'react-native-web';
 import { SymbolView } from './icons.jsx';
-import { MapSheet, SheetScale } from './controls/sheet.jsx';
+import { MapSheet, SheetScale, SheetTint } from './controls/sheet.jsx';
 import { SimulatorTabs } from './controls/simulator.jsx';
 import { MapBar } from './controls/tabs.jsx';
 import { BackAction, PushedPage } from './controls/navigation.jsx';
@@ -176,7 +176,9 @@ function Host({colorScheme,seedColor,...props}) {
 }
 function StyledText({textStyle,style,children,...props}) {
   const colors=React.useContext(Appearance);
-  const inPopup=React.useContext(PopoverPart)==='content';
+  const popup=React.useContext(PopoverPart);
+  const inPopup=popup?.content;
+  const heading=mod(props.modifiers,'accessibilityAddTraits')?.includes('isHeader');
   const palette=usePalette();
   const foreground=mod(props.modifiers,'foregroundStyle');
   const color=inPopup&&foreground==='secondary'?palette.note:(colors||inPopup) && typeof foreground==='string' && CSS.supports('color',foreground)
@@ -184,6 +186,9 @@ function StyledText({textStyle,style,children,...props}) {
   return (
     <Text testID={props.testID} accessibilityLabel={props.accessibilityLabel}
       style={[{flexShrink:1},color && {color},frameStyle(props.modifiers),fontStyle(props.modifiers),textStyle,
+      popup?.floor && (heading
+        ? {fontSize:17,fontWeight:'600',lineHeight:32,color:palette.ink==='#000'?'rgba(60,60,67,.56)':palette.note}
+        : {fontSize:19,top:-1}),
       adaptive && mod(props.modifiers,'multilineTextAlignment')==='center' && {textAlign:'center'},style]}
       numberOfLines={props.numberOfLines ?? mod(props.modifiers,'lineLimit')}>
       {children}
@@ -191,7 +196,7 @@ function StyledText({textStyle,style,children,...props}) {
   );
 }
 function HostScroll({axes,modifiers,...props}) {
-  const inPopup=React.useContext(PopoverPart)==='content';
+  const popup=React.useContext(PopoverPart);
   const ref=React.useRef(null);
   const position=mod(modifiers,'scrollPosition')?.get?.();
   const horizontal=adaptive && axes==='horizontal';
@@ -205,8 +210,15 @@ function HostScroll({axes,modifiers,...props}) {
     outer.scrollLeft += item.x+item.width/2-(box.x+box.width/2);
   },[position,horizontal]);
   React.useLayoutEffect(()=>{ if(horizontal)center() },[center,horizontal]);
-  if(!horizontal && inPopup)return <ScrollView {...props}
-    style={[{flexGrow:0,flexShrink:0},frameStyle(modifiers),props.style]}/>;
+  if(!horizontal && popup?.content){
+    const frame=frameStyle(modifiers);
+    // PGMaps sizes its SwiftUI content. The iPhone presentation adds room
+    // inside the glass beyond the last row and either side of the list.
+    const shell=popup.floor && frame?.width && frame.height
+      ? {width:Math.min(innerWidth-24,frame.width+28),height:frame.height+37} : null;
+    return <ScrollView {...props} dataSet={popup.floor?{iosFloorList:'true'}:props.dataSet}
+      style={[{flexGrow:0,flexShrink:0},frame,shell,props.style]}/>;
+  }
   if(!horizontal)return <ScrollView {...props}/>;
   return <ScrollView {...props} ref={ref} horizontal showsHorizontalScrollIndicator={false}
     style={[{flexGrow:1,flexShrink:1,minWidth:0},frameStyle(modifiers),props.style]}
@@ -216,12 +228,16 @@ function button(props) {
   const { label, title, children, onPress, systemImage, modifiers, role, testID } = props;
   const bar=React.useContext(ToolbarContext);
   const popover=React.useContext(PopoverPart);
-  const inPopup=popover==='content';
+  const inPopup=popover?.content;
+  // The floor and scale supply their own hit areas in a fitted RNHostView.
+  // A plain SwiftUI trigger wraps that view without another button inset.
+  const fittedTrigger=popover?.id && mod(modifiers,'buttonStyle')==='plain' &&
+    children?.type===ui.RNHostView && children.props.matchContents;
   const selected=mod(modifiers,'accessibilityAddTraits')?.includes('isSelected');
   const palette=usePalette();
   const dismiss=bar && role==='close';
   const inset=React.useContext(SheetScale)<1;
-  const accent=inset && palette.ink==='#000' ? '#2062b9' : palette.accent;
+  const accent=React.useContext(SheetTint) ?? (inset && palette.ink==='#000' ? '#2062b9' : palette.accent);
   const iconOnly = dismiss || (mod(modifiers, 'labelStyle') === 'iconOnly' && systemImage);
   const dimensions=frameStyle(modifiers,{stretch:true});
   const colors = React.useContext(Appearance);
@@ -247,7 +263,7 @@ function button(props) {
         ?mod(modifiers,'onLongPressGesture'):undefined}
       style={{
         minHeight: inPopup?44:38,
-        padding: inPopup?0:8,
+        padding: inPopup || fittedTrigger ? 0 : 8,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -424,15 +440,16 @@ function Popover({ children, isPresented, onIsPresentedChange }) {
   if(adaptive && trigger && content && typeof globalThis.HTMLDialogElement?.prototype?.showModal==='function'){
     const control=React.Children.toArray(trigger.props.children)[0];
     const label=labelOf(control?.props||{})||'Options';
+    const floor=control?.props?.testID==='indoor-floor';
     const padding=mod(content.props.children?.props?.modifiers,'padding')?.all;
     return <>
       <PopoverPart.Provider value={{id,open:!!isPresented}}>
         {React.cloneElement(trigger,{hostRef:anchor})}
       </PopoverPart.Provider>
-      {isPresented&&<AnchoredMenu popover anchor={anchor} id={id} label={label}
+      {isPresented&&<AnchoredMenu popover floor={floor} anchor={anchor} id={id} label={label}
         close={()=>onIsPresentedChange?.(false)}>
         <ToolbarContext.Provider value={false}>
-          <PopoverPart.Provider value="content">
+          <PopoverPart.Provider value={{content:true,floor}}>
             {padding?<div style={{padding}}>{content}</div>:content}
           </PopoverPart.Provider>
         </ToolbarContext.Provider>
@@ -895,7 +912,12 @@ export const ui = {
   Collapsible: adaptive?Collapsible:group,
   TextField: field,
   Image: SystemImage,
-  Divider: () => <View style={{ height: 1, backgroundColor: '#ddd' }} />,
+  Divider: () => {
+    const floor=React.useContext(PopoverPart)?.floor;
+    const hairline=1/Math.max(1,globalThis.devicePixelRatio||1);
+    return floor ? <View style={{height:1,marginBottom:-1,transform:[{scaleY:hairline}],transformOrigin:'top',backgroundColor:'rgba(60,60,67,0.13)'}}/>
+      : <View style={{height:1,backgroundColor:'#ddd'}}/>;
+  },
   Picker: Object.assign(Picker, { Item: button }),
   ProgressView,
   Slider,

@@ -292,8 +292,8 @@
       <footer>
         <p>
           Captured at 402 × 874 from PGMaps’ iOS layout in Chromium. Results and online layers can change. App
-          sessions reset on reload. Online planners use the PGMaps website’s separate browser storage. GPS,
-          camera capture, device files and offline basemap packs require the native app.
+          sessions reset on reload. Online planners use the PGMaps website’s separate browser storage. The
+          UNBC campus map can use your location once with your consent. GPS tracking, camera capture, device files and offline basemap packs require the native app.
           <a
             href="https://github.com/ahzs645/PGMaps/tree/b861bd0c742815acb2d022b53928dec94282ca4c/apps/mobile/src"
             >PGMaps source ↗</a
@@ -350,8 +350,10 @@
         shown = [];
       const screenshot = (item) => 'views/' + item.key + '.png';
       function link(a, item) {
-        a.href = '../../?page=' + encodeURIComponent(item.route) + '#pgmaps';
-        a.textContent = item.route === item.key ? 'Open live ↗' : 'Start here ↗';
+        const params = new URLSearchParams({ page: item.route });
+        if (item.route !== item.key) params.set('ap-view', item.key);
+        a.href = '../../?' + params + '#pgmaps';
+        a.textContent = 'Open live ↗';
         a.setAttribute('aria-label', a.textContent + ' ' + item.title);
       }
       function preview(i) {

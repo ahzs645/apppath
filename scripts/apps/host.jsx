@@ -5,11 +5,15 @@ import * as Native from 'react-native-web';
 import { createRoot } from 'react-dom/client';
 import { AppScrollView } from './controls/scroll.jsx';
 import { presentAlert } from './controls/alert.js';
+import { withCreditMotion } from './controls/credit-motion.js';
 import { isolateWidget, useDOMWindow } from './controls/dom.jsx';
 import { prepareSQLite, services } from './services.js';
 import { ui, modifiers, Glass, MapTabs } from './ui.jsx';
 import { lucide, SymbolView } from './icons.jsx';
 import { maps } from './maps.jsx';
+import { findTerrainHandle, terrainBridge } from './pgmaps/terrain.js';
+import { MapExportPreview } from './pgmaps/lab-preview.jsx';
+import { RideControl } from './pgmaps/ride-controls.tsx';
 const noop = () => {};
 const safe = window.appPathSafeArea ?? { top: PEACH ? 54 : 10, bottom: PEACH ? 28 : 12, left: 0, right: 0 },
   frame = { x: 0, y: 0, width: window.innerWidth || 402, height: window.innerHeight || 874 };
@@ -101,6 +105,7 @@ function OnlineDocument({ source, style, onMessage }) {
 }
 const rn = {
   ...Native,
+  ...(!PEACH && mapsApp && { findNodeHandle: findTerrainHandle }),
   useColorScheme: !PEACH && document.documentElement.dataset.storeView
     ? ()=>document.documentElement.dataset.appearance : Native.useColorScheme,
   ScrollView: PEACH ? Native.ScrollView : AppScrollView,
@@ -147,6 +152,7 @@ const rn = {
     },
   },
 };
+if (!PEACH && mapsApp) rn.LayoutAnimation = withCreditMotion(rn.LayoutAnimation);
 if (PEACH && !mapsApp) {
   rn.Text = R.forwardRef(({ children, style, ...props }, ref) => (
     <Native.Text {...props} ref={ref} style={[style, children === 'TCGer' && { width: 72 }]}>
@@ -197,9 +203,12 @@ const svg = Object.fromEntries(
     'Text',
   ].map((name) => [name, PEACH ? () => null : name[0].toLowerCase() + name.slice(1)]),
 );
+const nativeViews = new Map([['PGMapsMapTabs', MapTabs]]);
+if (!PEACH && mapsApp && !location.pathname.includes('pgmaps-store') && !document.documentElement.dataset.storeView)
+  nativeViews.set('PGMapsRideButton', RideControl);
 const expo = {
-  requireOptionalNativeModule: (name) => (name === 'PGMapsMapTabs' ? { available: true } : null),
-  requireNativeView: (name) => (name === 'PGMapsMapTabs' ? MapTabs : () => null),
+  requireOptionalNativeModule: (name) => (nativeViews.has(name) ? { available: true } : null),
+  requireNativeView: (name) => nativeViews.get(name) ?? (() => null),
 };
 // Some chart packages import the default component as CommonJS while the
 // mobile app uses named ESM components. Both imports must be renderable.
@@ -269,6 +278,8 @@ window.AppPathModules = {
   '@expo/ui/swift-ui': ui,
   '@expo/ui/swift-ui/modifiers': modifiers,
   '@maplibre/maplibre-react-native': maps,
+  'apppath-map-terrain': { nativeMapData: PEACH ? null : terrainBridge },
+  'apppath-map-export': { MapExportPreview: !PEACH && mapsApp ? MapExportPreview : null },
 };
 if (!PEACH)
   window.mountMobile = (App) => {

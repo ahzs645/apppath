@@ -20,9 +20,9 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
   const bar = useMemo(() => width > 0 && window.appPathUIKit.mapTabs(spec), [spec]);
   const selected = bar?.selected ?? 0;
   // PGMaps requests UITabBar.ItemPositioning.fill. Keep UIKitWeb's compact
-  // layout until its natural width leaves more than 21pt per side. On wide
+  // layout until its natural width leaves at least 20pt per side. On wide
   // phones the lens extends 7pt beyond each side of the item's hit region.
-  const expanded = bar && width - Math.round(bar.width) > 42;
+  const expanded = bar && width - Math.round(bar.width) >= 40;
   const plateWidth = expanded ? Math.min(width - 40, 400) : bar?.width;
   const inset = expanded ? 12 : 4;
   const rim = expanded ? 5 : 4;

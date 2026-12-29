@@ -425,13 +425,13 @@ function navigation(flow){
     await c.see('@map-tabs-expanded');
   });
   flow('map-information','explore','Map panels','@map-scale',async c=>{
-    await c.see('#.maplibregl-ctrl-attrib-inner');
     await c.tap('!Map information','Open Map information in the upper right.');
     const content=c.p.locator('dialog.pg-credits');
-    await c.capture('map-information','Map credits',content.getByText('Done'),{check:async()=>{
+    await c.see(content.getByRole('link',{name:/OpenStreetMap/}));
+    await c.capture('map-information','Map credits',content.getByText('Cancel'),{check:async()=>{
       if(!/OpenStreetMap/.test(await content.innerText()))throw Error('Map credits are still loading');
     }});
-    await c.tap(content.getByText('Done'),'Tap Done.');
+    await c.tap(content.getByText('Cancel'),'Tap Cancel.');
     await c.gone(content);
   });
   flow('map-scale','explore','Map panels','@map-scale',async c=>{

@@ -166,3 +166,72 @@ html[data-device=pgmaps] .pg-tabs:has([data-testid=current-explore]) .pg-platter
   .pg-sheet[data-ios-material=sheet] {--panel-group:#fff}
   [data-appearance=dark] .pg-sheet[data-ios-material=sheet] {--panel-group:#2c2c2e}
 }
+
+/* Ride options uses the same Form at both detents. The inset presentation
+   scales the content as a unit, including controls, headers and dividers. */
+.pg-sheet[data-ios-ride] {
+  --ride-secondary:rgb(60 60 67 / 60%);
+  --ride-divider:rgb(60 60 67 / 13%);
+  --ride-off:rgb(60 60 67 / 30%);
+}
+.pg-sheet[data-ios-ride][data-detent=medium][data-ios-material] {
+  --ride-secondary:rgb(36 36 42 / 52%);
+  --ride-off:rgb(32 40 62 / 43%);
+  --ios-shadow:0 -4px 18px rgb(17 32 51 / 10%);
+  border-radius:36px 36px 50px 50px;
+}
+.pg-sheet[data-ios-ride][data-detent=medium]:not([data-ios-sampled=true]) {
+  --ios-wash:color-mix(in srgb,var(--ios-solid) 55%,transparent);
+}
+.pg-sheet[data-ios-ride][data-detent=large] {
+  background:#f2f2f7 !important;
+  border-radius:37px 37px 0 0;
+  box-shadow:none;
+}
+[data-appearance=dark] .pg-sheet[data-ios-ride] {
+  --ride-secondary:#aeaeaf;
+  --ride-divider:rgb(235 235 245 / 16%);
+  --ride-off:rgb(118 118 128 / 60%);
+}
+[data-appearance=dark] .pg-sheet[data-ios-ride][data-detent=large] {background:#151517 !important}
+.pg-sheet[data-ios-ride] .pg-handle {position:relative;flex-basis:16px}
+.pg-sheet[data-ios-ride] .pg-handle span {
+  position:absolute;top:6px;left:calc(50% - 30px);width:60px;height:4px;
+}
+.pg-sheet[data-ios-ride][data-detent=medium] .pg-handle {flex-basis:15.33px}
+.pg-sheet[data-ios-ride][data-detent=medium] .pg-handle span {width:57.33px;top:5.667px;left:calc(50% - 28.665px)}
+.pg-sheet[data-ios-ride] [data-ios-navigation] {margin-inline:16px !important}
+.pg-sheet[data-ios-ride] [data-bar-item=cancellationAction] img {width:27px;height:27px}
+.pg-sheet[data-ios-ride] [data-ios-list] > :first-child {padding:0 16px 90px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section] {margin:15px 0 0 !important;gap:13px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section]:first-child {margin-top:16px !important}
+.pg-sheet[data-ios-ride] [data-ios-heading] {
+  margin:0 20px !important;top:2px;color:var(--ride-secondary) !important;
+  font-size:19px !important;line-height:24px !important;font-weight:600 !important;letter-spacing:-.53px !important;
+}
+/* Match the advance of the iPhone section headings in the bundled fallback. */
+html[data-app-font=inter] .pg-sheet[data-ios-ride] [data-ios-heading] {letter-spacing:-.17px !important}
+.pg-sheet[data-ios-ride] [data-ios-navigation] [dir] {font-size:19.333px !important;line-height:24px !important;letter-spacing:-.34px !important}
+.pg-sheet[data-ios-ride] [data-ios-row] > div > [dir]:first-child,
+.pg-sheet[data-ios-ride] .pg-toggle-row > [dir] {font-size:19px !important;line-height:24px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-group] {
+  padding:0 20px !important;gap:0 !important;border-radius:25px !important;
+}
+.pg-sheet[data-ios-ride] [data-ios-list] :is([data-ios-row],.pg-toggle-row) {min-height:56.333px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-row][data-ios-subtitle] {min-height:74px !important}
+.pg-sheet[data-ios-ride] [data-ios-row][data-ios-subtitle] > div {gap:2px !important}
+.pg-sheet[data-ios-ride] [data-ios-group] > :is([data-ios-row],.pg-toggle-row,.ap-picker):not(:last-child)::after {
+  content:'';position:absolute;inset:auto 0 0;height:1px;
+  background:var(--ride-divider);pointer-events:none;
+}
+.pg-sheet[data-ios-ride] .pg-toggle-row {position:relative}
+.pg-sheet[data-ios-ride] .pg-toggle {width:63px;height:28px;margin-right:-2px;background:var(--ride-off)}
+.pg-sheet[data-ios-ride] .pg-toggle[data-on=true] {background:var(--ride-tint)}
+.pg-sheet[data-ios-ride] .pg-toggle .pg-form-thumb {width:37px;height:24px;top:2px;left:2px}
+.pg-sheet[data-ios-ride] .pg-toggle[data-on=true] .pg-form-thumb {transform:translateX(22px)}
+.pg-sheet[data-ios-ride] .ap-picker {
+  position:relative;min-height:71.667px;padding-inline:12px;justify-content:flex-start;gap:6px;
+  color:var(--ride-tint);font-size:19px;line-height:24px;letter-spacing:-.49px;
+}
+.pg-sheet[data-ios-ride][data-detent=medium] .ap-picker {color:var(--ap-foreground)}
+.pg-sheet[data-ios-ride] .ap-picker > svg {color:var(--ride-tint);opacity:1}

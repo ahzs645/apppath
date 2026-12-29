@@ -22,6 +22,9 @@ page.on('pageerror',e=>errors.push(e.message));
 const byId=id=>page.getByTestId(id);
 const tab=i=>byId('story-tab-'+i);
 const mode=byId('story-mode');
+// The comparison retains FieldMap behind both halves. Its information
+// button is a separate control from ProjectComparison's InfoPopover.
+const comparisonInfo=page.locator('[aria-haspopup="dialog"][aria-label="Map information"]');
 
 async function expectChapter(index,jump=true){
   await page.waitForFunction(([i,jump])=>{
@@ -46,24 +49,24 @@ async function record(id){
     const selected=titles.find(el=>getComputedStyle(el).borderBottomColor!=='rgba(0, 0, 0, 0)');
     const button=document.querySelector('[data-testid="story-mode"]').getBoundingClientRect();
     const boundsOf=el=>{const {top,left,width,height}=el.getBoundingClientRect();return [left,top,width,height].map(Math.round)};
-    // The compare view covers the previous map. Test the credits on
-    // the maps actually being shown, including both halves of a swipe.
-    const inFront=el=>{
-      const owner=el.closest('.maplibregl-map');
+    const strips=[...document.querySelectorAll('.maplibregl-ctrl-attrib')].map(boundsOf).filter(c=>c[2]&&c[3]);
+    const credits=[...document.querySelectorAll('[aria-label="Map information"]')].filter(el=>{
       const r=el.getBoundingClientRect();
-      return [0.1,0.5,0.9].some(t=>document.elementsFromPoint(r.left+r.width*t,r.top+r.height/2)
-        .find(node=>node.classList.contains('maplibregl-map'))===owner);
-    };
-    const credits=[...document.querySelectorAll('.maplibregl-ctrl-attrib')].filter(inFront).map(boundsOf).filter(c=>c[2]&&c[3]);
+      return r.width && r.height && el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    }).map(boundsOf);
     return {maxIcon:Math.max(...icons.map(size)),height:size(story),
       selection:selected?.ariaLabel,top:bounds.top,
-      credits,fullMap:boundsOf(document.querySelector('[data-testid="story-mode"]')),
+      credits,strips,fullMap:boundsOf(document.querySelector('[data-testid="story-mode"]')),
       overlaps:credits.some(([x,y,w,h])=>button.left<x+w && button.right>x && y<button.bottom && button.top<y+h)};
   });
   assert(!mapState.loading,id+' visible map still loading');
-  if(id==='chapter-4'){
+  assert.deepEqual(state.strips,[],id+' duplicate GL attribution on a native map');
+  if(id==='chapter-4'||id==='swipe-next'){
     assert.equal(mapState.maps.length,3,'comparison maps');
-    assert(state.credits.length>0,'missing credits on the comparison map');
+    assert.equal(state.credits.length,1,'expected one reachable information button on the comparison map');
+    const [x,y,w,h]=state.credits[0];
+    assert(x>page.viewportSize().width/2 && x+w<=page.viewportSize().width && y>0 && y+h<=state.top,
+      'comparison information button is outside the visible map');
   }
   assert(state.maxIcon>0 && state.maxIcon<=50,id+' stretched toolbar');
   assert(state.height>100 && state.height<874,id+' invalid article height');
@@ -72,6 +75,22 @@ async function record(id){
   records.push({id,...state,...mapState});
   await page.screenshot({path:output+'/'+id+'.png'});
   console.log('OK',id,state.selection,state.height,state.maxIcon);
+}
+async function checkComparisonCredits(){
+  const popover=page.locator('dialog[open] .ap-popover-content');
+  await comparisonInfo.tap();
+  await popover.waitFor();
+  assert.equal(await comparisonInfo.getAttribute('aria-expanded'),'true');
+  // The archive may also expose an IPR Prague plan catalogue action.
+  const sources=await popover.getByRole('button').allTextContents();
+  assert.deepEqual(sources.slice(-3),['© OpenStreetMap contributors','© OpenMapTiles','OpenFreeMap']);
+  await page.screenshot({path:output+'/comparison-sources.png'});
+  await page.keyboard.press('Escape');
+  await popover.waitFor({state:'hidden'});
+  assert.equal(await comparisonInfo.getAttribute('aria-expanded'),'false');
+  assert(await comparisonInfo.evaluate(el=>el===document.activeElement),'lost comparison information focus');
+  await expectChapter(3);
+  records.at(-1).sources=sources;
 }
 async function go(index){
   await tab(index).tap();
@@ -115,6 +134,7 @@ try{
     if(index===3){
       const slider=byId('comparison-divider');
       const value=async()=>Number(await slider.getAttribute('aria-valuenow'));
+      await checkComparisonCredits();
       assert.equal(await value(),50);
       await swipe(100,true);
       await page.waitForFunction(()=>+document.querySelector('[data-testid="comparison-divider"]').getAttribute('aria-valuenow')>68,null,{timeout:4500});

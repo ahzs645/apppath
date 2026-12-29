@@ -12,6 +12,12 @@ The homepage defaults to **UIKitWeb**. TCGer hosts its SwiftUI dashboard and bin
 
 The [renderer lab](https://projects.ahmadjalil.com/apppath/lab/) also compares RN Web, OpenPeach, SwiftUI, Web Sim, WasmAny and Liquid Glass examples. See the [Linux build instructions](RENDERERS.md) and [original OpenPeach journeys](PREVIEWS.md). Hardware, system services and native fidelity require device testing.
 
+## Explore PGMaps
+
+[Open the UNBC floor menu](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker) over the campus map. Choose a level, tap a room, or follow [an example route](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-follow). [Map information](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-info) contains display settings and source information.
+
+The [MapLibre guide](scripts/apps/MAPLIBRE.md) lists direct links, supported gestures, map credits, terrain data and checks against the iPhone app.
+
 ## Compare recorded journeys
 
 Compare one journey across desktop web, iPhone web, Pixel web, iOS and Android. **Compare** matches screens by ID. **AppPath** shows flows, branches and a gallery. **[UI Journey Review](https://github.com/OffloopHQ/ui-journey-review)** renders the same saved graph with Offloop's viewer. Switch the renderer in the sidebar without rerunning the app.

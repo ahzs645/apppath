@@ -27,6 +27,7 @@ for (const [publicFile, original] of [
   ['lab/views/views.css', 'views.css'],
   ['lab/views/views.js', 'views.js'],
   ['lab/views/ready.js', 'ready.js'],
+  ['lab/views/credits.js', 'credits.js'],
   ...[
     'index.html',
     'support.js',

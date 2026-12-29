@@ -10,7 +10,8 @@ function checked(source,before,after,n=1){
   if(source.split(before).length!==n+1)throw Error('Review widget bridge for '+before);
   return source.replaceAll(before,after);
 }
-export function widgets(build,repo) {
+import { outdoorPaths } from './campus-loader.js';
+export function widgets(build,repo,current=false) {
   build.onResolve({filter:/^apppath-software-ride$/},()=>({
     path:fileURLToPath(new URL('./software-ride.js',import.meta.url))
   }));
@@ -45,7 +46,7 @@ export function widgets(build,repo) {
   // away, and keep the existing fallback drawing and retry controls.
   build.onLoad({filter:/\/apps\/mobile\/src\/indoor\/useCampus\.ts$/},({path})=>{
     const source=read(path,'utf8');
-    return {contents:checked(source,
+    return {contents:checked(current ? outdoorPaths(source) : source,
       "else fail('The campus map took too long to open.')\n    }, 30000)",
       "else fail('The campus map took too long to open.')\n    }, 130000)"),loader:'ts'};
   });

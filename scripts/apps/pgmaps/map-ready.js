@@ -62,7 +62,57 @@ export async function observeMaps(page, includeFrames = false) {
       const map=active();
       if(!map)return null;
       const {lat,lng}=map.getCenter();
-      return {lat,lng,zoom:map.getZoom(),bounds:map.getBounds().toArray(),moving:map.isMoving()};
+      return {lat,lng,zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing(),
+        bounds:map.getBounds().toArray(),moving:map.isMoving()};
+    };
+    window.previewTerrain=()=>{
+      const map=active();
+      if(!map)return null;
+      const terrain=map.getTerrain();
+      const source=terrain && map.getStyle()?.sources?.[terrain.source];
+      return {source:terrain?.source,encoding:source?.encoding ?? (terrain && map.getSource(terrain.source)?.encoding),
+        elevation:terrain && map.queryTerrainElevation(map.getCenter()),...window.previewCamera()};
+    };
+    // Derive screen coordinates from a real, rendered indoor feature, then
+    // confirm its hitbox before the driver sends a touch through the app.
+    window.previewCampus=()=>{
+      const map=active();
+      if(!map?.getSource('campus-grounds'))return null;
+      const layers=map.getStyle().layers.filter(l=>l.source==='campus-grounds').map(l=>l.id);
+      return {
+        roads: map.getLayoutProperty('campus-roads','visibility'),
+        paths: map.getLayoutProperty('campus-paths','visibility'),
+        targets: map.getLayoutProperty('campus-path-targets','visibility'),
+        groundLayers: layers.length,
+        painted: map.queryRenderedFeatures({layers}).length,
+      };
+    };
+    window.previewFloor=()=>{
+      const map=active();
+      if(!map?.getLayer('unbc-floor-rooms') || map.isMoving())return null;
+      const layers=map.getLayersOrder().filter(id=>id.startsWith('unbc-floor-')||id==='unbc-plan-selection');
+      const canvas=map.getCanvas(), rect=canvas.getBoundingClientRect();
+      const width=canvas.clientWidth,height=canvas.clientHeight;
+      const order=map.getLayersOrder().filter(id=>['unbc-floor-rooms','unbc-floor-volumes','unbc-plan-selection'].includes(id));
+      const features=map.queryRenderedFeatures({layers});
+      const rooms=features.filter(f=>f.properties.kind==='room' && f.properties.id);
+      const labels=features.filter(f=>f.properties.kind==='label' && f.properties.id);
+      const volumes=map.getLayoutProperty('unbc-floor-volumes','visibility');
+      const info={order,volumes,rooms:rooms.length,labels:labels.length};
+      for(const feature of [...labels,...rooms]){
+        const polygon=feature.geometry.type==='Polygon'?feature.geometry.coordinates[0]:null;
+        const at=polygon ? polygon[0] : feature.geometry.type==='Point'?feature.geometry.coordinates:null;
+        if(!at)continue;
+        const pt=map.project(at);
+        const x=Math.round(pt.x),y=Math.round(pt.y);
+        if(x<24||y<235||x>width-24||y>height-225)continue;
+        const left=Math.round(rect.left+x*rect.width/width),top=Math.round(rect.top+y*rect.height/height);
+        if(document.elementFromPoint(left,top)!==canvas)continue;
+        const hits=map.queryRenderedFeatures([[x-5,y-5],[x+5,y+5]],{layers});
+        const ids=[...new Set(hits.map(h=>h.properties.id).filter(Boolean))];
+        if(ids.includes(feature.properties.id))return {...info,point:{x:left,y:top,ids}};
+      }
+      return info;
     };
     window.previewGridPoint=()=>{
       const map=active();

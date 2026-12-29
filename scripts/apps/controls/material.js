@@ -65,6 +65,16 @@ function makeFilter(id, width, height, radius, kind, blur, dark, surface) {
     height: '100%',
     'color-interpolation-filters': 'sRGB',
   });
+  // The floor picker diffuses markers across the whole panel. A sharp
+  // refracted rim here would project pieces of the map labels onto it.
+  if(surface==='floor'){
+    filter.append(
+      svg('feGaussianBlur',{in:'SourceGraphic',stdDeviation:blur,edgeMode:'duplicate',result:'soft'}),
+      svg('feFlood',{'flood-color':dark?'#232326':'#fff','flood-opacity':dark ? .72 : .64,result:'tint'}),
+      svg('feComposite',{in:'tint',in2:'soft',operator:'over'}),
+    );
+    return filter;
+  }
   // Opacity at black and white. Raise the tint under high-contrast
   // backgrounds so large areas of solid colour do not bleach the icons.
   const tones = {
@@ -139,7 +149,10 @@ export function installMaterials() {
   const samplers = new Map();
   let backing;
   function sampleMap(el){
-    if(el.matches('.pg-platter,.pg-sheet'))return true;
+    // The live ride is presented over MapLibre. Keep WebKit's native
+    // backdrop blur so this sheet samples the foreground game instead.
+    if(el.matches('.pg-sheet[data-ios-ride]'))return false;
+    if(el.matches('.pg-platter,.pg-sheet,.pg-credits > [data-ios-material="sheet"],.ap-popover[data-ios-surface="floor"]'))return true;
     return el.matches('[data-testid="glass"],[data-testid="glass-clear"]') &&
       el.dataset.iosTinted!=='true' && !el.closest('.pg-sheet') &&
       !!el.closest('#mobile');

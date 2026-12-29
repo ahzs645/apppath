@@ -71,13 +71,16 @@ async function start(mode,options) {
   update();
   prefersDark.addEventListener('change',update);
   const landscape=matchMedia('(max-height:570px) and (orientation:landscape)');
-  const safeTop=()=>landscape.matches?10:listing?62:59;
+  // PGMaps in the 402 × 874 portrait frame uses the 62 pt status area.
+  const largePhone=matchMedia('(min-width:400px) and (min-height:850px) and (orientation:portrait)');
+  const safeTop=()=>landscape.matches?10:listing || (mode==='pgmaps' && largePhone.matches)?62:59;
   function setInsets(){
     window.appPathSafeArea={top:safeTop(), bottom:landscape.matches?14:34, left:0,right:0};
     window.dispatchEvent(new Event('apppath-insets'));
   }
   setInsets();
   landscape.addEventListener('change',setInsets);
+  largePhone.addEventListener('change',setInsets);
   if(mode==='tcger')window.appPathTabs=swiftTabs(safeTop);
   if(options.status!==false)statusBar(listing?'9:41':options.time,listing);
   const stop=installMaterials();

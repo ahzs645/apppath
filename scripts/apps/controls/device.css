@@ -7,8 +7,10 @@ html[data-device] {
   --ap-tab-ink: #2c2c2e;
   --ap-tint: #0088ff;
 }
-/* HTML dialogs focus an item on open. Keep keyboard focus visible once
-   a hardware key is used, without drawing a ring on a touch or deep link. */
+/* A dialog focuses a row on open and its trigger on return. Preserve
+   keyboard focus rings without drawing one after a touch or deep link. */
+html[data-device=pgmaps]:not([data-input=keyboard]) [data-testid=indoor-floor]:focus,
+html[data-device=pgmaps][data-input=pointer] :is(button,[role=button]):focus,
 html[data-device=pgmaps]:not([data-input=keyboard]) :is([aria-modal=true],dialog.ap-choice-host) :is(button,[role=button]):focus {
   outline: none;
 }
@@ -61,6 +63,9 @@ html[data-device] #mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-l
   padding-top:3px;
 }
 html[data-store-view]{--ap-top:62px}
+@media(min-width:400px) and (min-height:850px) and (orientation:portrait) {
+  html[data-device=pgmaps]{--ap-top:62px}
+}
 /* App Store images omit the island. Reserve the smaller gap between
    the time and the cellular, Wi-Fi and battery indicators instead. */
 html[data-store-view] .ap-island{visibility:hidden;width:80px}
@@ -105,6 +110,23 @@ html[data-device=pgmaps][data-status-style=light] .ap-status {
   text-shadow:0 0 3px #0006;
 }
 html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
+/* Captured iOS views reserve the safe area but omit the physical cutout
+   and transient home indicator. The clock continues to use local time. */
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-island {visibility:hidden}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-home,
+html[data-device=pgmaps][data-status-style=hidden] .ap-home {display:none}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-status {
+  padding-top:2px;
+  background:transparent;
+}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-clock {padding-left:0}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-battery {padding-right:10px}
+/* Symbol point sizes describe an alignment box. Match the ink within
+   each box while leaving the original 48 pt touch targets untouched. */
+html[data-device=pgmaps] [data-testid=glass] img:is([data-symbol=map],
+  [data-symbol=viewfinder],[data-symbol=magnifyingglass],[data-symbol="location.fill"]) {scale:.90}
+html[data-device=pgmaps] [data-testid=glass] img[data-symbol=xmark] {scale:1.1}
+html[data-device=pgmaps] [data-testid=glass] img[data-symbol="info.circle"] {scale:.955}
 html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) .ap-home {
   background:white;
   opacity:.5;
@@ -201,7 +223,6 @@ html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) 
 [data-ios-toolbar=true] {padding-top:calc(var(--ap-top) + 5px)}
 .pg-sheet [data-ios-toolbar=true] {padding-top:0}
 [data-external-credits=true] [data-testid=street-credits]{display:none !important}
-[data-external-credits=true] [data-testid=map-scale-reading] {margin-left:-8px; margin-bottom:-8px;}
 [data-ios-search=true] input {outline:none}
 [data-ios-group=true] [data-ios-row=true]:not(:last-child)::after {
   content:"";

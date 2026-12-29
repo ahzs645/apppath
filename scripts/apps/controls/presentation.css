@@ -118,4 +118,63 @@ dialog.ap-choice-host{
 }
 .ap-popover[data-side=bottom]::before{bottom:calc(100% - 1px)}
 .ap-popover[data-side=top]::before{top:calc(100% - 1px);transform:rotate(180deg)}
+/* The outdoors trigger includes the map symbol. Keep its icon and
+   chevrons inset by the app's padding as the system font changes. */
+[data-testid=indoor-floor] [data-testid=glass]:has(> [data-symbol=map]){
+  min-width:157px;justify-content:space-between;
+}
+/* UIKit dims the selected tab behind the floor popover. Retain the
+   app's accent on the active map and restore it on dismissal. */
+@media (forced-colors:none) and (prefers-contrast:no-preference){
+  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
+    .pg-tabs[data-control=UITabBar] button[aria-selected=true]{color:#8e8e93}
+}
+dialog.ap-choice-host:has([data-ios-surface=floor])::backdrop{background:transparent}
+.ap-popover[data-ios-surface=floor]{
+  border-radius:36px;
+  --ios-frost:12px;
+  --ios-saturation:165%;
+  --ios-wash:rgb(255 255 255 / 64%);
+  --ios-ring:rgb(20 24 30 / 24%);
+  --ios-shadow:0 10px 30px rgb(19 37 48 / 13%),0 2px 7px rgb(19 37 48 / 6%);
+}
+[data-appearance=dark] .ap-popover[data-ios-surface=floor]{--ios-wash:rgb(35 35 38 / 72%)}
+.ap-popover[data-ios-surface=floor][data-ios-sampled=true]{--ios-wash:transparent}
+/* On a dense Chromium display the compositor can blend unblurred
+   map labels into the outermost filter pixels. Give the filter room
+   beyond the visible panel, then clip the finished glass to its radius.
+   WebKit's separate map backing uses its own clipping and tint. */
+@media (min-resolution:2dppx) {
+  .ap-popover[data-ios-surface=floor][data-ios-sampled=true] {
+    --ios-filter:none;
+  }
+  .ap-popover[data-ios-surface=floor][data-ios-sampled=true] .ap-popover-content::before {
+    content:'';
+    position:absolute;
+    inset:-28px;
+    clip-path:inset(28px round 36px);
+    pointer-events:none;
+    background:rgb(255 255 255 / 64%);
+    backdrop-filter:saturate(var(--ios-saturation)) blur(var(--ios-frost));
+  }
+  [data-appearance=dark] .ap-popover[data-ios-surface=floor][data-ios-sampled=true] .ap-popover-content::before {
+    background:rgb(35 35 38 / 72%);
+  }
+}
+.ap-popover[data-ios-surface=floor] [data-ios-floor-list]{max-height:var(--ap-floor-room,100dvh)}
+.ap-popover[data-ios-surface=floor] [data-symbol=checkmark]{
+  transform:translate(-1.5px,.5px) scaleY(1.3);
+}
+.ap-popover[data-ios-surface=floor]::before{
+  height:14px;
+  clip-path:path('M0 14 C6 14 9 9 15.5 1 Q18 -1 20.5 1 C27 9 30 14 36 14 Z');
+  background:color-mix(in srgb,var(--ios-solid) 96%,transparent);
+  -webkit-backdrop-filter:saturate(165%) blur(12px);
+  backdrop-filter:saturate(165%) blur(12px);
+}
 @media(prefers-reduced-transparency:reduce){.ap-popover::before{background:var(--ios-solid)}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  .ap-popover[data-ios-surface=floor]::before{
+    background:var(--ios-solid);-webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}

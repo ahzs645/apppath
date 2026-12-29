@@ -108,6 +108,10 @@ try {
       .evaluateAll((links) => links.map((link) => new URL(link.href).searchParams.get('page'))),
     entries.map(([key, , , route = key]) => route),
   );
+  assert.deepEqual(
+    await page.locator('article a').evaluateAll((links) => links.map((link) => new URL(link.href).searchParams.get('ap-view'))),
+    entries.map(([id, , , route]) => route ? id : null),
+  );
   await page.getByRole('searchbox').fill('Parks & Trails');
   await page.getByRole('button', { name: 'Enlarge Parks & Trails', exact: true }).click();
   await page.locator('dialog img').evaluate((img) => img.decode());

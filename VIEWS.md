@@ -13,15 +13,21 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 
 | Public target | Destinations | How they are reached |
 | --- | ---: | --- |
-| PGMaps app and catalogue | 90 | 60 app destinations including 30 panels opened from a parent, plus 30 map choices |
+| PGMaps app and catalogue | 97 | 67 app destinations including 37 panels opened from a parent, plus 30 map choices |
 | PGMaps projects | 159 | 63 stories, 10 research packs, 1 climate map and 85 Index Lab presets |
 | PGMaps story modes | 63 | 62 full maps and one flat flight map |
 | PGMaps chapters | 329 | Numbered destinations across the 62 chapter readers |
 | TCGer iOS preview | 80 | 36 sample screens, 15 navigation paths and 29 additional search cases |
 | TCGer card picker | 72 | 8 first choices and 64 ordered pairs, including 8 repeated choices |
-| **Total** | **793** | **641 PGMaps and 152 TCGer** |
+| **Total** | **800** | **648 PGMaps and 152 TCGer** |
 
 A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
+
+### Explore the UNBC campus
+
+The [open floor menu](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker) starts with **Campus outdoors** checked. Pick **Floor 2**, then switch between the floor plan and 3D. Select the floor again to return outdoors. Tap a building name or number to go inside.
+
+The [campus information panel](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-info) controls outdoor paths and slopes. Scroll down for campus data providers or open [the basemap credits](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-credits). The [MapLibre guide](scripts/apps/MAPLIBRE.md) covers all map shortcuts, source revisions, location privacy and browser checks.
 
 ### Try a card combination
 
