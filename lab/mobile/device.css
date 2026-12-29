@@ -671,6 +671,31 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
   color: var(--catalogue-detail) !important;
 }
 
+/* Keep RN's progressbar semantics, accent colour and live state. Use the
+   20 pt iPhone activity indicator inside the real RideScreen only. */
+html[data-device=pgmaps] [data-testid=ride-progress] + [dir] {
+  font-size:15.5px !important;line-height:19px !important;letter-spacing:-.26px !important;
+}
+html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role=button]) [data-testid=glass] {
+  padding-inline:11px !important;
+}
+html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role=button]) [data-testid=glass] > [dir] {
+  letter-spacing:-.13px !important;
+}
+html[data-device=pgmaps]:has([data-testid=ride-progress]) .ap-island {visibility:hidden}
+html[data-device=pgmaps]:has([data-testid=ride-progress]) .ap-home {display:none}
+@supports (mask-image:linear-gradient(#000,#000)) {
+  [data-testid=ride-progress] > div {animation-timing-function:steps(8,end);animation-duration:.84s}
+  [data-testid=ride-progress] > div > svg {visibility:hidden}
+  [data-testid=ride-progress] > div::before {
+    content:'';position:absolute;inset:0;background:currentColor;
+    mask:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' stroke='black' stroke-width='2.45' stroke-linecap='round'%3E%3Cpath transform='rotate(0 10 10)' d='M10 1.225V5.44' opacity='0.72'/%3E%3Cpath transform='rotate(45 10 10)' d='M10 1.225V5.44' opacity='0.86'/%3E%3Cpath transform='rotate(90 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(135 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(180 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(225 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(270 10 10)' d='M10 1.225V5.44' opacity='0.42'/%3E%3Cpath transform='rotate(315 10 10)' d='M10 1.225V5.44' opacity='0.57'/%3E%3C/svg%3E");
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  [data-testid=ride-progress] > div {animation-play-state:paused}
+}
+
 /* 402-point keyboard geometry. Live text stays in an ordinary editor. */
 .ap-keyboard {
   --key: white;
