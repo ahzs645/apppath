@@ -28,6 +28,9 @@ function fit() {
   stage.style.setProperty('--h', 874 * scale + 'px');
   stage.style.setProperty('--scale', scale);
 }
+// WebKit can centre the old phone at a new width before it delivers the
+// stage observer. Fit on the viewport change as well as on layout changes.
+window.addEventListener('resize', fit);
 new ResizeObserver(fit).observe($('stage'));
 fit();
 
