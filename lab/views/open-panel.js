@@ -1,4 +1,4 @@
-const panels = {"map-credits":"explore","appearance":"layers","forecast":"layers","imagery":"layers","regional":"layers","trip-place":"trip","trip-library":"trip","blocks":"forestry","road":"forestry","favourite":"detail","downloadInfo":"data","unbc-search":"open-unbc","unbc-info":"open-unbc","unbc-sources":"open-unbc","unbc-credits":"open-unbc","unbc-floor-picker":"open-unbc","unbc-floor-2":"open-unbc","unbc-flat":"open-unbc","unbc-outdoors":"open-unbc","unbc-paths":"open-unbc","unbc-sport-centre":"open-unbc","unbc-directions":"open-unbc","unbc-from":"open-unbc","unbc-to":"open-unbc","unbc-entrances":"open-unbc","unbc-route":"open-unbc","unbc-steps":"open-unbc","unbc-follow":"open-unbc","ski-hills":"open-ski-hills","ski-runs":"open-ski-hills","ski-details":"open-ski-hills","ski-last-spike":"open-ski-hills","ski-last-spike-paused":"open-ski-hills","ski-last-spike-options":"open-ski-hills","ski-last-spike-expanded":"open-ski-hills","ski-options":"open-ski-hills","ski-route":"open-ski-hills","ski-forecast":"open-ski-hills","maps-filter":"maps","options":"maps","query":"search","columns":"table","summary":"table"};
+const panels = {"map-credits":"explore","appearance":"layers","forecast":"layers","imagery":"layers","regional":"layers","trip-place":"trip","trip-library":"trip","blocks":"forestry","road":"forestry","favourite":"detail","downloadInfo":"data","unbc-search":"open-unbc","unbc-library-desk":"open-unbc","unbc-info":"open-unbc","unbc-sources":"open-unbc","unbc-credits":"open-unbc","unbc-floor-picker":"open-unbc","unbc-floor-2":"open-unbc","unbc-flat":"open-unbc","unbc-outdoors":"open-unbc","unbc-paths":"open-unbc","unbc-sport-centre":"open-unbc","unbc-directions":"open-unbc","unbc-from":"open-unbc","unbc-to":"open-unbc","unbc-entrances":"open-unbc","unbc-route":"open-unbc","unbc-steps":"open-unbc","unbc-follow":"open-unbc","ski-hills":"open-ski-hills","ski-runs":"open-ski-hills","ski-details":"open-ski-hills","ski-last-spike":"open-ski-hills","ski-last-spike-paused":"open-ski-hills","ski-last-spike-options":"open-ski-hills","ski-last-spike-expanded":"open-ski-hills","ski-options":"open-ski-hills","ski-route":"open-ski-hills","ski-forecast":"open-ski-hills","maps-filter":"maps","options":"maps","query":"search","columns":"table","summary":"table"};
 // A name in the query string must match a fixed panel on this exact route.
 // Set these only after PGMaps initialized its own routing.
 const params = new URL(location.href).searchParams;
@@ -139,8 +139,25 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
       }
     }else if(id==='unbc-flat'){
       await label('Show in 2D');await wait(byLabel('Show in 3D'));
-    }else if(id==='unbc-search'){
+    }else if(id==='unbc-search'||id==='unbc-library-desk'){
       await label('Find a place'); await show('Suggested places');
+      if(id==='unbc-search')return;
+      // The hyphen is significant to the visitor directory. A number
+      // alone can also belong to an unlisted, map-only location.
+      const number='05-136', detail='Floor 1 · Library Services Desk';
+      const input=await see('indoor-search');
+      const sheet=input.closest('[role=dialog],dialog');
+      if(!sheet||input.value||input.readOnly||input.placeholder!=='Room, name or path')throw Error('Check campus search');
+      await fill('Room, name or path',number);
+      await tap(()=>{
+        if(input.value!==number||!byText('Matches',()=>sheet)())return;
+        const row=byText(number,()=>sheet)()?.closest('button,[role=button]');
+        if(row&&!row.closest('[inert],[aria-disabled=true],[disabled]')&&byText(detail,()=>row)())return row;
+      });
+      // The result row and selected-place card have the same two labels.
+      // Only a directory destination offers Start here outside the sheet.
+      await wait(()=>!visible(sheet)&&!byTest('indoor-search')()&&byLabel('Floor, Floor 1')()&&
+        byLabel('Clear place')()&&byLabel('Start here')()&&byText(number)()&&byText(detail)());
     }else{
       await label('Directions'); await see('indoor-example-0');
       if(id==='unbc-directions')return;

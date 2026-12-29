@@ -53,6 +53,7 @@
   ],
   "UNBC campus": [
     ["unbc-search","Find a place","Use the magnifying glass in UNBC campus. Type a room number, name or path.","open-unbc"],
+    ["unbc-library-desk","Library Services Desk · 05-136","In Find a place, enter 05-136 and choose the Library Services Desk on Floor 1. Tap Clear place to return to the floor map.","open-unbc"],
     ["unbc-info","Map information","Use the information button for floor display settings and campus sources.","open-unbc"],
     ["unbc-sources","Campus sources","In Map information, scroll to the campus data providers and visitor notices.","open-unbc"],
     ["unbc-credits","Campus basemap credits","In Campus sources, tap Basemap credits to open the current map’s attribution sheet.","open-unbc"],
