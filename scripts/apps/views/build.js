@@ -100,7 +100,7 @@ export function buildViews(site) {
   const rows = catalogue();
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
-  for (const name of ['views.css', 'views.js']) copyFileSync(join(root, name), join(dir, name));
+  for (const name of ['views.css', 'views.js', 'ready.js']) copyFileSync(join(root, name), join(dir, name));
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));
   writeFileSync(join(dir, 'catalogue.json'), JSON.stringify(rows) + '\n');
   for (const [file, source] of Object.entries(launchers())) writeFileSync(join(dir, file), source);
