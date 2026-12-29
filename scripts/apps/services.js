@@ -2,9 +2,14 @@
 const dbs = new Map(),
   files = new Map(),
   directories = new Set();
-let ready;
-const SQL = () =>
-  (ready ??= window.initSqlJs({ locateFile: () => new URL('../mobile/sql-wasm.wasm', location.href).href }));
+let ready, engine;
+export function prepareSQLite() {
+  // The tracking journal reads its current session synchronously on mount.
+  // Share the same SQL.js instance and database names with asynchronous opens.
+  return ready ??= window.initSqlJs({
+    locateFile: () => new URL('../mobile/sql-wasm.wasm', location.href).href,
+  }).then(sql => (engine = sql));
+}
 function connection(db) {
   const runSync = (sql, ...p) => {
     db.run(sql, Array.isArray(p[0]) ? p[0] : p);
@@ -50,10 +55,14 @@ function connection(db) {
     },
   };
 }
-async function openDatabaseAsync(name) {
-  const sql = await SQL();
-  if (!dbs.has(name)) dbs.set(name, connection(new sql.Database()));
+function openDatabaseSync(name) {
+  if (!engine) throw Error('SQLite has not finished loading');
+  if (!dbs.has(name)) dbs.set(name, connection(new engine.Database()));
   return dbs.get(name);
+}
+async function openDatabaseAsync(name) {
+  await prepareSQLite();
+  return openDatabaseSync(name);
 }
 class SQLiteStorage {
   items = new Map();
@@ -170,8 +179,8 @@ const store = new SQLiteStorage();
 export const services = {
   'expo-sqlite': {
     openDatabaseAsync,
-    openDatabaseSync: unavailable,
-    deserializeDatabaseAsync: async (bytes) => connection(new (await SQL()).Database(bytes)),
+    openDatabaseSync,
+    deserializeDatabaseAsync: async (bytes) => connection(new (await prepareSQLite()).Database(bytes)),
   },
   'expo-sqlite/kv-store': Object.assign(store, { SQLiteStorage }),
   'expo-secure-store': {
@@ -242,7 +251,6 @@ export const services = {
     NotificationFeedbackType: {},
   },
   'expo-task-manager': { defineTask: noop, isTaskRegisteredAsync: no },
-  'expo-status-bar': { StatusBar: () => null },
   'expo-constants': { expoConfig: { version: 'AppPath' }, executionEnvironment: 'browser' },
   'expo-splash-screen': { hide: noop, hideAsync: async () => {}, preventAutoHideAsync: async () => {} },
   'expo-updates': {

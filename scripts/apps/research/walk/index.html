@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>AppPath • Screen browser</title>
+<style>/*__LOOK__*/</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6 8h1m-1 4h1"/></symbol>
+ <symbol id="i-paths" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6H17a3 3 0 0 1 0 6H7a3 3 0 1 0 0 6h9.5"/></symbol>
+ <symbol id="i-skip" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-mark" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.7L5 21Z"/></symbol>
+ <symbol id="i-go" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+ <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/></symbol>
+</svg>
+<header>
+ <a class="brand" href="AppPath-Glass.html" title="Return to the interactive previews">
+  <svg width="31" height="31" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#096a56"/><path d="M10 26V14a5 5 0 0 1 5-5h6a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/><circle cx="18" cy="26" r="2.5" fill="#90efb9"/></svg>
+  AppPath</a>
+ <h1>Screen browser</h1>
+ <nav id="apps" aria-label="Filter by app"></nav>
+ <div class="tools">
+  <button id="paths-open" class="contrast-link" aria-label="Browse paths" title="Browse paths and source destinations"><svg><use href="#i-paths"/></svg><span>Paths</span></button>
+  <button id="help" class="round" aria-label="How the walkthrough works" title="About these screens"><svg><use href="#i-info"/></svg></button>
+  <a class="contrast-link" href="AppPath-results.html#store" title="See the font and placement measurements">Results <svg><use href="#i-arrow"/></svg></a>
+ </div>
+</header>
+<main>
+ <div id="veil" hidden></div>
+ <aside id="index" aria-label="All screens">
+  <div class="filters">
+   <div class="sect"><h2>Screens <span id="count"></span></h2>
+    <button id="bookmarks" title="Show bookmarked screens" aria-label="Show bookmarked screens" aria-pressed="false"><svg><use href="#i-mark"/></svg><span>Saved</span></button>
+    <button id="close-list" class="round compact" aria-label="Close list"><svg><use href="#i-cross"/></svg></button>
+   </div>
+   <label id="search"><svg><use href="#i-search"/></svg><input type="search" id="find" placeholder="Find a screen or chapter" autocomplete="off" spellcheck="false" aria-label="Search screens"><kbd>/</kbd></label>
+   <div class="selectors">
+    <label><select id="group" aria-label="Filter by group"></select><svg><use href="#i-skip"/></svg></label>
+    <label><select id="kind" aria-label="Filter by screen type"></select><svg><use href="#i-skip"/></svg></label>
+   </div>
+   <div class="selectors">
+    <label id="build-row" hidden><select id="build" aria-label="Filter by build"></select><svg><use href="#i-skip"/></svg></label>
+    <label><select id="access" aria-label="How the view opens">
+     <option value="">All views</option>
+     <option value="direct">Opens directly</option>
+     <option value="taps">Recorded actions</option>
+     <option value="steps">Needs steps</option>
+     <option value="isolated" hidden>Capture only</option>
+     <option value="unseen">Unseen captures</option>
+     <option value="pending">Unopened live</option>
+    </select><svg><use href="#i-skip"/></svg></label>
+   </div>
+   <button id="exit-path" hidden><span></span><svg><use href="#i-cross"/></svg></button>
+  </div>
+  <div id="entries" aria-label="Matching screens"></div>
+  <div class="foot"><button id="export"><svg><use href="#i-download"/></svg>Export list</button><button id="clear">Reset filters</button></div>
+ </aside>
+ <section id="stage" aria-label="Screen capture">
+  <div class="stage-top">
+    <button id="browse" class="compact"><svg><use href="#i-list"/></svg>Browse</button>
+    <span id="app-name">PGMaps</span>
+    <div id="presentation" aria-label="View mode" role="group">
+      <button id="capture" aria-pressed="true">Capture</button>
+      <button id="taps" hidden aria-pressed="false" title="Follow recorded actions between captures">Actions</button>
+      <button id="live" aria-pressed="false">Live</button>
+    </div>
+    <button id="zoom" class="round" aria-label="Enlarge capture" title="Enlarge capture"><svg><use href="#i-zoom"/></svg></button>
+  </div>
+  <div id="viewport">
+   <button class="edge" id="prev" aria-label="Previous screen" title="Previous screen (←)"><svg><use href="#i-prev"/></svg></button>
+   <div id="frame">
+    <img id="screen" alt="" draggable="false">
+    <div id="tap-points" hidden role="group" aria-label="Recorded actions"></div>
+    <div id="lost" hidden>Capture unavailable</div>
+    <div id="mount" hidden></div>
+   </div>
+   <button class="edge" id="next" aria-label="Next screen" title="Next screen (→)"><svg><use href="#i-next"/></svg></button>
+  </div>
+  <div id="empty" hidden><b>No matching screens</b><span>Choose another filter or clear the search.</span><button>Show all screens</button></div>
+  <div id="transport">
+   <button class="round" id="play" aria-label="Play walkthrough" title="Play or pause (Space)" aria-pressed="false"><svg><use href="#i-go"/></svg></button>
+   <label class="position"><input type="range" id="progress" min="1" max="1" aria-label="Screen number"></label>
+   <output id="position" for="progress"></output>
+   <label class="speed"><select id="speed" title="Time per screen" aria-label="Time per screen"><option value="1500">1.5 s</option><option value="3000" selected>3 s</option><option value="5000">5 s</option><option value="10000">10 s</option></select><svg><use href="#i-skip"/></svg></label>
+  </div>
+ </section>
+ <article id="details" aria-label="Selected screen">
+  <div class="title"><span id="section"></span><button id="save" class="round" title="Bookmark screen" aria-label="Bookmark screen" aria-pressed="false"><svg><use href="#i-mark"/></svg></button></div>
+  <h2 id="title" aria-live="polite"></h2>
+  <p id="subtitle"></p>
+  <p id="note"></p>
+  <section id="tap-choices" hidden aria-label="Recorded actions">
+   <button id="tap-retrace">← Previous capture</button>
+   <label id="tap-scope"><input id="tap-all" type="checkbox">Play every action in this build</label>
+   <button id="tap-remaining" type="button" hidden></button>
+   <p id="tap-hint"></p>
+   <p id="tap-route" role="status"></p>
+   <button id="tap-download">Export linked views</button>
+   <div id="tap-links"></div>
+  </section>
+  <button id="trace" hidden></button>
+  <a id="open" target="_blank" rel="noopener"><span>Open interactive view</span><svg><use href="#i-arrow"/></svg></a>
+  <button id="path" hidden></button>
+  <section id="directions"><h3>Steps in the app</h3><ol id="steps"></ol></section>
+  <dl>
+   <div><dt>Build</dt><dd id="edition"></dd></div>
+   <div><dt>Display</dt><dd id="size"></dd></div>
+   <div><dt>Primary typeface</dt><dd id="face">SF Pro</dd></div>
+   <div id="chapter-row" hidden><dt>Chapter</dt><dd id="chapter"></dd></div>
+  </dl>
+  <button id="book" hidden>View this story</button>
+  <p id="live-note" class="small" role="status" hidden></p>
+  <p id="source" class="small"></p>
+  <p id="credit" class="small" hidden>Map data © OpenStreetMap contributors, OpenMapTiles and local providers. Open the app for layer credits.</p>
+ </article>
+</main>
+<dialog id="enlarged">
+ <button class="close round" aria-label="Close full size"><svg><use href="#i-cross"/></svg></button>
+ <img id="large" alt="">
+</dialog>
+<dialog id="paths" aria-labelledby="paths-title">
+ <div class="paths-head">
+  <button class="close round" aria-label="Close paths"><svg><use href="#i-cross"/></svg></button>
+  <h2 id="paths-title">Browse paths</h2>
+  <div id="paths-tabs" role="group" aria-label="Path lists">
+   <button data-section="walk" aria-pressed="true">Walkthroughs</button>
+   <button data-section="books" aria-pressed="false">Stories</button>
+   <button data-section="source" aria-pressed="false">Source review</button>
+   <button data-section="back" aria-pressed="false">Back paths</button>
+   <button data-section="inputs" aria-pressed="false">Inputs</button>
+  </div>
+  <div class="path-controls">
+   <input type="search" aria-label="Search paths" placeholder="Find a screen or path" id="paths-find" autocomplete="off" autocapitalize="off">
+   <select id="paths-build" aria-label="App and version"></select>
+   <select id="paths-evidence" aria-label="Capture evidence" hidden>
+    <option value="">All destinations</option>
+    <option value="found">Matched in app</option>
+    <option value="missing">No app match</option>
+    <option value="study" hidden>Isolated view</option>
+   </select>
+  </div>
+  <p id="paths-help"></p>
+  <div class="paths-meta"><strong id="paths-stats" role="status"></strong><button id="paths-export">Export list</button></div>
+ </div>
+ <div id="paths-items"></div>
+</dialog>
+<dialog id="about">
+ <button class="close round" aria-label="Close information"><svg><use href="#i-cross"/></svg></button>
+ <h2>About the walkthrough</h2>
+ <p id="summary"></p>
+ <h3>On this device</h3>
+ <table id="coverage">
+   <thead><tr><th scope="col">App</th><th scope="col">Seen</th><th scope="col">Opened live</th></tr></thead>
+   <tbody></tbody>
+ </table>
+ <p>“Unseen captures” and “Unopened live” let you pick up where you left off. Live counts only direct views that finished opening. The list stays in place during playback. Reapply the filter to refresh it.</p>
+  <p id="action-history" hidden></p>
+  <button id="forget" type="button">Clear viewing history</button>
+ <div id="forget-check" hidden>
+  <p>Clear viewing history on this device? Your bookmarks will stay saved.</p>
+  <button id="keep" type="button">Cancel</button><button id="confirm-forget" type="button">Clear history</button>
+ </div>
+ <p id="example-scope" hidden></p>
+ <p id="isolated-scope" hidden></p>
+ <p>Play walks through the filtered list. In Capture it shows every image. In Live it skips screens that need manual steps and waits for each app to open before starting the timer. Touching or scrolling in the app pauses playback.</p>
+ <p id="tap-summary"></p>
+ <p>Play can turn consecutive chapters in the same PGMaps reader. Picking a different screen starts a fresh session. Use “Needs steps” to find views you can reach manually, then follow the listed steps in Live.</p>
+ <p>“View this path” groups screens in the order they were visited during a test. Use Play to step through them or export the list with their instructions.</p>
+ <p>Counts include distinct paths such as Explore and its matching map catalogue entry. The same capture can serve both paths. Changing map data, free text and item combinations can produce further states.</p>
+ <p>Samples use local records. Device-only features such as the camera and sign-in may stop at an availability message. The private build can include versioned PGMaps guides. Live map layers need a connection.</p>
+ <h3>Navigate</h3>
+ <p>Use the arrow keys to move between screens. Press Space to play or pause and / to search. On touchscreens, swipe across the picture.</p>
+ <p>Bookmarks stay on this device when storage is available. Export list downloads the filtered index with navigation steps and links.</p>
+</dialog>
+<script id="manifest" type="application/json">/*__DATA__*/</script>
+<script id="thumbnails" type="application/json">/*__THUMBS__*/</script>
+<!--__PICTURES__-->
+<script>/*__APP__*/</script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 // scrolling, accessible names and the browser's keyboard/pointer handling.
 import React, { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 import * as Web from 'react-native-web';
+import { labelContext, labelStyle } from './controls/typography.js';
+import { SheetScale } from './controls/sheet.jsx';
 export * from 'react-native-web';
 
 const kit = window.appPathUIKit;
@@ -26,8 +28,19 @@ function Surface({ kind, text, fill, id, disabled, title }) {
       const ink = colorChannels(label ? css.color : getComputedStyle(canvas).color);
       const left = label ? parseFloat(css.paddingLeft) : 0;
       const top = label ? parseFloat(css.paddingTop) : 0;
-      const width = box.clientWidth - left - (label ? parseFloat(css.paddingRight) : 0);
-      const height = box.clientHeight - top - (label ? parseFloat(css.paddingBottom) : 0);
+      // UIKitWeb measures at a 2× scale. clientWidth rounds fractional
+      // advances to integers, silently triggering adjustsFontSizeToFitWidth.
+      const extent = (dimension, client, start, end) => {
+        if (!label) return client;
+        const outer = parseFloat(css[dimension]);
+        const inset = parseFloat(css['padding' + start]) + parseFloat(css['padding' + end]);
+        const borders = parseFloat(css['border' + start + 'Width']) + parseFloat(css['border' + end + 'Width']);
+        const inner = !isFinite(outer) ? client - inset :
+          css.boxSizing === 'border-box' ? outer - inset - borders : outer;
+        return Math.ceil(inner * 2) / 2;
+      };
+      const width = extent('width', box.clientWidth, 'Left', 'Right');
+      const height = extent('height', box.clientHeight, 'Top', 'Bottom');
       if (!ink || width <= 0 || height <= 0 || width * height > 1000000) return;
       const scale = Math.min(3, Math.max(2, devicePixelRatio));
       const fontSize = parseFloat(css.fontSize);
@@ -45,6 +58,13 @@ function Surface({ kind, text, fill, id, disabled, title }) {
         align: css.textAlign,
         fontSize,
         weight: Number(css.fontWeight),
+        ...(label && {
+          letterSpacing: css.letterSpacing,
+          fontFamily: css.fontFamily,
+          fontStyle: css.fontStyle,
+          fontVariantNumeric: css.fontVariantNumeric,
+          lineHeight: css.lineHeight,
+        }),
         lines: height < fontSize * 1.9 || css.whiteSpace === 'nowrap' ? 1 : 0,
       };
       const key = JSON.stringify(spec);
@@ -58,7 +78,7 @@ function Surface({ kind, text, fill, id, disabled, title }) {
         left: left + 'px',
         top: top + 'px',
       });
-      if (kit.paint(spec, canvas.getContext('2d'))) {
+      if (kit.paint(spec, label ? labelContext(canvas, css) : canvas.getContext('2d'))) {
         canvas.dataset.uikit = kind;
         if (label) canvas.previousElementSibling.style.opacity = '0';
         else if (fill) box.setAttribute('data-uikit-fill', '');
@@ -92,10 +112,11 @@ function Surface({ kind, text, fill, id, disabled, title }) {
 // Rich, nested text remains with the browser. Keep the original plain text
 // available to assistive technology and use it to measure the flex item.
 export const Text = forwardRef(({ children, ...props }, ref) => {
+  const scale = React.useContext(SheetScale);
   const parts = React.Children.toArray(children);
   const plain = parts.length && parts.every((p) => typeof p === 'string' || typeof p === 'number');
   return (
-    <Web.Text {...props} ref={ref}>
+    <Web.Text {...props} ref={ref} style={labelStyle(props.style, Web.StyleSheet.flatten,scale)}>
       {plain ? (
         <>
           <span>{children}</span>
@@ -108,7 +129,44 @@ export const Text = forwardRef(({ children, ...props }, ref) => {
   );
 });
 
+// React Native groups these properties. RN Web consumes individual ARIA
+// attributes. Keep an explicit web override, including a false value.
+function withAccessibilityState(props) {
+  if (!props.accessibilityState) return props;
+  const {accessibilityState: state, ...result} = props;
+  for (const key of ['checked', 'busy', 'expanded', 'selected', 'disabled']) {
+    if (state[key] == null) continue;
+    const attr = key === 'selected' && props.accessibilityRole === 'button' ? 'pressed' : key;
+    result['aria-'+attr] ??= state[key];
+  }
+  return result;
+}
+
 export const View = forwardRef(({ children, ...props }, ref) => {
+  props = withAccessibilityState(props);
+  // React Native exposes adjustable controls through increment/decrement
+  // accessibility actions. RN Web maps the role but expects scalar ARIA
+  // values, and doesn't forward arrow keys as those native callbacks.
+  if (props.accessibilityRole === 'adjustable' && props.onAccessibilityAction) {
+    const {accessibilityValue:value,accessibilityActions:actions,onAccessibilityAction,onKeyDown}=props;
+    props={
+      ...props,
+      tabIndex:props.tabIndex ?? 0,
+      'aria-valuemin':value?.min,
+      'aria-valuemax':value?.max,
+      'aria-valuenow':value?.now,
+      'aria-valuetext':value?.text,
+      style:[props.style,{touchAction:'none'}],
+      onKeyDown(event){
+        onKeyDown?.(event);
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        const actionName={ArrowLeft:'decrement',ArrowDown:'decrement',ArrowUp:'increment',ArrowRight:'increment'}[event.key];
+        if (!actionName || !actions?.some(action=>action.name===actionName))return;
+        event.preventDefault();
+        onAccessibilityAction({nativeEvent:{actionName}});
+      }
+    };
+  }
   const flat = Web.StyleSheet.flatten(props.style);
   const color = flat?.backgroundColor;
   const paint =
@@ -125,6 +183,7 @@ export const View = forwardRef(({ children, ...props }, ref) => {
 });
 
 export const Pressable = forwardRef(({ children, onPress, style, ...props }, ref) => {
+  props = withAccessibilityState(props);
   const [id] = useState(() => ++nextID);
   useLayoutEffect(() => () => kit.release(id), [id]);
   function trigger(event) {

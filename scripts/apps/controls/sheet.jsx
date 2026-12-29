@@ -1,0 +1,251 @@
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { dismissOnEscape } from './escape.js';
+
+// An inset iPhone sheet projects its content into a narrower viewport.
+// Pass that ratio to UILabel so it measures its own text at the final size.
+// The browser still lays out a full-height line and a full-size tap target.
+export const SheetScale = React.createContext(1);
+const key = (value) => (typeof value === 'string' ? value : (value?.height ?? 'fraction-' + value?.fraction));
+const viewport = () => window.visualViewport?.height || window.innerHeight;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function sheetSize(detent, maximum) {
+  const raw = typeof detent === 'string' ? detent : (detent.height ?? detent.fraction * maximum);
+  return window.appPathUIKit.detentHeight(raw, maximum);
+}
+
+// Keep sheet heights, selection callbacks, and dismissal rules from the
+// source Group. Neither a transparent overlay nor a modal focus lock should
+// intercept gestures on the exposed map at an interactive detent.
+export function MapSheet({ group, close }) {
+  // React Native Web puts a full-screen Modal into a separate stacking
+  // context and traps focus there. Present a nested sheet inside its own
+  // modal. A sheet on the map must stay below any subsequently opened modal.
+  const anchor = useRef(null);
+  const [host, setHost] = useState(null);
+  useLayoutEffect(() => {
+    setHost(anchor.current.closest('[aria-modal="true"]:not(.pg-sheet)') || document.body);
+  }, []);
+  return <>
+    <span ref={anchor} hidden aria-hidden="true" />
+    {host && <SheetPanel host={host} group={group} close={close} />}
+  </>;
+}
+
+function SheetPanel({ host, group, close }) {
+  const prop = (name) => group.props.modifiers.find((m) => m?.name === name)?.args ?? [];
+  const [sizes, options = {}] = prop('presentationDetents');
+  const [locked] = prop('interactiveDismissDisabled');
+  const [background] = prop('presentationBackgroundInteraction');
+  const [onLayout] = prop('onGeometryChange');
+  const [surface] = prop('presentationBackground');
+  const [{height,width}, resize] = useState(()=>({height:viewport(),width:window.innerWidth}));
+  const [changed, commit] = useState(null);
+  const [tracking, follow] = useState(null);
+  const pointer = useRef(null);
+  const frame = useRef(null);
+  const latest = useRef({});
+  // A standard iPhone form floats at the medium detent. Numeric reader
+  // strips, custom backgrounds and wide split views own their own layout.
+  const form=height>width && width<700 && !surface && sizes.includes('medium') &&
+    sizes.every(value=>typeof value==='string');
+  const top=Math.min(54,Math.round(height*.06));
+  const max=Math.max(1,height-top);
+  const gap=8;
+  // UIKitWeb resolves half the available height. The medium form uses
+  // that midpoint as its top and includes the lower safe area below it.
+  const size=value=>form && value==='medium'?height-gap-sheetSize(value,max):sheetSize(value,max);
+  const stops = sizes
+    .map((value) => ({ value, id: key(value), height: size(value) }))
+    .filter((s) => s.height > 0)
+    .sort((a, b) => a.height - b.height);
+  if (!stops.length) stops.push({ id: 'large', value: 'large', height: max });
+  const first = stops[0];
+  const last = stops.at(-1);
+  const requested = key(options.selection ?? first.value);
+  const current = stops.find((s) => s.id === (changed ?? requested)) ?? first;
+  const floating=form && current.id==='medium';
+  const inset=floating?gap:0;
+  const index = stops.indexOf(current);
+  const interactive =
+    background === 'enabled' ||
+    background?.type === 'enabled' ||
+    (background?.type === 'enabledUpThrough' && current.height <= size(background.detent) + 0.1);
+  const geometry = { x: inset, y: height - current.height-inset, width: width-2*inset, height: current.height };
+  latest.current = { onLayout, close, locked };
+  const hasSteps = stops.length > 1;
+
+  useLayoutEffect(() => {
+    const update = () => resize(previous=>{
+      const height=viewport(),width=window.innerWidth;
+      return height===previous.height && width===previous.width?previous:{height,width};
+    });
+    window.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('resize', update);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    commit(null);
+    follow(null);
+    pointer.current = null;
+  }, [requested, sizes.map(key).join('/')]);
+  useLayoutEffect(() => {
+    const token = requestAnimationFrame(() => latest.current.onLayout?.(geometry));
+    return () => cancelAnimationFrame(token);
+  }, [geometry.y, geometry.width, geometry.height, !!onLayout]);
+
+  // Retain the form's own input focus. Return to the opener after dismissal.
+  useLayoutEffect(() => {
+    const previous = document.activeElement;
+    const panel = frame.current;
+    const keyDown = (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || latest.current.locked) return;
+      if (document.querySelector('dialog[open]')) return;
+      const modal = document.querySelector('[aria-modal="true"][role="dialog"]:not(.pg-sheet)');
+      if (modal && modal !== host) return;
+      if ([...host.querySelectorAll('.pg-sheet')].at(-1) !== panel) return;
+      dismissOnEscape(event);
+      latest.current.close();
+    };
+    document.addEventListener('keydown', keyDown);
+    return () => {
+      document.removeEventListener('keydown', keyDown);
+      // Let cleanup restore interactivity before trying to focus the opener.
+      queueMicrotask(() => {
+        if (previous?.isConnected && !panel.contains(previous)) previous.focus?.({ preventScroll: true });
+      });
+    };
+  }, [host]);
+  useLayoutEffect(() => {
+    if (interactive) return;
+    const roots = host === document.body
+      ? [document.getElementById('mobile')].filter(Boolean)
+      : [...host.children].filter(node => !node.contains(frame.current));
+    const enabled = roots.filter(node => !node.inert);
+    for (const node of enabled) node.inert = true;
+    if (!frame.current.contains(document.activeElement)) frame.current.focus({ preventScroll: true });
+    return () => {
+      for (const node of enabled) node.inert = false;
+    };
+  }, [host, interactive]);
+  function select(next) {
+    if (!next || next.id === current.id) return;
+    commit(next.id);
+    options.onSelectionChange?.(next.value);
+  }
+  function down(e) {
+    if (e.button !== 0 || !e.isPrimary) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointer.current = { id: e.pointerId, start: e.clientY, from: current.height };
+    follow(current.height);
+  }
+  function move(e) {
+    const p = pointer.current;
+    if (p?.id !== e.pointerId) return;
+    const next = p.from + p.start - e.clientY;
+    follow(clamp(next, locked ? first.height : Math.min(60, first.height), last.height));
+  }
+  function up(e) {
+    const p = pointer.current;
+    if (p?.id !== e.pointerId) return;
+    const distance = p.start - e.clientY;
+    const next = p.from + distance;
+    pointer.current = null;
+    follow(null);
+    if (Math.abs(distance) < 5) return;
+    // Suppress the click following pointerup on the grabber.
+    const el = e.currentTarget;
+    const skip = (click) => {
+      if (click.detail) click.stopPropagation();
+    };
+    el.addEventListener('click', skip, { capture: true, once: true });
+    setTimeout(() => el.removeEventListener('click', skip, true), 0);
+    if (!locked && next < first.height - Math.min(100, first.height * 0.35)) {
+      close();
+      return;
+    }
+    const nearest = stops.reduce((best, stop) =>
+      Math.abs(stop.height - next) < Math.abs(best.height - next) ? stop : best,
+    );
+    if (nearest !== current || Math.abs(distance) < 48) select(nearest);
+    else select(stops[index + Math.sign(distance)]);
+  }
+  function keyboard(event) {
+    const positions = { ArrowUp: index + 1, ArrowDown: index - 1, Home: 0, End: stops.length - 1 };
+    if (positions[event.key] === undefined) return;
+    event.preventDefault();
+    select(stops[positions[event.key]]);
+  }
+  // Take the name from the same navigationTitle that the source passed
+  // down to its toolbar. The wrapper Group carries only presentation state.
+  const navigation = React.Children.toArray(group.props.children)[0];
+  const toolbar = React.Children.toArray(navigation?.props?.children)[0];
+  const body = React.Children.toArray(toolbar?.props?.children)[0];
+  const title = [body, ...React.Children.toArray(body?.props?.children)]
+    .flatMap((view) => view?.props?.modifiers ?? [])
+    .find((m) => m?.name === 'navigationTitle')?.args[0];
+  return createPortal(
+    <div className="pg-sheet-layer" data-blocked={!interactive} data-floating={floating} data-form={form} style={{padding:inset}}>
+      {!interactive && (
+        <div
+          className="pg-dim"
+          onClick={() => {
+            if (!locked) close();
+          }}
+        />
+      )}
+      <div
+        className="pg-sheet"
+        role="dialog"
+        tabIndex={-1}
+        aria-modal={!interactive}
+        aria-label={typeof title === 'string' ? title : 'Map panel'}
+        data-ios-material={typeof surface === 'string' ? undefined : 'sheet'}
+        data-ios-density={surface?.material}
+        ref={frame}
+        data-control="UISheetPresentationController.Detent"
+        data-detent={current.id}
+        data-dragging={tracking != null}
+        data-locked={!!locked}
+        style={{
+          height: tracking ?? current.height,
+          backgroundColor: typeof surface === 'string' ? surface : undefined,
+        }}
+      >
+        {prop('presentationDragIndicator')[0] !== 'hidden' && (
+          <button
+            type="button"
+            className="pg-handle"
+            title={hasSteps ? 'Change panel height' : 'Dismiss panel'}
+            aria-label={hasSteps ? 'Change panel height' : 'Dismiss panel'}
+            disabled={!hasSteps && !!locked}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onKeyDown={keyboard}
+            onPointerCancel={() => {
+              pointer.current = null;
+              follow(null);
+            }}
+            onClick={() => {
+              if (hasSteps) select(current === last ? first : stops[index + 1]);
+              else if (!locked) close();
+            }}
+          >
+            <span />
+          </button>
+        )}
+        <div className="pg-sheet-body">
+          <SheetScale.Provider value={floating ? geometry.width / width : 1}>
+            {group.props.children}
+          </SheetScale.Provider>
+        </div>
+      </div>
+    </div>,
+    host,
+  );
+}

@@ -1,0 +1,299 @@
+/* Positions are in logical iPhone points. Keep device chrome inside the
+   preview viewport, away from controls in the enclosing page. */
+html[data-device] {
+  --ap-top: 59px;
+  --ap-bottom: 34px;
+  --ap-foreground: #000;
+  --ap-tab-ink: #2c2c2e;
+  --ap-tint: #0088ff;
+}
+/* HTML dialogs focus an item on open. Keep keyboard focus visible once
+   a hardware key is used, without drawing a ring on a touch or deep link. */
+html[data-device=pgmaps]:not([data-input=keyboard]) :is([aria-modal=true],dialog.ap-choice-host) :is(button,[role=button]):focus {
+  outline: none;
+}
+html[data-device][data-appearance=dark] {
+  --ap-foreground: white;
+  --ap-tab-ink: #f8f8fa;
+  --ap-tint: #10a2ff;
+}
+html[data-device] .maplibregl-ctrl-top-left {top: calc(var(--ap-top) + 111px) !important}
+html[data-device] #mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-left {
+  top: calc(var(--ap-top) + 144px) !important;
+}
+.ap-status, .ap-home, .ap-tabs, .ap-keyboard {
+  box-sizing:border-box;
+  font-family:var(--app-font, -apple-system, system-ui, sans-serif);
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;
+  user-select:none;
+  color:var(--ap-foreground);
+  text-rendering:geometricPrecision;
+  pointer-events:none;
+}
+.ap-status, .ap-home {
+  position:fixed;
+  z-index:2137483000;
+}
+.ap-status {
+  top:0;
+  left:0;
+  right:0;
+  height:var(--ap-top);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding-top:5.5px;
+}
+.ap-status .ap-clock, .ap-status .ap-battery {
+  flex:1 0 0;
+  text-align:center;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.ap-status .ap-clock {
+  font-weight:600;
+  font-size:17.5px;
+  line-height:22px;
+  letter-spacing:0;
+  padding-left:10px;
+  padding-top:3px;
+}
+html[data-store-view]{--ap-top:62px}
+/* App Store images omit the island. Reserve the smaller gap between
+   the time and the cellular, Wi-Fi and battery indicators instead. */
+html[data-store-view] .ap-island{visibility:hidden;width:80px}
+html[data-store-view] .ap-home{display:none}
+html[data-store-view] .ap-status{padding-top:2px}
+html[data-store-view] .ap-clock,html[data-store-view] .ap-battery{padding-inline:0}
+html[data-store-view] [data-ios-toolbar=true]{padding-top:var(--ap-top)}
+html[data-store-view] .pg-sheet [data-ios-toolbar=true]{padding-top:0}
+html[data-app-font='sf-pro'] .ap-clock {
+  padding-top:.5px;
+  letter-spacing:-.15px;
+}
+.ap-battery {padding-right:12px}
+.ap-battery svg {width:78%;max-width:86px;overflow:visible}
+html[data-store-view] .ap-status .ap-clock {
+  font-size:18.25px;
+  line-height:21px;
+  letter-spacing:0;
+  padding-top:0;
+}
+html[data-store-view] .ap-battery svg {max-width:92px;translate:-2px 1px}
+html[data-store-view]:has([data-testid=current-maps]) .ap-status {
+  background:transparent;
+  text-shadow:none;
+}
+.ap-island {
+  height:36.5px;
+  width:min(125px,33%);
+  border-radius:24px;
+  background:black;
+  box-shadow:inset 0 0 0 .55px #ffffff12;
+}
+html[data-device=pgmaps] .ap-status {
+  color:#000;
+  background:linear-gradient(to bottom, rgb(251 251 253 / .58),rgb(251 251 253 / .33) 60%,transparent);
+  text-shadow:0 0 3px #ffffff60;
+}
+html[data-device=pgmaps][data-appearance=dark]:not([data-status-style=dark]) .ap-status,
+html[data-device=pgmaps][data-status-style=light] .ap-status {
+  color:white;
+  background:linear-gradient(to bottom,rgb(14 16 18 / .57),rgb(14 16 18 / .28) 60%,transparent);
+  text-shadow:0 0 3px #0006;
+}
+html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
+html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) .ap-home {
+  background:white;
+  opacity:.5;
+  box-shadow:0 0 2px #0006;
+}
+.ap-home {
+  left:50%;
+  translate:-50% 0;
+  bottom:8px;
+  width:min(144px,38%);
+  height:5px;
+  border-radius:5px;
+  background:var(--ap-foreground);
+  opacity:.72;
+}
+.ap-tabs {
+  margin-inline:auto;
+  inset:auto 16px 20px;
+  max-width:520px;
+  position:fixed;
+  padding:4px 6px;
+  height:64px;
+  border-radius:32px;
+  z-index:120;
+  pointer-events:auto;
+}
+.ap-tabs[hidden]{display:none!important}
+.ap-tab-track {position:relative;display:flex;height:100%;touch-action:none;cursor:pointer}
+.ap-tab-lens {
+  position:absolute;
+  left:0;
+  top:0;
+  height:100%;
+  width:calc(100% / var(--ap-tab-count));
+  border-radius:28px;
+  pointer-events:none;
+}
+.ap-tab-track button {
+  position:relative;
+  display:flex;
+  flex:1 1 0;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  border:none;
+  background:transparent;
+  font:620 10px/12px var(--app-font);
+  letter-spacing:.08px;
+  gap:3px;
+  color:var(--ap-tab-ink);
+  border-radius:28px;
+  min-width:0;
+  padding:0 0 2px;
+  cursor:pointer;
+  touch-action:none;
+}
+.ap-tab-track button[aria-selected=true]{color:var(--ap-tint);font-weight:600}
+.ap-tab-track button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:-2px}
+.ap-tab-track button svg{width:26px;height:26px;fill:currentColor}
+/* Keep the optical centres of the glyphs on the label axes. The hand
+   drawn handset and gear have different side bearings. */
+.ap-tab-track [data-tab=chats] svg{width:28px;translate:.25px .125px;scale:1.038}
+.ap-tab-track [data-tab=calls] svg{translate:.25px 0;scale:.98}
+.ap-tab-track [data-tab=contacts] svg{scale:.977;translate:.125px .125px}
+.ap-tab-track [data-tab=settings] svg{translate:.75px .25px;scale:1.035}
+.ap-tab-track [data-tab=settings] .spoke{transform-origin:center;scale:1.06}
+.ap-tab-track button > *{pointer-events:none}
+.ap-tab-track b {
+  position:absolute;
+  left:calc(50% + 7.75px);
+  border-radius:10px;
+  background:#fc3930;
+  color:white;
+  font:600 12px/17px var(--app-font);
+  top:4.75px;
+  width:17px;
+  height:17px;
+  text-align:center;
+}
+.ap-tab-track [data-tab=contacts] b{left:calc(50% + 7.5px);width:16.75px;height:16.75px}
+@media (prefers-reduced-motion:no-preference) {
+ .ap-tab-track button {transition:color .16s}
+ .ap-tabs .ap-tab-lens {transition:transform .36s cubic-bezier(.18,.92,.24,1.12),scale .22s,background-color .18s}
+ .ap-tabs .ap-tab-lens[data-held=true] {transition-duration:.075s,.18s,.15s;scale:1.08 1.14}
+}
+@media (max-height:570px) and (orientation:landscape) {
+ html[data-device]{--ap-top:10px;--ap-bottom:14px}
+ .ap-status{display:none}
+ .ap-home{bottom:4px;height:3px}
+ .ap-tabs{bottom:11px;height:51px}
+ .ap-tabs svg{width:22px;height:22px}
+ .ap-tab-track button{gap:1px}
+}
+[data-ios-toolbar=true] {padding-top:calc(var(--ap-top) + 5px)}
+.pg-sheet [data-ios-toolbar=true] {padding-top:0}
+[data-external-credits=true] [data-testid=street-credits]{display:none !important}
+[data-external-credits=true] [data-testid=map-scale-reading] {margin-left:-8px; margin-bottom:-8px;}
+[data-ios-search=true] input {outline:none}
+[data-ios-group=true] [data-ios-row=true]:not(:last-child)::after {
+  content:"";
+  background:rgb(60 60 67 / 24%);
+  position:absolute;
+  bottom:-.5px;
+  height:.5px;
+  left:28px;
+  right:0;
+  pointer-events:none;
+}
+[data-appearance=dark] [data-ios-group=true] [data-ios-row=true]:not(:last-child)::after{background:rgb(84 84 88 / 70%)}
+/* A SwiftUI BareRow has no opaque group behind it. PGMaps uses one for
+   the bottom inset, which must remain part of the scrollable content. */
+[data-ios-group=true]:has(> [data-ios-bare=true]):not(:has(> :not(canvas,[data-ios-bare=true]))) {
+  background:transparent !important;
+  padding:0 !important;
+}
+[data-ios-group=true]:has(> [data-ios-bare=true]):not(:has(> :not(canvas,[data-ios-bare=true]))) > canvas[data-uikit=UIView] {
+  visibility:hidden;
+}
+
+/* PGMaps' map catalogue is an inset Form. The source chooses its own
+   column count, card widths and list layout at compact or large text sizes.
+   Only restore the native section metrics and BareRow listRowInsets here. */
+html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
+  --catalogue-margin: 20px;
+  --catalogue-heading: #808086;
+  --catalogue-detail: #848489;
+}
+html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg-sheet *) {
+  --catalogue-heading: #aeaeb2;
+  --catalogue-detail: #aeaeb2;
+}
+@media (max-width:349px) {
+  html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
+    --catalogue-margin: 16px;
+  }
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > :is([data-ios-navigation],[data-ios-search]) {
+  margin-inline: var(--catalogue-margin) !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol] {
+  width: 24px !important;
+  height: 24px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol=ellipsis] {
+  width: 22px !important;
+  height: 22px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-list] > :first-child {
+  padding-inline: var(--catalogue-margin) !important;
+  padding-top: 1px !important;
+}
+/* Sheet.tsx puts FilterSearch above the Form. In the shared scroll host
+   it needs to cancel the Form inset and keep its own 16pt side padding. */
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-list] div:has(> div > [data-symbol=magnifyingglass] + input) {
+  margin-inline: calc(-1 * var(--catalogue-margin));
+  padding-block: 6px;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) div:has(> [data-symbol=magnifyingglass] + input) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-symbol=magnifyingglass] + input {
+  outline: none;
+  caret-color: var(--ap-tint);
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) div:has(> [data-symbol=magnifyingglass] + input:focus-visible) {
+  outline: 2px solid var(--ap-tint);
+  outline-offset: 2px;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-section] {
+  margin-block: 17px 0 !important;
+  gap: 10px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-heading] {
+  margin: 0 20px !important;
+  color: var(--catalogue-heading) !important;
+  font-size: 17px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.23px !important;
+  line-height: calc(61px / 3) !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-group] {
+  gap: 0 !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-group] > [data-ios-bare] {
+  padding-block: 3px;
+}
+/* In a list row the icon host precedes a column with a title and summary.
+   Grid rows keep their single title and the app's selected tint. */
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-bare] > button [data-expo-host-size] + div > :nth-child(2) {
+  color: var(--catalogue-detail) !important;
+}

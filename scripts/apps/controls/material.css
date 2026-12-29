@@ -1,0 +1,320 @@
+/* Each surface samples what the app is showing now. Keep native backdrop
+   blur, tint and lighting available when no image can be sampled. */
+:root,
+[data-appearance='light'] {
+  --ios-dark: 0;
+  --ios-fallback: rgb(249 249 251 / 63%);
+  --ios-solid: #f6f6f8;
+  --ios-ring: rgb(9 13 25 / 20%);
+  --ios-light: rgb(255 255 255 / 93%);
+  --ios-shade: rgb(59 64 72 / 20%);
+  --ios-selection: rgb(0 0 0 / 7.6%);
+  --ios-grabber: rgb(60 60 67 / 31%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) {
+    --ios-dark: 1;
+    --ios-fallback: rgb(27 27 31 / 72%);
+    --ios-solid: #232326;
+    --ios-ring: rgb(0 0 0 / 45%);
+    --ios-light: rgb(255 255 255 / 51%);
+    --ios-shade: rgb(0 0 0 / 40%);
+    --ios-selection: rgb(255 255 255 / 14%);
+    --ios-grabber: rgb(235 235 245 / 32%);
+  }
+}
+[data-appearance='dark'] {
+  --ios-dark: 1;
+  --ios-fallback: rgb(27 27 31 / 72%);
+  --ios-solid: #232326;
+  --ios-ring: rgb(0 0 0 / 45%);
+  --ios-light: rgb(255 255 255 / 51%);
+  --ios-shade: rgb(0 0 0 / 40%);
+  --ios-selection: rgb(255 255 255 / 14%);
+  --ios-grabber: rgb(235 235 245 / 32%);
+}
+
+:is([data-ios-material], [data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs']) {
+  --ios-frost: 9px;
+  --ios-wash: var(--ios-fallback);
+  --ios-rim: 0.85;
+  --ios-glow: 0;
+  --ios-saturation: 144%;
+  --ios-shadow: 0 3px 15px rgb(21 26 35 / 11%), 0 1px 4px rgb(21 26 35 / 6%);
+  --ios-filter: saturate(var(--ios-saturation)) blur(var(--ios-frost));
+  -webkit-backdrop-filter: var(--ios-filter);
+  backdrop-filter: var(--ios-filter);
+  background-image:
+    radial-gradient(
+      ellipse 95px 68px at var(--ios-x, 50%) var(--ios-y, 50%),
+      rgb(255 255 255 / var(--ios-glow)),
+      transparent
+    ),
+    linear-gradient(155deg, rgb(255 255 255 / 9%), transparent 45%, rgb(255 255 255 / 4%)) !important;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 31%),
+    inset 0 -1px 1px rgb(255 255 255 / 27%),
+    0 0 0 0.5px var(--ios-ring),
+    var(--ios-shadow) !important;
+  transition: scale 290ms cubic-bezier(0.22, 1.4, 0.5, 1);
+}
+:is([data-ios-material], [data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs']):not(
+  [data-ios-tinted='true']
+) {
+  background-color: var(--ios-tint, var(--ios-wash)) !important;
+}
+[data-ios-material='bar'],
+[data-testid='glass-tabs'] {
+  --ios-frost: 11px;
+  --ios-saturation: 130%;
+  --ios-shadow: 0 3px 16px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 4%);
+}
+/* Some compositors accept backdrop-filter but skip it inside a scaled
+   iframe. Keep scrolling text legible on either side of the glass. */
+:is([data-ios-material='bar'], [data-testid='glass-tabs']):not([data-ios-sampled='true']) {
+  --ios-wash: color-mix(in srgb, var(--ios-solid) 88%, transparent);
+}
+[data-ios-navigation='true'] [data-ios-material='regular'] {
+  --ios-shadow: 0 1px 5px rgb(0 0 0 / 5%), 0 0 1px rgb(0 0 0 / 4%);
+}
+[data-ios-material='sheet'] {
+  --ios-frost: 19px;
+  --ios-wash: color-mix(in srgb, var(--ios-solid) 83%, transparent);
+  --ios-shadow: 0 -4px 26px rgb(10 15 23 / 13%), 0 -1px 3px rgb(0 0 0 / 6%);
+}
+[data-ios-material='clear'],
+[data-ios-material='lens'],
+[data-testid='glass-clear'] {
+  --ios-frost: 1.1px;
+  --ios-wash: rgb(239 243 250 / 12%);
+  --ios-saturation: 113%;
+}
+[data-ios-sampled='true'] {
+  --ios-wash: transparent;
+  --ios-filter: saturate(var(--ios-saturation)) blur(0.55px) var(--ios-lens);
+}
+/* The highlight follows the curved edge, leaving labels and icons sharp. */
+:is(
+  [data-ios-material],
+  [data-testid='glass'],
+  [data-testid='glass-clear'],
+  [data-testid='glass-tabs']
+)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: linear-gradient(
+    133deg,
+    var(--ios-light) 9%,
+    var(--ios-shade) 36%,
+    transparent 60%,
+    var(--ios-light) 89%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--ios-rim);
+}
+[data-ios-interactive='true'][data-ios-pressed='true'] {
+  --ios-glow: 0.38;
+  scale: 1.075;
+  transition-duration: 115ms;
+}
+[data-ios-material='lens'] {
+  pointer-events: none;
+  --ios-frost: 5px;
+  --ios-shadow: 0 6px 12px rgb(7 15 23 / 16%), 0 1px 4px rgb(7 15 23 / 12%);
+}
+[data-ios-material='lens']:not([data-held='true']) {
+  background: var(--ios-selection) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none !important;
+}
+[data-ios-material='lens']:not([data-held='true'])::after {
+  content: none;
+}
+
+.pg-tab-host:has([data-control='UITabBar']) {
+  bottom: max(20px, env(safe-area-inset-bottom));
+}
+/* Soften scrolling text at the home indicator. Leave exposed map imagery
+   untouched, including the space immediately under the floating platter. */
+html[data-device] .pg-tab-host:has([data-testid='current-maps'], [data-testid='current-saved'])::before {
+  content: '';
+  position: absolute;
+  inset: calc(100% - 6px) 0 -36px;
+  background: linear-gradient(transparent, var(--ios-solid) 48%);
+  pointer-events: none;
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .pg-tab-host:has([data-control='UITabBar']) {
+    bottom: 11px;
+  }
+}
+.pg-tabs[data-control='UITabBar'] {
+  --ink: #101013;
+  background: transparent !important;
+}
+.pg-tabs[data-control='UITabBar'] button svg {
+  width: 26px;
+  height: 26px;
+}
+.pg-tabs[data-control='UITabBar'] button svg[data-symbol^='bookmark'] {
+  transform: scale(.9, 1.07);
+}
+.pg-tabs[data-control='UITabBar'][data-appearance='dark'] {
+  --ink: #f8f8fa;
+}
+.pg-platter {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.pg-tabs .pg-selector {
+  inset: var(--pg-rim) auto var(--pg-rim) var(--pg-rim);
+  width: var(--slot);
+  transform: translate(var(--offset), var(--rise));
+  scale: 1;
+  transition: transform 330ms cubic-bezier(0.2, 0.85, 0.32, 1.16);
+}
+.pg-tabs[data-held='true'] .pg-selector {
+  scale: 1;
+  transform: translate(var(--offset), var(--rise)) scale(1.15, 1.27);
+  transition-duration: 165ms;
+}
+.pg-tabs[data-dragging='true'] .pg-selector {
+  transition-duration: 0ms;
+}
+.pg-tabs[data-held='true'] button[data-active='true'] svg {
+  scale: 1.16;
+}
+/* Swapping an outline for a filled SVG can remove a path between down
+   and up. Keep the button itself as the stable click target. */
+.pg-tabs[data-control='UITabBar'] button svg,
+.pg-tabs[data-control='UITabBar'] button svg * {
+  pointer-events: none;
+}
+.pg-tabs button svg {
+  transition: scale 220ms cubic-bezier(0.18, 0.9, 0.4, 1.24);
+}
+/* Open the platter under a raised lens so it sees the live map. Separate
+   sibling layers preserve the raw backdrop and keep every icon sharp. */
+.pg-tabs[data-held='true'] .pg-platter {
+  --ios-inset: var(--pg-rim);
+  --ios-offset: var(--offset);
+  --ios-slot: var(--slot);
+  --ios-cap: calc(64px - 2 * var(--pg-rim));
+}
+[data-ios-material='bar'][data-ios-aperture='true'] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: transparent !important;
+}
+[data-ios-aperture='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--ios-filter);
+  backdrop-filter: var(--ios-filter);
+  background-color: var(--ios-wash);
+}
+[data-ios-material='bar'] [data-ios-material='lens'] {
+  transform-origin: calc(50% + var(--ios-offset, 0px)) center;
+}
+[data-ios-aperture='true'] [data-ios-material='lens'][data-held='true'] {
+  transition-property: scale, background-color;
+}
+.ap-frost {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Keep the sample behind the control's own labels and interactive views. */
+:is([data-ios-material],[data-testid='glass'],[data-testid='glass-clear']):has(> .ap-frost) {isolation:isolate}
+.ap-frost canvas {display:block;width:100%;height:100%}
+.pg-tabs[data-held='true'] .pg-platter,
+[data-ios-aperture='true'] > .ap-frost,
+[data-ios-aperture='true']::before {
+  --start: calc(var(--ios-inset) + var(--ios-offset));
+  --span: calc(var(--ios-slot) - var(--ios-cap));
+  --cap: radial-gradient(circle closest-side, black calc(100% - 1px), transparent);
+  --flat: linear-gradient(black 0 0);
+  mask:
+    var(--flat) exclude,
+    var(--cap) var(--start) center / var(--ios-cap) var(--ios-cap) no-repeat add,
+    var(--flat) calc(var(--start) + var(--ios-cap) / 2) center / var(--span) var(--ios-cap) no-repeat add,
+    var(--cap) calc(var(--start) + var(--span)) center / var(--ios-cap) var(--ios-cap) no-repeat;
+}
+.pg-sheet[data-ios-material='sheet'] [data-ios-toolbar='true'] {
+  background: transparent !important;
+}
+.pg-sheet[data-ios-material='sheet'] [data-ios-toolbar='true'] > canvas[data-uikit='UIView'] {
+  visibility: hidden;
+}
+.pg-sheet[data-ios-density='thick'] {
+  --ios-frost: 25px;
+}
+.pg-sheet .pg-handle span {
+  background: var(--ios-grabber);
+}
+.pg-sheet .pg-handle:focus-visible span {
+  background: #116bc0;
+}
+@supports not (mask-composite: exclude) and not (-webkit-mask-composite: xor) {
+  [data-ios-material]::after,
+  [data-testid^='glass']::after {
+    content: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ios-interactive='true'][data-ios-pressed='true'],
+  .pg-tabs[data-held='true'] button[data-active='true'] svg {
+    scale: 1;
+  }
+  [data-ios-material],
+  .pg-tabs .pg-selector,
+  .pg-tabs button svg {
+    transition: none !important;
+  }
+  .pg-tabs[data-held='true'] .pg-selector {
+    transform: translateX(var(--offset));
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :is(
+    [data-ios-material],
+    [data-testid='glass'],
+    [data-testid='glass-clear'],
+    [data-testid='glass-tabs']
+  ):not([data-ios-tinted='true']) {
+    background: var(--ios-solid) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none !important;
+    outline: 1px solid GrayText;
+  }
+  .pg-tabs[data-held='true'] .pg-platter {
+    mask: none;
+  }
+  [data-ios-material]::after {
+    content: none;
+  }
+}
+@media (forced-colors: active) {
+  [data-ios-material='lens']:not([data-held='true']) {
+    outline: 2px solid Highlight;
+  }
+}

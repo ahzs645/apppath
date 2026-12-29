@@ -9,6 +9,7 @@ export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst, 
     if (!ready || !route.current) return;
     const page = route.current;
     route.current = null;
+    if(page.startsWith('store-'))return;
     if (['maps', 'saved', 'field', 'explore'].includes(page)) return w.navigate(page);
     if (page === 'forestry') {
       w.navigate('field');
@@ -90,3 +91,35 @@ export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst, 
     }
   });
 }
+
+// Jump to a chapter only when the requested project has supplied its own
+// scene list. Keep every subsequent gesture and map movement under PGMaps.
+const query = new URLSearchParams(location.search);
+const destination = window.previewDestination || {
+  route: query.get('page'),
+  chapter: query.get('chapter'),
+  map: query.get('map'),
+};
+
+export function useStoryDestination(project, scenes, reader) {
+  const applied = useRef(false);
+  const matches = destination.route === 'project-' + project;
+  const chapter = matches && /^[1-9]\d{0,2}$/.test(destination.chapter) ? Number(destination.chapter) : 0;
+  const valid = chapter > 0 && chapter <= (scenes?.length || 0);
+  useEffect(() => {
+    if (!matches || !reader?.stage || !scenes?.length || applied.current) return;
+    if (valid) {
+      applied.current = true;
+      // The authored layout can arrive after the chapters. The reader only
+      // applies this size when the selected story uses a resizable sheet.
+      reader.resize('half');
+      reader.go(chapter - 1);
+    } else if (destination.map === 'map') {
+      applied.current = true;
+      reader.choose('strip');
+    }
+  }, [matches, valid, reader, chapter, scenes]);
+  return valid;
+}
+
+export const initialFlatMap = destination.route === 'project-flight-paths' && destination.map === 'flat';

@@ -1,0 +1,71 @@
+html[data-scene]{color-scheme:light}
+html[data-scene] #app {
+  font-family:var(--app-font);
+  font-size:17px;
+  line-height:22px;
+  color:black;
+  background:white;
+  text-rendering:geometricPrecision;
+}
+html[data-scene] :is(input,textarea){
+  color:#000;
+  background:#edefef;
+  border:none;
+  padding:0 12px;
+  border-radius:10px;
+  outline:none;
+  letter-spacing:-.43px;
+  line-height:22px;
+  font-size:17px;
+  height:44px;
+  min-width:0;
+  flex:1;
+}
+html[data-scene] input::placeholder {color:#b7b8b9}
+#app [data-ref-action=primary]{--ios-tint:#0088ff;--ios-shadow:0 2px 4px #0088ff1a;--ios-ring:transparent}
+#app [data-ref-action=normal]{--ios-shadow:0 2px 5px #16263b05;--ios-ring:#0002;--ios-wash:rgb(248 248 248 / 82%)}
+.groceries,.chat-demo{position:absolute;inset:0;display:flex;flex-direction:column}
+.groceries header,.chat-demo header{
+ display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0
+}
+.groceries header {height:101.5px;padding-top:61.5px;border-bottom:1px solid #d6d6d6}
+.info-tool{position:absolute;right:5.5px;top:59.5px}
+.grocery-list {padding:19px 20px 34px;overflow-y:auto;margin-bottom:var(--ap-keyboard,0)}
+.grocery-list > * {flex-shrink:0}
+.grocery-entry {display:flex;gap:10px;margin-top:16px;margin-bottom:12.5px}
+html[data-scene] .grocery-entry input {padding-top:3px;letter-spacing:-.5px}
+.grocery-entry input:placeholder-shown:not([data-editing]) {caret-color:transparent}
+.grocery-rows,.grocery-list,.chat-copy,.chat-list{display:flex;flex-direction:column}
+.grocery-rows{flex:none;gap:.5px}
+.grocery-row{display:flex;align-items:center;flex-shrink:0}
+.ref-shade{position:absolute;inset:0;background:#0003;display:grid;place-items:center;z-index:4}
+.ref-shade section{width:76%;padding:22px;border-radius:28px;display:grid;justify-items:center;gap:14px;text-align:center;font-size:15px}
+.chat-demo header{translate:-.5px 0;height:44px;margin:64px 16px 10px;justify-content:space-between;gap:10px}
+.chat-leading{width:56px}
+.chat-trailing{width:48px;display:flex;justify-content:end}
+.chat-search{display:flex;align-items:center;justify-content:center;margin-inline:16px;position:relative}
+.chat-search > span{position:absolute;display:flex;align-items:center;z-index:1;pointer-events:none;gap:7px;translate:1px .25px}
+.chat-search:focus-within > span{display:none}
+#app .chat-search input{padding:0 16px;border-radius:22px;background:#efefef}
+.chat-list{overflow:auto;min-height:0;margin-top:13px;padding-bottom:100px;scrollbar-width:none;margin-bottom:var(--ap-keyboard,0)}
+.chat-list p{padding:28px 20px;color:#737378;text-align:center}
+.chat-list [role=button]:active{background:#f3f3f5}
+.avatar{display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;flex-shrink:0}
+.chat-copy {flex:1;height:100%;padding-top:7.5px;min-width:0;gap:1.5px;position:relative}
+.chat-copy::after{content:'';position:absolute;bottom:0;left:0;right:0;height:.5px;translate:0 -.65px;background:#ebebeb}
+.chat-copy > div:first-child{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.chat-copy > div:first-child > :nth-child(2){translate:0 .5px}
+.chat-message,.chat-prefs{display:flex;flex-direction:column;align-items:center;gap:22px;padding:20px;flex:1;overflow:auto;min-height:0;margin-bottom:var(--ap-keyboard,0)}
+.chat-message p{background:#efeff2;border-radius:20px;align-self:flex-start;max-width:85%;padding:10px 14px;overflow-wrap:anywhere}
+#app .chat-message>input{flex:none;width:100%}
+.chat-message form{display:flex;gap:10px;width:100%;margin-top:auto}
+.chat-prefs label{width:100%;display:flex;align-items:center;justify-content:space-between}
+#app .chat-prefs input{flex:none;width:24px;height:24px}
+.delete-chat{height:24px;width:24px;display:grid;place-items:center;background:#ff3830;border-radius:50%}
+html[data-scene] .ap-tabs{--ios-shadow:0 2px 8px #00000006;--ios-ring:#090d1917}
+/* iOS fades the scrolling rows where they reach the home area. */
+.chat-list{mask-image:linear-gradient(#000 calc(100% - 108px),#000a calc(100% - 51px),#0003 100%)}
+html[data-scene=groceries] .ap-keyboard{border-bottom-left-radius:54px;border-bottom-right-radius:54px}
+html[data-scene] .ap-home{opacity:.62}
+html[data-scene] .ap-tabs{bottom:20px;left:18px;right:20px}
+html[data-scene] .ap-keyboard {--kb-canvas:rgb(220 222 227 / 89%)}

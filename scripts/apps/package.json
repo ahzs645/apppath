@@ -3,6 +3,7 @@
   "name": "apppath-mobile-build",
   "type": "module",
   "dependencies": {
+    "@fontsource-variable/inter": "6.0.1",
     "@mapbox/vector-tile": "^2.0.4",
     "@turf/area": "^6.5.0",
     "@turf/boolean-intersects": "^7.5.1",

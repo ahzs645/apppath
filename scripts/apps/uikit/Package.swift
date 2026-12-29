@@ -16,6 +16,7 @@ let package = Package(
             dependencies: [
                 .product(name: "UIKit", package: "UIKitWeb"),
                 .product(name: "SwiftUI", package: "SwiftUIWeb"),
+                .product(name: "JavaScriptKit", package: "JavaScriptKit"),
             ],
             swiftSettings: [.swiftLanguageMode(.v5), .defaultIsolation(MainActor.self)],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-z", "-Xlinker", "stack-size=4194304"])]

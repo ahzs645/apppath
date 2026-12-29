@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="referrer" content="no-referrer"/>
+<link rel="icon" href="data:,"/>
+<title>AppPath • UIKitWeb</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<header>
+ <div class="bar wrap">
+   <div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#096a56"/><path d="M10 26V14a5 5 0 0 1 5-5h6a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/><circle cx="18" cy="26" r="2.5" fill="#90efb9"/></svg>
+     AppPath <small>UIKitWeb</small></div>
+   <nav aria-label="Preview" class="seg">
+    <button data-show="apps" aria-pressed="true">Apps</button>
+    <button data-show="store">App Store</button>
+    <button data-show="groceries">Groceries</button>
+    <button data-show="chats">Chats</button>
+   </nav>
+   <div class="actions">
+    <button type="button" id="reset" title="Restart preview" aria-label="Restart preview"><svg viewBox="0 0 24 24" width="19" height="19"><path d="M5 9a8 8 0 1 1 0 7M5 4v6h6"/></svg></button>
+    <button type="button" id="info" title="About the comparison" aria-label="About the comparison"><svg viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m0-9v.2"/></svg></button>
+   </div>
+ </div>
+</header>
+<main>
+ <div id="focusBar" class="wrap" hidden>
+   <button id="exit">‹ Back</button>
+   <strong id="active-name"></strong>
+   <button id="switch"></button>
+ </div>
+ <section class="tools wrap" aria-label="Comparison options">
+  <label id="routes">PGMaps <select id="route" aria-label="PGMaps screen"></select></label>
+  <label id="builds">TCGer <select id="build" aria-label="TCGer renderer">
+    <option value="uikit">UIKitWeb · 3 tabs</option>
+    <option value="project">iOS app · 5 tabs</option>
+    <option value="release">iOS 1.0 · 5 tabs</option>
+  </select></label>
+  <label id="listing" hidden>Screen <select id="store-page" aria-label="App Store screen"></select></label>
+  <div id="comparison" hidden class="seg">
+    <button data-layout="pair" aria-pressed="true">Side by side</button>
+    <button data-layout="swipe">Overlay</button>
+  </div>
+  <span class="grow"></span>
+  <label><span id="for-type">Typeface</span><select id="type" aria-label="Typeface"><option value="sf">SF Pro</option><option value="fallback">System fallback</option></select></label>
+  <button class="zoom" id="zoom" aria-pressed="false" aria-label="Actual size">1:1</button>
+ </section>
+ <div class="phone-choice seg" hidden>
+  <button data-phone="left">PGMaps</button>
+  <button data-phone="right">TCGer</button>
+ </div>
+ <section class="stage" aria-label="Comparison">
+  <figure id="left"><figcaption><strong>PGMaps</strong><span>Live</span></figcaption><div class="shell"><div class="surface"></div></div></figure>
+  <figure id="right"><figcaption><strong>TCGer</strong><span>Live</span></figcaption><div class="shell"><div class="surface"></div></div></figure>
+  <div class="split" hidden>
+    <label for="wipe">PeachSim</label><input type="range" id="wipe" min="0" max="100" value="50" aria-label="Reference coverage"/><label for="wipe">UIKitWeb</label>
+  </div>
+  <div class="reference-error" role="status">
+    The App Store image is offline. <button id="retry-reference">Try again</button>
+  </div>
+ </section>
+ <div class="credit-line" hidden>
+   <a id="store-source" target="_blank" rel="noopener noreferrer"></a>
+   <span id="map-credit" hidden></span>
+ </div>
+ <footer class="wrap">
+   <p id="caption"></p>
+   <nav class="related" aria-label="More local previews">
+     <a id="views-link" href="AppPath-Views.html" target="_blank" rel="noopener">Browse screens</a>
+     <a href="PGMaps-guide.html" target="_blank" rel="noopener">PGMaps guide</a>
+     <a id="results-link" href="AppPath-results.html" target="_blank" rel="noopener">Renderer tests</a>
+     <a href="AppPath-lab.html" target="_blank" rel="noopener">Comparison lab</a>
+   </nav>
+ </footer>
+</main>
+<dialog aria-labelledby="about">
+ <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+ <h2 id="about">What’s running</h2>
+ <p>PGMaps loads its mobile app and online map tiles. TCGer starts with three tabs from selected iOS views on UIKitWeb. Choose iOS app for the newer five-tab Swift project or iOS 1.0 for the App Store version with Sets and More. Keep TCGer-SF.html and TCGer-Store.html beside this file.</p>
+ <p>Restart or switch screens to clear temporary edits. Changing a typeface restarts the affected preview. Both five-tab apps use SF Pro. Use the expand button beside a phone for a larger view.</p>
+ <p>App Store pairs each of the ten iPhone screenshots with a running view. The left side loads the selected image from Apple. The right uses the PGMaps Field December submission or the TCGer August submission in TCGer-Store.html. Both run at 440 × 956 points. We fit TCGer’s listing images to that frame.</p>
+ <p>Groceries and Chats compare the two PeachSim samples in your recordings with live reimplementations. They use the same Swift UILabel and UIButton bridge, text measurements, keyboard and glass controls as the previews. Only the reference side uses an image.</p>
+ <p>In Overlay, move the slider to reveal either side. Choose 1:1 on a wide screen to see one point per browser pixel. Change the typeface to compare with your device’s default on Apple or Inter on other platforms.</p>
+ <p>SF Pro uses the exact font subsets in your recordings. These cover common Latin characters. Unsupported characters may use another font. The samples don’t contain app frames for PGMaps or TCGer, and they don’t record touch responses.</p>
+ <p>Intended for private review. Camera, dictation, cloud accounts and messages are unavailable. The examples use local data. No entries are sent to a messaging service.</p>
+ <details><summary>Open-source notices</summary><pre id="licenses"></pre></details>
+</dialog>
+<script>
+const payload=/*__DATA__*/;
+const resourceIds=/*__KEYS__*/;
+const localBundle=/*__INLINE__*/;
+if(localBundle)Object.assign(payload,localBundle);
+const player=/*__PLAYER__*/;
+const releases=/*__RELEASES__*/;
+/*__SCRIPT__*/
+</script>
+</body>
+</html>

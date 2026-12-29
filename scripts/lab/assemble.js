@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, existsSync, copyFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-const site = 'dist/pages',
+import { buildViews } from '../apps/views/build.js';
+const site = process.env.APPPATH_SITE_OUT || 'dist/pages',
   lab = site + '/lab';
 const revision = readFileSync('scripts/pages/revision.txt', 'utf8').trim();
 if (!/^[a-f0-9]{40}$/.test(revision)) throw Error('Invalid site revision');
@@ -39,7 +40,9 @@ const guide = lab + '/pgmaps-pages';
 mkdirSync(guide, { recursive: true });
 for (const file of ['index.html', 'pages.json', 'catalogue.json', 'projects.json'])
   copyFileSync('scripts/apps/pgmaps/' + file, guide + '/' + file);
-if (existsSync('dist/pgmaps-views')) cpSync('dist/pgmaps-views', guide + '/views', { recursive: true });
+if (!process.env.APPPATH_SITE_OUT && existsSync('dist/pgmaps-views'))
+  cpSync('dist/pgmaps-views', guide + '/views', { recursive: true });
+if (hasKit) buildViews(site);
 const legacy = page.replace(
   '<nav>',
   '<nav><a class="link" href="./">Mobile apps</a><a class="link" href="./lab/">Renderer lab</a>',

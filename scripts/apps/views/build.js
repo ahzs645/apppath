@@ -1,0 +1,127 @@
+// This build has no dependency on dist/new, device captures or account data.
+// The public phone loads real app routes. Only reviewed IDs select a shortcut.
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const read = (file) => readFileSync(join(root, file), 'utf8');
+const data = (file) => JSON.parse(read(file));
+const groups = data('../pgmaps/pages.json');
+const maps = data('../pgmaps/catalogue.json');
+const projects = data('../pgmaps/projects.json');
+const stories = new Map(data('story-titles.json').map(([id, label, list]) => [id, { label, list }]));
+const library = data('library.json');
+const panels = Object.fromEntries(
+  Object.values(groups)
+    .flat()
+    .filter((row) => row[3])
+    .map(([id, , , via]) => [id, via]),
+);
+
+export function catalogue() {
+  const rows = [],
+    ids = new Set();
+  function add(row) {
+    assert.match(row.id, /^[a-z][a-zA-Z0-9_-]*$/);
+    assert(!ids.has(row.id) && row.title && row.group);
+    ids.add(row.id);
+    rows.push(row);
+  }
+  for (const [id, title, group, route] of library) {
+    assert.match(id, /^uikit-[a-z0-9-]+$/);
+    if (Array.isArray(route)) {
+      assert(route.length > 0 && route.length <= 8);
+      for (const step of route) {
+        assert(step.marker && step.name);
+        assert(Object.keys(step).every((k) => ['name', 'marker', 'pricing', 'tab'].includes(k)));
+      }
+    } else if (route) {
+      if (route.picks) {
+        assert.equal(id, 'uikit-pick-' + route.picks.join('-'));
+        assert(
+          [1, 2].includes(route.picks.length) &&
+            route.picks.every((n) => Number.isInteger(n) && n >= 1 && n <= 8),
+        );
+      } else {
+        assert.match(route.query, /^(?:[a-z]{1,2}| )$/);
+        assert.equal(id, 'uikit-search-case-' + (route.query === ' ' ? 'space' : route.query));
+      }
+    }
+    add({ id, title, group, app: 'TCGer', url: 'lab/tcger-ios/?ap-view=' + id });
+  }
+  const pg = (id, title, group, query, extra = {}) =>
+    add({
+      id,
+      title,
+      group,
+      app: 'PGMaps',
+      url: 'lab/pgmaps-uikit/?' + new URLSearchParams(query),
+      ...extra,
+    });
+  const roots = { ...groups, 'Map catalogue': maps, ...projects };
+  const known = new Set(
+    Object.values(roots)
+      .flat()
+      .map(([id]) => id),
+  );
+  for (const [group, pages] of Object.entries(roots)) {
+    for (const [id, title, note, via] of pages) {
+      assert(!via || known.has(via));
+      pg(id, title, group, via ? { page: via, 'ap-view': id } : { page: id }, note ? { note } : {});
+      if (group !== 'Map stories') continue;
+      const { label, list } = stories.get(id);
+      const mode = id === 'project-flight-paths' ? 'flat' : 'map';
+      assert.equal(list.length === 0, mode === 'flat');
+      const extra = { story: title, parent: id };
+      pg(id + '--' + mode, label, group, { page: id, map: mode }, extra);
+      list.forEach((chapter, index) => {
+        const n = index + 1;
+        pg(
+          id + '--chapter-' + n,
+          chapter,
+          group,
+          { page: id, chapter: n },
+          { ...extra, chapter: n, total: list.length },
+        );
+      });
+    }
+  }
+  assert.equal(stories.size, projects['Map stories'].length);
+  assert.equal(Object.keys(panels).length, 30);
+  assert.equal(rows.filter((row) => row.chapter).length, 329);
+  return rows;
+}
+
+export function buildViews(site) {
+  const rows = catalogue();
+  const dir = join(site, 'lab/views');
+  mkdirSync(dir, { recursive: true });
+  for (const name of ['views.css', 'views.js']) copyFileSync(join(root, name), join(dir, name));
+  copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));
+  writeFileSync(join(dir, 'catalogue.json'), JSON.stringify(rows) + '\n');
+  const navigation = Object.fromEntries(
+    library.filter((row) => row[3]).map(([id, , , route]) => [id, route]),
+  );
+  const trigger = read('../research/walk/launch-uikit.js');
+  assert.equal(trigger.split('/*__NAVIGATION__*/{}').length, 2);
+  writeFileSync(
+    join(dir, 'open-library.js'),
+    trigger.replace('/*__NAVIGATION__*/{}', () => JSON.stringify(navigation)) +
+      '\nconst allowed = new Set(' +
+      JSON.stringify(library.map((row) => row[0])) +
+      ');\n' +
+      read('open-library.js'),
+  );
+  writeFileSync(
+    join(dir, 'open-panel.js'),
+    'const panels = ' +
+      JSON.stringify(panels) +
+      ';\n' +
+      read('open-panel.js') +
+      '\n' +
+      read('../research/shortcuts.js'),
+  );
+  console.log('Published view catalogue', rows.length, 'including', library.length, 'TCGer destinations');
+}

@@ -20,6 +20,28 @@ Run two independent 402 × 874 previews on Linux. Open **SwiftUI** to compare th
 
 The five compiled sample screens and the Paint fixture share two tasks. Add a Charizard ex copy and verify the total changes from $42 to $84. Save stop 180053 at N Nechako Rd at Arend Dr. The PGMaps sample is a Swift or Objective-C recreation of one interaction from the React Native preview. These screens do not load either full production application. The existing AppPath branches, local pane state and Paint controls do not implement Swiftboard source branching or UI Tune code editing.
 
+## Additional local UIKit tests
+
+Keep UIKitWeb as the default for the paired browser preview. Pick the SwiftAnywhere build for the wider TCGer iOS flows. PGMaps Field starts in Expo and uses native modules, Swift controls and vector map layers. TCGer also has a separate SwiftUI project. Their dependencies explain why changing just the UIKit renderer cannot expose every page.
+
+The same [15 Swift snippets](scripts/lab/support/probes.json) cover windows, labels, actions, layout, focus, lists, navigation, presentation, storyboards and glass. The compiler column counts accepted snippets. The last column summarizes distinct runtime observations in this checkout. Compare the [test code](scripts/apps/research/linux/) and [pinned results](scripts/apps/research/review.cjs) before selecting a renderer.
+
+| Implementation | Compiled | What happened at runtime |
+| --- | ---: | --- |
+| [UIKitWeb](https://github.com/iamcgn/swiftui-web/tree/987c6bd) | 15/15 | Two programmatic primary actions produced two callbacks. The PGMaps tab callbacks worked. AppPath supplies map rendering, gesture handling and symbol artwork. |
+| [SwiftAnywhere](https://github.com/Lxvi101/SwiftAnywhere/tree/v0.1.0) | 15/15 | The adapted TCGer project opened five tabs and changed the sample collection. The isolated PGMaps tab test used replacement artwork. |
+| [isim](https://github.com/kolabs-dev/isim/tree/v0.36.0) | 14/15 on iOS 17, 15/15 on iOS 26 | Glass is gated on iOS 26. Linux tests exercised the Swift dashboard and the adapted TCGer project. The PGMaps tab delegate needed an NSObject coordinator. |
+| [OpenUIKit](https://github.com/Vercantez/openuikit/tree/f039b1a) | 15/15 | Touch worked, but the two programmatic primary actions produced zero callbacks. The four PGMaps tabs needed template images. |
+| [QuillUI](https://github.com/Lore-Hex/QuillUI/tree/006b072) | 15/15 | Actions, editing, constraints and navigation worked. The app-specific tab check exposed missing UITabBarDelegate and selectedImage APIs. |
+| Swiftboard | 7/15 | The compiler results describe the supported subset. |
+| OpenPeach | 6/15 | The preview uses staged source and local data. |
+| Piki | 5/15 | The compiler results describe the supported subset. |
+| [Rune preview](https://github.com/timsonner/swiftui-rune-preview/tree/0b2fa3a) | 0/15 | The SwiftUI scene ran with a separate HTML presenter. Its UIKit module exposes placeholders. |
+
+The strongest counterexample to relying on compiler counts is the difference between OpenUIKit and QuillUI. Both accepted every snippet. One missed a dispatch event, and the other lacked types used by the app. The same distinction applies to glass. A renderer can accept `UIGlassEffect` while leaving the backdrop opaque or missing the highlights over a moving map.
+
+The [private screen browser](scripts/apps/research/README.md) keeps observations on the two app revisions separate. Its tests check a foreground label, a selection or a map change and the return path where available. Each shortcut needs its own launch evidence. The hosted support table and this local comparison have separate build inputs.
+
 ## Liquid Glass Examples
 
 The [gallery](https://github.com/pchelnikov/Liquid-Glass-Examples/tree/07ef7a2ca5e1d361a41dc14a076f9f8a2b6ec0bc) is pinned to 07ef7a2. The **Gallery** pane runs six source examples through the DOM renderer. Switch among Variants, Containers, Contrast, Light & dark, Icons and Tint. In Tint, click Like to change the Swift state. The DOM renderer draws a translucent panel even for Identity and replaces some symbols with dots. Open the original screenshots in either pane to check the differences. Reference images are static and screen layouts differ. There is no iOS device measurement of refraction, accessibility, animation timing or GPU performance here.

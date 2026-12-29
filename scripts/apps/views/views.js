@@ -1,0 +1,369 @@
+const $ = (id) => document.getElementById(id);
+const small = matchMedia('(max-width:750px)');
+const phone = $('phone');
+const menu = $('items');
+const group = $('group');
+const search = $('search');
+const button = $('play');
+const state = $('state');
+let catalogue = [],
+  selected,
+  filtered = [],
+  currentIndex = -1;
+let playing = false,
+  advance,
+  wait,
+  toast;
+const normalized = (s) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+
+function fit() {
+  const stage = $('stage');
+  const scale = Math.max(0.1, Math.min(1, (stage.clientWidth - 36) / 402, (stage.clientHeight - 40) / 874));
+  stage.style.setProperty('--w', 402 * scale + 'px');
+  stage.style.setProperty('--h', 874 * scale + 'px');
+  stage.style.setProperty('--scale', scale);
+}
+new ResizeObserver(fit).observe($('stage'));
+fit();
+
+function tell(text, ms = 3700) {
+  clearTimeout(toast);
+  $('message').textContent = text;
+  $('message').hidden = !text;
+  if (text && ms) toast = setTimeout(() => tell(''), ms);
+}
+
+function showMenu(open) {
+  const shown = small.matches && open;
+  document.body.classList.toggle('menu', shown);
+  $('scrim').hidden = !shown;
+  $('browse').setAttribute('aria-expanded', String(shown));
+  document.querySelector('main').inert = shown;
+  if (shown) {
+    pause();
+    highlight(true);
+    $('close').focus();
+  }
+}
+function closeMenu() {
+  showMenu(false);
+  if (small.matches) $('browse').focus();
+}
+$('browse').onclick = () => showMenu(true);
+$('close').onclick = $('scrim').onclick = closeMenu;
+small.addEventListener('change', closeMenu);
+
+function updateControls() {
+  currentIndex = filtered.indexOf(selected);
+  $('prev').disabled = currentIndex <= 0;
+  $('next').disabled = !filtered.length || currentIndex === filtered.length - 1;
+  button.disabled = (filtered.length < 2 && currentIndex === 0) || !filtered.length;
+  $('position').textContent = (currentIndex < 0 ? '–' : currentIndex + 1) + ' / ' + filtered.length;
+  $('bar').firstElementChild.style.width =
+    (filtered.length ? (100 * (currentIndex + 1)) / filtered.length : 0) + '%';
+}
+function highlight(scroll) {
+  menu.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const link = selected && menu.querySelector('[data-id="' + selected.id + '"]');
+  if (link) {
+    link.setAttribute('aria-current', 'page');
+    if (scroll) link.scrollIntoView({ block: 'nearest' });
+  }
+  updateControls();
+}
+function filter(scroll = false) {
+  if (!selected) return;
+  const words = normalized(search.value).split(/\s+/);
+  filtered = catalogue.filter(
+    (r) =>
+      r.app === selected.app &&
+      (!group.value || r.group === group.value) &&
+      words.every((w) => r.key.includes(w)),
+  );
+  $('count').textContent = filtered.length + (filtered.length === 1 ? ' view' : ' views');
+  $('nothing').hidden = !!filtered.length;
+  menu.hidden = !filtered.length;
+  const list = document.createDocumentFragment();
+  let last;
+  for (const row of filtered) {
+    if (last !== row.group) {
+      last = row.group;
+      const heading = document.createElement('h3');
+      heading.textContent = last;
+      list.append(heading);
+    }
+    const a = document.createElement('a');
+    a.dataset.id = row.id;
+    a.href = '#' + row.id;
+    const span = document.createElement('span');
+    if (row.story) {
+      const label = document.createElement('small');
+      label.textContent = row.story;
+      span.append(label);
+    }
+    span.append(row.title);
+    a.append(span);
+    list.append(a);
+  }
+  menu.replaceChildren(list);
+  if (!scroll) menu.scrollTop = 0;
+  highlight(scroll);
+}
+
+function chooseApp(app) {
+  for (const button of $('apps').children)
+    button.setAttribute('aria-pressed', String(button.dataset.app === app));
+  const rows = catalogue.filter((row) => row.app === app);
+  search.value = '';
+  search.placeholder = 'Search ' + app + ' views';
+  group.replaceChildren(new Option('All sections', ''));
+  for (const label of new Set(rows.map((r) => r.group))) group.add(new Option(label, label));
+}
+
+function phase(key, label) {
+  state.dataset.phase = key;
+  state.textContent = label;
+  state.title = key === 'ready' ? 'UIKitWeb · Fresh session for each view' : label;
+}
+
+function pause() {
+  clearTimeout(advance);
+  playing = false;
+  button.setAttribute('aria-pressed', 'false');
+  button.querySelector('use').setAttribute('href', '#play-icon');
+  button.querySelector('span').textContent = 'Play';
+}
+
+function schedule() {
+  clearTimeout(advance);
+  if (!playing || state.dataset.phase !== 'ready' || document.hidden) return;
+  if (currentIndex === filtered.length - 1) {
+    pause();
+    return;
+  }
+  advance = setTimeout(() => navigate(filtered[currentIndex + 1], 'replace'), selected.chapter ? 7000 : 4700);
+}
+
+function isVisible(doc, row) {
+  const status = doc.getElementById('status');
+  if (status?.dataset.error) return 'manual';
+  if (status) return;
+  const shortcut = doc.documentElement.dataset.shortcut;
+  if (shortcut === 'manual') return 'manual';
+  if (row.url.includes('ap-view=') && shortcut !== 'ready') return;
+  if (row.app === 'TCGer') return doc.querySelector('#app canvas') && 'ready';
+  const root = doc.getElementById('mobile');
+  if (!root?.childElementCount || doc.defaultView.appPathUIKit?.name !== 'UIKitWeb') return;
+  const text = root.innerText;
+  if (
+    /PGMaps couldn’t display|Project unavailable|The map took too long|Could not load terrain|Retry map|Table unavailable|Couldn.t load (this |the )?(guide|project|story)/i.test(
+      text,
+    )
+  )
+    return 'manual';
+  if (/Loading…|Loading\.\.\.|Loading terrain|Opening (UNBC|floor)/i.test(text.slice(0, 650))) return;
+  const story = (name) => doc.querySelector('[data-testid="story-' + name + '"]');
+  if (row.chapter) {
+    const article = story('narrative')?.getBoundingClientRect();
+    const item = story('chapter-' + (row.chapter - 1));
+    const block = item?.getBoundingClientRect();
+    if (
+      !article ||
+      article.height <= 75 ||
+      !block ||
+      block.height < 15 ||
+      Math.abs(article.top - block.top) > 6 ||
+      item.closest('[hidden],[aria-hidden=true],[inert]')
+    )
+      return;
+  } else if (row.parent) {
+    if (
+      row.id.endsWith('--flat')
+        ? !text.includes('Drag to pan.') || text.includes('Auto-rotate')
+        : story('mode')?.ariaLabel !== 'Story'
+    )
+      return;
+  } else if (row.id.startsWith('project-')) {
+    if (doc.querySelector('[data-testid=result-0]') || !text.includes(row.title)) return;
+    if (row.id === 'project-iea-data-centres' && !/Choose snapshot|\d+ hub records/.test(text)) return;
+  } else if (row.id.startsWith('online-')) {
+    if (!root.querySelector('iframe[title="PGMaps online workspace"]')) return;
+  }
+  return 'ready';
+}
+
+function open(row) {
+  clearInterval(wait);
+  clearTimeout(advance);
+  tell('');
+  phase('loading', 'Opening…');
+  document.title = row.title + ' · ' + row.app + ' · AppPath';
+  $('title').textContent = row.title;
+  $('title').title = row.title;
+  $('context').textContent = row.app + ' / ' + (row.story || row.group);
+  $('context').title = $('context').textContent;
+  const iframe = document.createElement('iframe');
+  iframe.src = row.url;
+  iframe.title = row.app + ' · ' + row.title;
+  $('open-app').href = iframe.src;
+  phone.replaceChildren(iframe);
+  const started = Date.now();
+  let listening,
+    first = 0;
+  function fail() {
+    clearInterval(wait);
+    phase('manual', 'Check view');
+    pause();
+    tell('The view did not finish opening. Continue in the phone or use Reload.', 6500);
+  }
+  wait = setInterval(() => {
+    if (!iframe.isConnected) return;
+    if (Date.now() - started > 300000) return fail();
+    const doc = iframe.contentDocument;
+    // The browser may have committed a navigation before parsing its root.
+    if (!doc?.documentElement || doc.URL === 'about:blank') return;
+    if (doc !== listening) {
+      listening = doc;
+      for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel']) {
+        doc.addEventListener(
+          type,
+          (e) => {
+            if (e.isTrusted) pause();
+          },
+          { passive: true, capture: true },
+        );
+      }
+    }
+    const progress = isVisible(doc, row);
+    if (progress === 'manual') return fail();
+    if (progress !== 'ready') {
+      first = 0;
+      return;
+    }
+    first ||= Date.now();
+    if (Date.now() - first < (row.app === 'PGMaps' ? 1250 : 320)) return;
+    clearInterval(wait);
+    phase('ready', 'Live');
+    schedule();
+  }, 250);
+}
+
+function navigate(row, mode = 'push') {
+  if (!row) return;
+  const change = selected?.app !== row.app;
+  selected = row;
+  if (change) {
+    chooseApp(row.app);
+    filter(true);
+  } else if (!filtered.includes(row)) {
+    group.value = search.value = '';
+    filter(true);
+  } else highlight(true);
+  if (mode && location.hash !== '#' + row.id) history[mode + 'State'](null, '', '#' + row.id);
+  open(row);
+}
+function followHash() {
+  pause();
+  const id = location.hash.slice(1).replace(/^live=/, '');
+  const row = catalogue.find((item) => item.id === id);
+  navigate(row || catalogue.find((item) => item.id === 'explore'), 'replace');
+  if (id && !row) tell('This link does not match a public view. Showing PGMaps Explore.');
+}
+menu.onclick = (event) => {
+  const link = event.target.closest('a');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  pause();
+  navigate(filtered.find((r) => r.id === link.dataset.id));
+  closeMenu();
+};
+$('apps').onclick = (event) => {
+  const app = event.target.dataset.app;
+  if (!app || app === selected?.app) return;
+  pause();
+  navigate(catalogue.find((r) => r.app === app));
+};
+$('clear').onclick = () => {
+  pause();
+  search.value = group.value = '';
+  filter(true);
+  search.focus();
+};
+search.oninput = group.onchange = () => {
+  pause();
+  filter();
+};
+$('reload').onclick = () => {
+  pause();
+  if (selected) open(selected);
+};
+$('prev').onclick = () => {
+  pause();
+  navigate(filtered[currentIndex - 1]);
+};
+$('next').onclick = () => {
+  pause();
+  navigate(filtered[currentIndex + 1]);
+};
+button.onclick = () => {
+  if (!filtered.length) return;
+  if (playing) return pause();
+  playing = true;
+  button.setAttribute('aria-pressed', 'true');
+  button.querySelector('use').setAttribute('href', '#pause-icon');
+  button.querySelector('span').textContent = 'Pause';
+  if (currentIndex < 0 || currentIndex === filtered.length - 1) navigate(filtered[0], 'replace');
+  else if (state.dataset.phase === 'manual') open(selected);
+  else schedule();
+};
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    tell('Link copied', 1600);
+  } catch {
+    tell('Copy the address in your browser to share this view.');
+  }
+};
+document.addEventListener('visibilitychange', schedule);
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape' && document.body.classList.contains('menu')) return closeMenu();
+  if (e.target.closest('input,select,textarea,[contenteditable=true]')) {
+    if (e.key === 'Enter' && e.target === search && filtered.length) {
+      e.preventDefault();
+      navigate(filtered[0]);
+      closeMenu();
+    }
+    return;
+  }
+  if (e.key === '/') {
+    e.preventDefault();
+    showMenu(true);
+    search.focus();
+  } else if (!document.body.classList.contains('menu')) {
+    if (e.key === 'ArrowLeft') $('prev').click();
+    if (e.key === 'ArrowRight') $('next').click();
+  }
+});
+try {
+  const res = await fetch('./lab/views/catalogue.json');
+  if (!res.ok) throw Error('Catalogue unavailable');
+  catalogue = await res.json();
+  for (const row of catalogue) {
+    if (!/^lab\/(?:pgmaps-uikit|tcger-ios)\/\?/.test(row.url) || !/^[\w-]+$/.test(row.id))
+      throw Error('Invalid preview');
+    row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' '));
+  }
+  followHash();
+  addEventListener('hashchange', followHash);
+} catch {
+  pause();
+  phase('manual', 'Offline');
+  $('title').textContent = 'Views unavailable';
+  tell('Reload AppPath with an internet connection.', 0);
+}

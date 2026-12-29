@@ -1,0 +1,146 @@
+/* 402-point keyboard geometry. Live text stays in an ordinary editor. */
+.ap-keyboard {
+  --key: white;
+  --kb-line:#cacbd0;
+  --kb-canvas:rgb(220 222 227 / 89%);
+  --kb-suggestion:#494b50;
+  --kb-face:#000;
+  --kb-extra:#c6c9cd;
+  --kb-pop:#fff;
+  --kb-size:min(1px,calc(100vw / 402));
+  font-size:var(--kb-size);
+  position:fixed;
+  bottom:0;
+  width:100%;
+  z-index:2137482900;
+  height:328.5em;
+  left:0;
+  pointer-events:auto;
+  border-radius:26em 26em 0 0;
+  background:var(--kb-canvas);
+  box-shadow:inset 0 1px 1px #ffffff78,0 -.5px .5px #0002;
+  -webkit-backdrop-filter:saturate(158%) blur(22px);
+  backdrop-filter:saturate(158%) blur(22px);
+  touch-action:none;
+  overscroll-behavior:none;
+}
+html[data-appearance=dark] .ap-keyboard {
+  --key: #55575c;
+  --kb-canvas:rgb(38 39 43 / 91%);
+  --kb-line:#55585d;
+  --kb-suggestion:#e7e8ed;
+  --kb-face:#fff;
+  --kb-pop:#76777e;
+}
+.ap-keyboard[hidden]{display:none!important}
+.ap-keyboard .ap-key-preview[hidden]{display:none}
+.ap-keyboard .ap-key-preview {
+  --ios-tint: color-mix(in srgb,var(--kb-pop) 90%,transparent);
+  --ios-shadow:0 3px 12px #0002,0 1px 2px #0001;
+  position:absolute;
+  display:flex;
+  z-index:2;
+  pointer-events:none;
+  box-sizing:border-box;
+  border-radius:calc(18 * var(--kb-size));
+  color:var(--kb-face);
+  font:450 calc(30 * var(--kb-size))/1 var(--app-font);
+  padding:calc(4 * var(--kb-size));
+}
+.ap-key-preview span{
+  display:grid;
+  place-items:center;
+  width:calc(48 * var(--kb-size));
+  height:calc(50 * var(--kb-size));
+  border-radius:calc(14 * var(--kb-size));
+}
+.ap-key-preview[data-alternates=true] span{
+  font-size:calc(25 * var(--kb-size));
+  width:calc(38 * var(--kb-size));
+}
+.ap-key-preview[data-alternates=true] span[data-selected=true]{background:#007aff;color:white}
+.ap-keyboard button[data-highlight=true]{background:var(--kb-extra)}
+@media(prefers-reduced-motion:no-preference) {
+  .ap-key-preview{animation:ap-key-lift 95ms ease-out;transform-origin:center bottom}
+  @keyframes ap-key-lift{from{opacity:.6;scale:.88}}
+}
+.ap-keyboard button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:calc(8 * var(--kb-size));
+  background:var(--key);
+  min-width:0;
+  color:var(--kb-face);
+  font:400 calc(24 * var(--kb-size))/1 var(--app-font);
+  font-optical-sizing:auto;
+  height:100%;
+  position:relative;
+  cursor:pointer;
+  touch-action:none;
+}
+.ap-keyboard button:active:not(:disabled){filter:brightness(.88)}
+.ap-keyboard button svg{width:calc(23 * var(--kb-size));height:auto;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ap-keyboard [aria-pressed=true] svg{fill:currentColor}
+.ap-keyboard [data-locked=true]{box-shadow:inset 0 -4px currentColor}
+.ap-keyboard .ap-suggestions{height:52.5em;display:flex;align-items:center}
+.ap-keyboard .ap-suggestions::before,.ap-keyboard .ap-suggestions::after{
+  content:'';position:absolute;top:13.5em;left:33.33%;height:24em;width:1em;background:var(--kb-line)
+}
+.ap-keyboard .ap-suggestions::after{left:66.66%}
+.ap-keyboard .ap-suggestions button {
+  width:33.33%;
+  color:var(--kb-suggestion);
+  font-size:calc(17 * var(--kb-size));
+  letter-spacing:-.43px;
+  white-space:nowrap;
+  overflow:hidden;
+  background:none;
+}
+.ap-key-row {
+  height:43em;
+  padding-inline:6.5em;
+  margin-bottom:11em;
+  display:flex;
+  justify-content:space-between;
+  gap:5.5em;
+}
+.ap-key-row > div{display:flex;gap:5.5em;flex:1}
+.ap-key-row > div button{flex:1}
+.ap-keyboard .ap-key-row > div button {
+ font-size:calc(24.5 * var(--kb-size));
+ padding-bottom:calc(3 * var(--kb-size));
+}
+.ap-key-row > div button::before{content:'';position:absolute;inset:-4px -2px}
+.ap-key-row1{padding-inline:26em}
+.ap-key-row2 > button{flex:0 0 calc(45.5 * var(--kb-size))}
+/* Centre the seven keys between Shift and Delete on a half-point edge. */
+.ap-key-row2 > div{margin-inline:7.75em 8.25em;gap:5.85em}
+.ap-key-row2 > button svg {width:calc(20 * var(--kb-size))}
+.ap-key-row3{margin:0;padding-inline:6.5em}
+.ap-key-row3 button{flex:1}
+html[data-app-font='sf-pro'] .ap-suggestions button{padding-bottom:calc(1.5 * var(--kb-size))}
+html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{padding-bottom:calc(2 * var(--kb-size))}
+.ap-keyboard .ap-key-row3 button:first-child,.ap-keyboard .ap-key-row3 button:last-child {
+ flex:0 0 23.9%;font-size:calc(17.5 * var(--kb-size));letter-spacing:-.35px;padding-bottom:calc(1 * var(--kb-size))
+}
+.ap-key-row3 [data-key=Return] svg{width:calc(25 * var(--kb-size))}
+.ap-keyboard .ap-key-row2 [data-key="Change layout"]{font-size:calc(14 * var(--kb-size))}
+.ap-keyboard .ap-key-foot{display:flex;justify-content:space-between;align-items:center;height:61em;padding:0 24em}
+.ap-keyboard .ap-key-foot button{background:none;width:calc(36 * var(--kb-size));height:calc(40 * var(--kb-size))}
+.ap-keyboard .ap-key-foot button:disabled{cursor:default}
+.ap-keyboard .ap-key-foot svg{width:calc(29 * var(--kb-size));height:calc(29 * var(--kb-size));stroke-width:1.65}
+.ap-keyboard .ap-key-foot button:disabled svg{width:calc(31 * var(--kb-size));height:calc(31 * var(--kb-size));translate:0 -.5px}
+.ap-keyboard .ap-key-foot [aria-pressed=true] svg{color:var(--ap-tint);fill:none}
+.ap-keyboard[data-mode=emoji] .ap-key-row div button{font-size:calc(20 * var(--kb-size))}
+html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard)}
+html[data-typing=true] .pg-sheet{max-height:calc(100vh - var(--ap-keyboard) - var(--ap-top)) !important}
+html[data-typing=true] .ap-tabs{visibility:hidden}
+@media(prefers-reduced-motion:no-preference) {
+  .ap-keyboard:not([hidden]){animation:ap-key-show 210ms cubic-bezier(.2,.87,.37,1)}
+  @keyframes ap-key-show {from{translate:0 98%}to{translate:0 0}}
+}
+@media(prefers-reduced-transparency:reduce) {.ap-keyboard{background:var(--kb-extra);backdrop-filter:none}}

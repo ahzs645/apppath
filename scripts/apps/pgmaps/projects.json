@@ -76,12 +76,15 @@
     ["project-fallout","Fallout Sites","Canada"],
     ["project-msp","MSP Facility Payments","British Columbia"],
     ["project-climate-vulnerability","Climate Vulnerability","British Columbia"],
-    ["project-wait-times","Wait Times","Canada and British Columbia"]
+    ["project-wait-times","Wait Times","Canada and British Columbia"],
+    ["project-iea-data-centres","IEA Data Centre Map","Global"]
   ],
   "Index Lab presets": [
     ["project-heat-shade-priority","Heat + Shade Relief Priority","Prince George DA"],
     ["project-park-access-equity","Park Access Equity","Prince George DA"],
     ["project-active-living-walkability","Active Living Walkability Study","Prince George DA"],
+    ["project-score-preset-deprived-far-from-jobs","Deprived and far from jobs","Prince George DA"],
+    ["project-score-preset-far-from-care-after-snow","Far from care after snow","Prince George DA"],
     ["project-score-example-air-quality-gaps-ct","Air Monitoring Gaps (Tract)","Prince George CT"],
     ["project-score-example-canopy-cooling-heat-map-da","Canopy + Cooling Heat Map (DA)","Prince George DA"],
     ["project-score-example-chsa-reference-gaps","Reference Station Gaps (CHSA)","British Columbia CHSA"],

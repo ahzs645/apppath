@@ -1,0 +1,51 @@
+.scene {
+  display: flex;
+  align-items: stretch;
+  color: #141419;
+  background: white;
+  font: 17px/1.25 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  isolation: isolate;
+}
+.scene span,.scene button { min-width: 0; flex-shrink: 0; box-sizing: border-box; }
+.scene > .vstack, .scene > .scroll { flex: 1 1 0%; width: 100%; min-height: 0; justify-content: center; }
+.scene :is(.vstack,.hstack,.scroll,.navstack,.group) { display: flex; }
+.scene :is(.vstack,.group,.scroll,.navstack) { flex-direction: column; }
+.scene .hstack { justify-content: center; }
+.scene .spacer { flex: 1 1 0; min-width: 3px; min-height: 1px; }
+.scene .divider { width: 100%; min-height: 1px; align-self: stretch; background: #d8d8dd; }
+.scene .zstack { display: grid; place-items: center; }
+.scene .zstack > * { grid-area: 1/1; }
+.scene .zstack > .shape { justify-self: stretch; align-self: stretch; }
+.scene .navstack { flex: 1 1 0; min-height: 0; width: 100%; }
+.scene .navstack > h1 { font-size: 34px; font-weight: 730; letter-spacing: -.8px; padding: 17px 16px 0; }
+.scene .scroll { min-height: 0; width: 100%; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.scene .scroll.vertical { flex: 1 1 0; overflow-x: hidden; }
+.scene .scroll.lateral { touch-action: pan-x; }
+.scene .scroll.lateral > .hstack { justify-content: start; min-width: max-content; }
+.scene button { display: flex; align-items: center; justify-content: center; background: transparent; font: inherit; cursor: pointer; border: 0; color: inherit; }
+.scene button:disabled { cursor: default; opacity: .35; }
+.scene button:active:not(:disabled) { opacity: .66; }
+.scene button:focus-visible { outline: 3px solid #207ecc; outline-offset: -2px; border-radius: 11px; }
+.scene .automatic { min-height: 42px; min-width: 42px; border-radius: 12px; padding: 7px 10px; background: #007aff10; }
+.scene .automatic > .text { color: inherit !important; font-weight: 550 !important; }
+.scene .text { display: block; flex-shrink: 1; overflow-wrap: anywhere; }
+.scene .toggle { width: 100%; gap: 10px; justify-content: space-between; }
+.scene .track { width: 51px; height: 31px; border-radius: 28px; padding: 2px; background: #d4d4d8; box-shadow: inset 0 0 1px #0003; }
+.scene .track::before { display:block; content:""; width: 27px; height: 27px; border-radius: 50%; background: white; box-shadow: 0 1px 4px #0002; }
+.scene .toggle[aria-checked=true] .track { background: #34bd58; }
+.scene .toggle[aria-checked=true] .track::before { transform: translateX(20px); }
+.scene .symbol { display: grid; place-items: center; }
+.scene .hstack > .flexible { flex: 1 1 0; }
+.scene :is(.vstack,.scroll,.button) > .flexible { align-self: stretch; width: 100%; }
+.scene .scroll > .hstack:not(.flexible) { align-self: stretch; }
+.scene .vstack > .text:not(.flexible) { flex-shrink: 0; }
+.scene .hstack > .vstack:not(.flexible) { flex-shrink: 1; }
+.scene .flexible > .text { max-width: 100%; }
+.scene .vstack > .button.plain { width: 100%; }
+.scene .vstack > .button.plain > .vstack { width: 100%; }
+.scene .vstack > .hstack:has(> .spacer) { width: 100%; }
+.scene .vstack > .hstack:has(> .flexible) { width: 100%; }
+.scene .vstack > .vstack:has(> .hstack.flexible),
+.scene .vstack > .vstack:has(> .button.plain) { align-self: stretch; }

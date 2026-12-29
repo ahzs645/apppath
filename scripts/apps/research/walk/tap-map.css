@@ -1,0 +1,48 @@
+#tap-points{position:absolute;inset:0;pointer-events:none}
+#trace{margin:16px 0 0;min-height:40px;padding:8px 12px;width:100%;border-radius:12px;
+ font-size:14px;font-weight:610;line-height:1.28;background:var(--sea);color:var(--green)}
+#trace:not([hidden])+#open{margin-top:8px}
+#trace:hover{background:#d1e9df}
+.tap-dot,#tap-links b{font-size:13px;line-height:1;font-weight:660;border-radius:50%;color:white;
+ display:grid;place-items:center;background:var(--green);font-variant-numeric:tabular-nums}
+.tap-dot{position:absolute;pointer-events:auto;width:clamp(24px,calc(var(--fw) * .076),36px);aspect-ratio:1;
+ translate:-50% -50%;border:2px solid white;padding:0;box-shadow:0 1px 5px #0b191868,0 0 0 5px #30af913c}
+.tap-dot.linked{background:#123b32;box-shadow:0 2px 8px #0b191868,0 0 0 6px #00b98d90;z-index:1}
+#tap-choices{margin:15px 0 4px}
+#tap-scope{display:flex;align-items:center;min-height:38px;gap:9px;font-size:14px;font-weight:580;line-height:1.3;cursor:pointer}
+#tap-all{width:17px;height:17px;flex-shrink:0;margin:0;accent-color:var(--green);cursor:pointer}
+#tap-hint{color:var(--muted);font-size:14px;line-height:1.38}
+#tap-route{font-size:14px;line-height:1.38;font-weight:560;margin-top:8px}
+#tap-route:empty{display:none}
+#tap-download{font-size:13px;color:var(--green);font-weight:600;min-height:30px}
+#tap-download:hover{text-decoration:underline}
+#tap-remaining{display:block;width:100%;padding:9px 12px;margin:4px 0 10px;text-align:left;line-height:1.3;border-radius:10px;font-weight:590;font-size:14px;background:var(--sea);color:var(--green)}
+#tap-remaining:enabled:hover{box-shadow:inset 0 0 0 1px #72aa99}
+#tap-remaining:disabled{opacity:1}
+.tap-dot.upcoming,#tap-links .upcoming b{background:#963e11}
+.tap-dot.upcoming{box-shadow:0 0 0 5px #f3751e5e,0 2px 4px #31160433}
+#tap-links .upcoming,#tap-retrace.upcoming{color:#763209;background:#fdefde;border-radius:10px}
+.tap-input.tap-dot{width:44px;aspect-ratio:1.2;border-radius:24px}
+.tap-input.tap-dot select{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:0;font-size:16px}
+.tap-input.tap-dot:focus-within{outline:3px solid var(--green);outline-offset:2px}
+#tap-links .tap-input{display:flex;align-items:center;padding:6px;gap:8px;border-radius:10px}
+#tap-links .tap-input b{flex:none}
+#tap-links .tap-input select{appearance:auto;-webkit-appearance:auto;border:1px solid var(--line);
+ flex:1;min-width:0;min-height:38px;border-radius:9px;font-size:15px;padding:6px}
+#tap-links{margin:10px -6px}
+#tap-links button{display:grid;width:100%;grid-template-columns:25px 1fr auto;gap:8px;
+ font-size:14px;line-height:1.24;text-align:left;padding:6px;align-items:center;min-height:39px;border-radius:10px}
+#tap-links button.linked{background:var(--sea)}
+#tap-links span:last-child{color:var(--green);font-size:18px}
+#tap-links b{height:24px;width:24px}
+#tap-links small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+#tap-links details{font-size:13px;margin:0 0 6px 39px}
+#tap-links summary{color:var(--green);cursor:pointer;line-height:26px;font-weight:580}
+#tap-links ol{padding:0 10px 5px 18px;margin:3px 0;overflow-wrap:anywhere}
+#tap-links li{padding-bottom:3px}
+#tap-links button span{overflow-wrap:anywhere}
+#tap-retrace{min-height:36px;color:var(--green);font-size:14px;font-weight:600;margin:0 0 7px}
+#tap-retrace:hover{text-decoration:underline}
+@media(max-width:1100px){.has-taps #app-name{display:none}}
+@container(max-width:398px){.has-taps #presentation button{padding:7px 8px;min-width:46px;font-size:13px}}
+@container(max-width:345px){.has-taps #browse{font-size:0;min-width:32px}}

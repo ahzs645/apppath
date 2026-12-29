@@ -1,0 +1,105 @@
+// Check the exact Pages directory before publishing. The private screen browser
+// has the same entry point as the public one and must never be copied here.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { catalogue } from './build.js';
+import inventory from '../pgmaps/inventory.cjs';
+
+const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
+const read = (path) => readFileSync(join(site, path));
+const load = (path) => JSON.parse(read(path));
+const source = (path) => readFileSync(new URL(path, import.meta.url));
+const privateAssets = JSON.parse(source('../research/references.json'));
+const fonts = {
+  'Inter.woff2': '7daf57df20eaa9ff3c4e4f03c4da09455328b2cfaabcd25977e61e0d210e507d',
+  'Inter-Variable.ttf': '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
+  'JetBrainsMono-Variable.ttf': '48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda',
+};
+const expected = catalogue();
+assert.deepEqual(load('lab/views/catalogue.json'), expected, 'Reassemble the public catalogue');
+assert.match(read('index.html').toString(), /href="\.\/AppPath-Views\.html"/);
+for (const [publicFile, original] of [
+  ['AppPath-Views.html', 'index.html'],
+  ['lab/views/views.css', 'views.css'],
+  ['lab/views/views.js', 'views.js'],
+  ...['catalogue', 'pages', 'projects'].map((file) => [
+    'lab/pgmaps-pages/' + file + '.json',
+    '../pgmaps/' + file + '.json',
+  ]),
+])
+  assert(read(publicFile).equals(source(original)), 'Unexpected contents in ' + publicFile);
+for (const file of [
+  'lab/mobile/Inter.woff2',
+  'lab/mobile/device.js',
+  'lab/mobile/device.css',
+  'lab/mobile/uikit/AppPathUIKit.wasm.gz',
+  'lab/tcger-ios/TCGerIOS.wasm.gz',
+  'lab/pgmaps-web/bundle.js',
+  'lab/views/open-panel.js',
+  'lab/views/open-library.js',
+  ...new Set(expected.map((row) => row.url.split('?')[0] + 'index.html')),
+])
+  assert(lstatSync(join(site, file)).size > 0, 'Empty ' + file);
+const pages = inventory.all.map(([id]) => id + '.png').sort();
+assert.deepEqual(
+  readdirSync(join(site, 'lab/pgmaps-pages/views')).sort(),
+  pages,
+  'Check the PGMaps guide images',
+);
+
+let files = 0;
+function check(folder = '') {
+  for (const name of readdirSync(join(site, folder))) {
+    if (!folder && name === '.git') continue;
+    const file = join(folder, name);
+    assert(
+      !/(?:\.(?:har|jsonl|log|sqlite|p12|pem|key|trace|map)|^\.env(?:\..*)?)$/i.test(name) &&
+        !/^(?:research|walk|private|store-ios|AppPath-(?:lab|Glass|results)|TCGer-(?:SF|Store)|PGMaps-guide)(?:\.|$)/i.test(
+          name,
+        ),
+      'Private or debug asset ' + file,
+    );
+    const stat = lstatSync(join(site, file));
+    if (stat.isDirectory()) {
+      check(file);
+      continue;
+    }
+    assert(stat.isFile(), 'Expected a regular file ' + file);
+    const bytes = read(file);
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    assert(!privateAssets[digest], 'Private reference found in ' + file);
+    if (
+      /\.(?:ttf|otf|ttc|woff2?)$/i.test(name) ||
+      ['wOF2', 'wOFF', 'OTTO', 'ttcf'].includes(bytes.toString('ascii', 0, 4))
+    )
+      assert.equal(digest, fonts[name], 'Unreviewed font in ' + file);
+    if (/\.(?:html|js|css|json)$/i.test(name)) {
+      // The original journey comparison embeds the open-source Mona Sans.
+      const text = bytes.toString();
+      for (const match of text.matchAll(/d09GMg[A-Za-z0-9+/=]{64,}/g)) {
+        const face = createHash('sha256').update(Buffer.from(match[0], 'base64')).digest('hex');
+        assert.equal(face, '62e40f6e14e5bbb97132b4513a4d97319ab6aaa46996cf46c7a9f357edadb662',
+          'Unreviewed embedded font in ' + file);
+      }
+      assert(
+        !/APPPATH_PRIVATE_REFERENCE|bytes\('d09GMg|(?:graded|boot|variant)\.woff2|AppPath-views\.jsonl|\/dist\/new\/reference/.test(
+          text,
+        ),
+        'Unexpected reference asset in ' + file,
+      );
+    }
+    files++;
+  }
+}
+check();
+console.log(
+  'Verified',
+  files,
+  'public files,',
+  expected.length,
+  'destinations and',
+  pages.length,
+  'guide images.',
+);

@@ -1,3 +1,4 @@
+import { editBinder, tapSwift } from './test-binder.js';
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -35,17 +36,16 @@ try {
   await page.locator('.state[data-ready=true]').nth(1).waitFor();
   await page.waitForTimeout(2600);
   await page.screenshot({ path: 'dist/mobile-uikit.png', fullPage: true });
-  const canvas = ios.locator('#app canvas').first();
   // The home screen scales the 402 × 874 canvas to fit the available frame.
   const tap = async (surface, x, y) => {
     const bounds = await surface.boundingBox();
     await page.touchscreen.tap(bounds.x + (x * bounds.width) / 402, bounds.y + (y * bounds.height) / 874);
     await page.waitForTimeout(310);
   };
-  await tap(canvas, 104, 430);
+  await tapSwift(page,ios,'First editions');
   await ios.locator('[aria-label="Sunburst"]').waitFor({ state: 'attached' });
-  await tap(canvas, 381, 113);
-  await tap(canvas, 39, 28);
+  await tapSwift(page,ios,'+');
+  await tapSwift(page,ios,'‹ Back');
   await ios.locator('[aria-label*="TOTAL COPIES 13"]').waitFor({ state: 'attached' });
   await ios.locator('[aria-label*="$143.00"]').waitFor({ state: 'attached' });
   console.log('OK TCGer iOS, local binder edit and refreshed stats');
@@ -69,6 +69,7 @@ try {
   await rn.getByText('First editions', { exact: false }).first().waitFor();
   await renderer.selectOption('uikit');
   await ios.locator('[aria-label*="TOTAL COPIES 12"]').waitFor({ state: 'attached' });
+  await editBinder(page, ios);
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
   await page.screenshot({ path: 'dist/phone-tcger.png', fullPage: true });
