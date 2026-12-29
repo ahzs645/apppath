@@ -115,6 +115,8 @@ npm run walk:uikit-graph -- --resume
 node "$W/compile-navigation.cjs"
 npm run walk:uikit-search
 npm run walk:uikit-verify
+npm run walk:uikit-picks -- --resume
+npm run walk:uikit-picks -- --verify --complete
 npm run walk:uikit-transitions
 
 npm run walk:tcger -- --report

@@ -12,14 +12,35 @@ The [scanner](pg-coverage.js) reads TSX, the iOS Maestro scenarios, `walk.json` 
 
 Use the JSON to inspect a component's file, line, enclosing sheet or modal, literal titles and controls. A control shared by two views can match both. Dynamic IDs, child components, app extensions, direct mouse input and earlier captures with incomplete event logs need separate review. The scanner excludes failed walks, including any images retained from an earlier attempt. It does not inspect the baseline PNGs or execute app code.
 
+## Refresh a private guide cache
+
+The 159 project definitions are versioned separately from the app code. A cached index can have fewer entries than the checked-in route list. Fetch a candidate, compare its slugs, titles, regions and categories, then check the contents of each revision before replacing the local index. Run the commands in a separate shell from a public build.
+
+```sh
+set -eu
+export APPPATH_PRIVATE_REFERENCE=1
+dir=dist/new/reference
+mkdir -p "$dir"
+curl -fsS https://pgmaps.ahmadjalil.com/data/projects/index.json -o "$dir/index.next"
+python3 scripts/apps/pgmaps/check-catalogue.py "$dir/index.next"
+python3 scripts/apps/pgmaps/guide-snapshot.py --index "$dir/index.next"
+python3 scripts/apps/pgmaps/guide-snapshot.py --index "$dir/index.next" --check
+mv "$dir/index.next" "$dir/current-index.json"
+```
+
+The [snapshot tool](../../pgmaps/guide-snapshot.py) verifies the SHA-256 prefix, slug, type and scenes for each JSON file. It leaves external assets on their original hosts. The current pass verified 159 of 159 definitions, including the two new presets for distance from jobs and access to care after snow. The separate IEA dataset is outside this cache.
+
 ## What the browser actually visits
 
 Keep three counts separate. The [catalogue check](../../pgmaps/check-catalogue.py) inventories starting pages. The [chapter test](../../test-chapters.js) moves through books and checks the selected paragraph and the return to chapter one. The [flow walker](pgmaps.js) records additional steps such as choosing a floor, filtering a layer and editing a sketch. A capture can belong to the same screen as a catalogue entry.
 
 The pinned review has 249 starting pages and 329 chapters in 62 books. The chapter-by-chapter replay in [the screen browser](sweep.js) is a separate test. Its report records failures even when an independent chapter walk already passed. In particular, a map backdrop can paint well before the requested overlay appears.
 
+The combined portrait walk completed **181 scenarios** with **410 distinct captures** at 402 × 874. The merge reported no failed scenarios. Of the 410 captures, 388 had a candidate action sequence and 22 had manual instructions. Replay in a clean app must succeed before a candidate becomes a direct start. These scenarios overlap with the starting pages. Adding the two counts would overstate coverage.
+
 | Starting point | Check | Evidence required |
 | --- | --- | --- |
+| Ski Hills | Open Free ride, pause, show and hide Best times, resume, then open Ride options and How to ride | A visible canvas with a nonempty drawing buffer, seven recorded touches and five distinct states, ending at the steering instructions. |
 | Sample loops in the listing build | Select Loop 2, pick Aspen Ridge, exclude the section and undo | The staging archive reports 2.74 km, then 2.77 km. The selected segment must match the exclusion. Undo must restore the complete original geometry. |
 | Pine Bend | Drag the elevation profile, then press the left arrow | The distance, the position of the map marker and the slider value change together. |
 | BCER wells | Cross three orientations, two production choices and three layer settings | All 18 phone states have a corresponding capture. The default point view is the BCER key. The 17 others follow the same filter controls. |
@@ -36,6 +57,19 @@ npm run test:walk-inputs
 ```
 
 Use the local preview environment described in the [review instructions](../README.md). The trail walk uses an in-memory archive of eight fictional trails, disables downloads and never changes device data. The [touch observer](pg-trail-map.js) queries the displayed features without modifying the route. See the [upstream route test](https://github.com/ahzs645/PGMaps/blob/b861bd0c742815acb2d022b53928dec94282ca4c/src/components/map/useLoopPlanner.test.tsx#L65-L92) and [MapLibre’s rendered feature example](https://maplibre.org/maplibre-gl-js/docs/examples/get-features-under-the-mouse-pointer/).
+
+### Verify the 3D ride
+
+In the [local reference environment](../README.md#local-reference-and-raw-app), run the [ride scenario](pgmaps-places.js) in its own output directory. It checks the canvas inside the widget and the controls outside it. The runner sends one touch to each control and waits for the result. Repeating a slow Pause tap could accidentally resume the ride.
+
+```sh
+export APPPATH_PRIVATE_REFERENCE=1
+export PAGES_URL=http://127.0.0.1:4683/
+WALK_PG_OUT=dist/new/walk/ride-check npm run walk:pgmaps -- ski-ride
+node --test test/ride.test.js
+```
+
+The [software renderer path](../../pgmaps/software-ride.js) coalesces pending frames while the GPU fence is busy. The [widget loader](../../pgmaps/widget-loader.js) reduces drawing resolution and disables shadow maps for known software rasterizers. These changes keep the original physics, camera and ride controls. The five-state pass under heavy load took about 19 minutes with SwiftShader. This run checks function. It gives no assurance of smooth frame rates on a phone.
 
 ## How the source suggested the tests
 

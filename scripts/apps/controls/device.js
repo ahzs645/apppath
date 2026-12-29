@@ -42,7 +42,7 @@ async function start(mode,options) {
     // Static builds never ship fonts from user recordings. Use the native
     // system face on Apple devices and a licensed Latin variable elsewhere.
     fonts={};
-    if(!/iPad|iPhone|Macintosh/.test(navigator.userAgent)) {
+    if(!typography.hasAppleSystemFont()) {
       try {
         const response=await fetch('../mobile/Inter.woff2');
         if(response.ok)fonts.substitute=await response.arrayBuffer();

@@ -190,8 +190,13 @@ function attachPainter(state) {
   });
 }
 
+// WebKit on Linux can report Macintosh in the user agent while the system
+// font is unavailable. Decide once for both the request and registration.
+export function hasAppleSystemFont() {
+  return /^(Mac|iP)/.test(navigator.platform) || CSS.supports('font', '-apple-system-body');
+}
+
 async function loadFaces(state, { primary, fallback, substitute }) {
-  const native = /^(Mac|iP)/.test(navigator.platform) || CSS.supports('font', '-apple-system-body');
   const register = async (family, bytes, features = {}) => {
     if (!bytes || !window.FontFace || !document.fonts) return false;
     try {
@@ -210,7 +215,7 @@ async function loadFaces(state, { primary, fallback, substitute }) {
   if (grade || boot) {
     state.face = 'sf-pro';
     state.family = '"AppPath SF Pro", "AppPath SF Pro Boot", ' + system;
-  } else if (native) {
+  } else if (hasAppleSystemFont()) {
     state.face = 'native';
   } else if (await register('AppPath Inter', substitute, { weight: '100 900' })) {
     state.face = 'inter';

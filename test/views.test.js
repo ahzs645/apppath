@@ -1,10 +1,82 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildViews, catalogue } from '../scripts/apps/views/build.js';
+import { checkpoints, selectViews } from '../scripts/apps/views/batch.js';
 import inventory from '../scripts/apps/pgmaps/inventory.cjs';
+import { fixture, screen } from '../scripts/apps/research/walk/uikit-picks-model.js';
+
+test('View batches preserve catalogue order, default smoke checks and explicit selections', () => {
+  const rows = catalogue();
+  const select = (...args) => selectViews(rows, args).requested.map((row) => row.id);
+  assert.deepEqual(select(), [
+    'uikit-home',
+    'uikit-search-card',
+    'explore',
+    'project-example-sidecar-slideshow--chapter-1',
+  ]);
+  assert.deepEqual(select('explore', '--webkit', 'uikit-home'), ['explore', 'uikit-home']);
+  assert.deepEqual(
+    select('--all'),
+    rows.map((row) => row.id),
+  );
+  assert.deepEqual(
+    select('--app', 'PGMaps'),
+    rows.filter((row) => row.app === 'PGMaps').map((row) => row.id),
+  );
+  assert.equal(select('--app', 'TCGer', '--section', 'Card picker').length, 72);
+  for (const args of [
+    ['--all', '--section', 'Tabs'],
+    ['--all', 'explore'],
+    ['--app', 'other'],
+    ['unknown-id'],
+    ['--section', 'Tabs', '--app', 'TCGer'],
+    ['--limit', '0'],
+    ['--limit', '1.5'],
+    ['--list', '--resume'],
+  ])
+    assert.throws(() => select(...args));
+});
+
+test('Only reuse checked screenshots for a matching engine, catalogue, test and site', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'apppath-progress-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const site = new URL('https://example.org/apppath/');
+  const rows = catalogue().slice(0, 3);
+  const ids = rows.map((row) => row.id);
+  const plan = selectViews(rows, ['--all', '--resume', '--limit', '2']);
+  const load = () => checkpoints(folder, plan, site, rows);
+  const record = (batch, id) => {
+    writeFileSync(join(folder, id + '.png'), 'pixels from ' + id);
+    batch.record(id);
+  };
+  const first = load();
+  assert.equal(first.remaining, 1);
+  first.start();
+  record(first, ids[0]);
+  assert.deepEqual(load().ids, ids.slice(1));
+  record(first, ids[1]);
+  first.finish();
+  const last = load();
+  assert.deepEqual(last.ids, [ids[2]]);
+  last.start();
+  record(last, ids[2]);
+  assert.deepEqual(load().ids, [ids[2]], 'repeat the last view if mobile controls were never checked');
+  last.finish();
+  assert.deepEqual(load().ids, []);
+  for (const other of [
+    checkpoints(folder, { ...plan, webkit: true }, site, rows),
+    checkpoints(folder, { ...plan, resume: false }, site, rows),
+    checkpoints(folder, plan, new URL('/other/', site), rows),
+    checkpoints(folder, plan, site, rows.slice().reverse()),
+  ])
+    assert.deepEqual(other.ids, ids.slice(0, 2));
+  writeFileSync(join(folder, ids[1] + '.png'), 'changed');
+  rmSync(join(folder, ids[2] + '.png'));
+  assert.deepEqual(load().ids, ids.slice(1));
+});
 
 test('Public routes stay under the site root and use fixed starter actions', () => {
   const root = new URL('https://example.org/apppath/');
@@ -33,6 +105,32 @@ test('Public routes stay under the site root and use fixed starter actions', () 
     }
   }
   assert.deepEqual(seen, new Set(routes.keys()));
+});
+
+test('The public picker covers each first choice and each ordered second choice', () => {
+  const read = (path) => readFileSync(new URL('../scripts/apps/' + path, import.meta.url), 'utf8');
+  const labels = [
+    'Moon Twilight Magic Add',
+    'Star North Star Magic Add',
+    'Cloud Tempest Magic Add',
+    'Sun Sunburst Pokémon Add',
+    'Bolt Fill Thunder Pokémon Add',
+    'Leaf Fill Forest Pokémon Add',
+    'Drop Fill Tide Pokémon Add',
+    'Flame Fill Flame Pokémon Add',
+  ];
+  const model = fixture(read('ios/App.swift'), { id: 'uikit-samples', labels });
+  const entries = JSON.parse(read('views/library.json')).filter(([id]) => id.startsWith('uikit-pick-'));
+  const cases = [];
+  for (let first = 1; first <= model.cards.length; first++) {
+    for (let next = 0; next <= model.cards.length; next++) {
+      const picks = next ? [first, next] : [first];
+      const { id, title } = screen(model, picks);
+      cases.push([id, title, 'Card picker', { picks }]);
+    }
+  }
+  assert.equal(cases.length, 72);
+  assert.deepEqual(entries, cases);
 });
 
 test('Each PGMaps reader has a map and an ordered set of chapter links', () => {

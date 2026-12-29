@@ -1,4 +1,4 @@
-# TCGer search coverage in UIKitWeb
+# TCGer search and card selection in UIKitWeb
 
 The default store has two binders and eight cards. [CardSearch](../../ios/App.swift#L210-L273) matches a lowercase query against each binder name, card name and game. It shows one button per matching binder. The button lists matching cards in their original order, or shows a copy count when only the binder matches. An empty query restores the copy counts.
 
@@ -46,3 +46,21 @@ All outputs live in `dist/new/walk/uikit-search/`.
 - To reproduce a new list interactively, open Search Cards from Home, tap the search field and enter `evidence[id].query` verbatim. The query for `uikit-search-case-space` is one space. The shared entry URL alone cannot select a result list.
 
 [Apple’s parameterized testing guide](https://developer.apple.com/documentation/testing/parameterizedtesting) describes reusing one collection of inputs across checks. [Gu et al., ICSE 2019, section III](https://faculty.cc.gatech.edu/~qrzhang/papers/icse19_tianxiao.pdf#page=6) describe refining GUI states when a shared action reaches different targets. Here the fixture and Swift search predicate provide the case table in advance. The browser verifies what each row actually opens.
+
+## Card picker
+
+The [selection model](uikit-picks-model.js) reads the eight cards, unit prices and original quantities from [App.swift](../../ios/App.swift). It checks the accessible names in the sample picker against that order. It generates all eight first selections and 64 ordered pairs. Picking the same card twice increases the quantity on its existing row. Picking different cards keeps both rows in selection order. Limiting a walk to two choices makes this set finite.
+
+The [runner](uikit-picks.js) starts a fresh Chromium context for each pair. It checks the starting totals of 2 binders, 8 unique cards, 12 copies and $129. It then creates **Weekend trades**, chooses two cards and opens Home. At each selection it checks the labels, unit prices, quantities, row order and enabled controls. It verifies the four dashboard totals with prices calculated in cents. For example, Twilight then Flame should result in 3 binders, 10 unique cards, 14 copies and $154. Two copies of Twilight should give 3 binders, 9 unique cards, 14 copies and $149.
+
+The completed walk verified 8 first choices, 64 ordered pairs including 8 duplicate choices, and 64 updated dashboards. Its 576 taps and 16 scrolls produced 72 named selection states and 72 incoming action links. The separate [public catalogue tests](../../test-views.js) exercise the generated links, including [Twilight then Flame](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-pick-1-8).
+
+With the same local server and original UIKitWeb walk as the search checks, run
+
+```sh
+node --test scripts/apps/research/walk/uikit-picks.test.js
+node scripts/apps/research/walk/uikit-picks.js --resume
+node scripts/apps/research/walk/uikit-picks.js --verify --complete
+```
+
+Use `--limit 3` with `--resume` for a small batch. The runner keeps its checkpoints, PNGs, transition records and `verified.json` in `dist/new/walk/uikit-picks/`. A partial run can be checked with `--verify`. Adding `--complete` requires all 64 pairs and compares the checked-in public [card routes](../../views/library.json) with the verified states. The public site uses only the fixed selections and titles. It reconstructs each binder by interacting with the live app. No captured user session or font file is needed to open a link.
