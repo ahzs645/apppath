@@ -204,7 +204,7 @@ export async function settleMaps(page, route, timeoutScale=1) {
   await page.waitForTimeout(420);
   const inspect=()=>page.evaluate(()=>({
     maps:window.readPreviewMaps(true),
-    loading:window.previewBusy() || /Loading…|Loading\.\.\./i.test(document.body.innerText.slice(0,320)),
+    loading:window.previewBusy() || /Loading…|Loading\.\.\.|Opening (UNBC|floor)…/i.test(document.body.innerText.slice(0,650)),
   }));
   let result=await inspect();
   // A second source can arrive *after* the first idle event, especially for
