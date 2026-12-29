@@ -4,6 +4,7 @@ import {chromium,webkit} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {chromePath} from '../../../src/runtimes/web.js';
+import {checkLibraryDesk,clearLibraryDesk} from '../pgmaps/test-library-desk.js';
 const lab=process.argv.includes('--lab');
 const wk=process.argv.includes('--webkit');
 const engine=wk?'webkit':'chromium';
@@ -18,7 +19,7 @@ const marks={appearance:'Accent colour',regional:'Hide BC layers',forecast:'@for
   'unbc-route':'Start','unbc-steps':'@indoor-step-0','unbc-follow':'@indoor-maneuver',
   'map-credits':'MapLibre Native iOS','unbc-credits':'MapLibre Native iOS','unbc-sources':'@indoor-basemap-credits',
   'unbc-floor-picker':'@indoor-floor-campus','unbc-outdoors':'Campus','unbc-floor-2':'Floor 2','unbc-flat':'3D',
-  'unbc-paths':'@indoor-floor','unbc-sport-centre':'@indoor-floor',
+  'unbc-paths':'@indoor-floor','unbc-sport-centre':'@indoor-floor','unbc-library-desk':'!Clear place',
   'ski-last-spike':'!Pause ride','ski-last-spike-paused':'@ride-resume',
   'ski-last-spike-options':'Ride options','ski-last-spike-expanded':'Ride options',
   'ski-hills':'@ski-hill-hart','ski-runs':'Runs and lifts','ski-details':'Check signs at the hill for current closures.',
@@ -80,7 +81,9 @@ try{
       }else if(id==='query')assert.equal(await frame.getByPlaceholder('Search places and layers').inputValue(),'Park');
       await page.waitForTimeout(460);
       assert(await marker.isVisible());
+      if(id==='unbc-library-desk') await checkLibraryDesk(frame,true);
       if(!process.env.NO_CAPTURE)await host.screenshot({path:folder+'/'+id+'.png',timeout:20000});
+      if(id==='unbc-library-desk') await clearLibraryDesk(frame);
       audit.push({id,mark:expected,ok:true,ms:Date.now()-start});console.log('OK',id,Date.now()-start);
     }catch(error){
       const details=await frame.locator('body').evaluate(el=>({text:el.innerText.slice(-280),status:el.ownerDocument.documentElement.dataset.shortcut,

@@ -1,4 +1,6 @@
 import inventory from '../pgmaps/inventory.cjs';
+import projects from '../pgmaps/projects.json' with {type:'json'};
+import inputs from './guide-inputs.cjs';
 // Verify filtering, keyboard controls, deep links and every embedded PNG.
 import assert from 'node:assert/strict';
 import { createReadStream, readFileSync, mkdirSync } from 'node:fs';
@@ -8,6 +10,12 @@ import { chromePath } from '../../../src/runtimes/web.js';
 
 const file=process.env.GUIDE_FILE||'dist/PGMaps-guide.html';
 const output=process.env.GUIDE_OUT||'dist/gallery';
+const stories=projects['Map stories'];
+const titles=new Map(stories.map(([id,title])=>[id,title]));
+const tour=JSON.parse(readFileSync(inputs.reader+'/audit.json','utf8'));
+const tourChapters=tour.records.filter(row=>/^chapter-\d+$/.test(row.id));
+const heading=tourChapters.find(row=>row.id==='chapter-4').selection.replace(/^Chapter \d+ of \d+, /,'');
+const appViews=inventory.app+inventory.maps;
 mkdirSync(output,{recursive:true});
 const browser=await chromium.launch({executablePath:chromePath()});
 // Stream the 100+ MB guide instead of serializing it as one DevTools command.
@@ -54,12 +62,22 @@ try {
     return all;
   });
   assert(rows.every(([w,h,url])=>w===402 && h===874 && /^AppPath-lab\.html\?view=[\w-]+$/.test(url)));
-  assert.equal(new Set(rows.map(r=>r[2])).size,inventory.entries);
+  assert.deepEqual(rows.map(r=>r[2]),inventory.all.map(([id])=>'AppPath-lab.html?view='+id));
   await save('overview');
   await page.locator('#apps').click();
-  await count(90);
+  await count(appViews);
+  for(const id of ['unbc-floor-picker','unbc-library-desk','ski-last-spike','ski-last-spike-options','ski-last-spike-expanded']){
+    const link='AppPath-lab.html?view='+id;
+    await articles.filter({has:page.locator('a[href="'+link+'"]')}).locator('.capture').click();
+    await page.locator('dialog img').evaluate(img=>img.decode());
+    assert.equal(await page.locator('dialog a').first().getAttribute('href'),link);
+    if(await page.locator('#open-app').count()){
+      assert.equal(await page.locator('#open-app').getAttribute('href'),'AppPath-Glass.html?page='+id+'&focus=1');
+    }
+    await page.keyboard.press('Escape');
+  }
   await page.locator('.jump a').nth(1).click();
-  await count(30);
+  await count(inventory.maps);
   await page.locator('#projects').click();
   await count(inventory.project);
   // Use the same images the dialog lets visitors select.
@@ -84,21 +102,19 @@ try {
     }
     return {flat:all.filter(x=>x.key==='flat').length,maps:all.filter(x=>x.key==='map').length,chapters:all.filter(x=>x.key.startsWith('chapter-')).length,total:all.length};
   });
-  assert.equal(additional.maps,62);
+  assert.equal(additional.maps,stories.length-1);
   assert.equal(additional.flat,1);
   const declared=Number((await page.title()).match(/(\d+) chapters/)[1]);
   assert.equal(additional.chapters,declared);
   if(!process.env.DRAFT_GUIDE) {
-    const projects=JSON.parse(readFileSync('scripts/apps/pgmaps/projects.json','utf8'))['Map stories'];
-    const folder=process.env.CHAPTERS_OUT||'dist/new/chapters';
-    const counts=projects.filter(([id])=>id!=='project-flight-paths').map(([id])=>JSON.parse(readFileSync(folder+'/'+id+'/summary.json','utf8')).count);
-    assert.equal(counts.length,62);
+    const counts=stories.filter(([id])=>id!=='project-flight-paths').map(([id])=>JSON.parse(readFileSync(inputs.chapterFolder(id)+'/summary.json','utf8')).count);
+    assert.equal(counts.length,additional.maps);
     assert.equal(declared,counts.reduce((a,b)=>a+b,0));
   }
   assert.equal(additional.total,additional.maps+additional.chapters+2);
   console.log('OK extra gallery images',additional);
   await page.locator('#stories').click();
-  await count(63);
+  await count(stories.length);
   await articles.first().locator('.map-preview').first().click();
   assert.equal(await page.locator('#picture').inputValue(),'map');
   await page.locator('dialog img').evaluate(el=>el.decode());
@@ -119,48 +135,49 @@ try {
   await page.locator('#close').click();
   await input.fill('zzzzzz');
   await count(0);
-  await input.fill('diverse prague');
+  await input.fill(titles.get(tour.book).toLowerCase());
   await count(1);
   await page.locator('.capture').click();
-  assert.equal(await name(),'The Diverse Prague');
-  assert.equal(await page.locator('dialog a').first().getAttribute('href'),'AppPath-lab.html?view=project-example-prague');
+  assert.equal(await name(),titles.get(tour.book));
+  assert.equal(await page.locator('dialog a').first().getAttribute('href'),'AppPath-lab.html?view='+tour.book);
   await page.locator('dialog img').evaluate(el=>el.decode());
   await save('prague');
   const picture=page.locator('#picture');
   await picture.selectOption('chapter-4');
   await page.locator('dialog img').evaluate(el=>el.decode());
-  assert.match(await page.locator('dialog img').getAttribute('alt'),/What do they capture/);
+  assert((await page.locator('dialog img').getAttribute('alt')).includes(heading));
   await save('chapter');
   await page.locator('#later').click();
   assert.equal(await picture.inputValue(),'chapter-5');
   await page.locator('#earlier').click();
   assert.equal(await picture.inputValue(),'chapter-4');
-  assert.equal(await page.locator('#stepStatus').textContent(),'4 of 7');
+  assert.equal(await page.locator('#stepStatus').textContent(),'4 of '+tourChapters.length);
   await page.setViewportSize({width:320,height:740});
   await layout();
   await picture.selectOption('comparison');
   if(await page.locator('#open-app').count()){
-    assert.equal(await page.locator('#open-app').getAttribute('href'),'AppPath-Glass.html?page=project-example-prague&chapter=4&focus=1');
+    assert.equal(await page.locator('#open-app').getAttribute('href'),'AppPath-Glass.html?page='+tour.book+'&chapter=4&focus=1');
     await layout();
   }
   await page.locator('dialog img').evaluate(el=>el.decode());
   await save('chapter-phone');
   await page.setViewportSize({width:1280,height:1010});
   await page.keyboard.press('Escape');
-  await input.fill('what do they capture');
+  await input.fill(heading.toLowerCase());
   await count(1);
   const links=page.locator('article > a');
-  assert.equal(await links.getAttribute('href'),'AppPath-lab.html?view=project-example-prague&chapter=4');
+  assert.equal(await links.getAttribute('href'),'AppPath-lab.html?view='+tour.book+'&chapter=4');
   await page.locator('.capture').click();
   assert.equal(await picture.inputValue(),'chapter-4');
   await page.locator('#close').click();
-  await input.fill('flight paths');
-  await articles.filter({has:page.getByRole('heading',{name:'Flight paths',exact:true})}).locator('.map-preview').click();
+  const flight=titles.get('project-flight-paths');
+  await input.fill(flight.toLowerCase());
+  await articles.filter({has:page.getByRole('heading',{name:flight,exact:true})}).locator('.map-preview').click();
   assert.equal(await picture.inputValue(),'flat');
   assert((await page.locator('dialog a').first().getAttribute('href')).endsWith('&map=flat'));
   await page.locator('#close').click();
   await page.locator('#apps').click();
-  await count(90);
+  await count(appViews);
   for(const width of [390,320]){
     await page.setViewportSize({width,height:804});
     await page.evaluate(()=>window.scrollTo(0,0));

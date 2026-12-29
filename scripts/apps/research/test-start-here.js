@@ -5,6 +5,10 @@ import {pathToFileURL} from 'node:url';
 import {resolve,dirname} from 'node:path';
 import assert from 'node:assert/strict';
 import {chromePath} from '../../../src/runtimes/web.js';
+import starter from './start-here.cjs';
+import inventory from '../pgmaps/inventory.cjs';
+const expected=starter.choices.flatMap(group=>group.views.map(([id])=>id));
+const titles=new Map(inventory.all.map(([id,title])=>[id,title]));
 const wk=process.argv.includes('--webkit');
 const files=process.argv.slice(2).filter(v=>v!=='--webkit');
 assert(files.length);
@@ -41,16 +45,20 @@ try{
          q('#screen').dispatchEvent(new Event('change'));
          await q('#shot').decode();
          const {naturalWidth:w,naturalHeight:h}=q('#shot');
-         screens.push({w,h,id:option.value,hash:location.hash,link:q('#locate').href,jump:q('#open').href});
+         screens.push({w,h,id:option.value,alt:q('#shot').alt,hash:location.hash,link:q('#locate').href,jump:q('#open').href});
        }
      }
      return screens;
    });
-   assert.equal(report.length,28);
+   assert.deepEqual(report.map(s=>s.id),expected);
    assert.equal(new Set(report.map(s=>s.id)).size,report.length);
    for(const s of report){
      assert(s.w>=360&&s.h>=760);
      assert.equal(s.hash,'#'+s.id);
+     if(titles.has(s.id)){
+       assert(s.alt.endsWith(' · '+titles.get(s.id)),s.id);
+       if(linked)assert.equal(new URL(s.jump).search,'?page='+s.id+'&focus=1');
+     }
      if(linked)for(const href of [s.link,s.jump]){
        const url=new URL(href);
        assert.equal(url.origin,src.origin);
@@ -58,7 +66,7 @@ try{
      }
    }
    await $('#builds button').nth(0).click();
-   await $('#screen').selectOption('extra-campus-outdoors');
+   await $('#screen').selectOption('unbc-floor-picker');
    const snap=async key=>{
      await $('#shot').evaluate(img=>img.decode());
      const dimensions=await page.evaluate(()=>{
@@ -73,9 +81,15 @@ try{
    await snap('desktop');
    await page.keyboard.press('Tab');
    await page.keyboard.press('ArrowRight');
-   assert(new URL(page.url()).hash==='#open-cloudburst');
+   assert.equal(new URL(page.url()).hash,'#unbc-library-desk');
    await $('#before').tap();
-   assert.equal(new URL(page.url()).hash,'#extra-campus-outdoors');
+   assert.equal(new URL(page.url()).hash,'#unbc-floor-picker');
+   await $('#screen').selectOption('ski-last-spike');
+   await $('#after').tap();
+   assert.equal(new URL(page.url()).hash,'#ski-last-spike-options');
+   await $('#after').tap();
+   assert.equal(new URL(page.url()).hash,'#ski-last-spike-expanded');
+   await $('#shot').evaluate(img=>img.decode());
    await page.setViewportSize({width:390,height:844});
    await $('#switch').selectOption('2');
    assert.equal(new URL(page.url()).hash,'#project-dashboard');

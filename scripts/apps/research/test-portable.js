@@ -57,7 +57,10 @@ const checkMap=async()=>{
   const map=phone(0);
   await map.getByLabel(/Explorer\. .*results/).first().waitFor();
   await map.getByRole('tab',{name:'Explore'}).waitFor();
-  assert.equal(await slot(0).locator('.route option').count(),inventory.entries);
+  const choices=await slot(0).locator('.route option').evaluateAll(nodes=>nodes.map(n=>[n.value,n.text]));
+  assert.deepEqual(choices,inventory.all.map(([id,title])=>[id,title]));
+  const coverage=await p.locator('#pg-coverage').textContent();
+  assert(coverage.includes(inventory.app+' screens and interactions, '+inventory.maps+' catalogue maps and the opening views of '+inventory.project+' projects'));
   // Count the saturated warm/cool markers in the *middle* of the map. A
   // canvas and the results count alone can both be present on a blank map.
   const start=Date.now();

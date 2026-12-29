@@ -6,6 +6,7 @@
 
 | Start here | What to try |
 | --- | --- |
+| [Library Services Desk · 05-136](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-library-desk) | Use **Start here** to begin a route from the desk or **Clear place** to return to Floor 1. To find it again, open [Find a place](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-search), enter `05-136` and tap the result. |
 | [Campus outdoors](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-outdoors) | Pan and zoom over UNBC. Tap a numbered badge or the building name next to it. Use **Fit campus** to restore the overview. |
 | [Outdoor paths](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-paths) · [Northern Sport Centre](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-sport-centre) | See the path network on the outdoor map or enter building 14 and identify the reception desk, gym facilities and access notice. |
 | [Choose a floor](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker) | The checkmark starts on **Campus outdoors**. Choose Basement or a floor in the Main building. Dismiss by tapping outside the popover or pressing Escape. |
@@ -74,6 +75,7 @@ npm run test:ski-overlay
 npm run test:attribution
 npm run test:credit-hosts
 npm run test:pgmaps-returns
+npm run test:pgmaps -- unbc-library-desk
 PGMAPS_CAPTURE_SCALE=3 PGMAPS_AUDIT=1 npm run test:pgmaps -- unbc-floor-picker
 ```
 
@@ -81,7 +83,9 @@ Change `PAGES_URL` to check another deployment. Set `CHROME_PATH` if Chromium is
 
 Run `MAPLIBRE_DPR=3 npm run test:maplibre -- outdoors` for the 402 × 874 point comparison. In `results.json`, compare `exposure` for `outdoors-menu` and `outdoors-open`. The [marker check](pgmaps/marker-exposure.js) excludes panel rectangles and measures light and dark paint in square CSS pixels from each PNG. In a 1× Chromium capture the picker left 46% of Weller Library, 52% of McCaffray Hall and 68% of Health Sciences Centre exposed. Those fractions vary with fonts. The test requires both the 14 badge and Northern Sport Centre name to remain fully exposed with contrasting paint. It checks which control would receive a tap at each centre after dismissal because the open picker intercepts taps even outside its visible panel.
 
-Run `npm run test:maplibre -- mesh` separately to exercise the optional local WebGL floor model. It requires WebGL 2. The check locates the Library desk on Floor 1, switches renderers, waits for the new drawing to paint, taps the desk and verifies **05-136** and **Floor 1 · Library Services Desk**. It then restores the regular 3D floor with that room still selected.
+The [desk shortcut](research/shortcuts.js) uses the campus search field and chooses the matching directory result. The [guide test](pgmaps/test-library-desk.js) checks that search has closed, the place card shows **05-136** and **Floor 1 · Library Services Desk**, and **Start here** is available. After capturing the selected desk it taps **Clear place** and checks that Floor 1 is still open.
+
+Run `npm run test:maplibre -- mesh` separately to exercise the optional local WebGL floor model. It requires WebGL 2. The check locates the same desk on Floor 1, switches renderers, waits for the new drawing to paint and taps the desk on the map. It then restores the regular 3D floor with that room still selected.
 
 The [ski overlay check](test-ski-overlay.js) taps those three menu choices and saves the decoded images, map frames and measurements under `dist/maplibre/ski-overlay` or `MAPLIBRE_OUT`. It checks that the source and layer stay in place and the wider mask appears in the rendered map at the same camera position. The [pinned data test](../../test/map-file-image.test.js) checks the underlying 358 × 304 Revelstoke grid. The two custom filters highlight 742 and 2,955 cells respectively. Screen pixel counts vary with zoom and resolution.
 

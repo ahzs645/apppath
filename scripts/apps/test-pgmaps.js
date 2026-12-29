@@ -3,6 +3,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { observeMaps, settleMaps } from './pgmaps/map-ready.js';
 import { marker } from './pgmaps/markers.js';
+import { checkLibraryDesk, clearLibraryDesk } from './pgmaps/test-library-desk.js';
 import fieldData from './pgmaps/field-data.cjs';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../../src/runtimes/web.js';
@@ -69,7 +70,7 @@ async function visit(id, title, route) {
   key = id;
   if(id==='open-cloudburst')await (await import('./pgmaps/test-terrain.js')).installTerrain(p);
   const ride = id.startsWith('ski-last-spike');
-  const directCampus = id === 'unbc-paths' || id === 'unbc-sport-centre';
+  const directCampus = ['unbc-paths', 'unbc-sport-centre', 'unbc-library-desk'].includes(id);
   const destination = new URL('?page=' + encodeURIComponent(route), root);
   // Gallery captures should match the first frame of the named-run
   // shortcut. test-ride.js covers selecting the run and equipment by hand.
@@ -172,7 +173,10 @@ async function visit(id, title, route) {
     await label('Map information').click();
     await credits();
   } else if (directCampus) {
-    if (id === 'unbc-paths') {
+    if (id === 'unbc-library-desk') {
+      await testId('indoor-legend').waitFor();
+      await p.waitForFunction(() => window.previewFloor()?.rooms > 0, null, { polling: 350 });
+    } else if (id === 'unbc-paths') {
       await label('Floor, Campus').waitFor();
       await testId('indoor-paths').waitFor({ state: 'hidden' });
       await p.waitForFunction(() => {
@@ -371,6 +375,7 @@ async function visit(id, title, route) {
   // Forecast begins at the Layers route. Toggling it starts a second
   // request for the model and its forecast tiles after the initial map.
   const rendering = await settleMaps(p, id==='forecast' ? id : route, auditScale);
+  if (id === 'unbc-library-desk') await checkLibraryDesk(p, true);
   if (rendering.review) console.warn('REVIEW', id, JSON.stringify(rendering));
   const content = await p.locator('body').innerText();
   if(id==='project-iea-data-centres'&&privateHubs){
@@ -418,6 +423,7 @@ async function visit(id, title, route) {
     assert.notEqual(result.nextVisible,false,id+' chapter arrow outside the viewport');
   }
   await p.screenshot({ path: out + '/' + id + '.png' });
+  if (id === 'unbc-library-desk') await clearLibraryDesk(p);
   if (id==='project-iea-data-centres' && !privateHubs && content.includes('Choose snapshot')) {
     // The guide keeps the real import screen. Only the test opens temporary,
     // synthetic records after that screenshot, first invalid and then valid.

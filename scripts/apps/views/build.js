@@ -91,7 +91,7 @@ export function catalogue() {
     }
   }
   assert.equal(stories.size, projects['Map stories'].length);
-  assert.equal(Object.keys(panels).length, 43);
+  assert.equal(Object.keys(panels).length, 44);
   assert.equal(rows.filter((row) => row.chapter).length, 329);
   return rows;
 }

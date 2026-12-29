@@ -5,9 +5,11 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const {reviewType,write}=require('./private-files.cjs');
 const choices=[
- {name:'PGMaps',engine:'UIKitWeb',hint:'Map catalogue, terrain and stories',views:[
+ {name:'PGMaps',engine:'UIKitWeb',hint:'Campus, ski controls and stories',views:[
    ['explore','Explore'],['maps','Maps'],['saved','Saved'],['field','Field'],
-   ['extra-campus-outdoors','Campus'],['open-cloudburst','Terrain'],
+   ['unbc-floor-picker','Choose a floor'],['unbc-library-desk','Library desk'],
+   ['ski-last-spike','The Last Spike'],['ski-last-spike-options','Ride options'],
+   ['ski-last-spike-expanded','Ride options · expanded'],['open-cloudburst','Cloudburst'],
    ['project-air-quality-bylaws-bc--chapter-1','Chapter 1'],
    ['project-air-quality-bylaws-bc--chapter-2','Chapter 2'],
    ['project-air-quality-bylaws-bc--chapter-3','Chapter 3'],
@@ -66,8 +68,9 @@ function build(folder,output,linked){
  console.log(output,sample.data.reduce((s,g)=>s+g.views.length,0),'samples,',sample.stats.screens,'in index');
 }
 if(require.main===module){
- const folder=path.resolve(process.argv[2]||'dist');
- const output=path.resolve(process.argv[3]||path.join(folder,'Start here.html'));
+ const args=process.argv.slice(2).filter(arg=>arg!=='--offline');
+ const folder=path.resolve(args[0]||'dist');
+ const output=path.resolve(args[1]||path.join(folder,'Start here.html'));
  build(folder,output,!process.argv.includes('--offline'));
 }
-module.exports={snapshot,build};
+module.exports={snapshot,build,choices};
