@@ -5,8 +5,67 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildViews, catalogue } from '../scripts/apps/views/build.js';
 import { checkpoints, selectViews } from '../scripts/apps/views/batch.js';
+import { isVisible } from '../scripts/apps/views/ready.js';
 import inventory from '../scripts/apps/pgmaps/inventory.cjs';
 import { fixture, screen } from '../scripts/apps/research/walk/uikit-picks-model.js';
+
+function mapDocument(sheet, selectors = []) {
+  const root = { childElementCount: 1, innerText: 'OpenFreeMap\n1 km' };
+  return {
+    documentElement: { dataset: {} },
+    defaultView: { appPathUIKit: { name: 'UIKitWeb' } },
+    getElementById: (id) => (id === 'mobile' ? root : null),
+    querySelector: (selector) => (selectors.includes(selector) ? {} : null),
+    querySelectorAll: () => [],
+    body: { innerText: root.innerText + '\n' + sheet },
+  };
+}
+
+test('PGMaps waits for a project sheet outside the map, even when the title arrives first', () => {
+  const row = catalogue().find((entry) => entry.id === 'project-score-preset-deprived-far-from-jobs');
+  const close = '[data-ios-navigation] [aria-label="Close"]';
+  const check = (copy, selectors = [close]) =>
+    isVisible(mapDocument(row.title + '\n' + copy, selectors), row);
+  assert.equal(check('Loading…'), undefined);
+  assert.equal(check('Still loading…\nRetry'), undefined);
+  assert.equal(check('Overview\n' + 'data '.repeat(140) + 'Loading map…'), undefined);
+  assert.equal(check('The source took too long. Retry or choose another record.\nRetry'), 'manual');
+  assert.equal(check('No connection\nRetry'), 'manual');
+  assert.equal(check('Retry map'), 'manual');
+  assert.equal(check('Overview', []), undefined);
+  assert.equal(check('Overview', [close, '[data-testid=result-0]']), undefined);
+  assert.equal(isVisible(mapDocument('A different guide\nOverview', [close]), row), undefined);
+  assert.equal(check('Overview\nStudy area\nProject map'), 'ready');
+});
+
+test('PGMaps reads the front sheet independently of the underlying catalogue', () => {
+  const row = catalogue().find((entry) => entry.id === 'project-transit-equity-project');
+  const behind = mapDocument(row.title + '\nStill loading…\nRetry', ['[data-testid=result-0]']);
+  const panel = (innerText, hidden = false) => ({
+    innerText,
+    getClientRects: () => [{}],
+    closest: () => (hidden ? {} : null),
+    querySelector: (selector) => (selector.includes('Close') ? {} : null),
+  });
+  const active = panel('Other project\nOverview');
+  behind.querySelectorAll = (selector) =>
+    selector === '.pg-sheet' ? [panel(row.title), active, panel('Loading…', true)] : [];
+  assert.equal(isVisible(behind, row), undefined);
+  active.innerText = row.title + '\nOverview';
+  assert.equal(isVisible(behind, row), 'ready');
+});
+
+test('PGMaps accepts a visible IEA snapshot prompt or loaded hub records and finds online workspaces in portals', () => {
+  const find = (id) => catalogue().find((row) => row.id === id);
+  const iea = find('project-iea-data-centres');
+  const check = (content) => isVisible(mapDocument(iea.title + '\nDone\n' + content), iea);
+  assert.equal(check('Project map'), undefined);
+  assert.equal(check('Choose snapshot'), 'ready');
+  assert.equal(check('42 hub records'), 'ready');
+  const online = find('online-tools');
+  assert.equal(isVisible(mapDocument(''), online), undefined);
+  assert.equal(isVisible(mapDocument('', ['iframe[title="PGMaps online workspace"]']), online), 'ready');
+});
 
 test('View batches preserve catalogue order, default smoke checks and explicit selections', () => {
   const rows = catalogue();
@@ -159,7 +218,7 @@ test('The public catalogue is reproducible without any private stages or traces'
   const read = (name) => readFileSync(join(site, name), 'utf8');
   assert.deepEqual(JSON.parse(read('lab/views/catalogue.json')), catalogue());
   assert.match(read('AppPath-Views.html'), /lab\/views\/views\.js/);
-  for (const name of ['views.js', 'open-library.js', 'open-panel.js']) {
+  for (const name of ['views.js', 'ready.js', 'open-library.js', 'open-panel.js']) {
     const content = read('lab/views/' + name);
     assert.doesNotMatch(content, /__NAVIGATION__|dist\/new|APPPATH_PRIVATE_REFERENCE|data:font/);
   }

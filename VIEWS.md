@@ -27,6 +27,10 @@ A destination is an addressable starting state. Two paths can have the same pixe
 
 Select **TCGer** and **Card picker**, or open [Twilight then Flame](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-pick-1-8). The app creates a temporary **Weekend trades** binder. Compare it with [Flame then Twilight](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-pick-8-1). Both show the same two cards in the order you chose. [Two copies of Twilight](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-pick-1-1) shows one row with quantity 2. Try the plus or minus buttons, then open Home to see the totals change. [How the picker is tested](scripts/apps/research/walk/uikit-search.md#card-picker).
 
+### Check a project before playback advances
+
+Open [Deprived and far from jobs](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#project-score-preset-deprived-far-from-jobs) to try an Index Lab preset. PGMaps presents its project sheet outside the main map element. The viewer checks the phone document for the selected title and reader controls. It waits for the guide and map to load, including when the sheet says **Still loading…**. A failed source pauses playback at **Check view** so you can retry in the app or reload the destination.
+
 ### Open the IEA dataset
 
 The [IEA Data Centre Map](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#project-iea-data-centres) needs a local PGMaps hub snapshot for its pins. Use **Choose snapshot** with a matching `hubs.json` or `hubs.json.gz`. The reader validates up to 10,000 records and 2 MiB of expanded JSON. It keeps the file in the current reader's memory. The guide image shows the starting prompt. The underlying basemap still uses public map services.
@@ -87,6 +91,7 @@ npm run test:device-fonts
 npm run test:views
 npm run test:views -- uikit-search-card project-example-sidecar-slideshow--chapter-1
 npm run test:views -- uikit-pick-1 uikit-pick-1-1 uikit-pick-1-8 uikit-pick-8-1
+npm run test:views -- project-score-preset-deprived-far-from-jobs project-score-preset-far-from-care-after-snow project-iea-data-centres
 ```
 
 `test:views` uses Chromium by default. Add `-- --webkit` for a compatible Playwright WebKit installation. It opens the public HTML, checks the selected frame, verifies the direct link and inspects the narrow layout, filtering and playback controls. Use `PAGES_URL` with a trailing slash to test the deployed build. Use [the page test](scripts/apps/test-pgmaps.js), [reader checks](scripts/apps/test-chapters.js) and [control checks](scripts/apps/test-controls.js) for deeper assertions.
