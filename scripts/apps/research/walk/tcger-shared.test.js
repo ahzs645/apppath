@@ -29,3 +29,29 @@ test('both details paths must return to their own distinct originating list',()=
   delete a.events[0].action.hold;
   assert.equal(sharedRoute(a,b),undefined);
 });
+test('the binder row is shared only for the copy and swipe branches',()=>{
+  const scroll={from:'top',to:'rows',action:{kind:'scroll',dy:407}};
+  const a={id:'release-binder-middle',state:'rows',after:1,events:[
+    scroll,tap('rows','copies',{icon:'chevron.down'})
+  ]};
+  const drag={kind:'drag',x:134,y:574,x2:288,y2:574};
+  const b={id:'release-card-print-row',state:'rows',after:1,events:[
+    scroll,{from:'rows',to:'actions',action:drag}
+  ]};
+  assert(sharedRoute(b,a));
+  assert.equal(sharedRoute(a,{...b,events:[scroll,a.events[1]]}),undefined);
+  drag.x2=120;
+  assert.equal(sharedRoute(a,b),undefined);
+});
+test('empty and populated binders reuse the picker before different queries',()=>{
+  const picker=(id,from,props,value)=>({id,state:'picker',after:1,events:[
+    tap(from,'picker',props),tap('picker','typing',{label:'Search for cards...'}),
+    {from:'typing',to:'typed',action:{kind:'input',value}}
+  ]});
+  const a=picker('project-binder-first-card','empty',{label:'Add Your First Card'},'Lotus');
+  const b=picker('project-binder-add-again','populated',{x:357,y:84},'NoSuchCard');
+  assert(sharedRoute(a,b));
+  assert.equal(sharedRoute(b,{...a,events:a.events.slice(0,2)}),undefined);
+  b.events[2].action.value='Lotus';
+  assert.equal(sharedRoute(a,b),undefined);
+});

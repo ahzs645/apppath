@@ -384,7 +384,8 @@ async function visit(context,entry,record) {
   }
   try{
     await p.goto(new URL('?page='+page,base).href,{waitUntil:'domcontentloaded',timeout:145000});
-    await p.waitForFunction(()=>window.appPathUIKit?.name==='UIKitWeb',null,{timeout:145000});
+    // Terrain and campus widgets can share a software GPU with UIKitWeb.
+    await p.waitForFunction(()=>window.appPathUIKit?.name==='UIKitWeb',null,{timeout:heavy?260000:145000});
     // A large network, parcel or collision dataset can arrive well after
     // the shared map control. Table shortcuts also wait for real rows.
     const recoveries=page.startsWith('project-')?[

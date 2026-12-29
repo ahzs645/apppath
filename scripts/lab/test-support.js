@@ -31,6 +31,19 @@ try {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator('#catalogue article').count(), projects.length);
   assert.equal(await page.locator('#actions tbody tr').count(), 4);
+  const imports = page.locator('#import-summary');
+  assert.equal(await imports.innerText(), '20 of 26 imports passed');
+  await imports.click();
+  assert.deepEqual((await page.locator('#unavailable').innerText()).split(', '), [
+    'CoreImage.CIFilterBuiltins',
+    'CoreML',
+    'CoreMedia',
+    'CoreVideo',
+    'VideoToolbox',
+    'VisionKit',
+  ]);
+  assert((await page.locator('#available').innerText()).split(', ').includes('CoreImage'));
+  await imports.click();
   assert.deepEqual(
     await page.locator('#matrix th span').allTextContents(),
     [15, 15, 15, 15, 0, 14, 15, 6, 7, 5].map((x) => x + ' / 15'),

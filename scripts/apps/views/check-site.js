@@ -32,6 +32,7 @@ for (const [publicFile, original] of [
     'wasm.json',
     'linux.json',
     'additional.json',
+    'release-imports.json',
   ].map((file) => ['lab/support/' + file, '../../lab/support/' + file]),
   ...['catalogue', 'pages', 'projects'].map((file) => [
     'lab/pgmaps-pages/' + file + '.json',

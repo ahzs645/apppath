@@ -20,9 +20,14 @@ async function read(name) {
 }
 
 try {
-  const [probes, wasm, linux, projects, more] = await Promise.all(
-    ['probes', 'wasm', 'linux', 'projects', 'additional'].map(read),
+  const [probes, wasm, linux, projects, more, release] = await Promise.all(
+    ['probes', 'wasm', 'linux', 'projects', 'additional', 'release-imports'].map(read),
   );
+  const names = Object.keys(release.imports);
+  const available = names.filter((name) => release.imports[name] === 'ok');
+  $('import-summary').textContent = available.length + ' of ' + names.length + ' imports passed';
+  $('available').textContent = available.join(', ');
+  $('unavailable').textContent = names.filter((name) => release.imports[name] === 'missing').join(', ');
   const byID = new Map(projects.map((item) => [item.id, item]));
   const projectsView = $('catalogue');
   const projectRows = projects.map((item) => {
