@@ -226,10 +226,19 @@ def examples(build, app, linked, original, expanded=False):
             ident = f"{build}-example-{key}"
             copied = name in {t["type"] for t in entry["privateTypes"]}
             found = f"{wrapper}.{name}" in linked if copied else name in original
+            if name in EXTRA["OVERLAYS"]["INLINE"]:
+                owner, body, *_ = EXTRA["OVERLAYS"]["INLINE"][name]
+                if (build != "project" or output != "isolated" or entry.get("owner") != owner
+                        or entry.get("inlineBody") != body or not expanded):
+                    raise ValueError("Unexpected inline presentation " + key)
+                found = owner in original and f"{wrapper}.{body}" in linked
             if f'case "{key}":' not in swift.decode():
                 raise ValueError("Missing example " + key)
             sample = dict(id=ident, kind=output, privateCopy=copied,
                           wrapperAndBodyFound=wrapper in linked and found)
+            if "inlineBody" in entry:
+                sample["inlineOwner"] = entry["owner"]
+                sample["presentation"] = entry["presentation"]
             if name not in rows:
                 rows[name] = sample
                 continue
@@ -295,8 +304,12 @@ def review(build, stage, inv, settings, demangle, expanded=False):
     if "serverConfiguration = .onDevice" not in app or "enableLocalSession(force: true)" not in app:
         raise ValueError("Expected a local sample launch")
     samples = examples(build, app, linked, original, expanded)
-    if samples.keys() - views.keys():
+    inline = {d["id"]: d["origins"] for d in inv["destinationCandidates"] if d["id"] not in views}
+    if samples.keys() - views.keys() - inline.keys():
         raise ValueError("Example has no corresponding source declaration")
+    for key in inline.keys() & samples.keys():
+        if samples[key].get("presentation") not in inline[key]:
+            raise ValueError("Missing inline origin " + key)
     rows = []
     for name in sorted(views.keys() | {d["id"] for d in inv["destinationCandidates"]}):
         view = views.get(name, {})

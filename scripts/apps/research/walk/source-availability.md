@@ -41,6 +41,62 @@ The project stage disables three declarations in `TCGerAppShortcuts.swift` throu
 
 In the project build, try **Code Vault → Add → Scan Printed or QR Codes** for the unavailable state. **Sealed → Open packs** uses a toolbar button. The similarly named inventory row action requires server mode. The sample launch loads local cards without invoking `EnvironmentStore.loadSampleSmartFolders()`. An existing folder is required for a normal folder-detail visit. An isolated, disposable fixture could use the app's own sample-folder helper.
 
+## Expanded offline samples
+
+The [case generator](extra-previews.py) can list its launch IDs without opening the app repositories or any saved captures. Run these from the AppPath root.
+
+```sh
+W=scripts/apps/research/walk
+python3 -B "$W/extra-previews.py" --ids
+python3 -B "$W/extra-previews.py" --expanded --ids
+```
+
+The larger set includes all 23 original cases. It is separate from the 19 Swift `#Preview` declarations. The following counts describe the expanded, linked builds.
+
+| Evidence | Release | Project |
+| --- | ---: | ---: |
+| Linked isolated cases | 23 | 73 |
+| Named components or inline bodies | 22 | 72 |
+| Cases using nested private copies | 9 | 41 |
+| Reviewed destinations with a matching navigation capture | 48 of 66 | 72 of 140 |
+
+The scanner match picker has two inputs per build, one for a matching card and one for a removed scan. Four project cases come from [inline presentations](inline-cases.py) in the model installer, catalogue installer, deck picker and scanner printing picker. The audit checks each owner's file and the linked presentation body. Opening a parent view cannot count as opening its sheet.
+
+The [offline cases](offline-cases.py), [library and trade cases](library-cases.py), [pack and ledger cases](pack-cases.py) and [detail cases](detail-cases.py) use local sample values. Private copies remove side effects such as submitting forms, requesting a model or starting a transaction. They show the initial layout. A successful capture does not establish that a camera, server or account operation ran.
+
+### Reproduce the expanded check
+
+1. Prepare the pinned source inventory, recorded walks and original source previews in the [private review environment](../README.md#swift-build-options). Use separate working directories for the two app revisions.
+2. Run the generator and verify both the prepared Swift sources and the manifest.
+
+```sh
+python3 -B "$W/extra-previews.py" --expanded
+python3 -B "$W/extra-previews.py" --expanded --check
+python3 -B "$W/source-availability.py" --expanded --manifest-only
+```
+
+3. In a disposable build shell set the flags below before staging either app, compiling the WASI targets and packaging the two private companions. Each build must use its own generated Swift file. The [source adapter](../swiftanywhere.py) checks the same-file factories against the generated paths and hashes. Keep these flags out of the public build.
+
+```sh
+export APPPATH_PRIVATE_REFERENCE=1 WALK_VERIFY_ALL=1 APPPATH_SWIFT_EXAMPLES=1
+export APPPATH_SWIFT_ISOLATED=1 APPPATH_SWIFT_EXPANDED=1
+```
+
+4. Use the [loopback preview](../preview.py) for the separately packaged comparison. Run the following in Bash, setting `RELEASE_STAGE` and `PROJECT_STAGE` to the two unstripped build folders containing `out/app.wasm` and `out/result.json`. Change the port if necessary.
+
+```bash
+export PREVIEW_URL=http://127.0.0.1:4836/
+export LAUNCH_OUT=dist/new/walk/expanded-preview/isolated
+mapfile -t ids < <(python3 -B "$W/extra-previews.py" --expanded --ids)
+test "${#ids[@]}" = 96 || exit 1
+node "$W/test-launch.js" --probe --shared --capture --resume "${ids[@]}"
+python3 -B "$W/source-availability.py" --expanded \
+  --release-stage "$RELEASE_STAGE" --project-stage "$PROJECT_STAGE" \
+  --isolated-results "$LAUNCH_OUT"
+```
+
+The runner reuses a result only when its launch token still matches. Rebuilding the generated bundle changes the token for the affected revision. The audit reports pending or failed cases separately from linked bodies and successful captures. Keep generated source, images, traces and the offline companions private.
+
 ## References
 
 The [Swift compiler condition rules](https://docs.swift.org/latest/documentation/the-swift-programming-language/statements/#Conditional-Compilation-Block) and [SwiftIfConfig region states](https://github.com/swiftlang/swift-syntax/blob/main/Sources/SwiftIfConfig/IfConfigRegionState.swift) explain why a parsed declaration can be inactive. [Periphery](https://github.com/peripheryapp/periphery) traverses a reference graph from entry points. For compiler-resolved references in a future build, [IndexStoreDB](https://github.com/swiftlang/indexstore-db) can read output from `-index-store-path`. The current frontend template has no such flag, so this pass uses a limited source graph and independently checks the [WebAssembly name section](https://webassembly.github.io/spec/core/appendix/custom#name-section) with [Swift symbol demangling](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0498-runtime-demangle.md).

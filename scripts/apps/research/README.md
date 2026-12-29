@@ -143,6 +143,8 @@ The submission and project are different source revisions. Use [store-sources.sh
 
 The menu override in [swift_menu.py](swift_menu.py) is specific to that version of SwiftAnywhere. For diagnostic IDs, keep the stock SwiftUI public method layouts. Compile the runtime with `--identifiers`, run [swift_ax_build.py](swift_ax_build.py) against the matching app file and object lists, and give its `apps.rsp` to [swift_relink.py](swift_relink.py). Use a separate directory for each output. Read the scripts' `--help` for the expected paths. Launch the resulting app and check the visible sheet, identifiers and return path again. This instrumentation is local to the test build.
 
+For the separate collection of 96 isolated SwiftUI layouts, [list the launch IDs and run the offline checks](walk/source-availability.md#expanded-offline-samples). The [interaction audit](walk/IOS-COVERAGE.md#latest-checked-sessions) explains which screens appeared during a real navigation sequence.
+
 ### Approve a direct path
 
 `WALK_VERIFY_ALL=1` is for a separate test build. Compile the recipes and rebuild the applicable companion and comparison HTML in that private staging folder. Run [preview.py](preview.py) against it and use its address for `PREVIEW_URL`. For example
