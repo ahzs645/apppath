@@ -343,30 +343,91 @@ body:has(#mobile) {
   .pg-toggle .pg-form-thumb,.pg-segments .pg-form-thumb,.pg-range .pg-form-thumb{outline:2px solid Highlight}
 }
 #mobile .maplibregl-ctrl-attrib {translate:0 var(--credit-shift,0px)}
-.pg-credits {
-  padding:0;margin:auto;
+#mobile .maplibregl-ctrl-attrib[hidden] {display:none !important}
+dialog.pg-credits {
+  --credit-ink:#151518;
+  --credit-label:#5a5a61;
+  --credit-divider:rgb(60 60 67 / 17%);
+  box-sizing:border-box;
+  position:fixed;
+  inset:auto 0 max(14px,env(safe-area-inset-bottom));
+  width:min(460px,calc(100% - 28px));
+  max-width:none;
+  max-height:calc(100dvh - var(--ap-top,55px) - 40px);
+  padding:0;
+  margin:0 auto;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border:0;
+  border-radius:32px;
   background:transparent;
-  border:0;border-radius:28px;
-  width:min(320px,calc(100% - 48px));max-height:calc(100% - 90px);
-  box-shadow:0 20px 50px rgb(0 0 0 / 20%);
-  color:var(--ap-foreground,#111);
-  font:15px/1.36 var(--app-font,system-ui);
+  color:var(--credit-ink);
+  font:17px/22px var(--app-font,system-ui);
   text-align:center;
+  overflow-wrap:anywhere;
+  -webkit-tap-highlight-color:transparent;
 }
-.pg-credits::backdrop {background:rgb(0 0 0 / 23%);backdrop-filter:blur(2px)}
-.pg-credits > div {border-radius:inherit;padding:22px 16px 15px;--ios-tint:color-mix(in srgb,var(--ios-solid,#f6f6f8) 92%,transparent)}
-.pg-credits :is(h2,p) {margin:0 6px 10px}
-.pg-credits h2 {font-size:18px;line-height:22px;letter-spacing:-.42px;font-weight:600}
-.pg-credits p {letter-spacing:-.23px;overflow-wrap:anywhere}
-.pg-credits a,.pg-credits button {
-  display:block;box-sizing:border-box;width:100%;padding:11px 9px;
-  color:#0069db;text-decoration:none;
-  font:500 17px/22px var(--app-font,system-ui);
-  letter-spacing:-.43px;border:0;border-radius:22px;
+[data-appearance=dark] dialog.pg-credits {
+  --credit-ink:#f7f7fa;
+  --credit-label:#c0c0c6;
+  --credit-divider:rgb(235 235 245 / 18%);
 }
-.pg-credits a:active {background:#80808020}
-.pg-credits button {margin-top:10px;background:#007aff;color:white;cursor:pointer}
-@media (prefers-color-scheme:dark){.pg-credits a {color:#67baff}}
+.pg-credits::backdrop {background:rgb(0 0 0 / 31%)}
+.pg-credits > [data-ios-material] {
+  --ios-tint:color-mix(in srgb,var(--ios-solid,#f6f6f8) 81%,transparent);
+  --ios-frost:26px;
+  position:relative;
+  border-radius:32px;
+  overflow:hidden;
+}
+/* WebKit paints the sampled map in front of the panel's background.
+   Restore the same tint above that sample, leaving the text untouched. */
+.pg-credits > [data-ios-material] > .ap-frost::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background-color:var(--ios-tint);
+}
+.pg-credits h2,.pg-credits p {
+  color:var(--credit-label);
+  margin:0;
+  padding:17px 20px 15px;
+  font-size:13px;
+  line-height:18px;
+  letter-spacing:-.08px;
+  font-weight:600;
+}
+.pg-credits :is(a,button) {
+  box-sizing:border-box;
+  display:block;
+  width:100%;
+  min-height:55px;
+  margin:0;
+  padding:16px;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  letter-spacing:-.43px;
+  text-decoration:none;
+  cursor:pointer;
+  touch-action:manipulation;
+  outline-offset:-4px;
+}
+.pg-credits > div > :is(a,button) {border-top:0.5px solid var(--credit-divider)}
+.pg-credits > button {font-weight:600;margin-top:9px}
+.pg-credits :is(a,button):active {background-color:var(--credit-divider)!important}
+.pg-credits :is(a,button):focus-visible {outline:3px solid #007aff;outline-offset:-5px;border-radius:19px}
+/* WebKit can give the first link a keyboard ring on showModal after a tap.
+   Preserve focus and the ring whenever input comes from a keyboard. */
+html[data-input=pointer] .pg-credits :is(a,button):focus {outline:none}
+@media (prefers-reduced-motion:no-preference) {
+  dialog.pg-credits[open] {animation:pg-credit-rise .28s cubic-bezier(.18,.8,.24,1)}
+  @keyframes pg-credit-rise {from {transform:translateY(105%)} to {transform:translateY(0)}}
+}
+@media (min-width:700px) and (min-height:600px) {
+  dialog.pg-credits {inset:calc(var(--ap-top,24px) + 62px) 16px auto auto;width:340px;max-height:calc(100dvh - var(--ap-top,24px) - 92px)}
+}
 
 .pg-sheet-layer[data-floating=true] .pg-sheet { border-radius:43px; }
 .pg-sheet-layer[data-floating=true] .pg-handle { flex-basis:18.667px; position:relative; }

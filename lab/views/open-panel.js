@@ -1,4 +1,4 @@
-const panels = {"appearance":"layers","forecast":"layers","imagery":"layers","regional":"layers","trip-place":"trip","trip-library":"trip","blocks":"forestry","road":"forestry","favourite":"detail","downloadInfo":"data","unbc-search":"open-unbc","unbc-info":"open-unbc","unbc-directions":"open-unbc","unbc-from":"open-unbc","unbc-to":"open-unbc","unbc-entrances":"open-unbc","unbc-route":"open-unbc","unbc-steps":"open-unbc","unbc-follow":"open-unbc","ski-hills":"open-ski-hills","ski-runs":"open-ski-hills","ski-details":"open-ski-hills","ski-options":"open-ski-hills","ski-route":"open-ski-hills","ski-forecast":"open-ski-hills","maps-filter":"maps","options":"maps","query":"search","columns":"table","summary":"table"};
+const panels = {"map-credits":"explore","appearance":"layers","forecast":"layers","imagery":"layers","regional":"layers","trip-place":"trip","trip-library":"trip","blocks":"forestry","road":"forestry","favourite":"detail","downloadInfo":"data","unbc-search":"open-unbc","unbc-info":"open-unbc","unbc-sources":"open-unbc","unbc-credits":"open-unbc","unbc-floor-picker":"open-unbc","unbc-floor-2":"open-unbc","unbc-flat":"open-unbc","unbc-outdoors":"open-unbc","unbc-directions":"open-unbc","unbc-from":"open-unbc","unbc-to":"open-unbc","unbc-entrances":"open-unbc","unbc-route":"open-unbc","unbc-steps":"open-unbc","unbc-follow":"open-unbc","ski-hills":"open-ski-hills","ski-runs":"open-ski-hills","ski-details":"open-ski-hills","ski-options":"open-ski-hills","ski-route":"open-ski-hills","ski-forecast":"open-ski-hills","maps-filter":"maps","options":"maps","query":"search","columns":"table","summary":"table"};
 // A name in the query string must match a fixed panel on this exact route.
 // Set these only after PGMaps initialized its own routing.
 const params = new URL(location.href).searchParams;
@@ -12,7 +12,7 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
   document.documentElement.dataset.shortcut = 'manual';
 }
 
-// Only run on a new disposable preview. The guide has 30 states beyond a
+// Only run on a new disposable preview. The guide has states beyond a
 // top-level route. Open these through PGMaps' controls so the underlying
 // navigation stack, validation, back button and map layers remain real.
 // The bundled SQL, file and settings stores live entirely in this frame.
@@ -77,6 +77,7 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);
     input.dispatchEvent(new Event('input',{bubbles:true}));
   };
+  const credits=()=>wait(()=>last('dialog.pg-credits[open] a[href]'));
   const indoor=async()=>{
     // IndoorMap intentionally keeps the separate drawing aria-hidden
     // while the integrated campus map is selected. The iframe only needs
@@ -84,8 +85,41 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
     await wait(()=>document.querySelector('iframe[data-widget="IndoorDOM"]'));
     await see('indoor-legend');
     await wait(()=>!(/Opening (UNBC|floor)/).test(document.body.innerText));
-    if(id==='unbc-info'){
+    if(['unbc-floor-picker','unbc-floor-2','unbc-outdoors'].includes(id)){
+      const campus=id!=='unbc-floor-2';
+      const row=byTest(campus?'indoor-floor-campus':'indoor-floor-2');
+      // A closed dialog mounts its contents at zero size. UIKitWeb
+      // installs the UIButton action on first paint after showModal().
+      // Plain RN Web controls have no backing canvas.
+      const readyRow=()=>{
+        const el=row();
+        const canvas=el?.querySelector(':scope > canvas');
+        if(!canvas||canvas.dataset.uikit==='UIButton')return el;
+      };
+      await press('indoor-floor');
+      await tap(readyRow);
+      await wait(()=>!row());
+      await wait(byLabel(campus?'Floor, Campus':'Floor, Floor 2'));
+      if(campus)await wait(byLabel('Fit campus'));
+      else await wait(()=>!(/Opening (UNBC|floor)/).test(document.body.innerText));
+      if(id==='unbc-floor-picker'){
+        // The reference shows the menu reopened on Campus outdoors.
+        await press('indoor-floor');
+        await wait(()=>readyRow()?.getAttribute('aria-pressed')==='true');
+      }
+      return;
+    }
+    if(['unbc-info','unbc-sources','unbc-credits'].includes(id)){
       await label('Map information'); await see('indoor-make-default');
+      if(id==='unbc-info')return;
+      const link=await see('indoor-basemap-credits');
+      link.scrollIntoView({block:'center'});
+      if(id==='unbc-credits'){
+        await press('indoor-basemap-credits');
+        await credits();
+      }
+    }else if(id==='unbc-flat'){
+      await label('Show in 2D');await wait(byLabel('Show in 3D'));
     }else if(id==='unbc-search'){
       await label('Find a place'); await show('Suggested places');
     }else{
@@ -138,6 +172,9 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
   };
   const visit=async()=>{
     switch(route){
+      case 'explore':
+        if(id!=='map-credits')throw new Error('Unknown map action');
+        await see('map-scale');await label('Map information');return credits();
       case 'open-unbc':return indoor();
       case 'open-ski-hills':return ski();
       case 'layers':return layers();

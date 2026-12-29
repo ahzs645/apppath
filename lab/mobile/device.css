@@ -359,8 +359,10 @@ html[data-device] {
   --ap-tab-ink: #2c2c2e;
   --ap-tint: #0088ff;
 }
-/* HTML dialogs focus an item on open. Keep keyboard focus visible once
-   a hardware key is used, without drawing a ring on a touch or deep link. */
+/* A dialog focuses a row on open and its trigger on return. Preserve
+   keyboard focus rings without drawing one after a touch or deep link. */
+html[data-device=pgmaps]:not([data-input=keyboard]) [data-testid=indoor-floor]:focus,
+html[data-device=pgmaps][data-input=pointer] :is(button,[role=button]):focus,
 html[data-device=pgmaps]:not([data-input=keyboard]) :is([aria-modal=true],dialog.ap-choice-host) :is(button,[role=button]):focus {
   outline: none;
 }
@@ -413,6 +415,9 @@ html[data-device] #mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-l
   padding-top:3px;
 }
 html[data-store-view]{--ap-top:62px}
+@media(min-width:400px) and (min-height:850px) and (orientation:portrait) {
+  html[data-device=pgmaps]{--ap-top:62px}
+}
 /* App Store images omit the island. Reserve the smaller gap between
    the time and the cellular, Wi-Fi and battery indicators instead. */
 html[data-store-view] .ap-island{visibility:hidden;width:80px}
@@ -457,6 +462,23 @@ html[data-device=pgmaps][data-status-style=light] .ap-status {
   text-shadow:0 0 3px #0006;
 }
 html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
+/* Captured iOS views reserve the safe area but omit the physical cutout
+   and transient home indicator. The clock continues to use local time. */
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-island {visibility:hidden}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-home,
+html[data-device=pgmaps][data-status-style=hidden] .ap-home {display:none}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-status {
+  padding-top:2px;
+  background:transparent;
+}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-clock {padding-left:0}
+html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-battery {padding-right:10px}
+/* Symbol point sizes describe an alignment box. Match the ink within
+   each box while leaving the original 48 pt touch targets untouched. */
+html[data-device=pgmaps] [data-testid=glass] img:is([data-symbol=map],
+  [data-symbol=viewfinder],[data-symbol=magnifyingglass],[data-symbol="location.fill"]) {scale:.90}
+html[data-device=pgmaps] [data-testid=glass] img[data-symbol=xmark] {scale:1.1}
+html[data-device=pgmaps] [data-testid=glass] img[data-symbol="info.circle"] {scale:.955}
 html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) .ap-home {
   background:white;
   opacity:.5;
@@ -553,7 +575,6 @@ html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) 
 [data-ios-toolbar=true] {padding-top:calc(var(--ap-top) + 5px)}
 .pg-sheet [data-ios-toolbar=true] {padding-top:0}
 [data-external-credits=true] [data-testid=street-credits]{display:none !important}
-[data-external-credits=true] [data-testid=map-scale-reading] {margin-left:-8px; margin-bottom:-8px;}
 [data-ios-search=true] input {outline:none}
 [data-ios-group=true] [data-ios-row=true]:not(:last-child)::after {
   content:"";
@@ -966,6 +987,75 @@ html[data-device=pgmaps] .pg-tabs:has([data-testid=current-explore]) .pg-platter
   [data-appearance=dark] .pg-sheet[data-ios-material=sheet] {--panel-group:#2c2c2e}
 }
 
+/* Ride options uses the same Form at both detents. The inset presentation
+   scales the content as a unit, including controls, headers and dividers. */
+.pg-sheet[data-ios-ride] {
+  --ride-secondary:rgb(60 60 67 / 60%);
+  --ride-divider:rgb(60 60 67 / 13%);
+  --ride-off:rgb(60 60 67 / 30%);
+}
+.pg-sheet[data-ios-ride][data-detent=medium][data-ios-material] {
+  --ride-secondary:rgb(36 36 42 / 52%);
+  --ride-off:rgb(32 40 62 / 43%);
+  --ios-shadow:0 -4px 18px rgb(17 32 51 / 10%);
+  border-radius:36px 36px 50px 50px;
+}
+.pg-sheet[data-ios-ride][data-detent=medium]:not([data-ios-sampled=true]) {
+  --ios-wash:color-mix(in srgb,var(--ios-solid) 55%,transparent);
+}
+.pg-sheet[data-ios-ride][data-detent=large] {
+  background:#f2f2f7 !important;
+  border-radius:37px 37px 0 0;
+  box-shadow:none;
+}
+[data-appearance=dark] .pg-sheet[data-ios-ride] {
+  --ride-secondary:#aeaeaf;
+  --ride-divider:rgb(235 235 245 / 16%);
+  --ride-off:rgb(118 118 128 / 60%);
+}
+[data-appearance=dark] .pg-sheet[data-ios-ride][data-detent=large] {background:#151517 !important}
+.pg-sheet[data-ios-ride] .pg-handle {position:relative;flex-basis:16px}
+.pg-sheet[data-ios-ride] .pg-handle span {
+  position:absolute;top:6px;left:calc(50% - 30px);width:60px;height:4px;
+}
+.pg-sheet[data-ios-ride][data-detent=medium] .pg-handle {flex-basis:15.33px}
+.pg-sheet[data-ios-ride][data-detent=medium] .pg-handle span {width:57.33px;top:5.667px;left:calc(50% - 28.665px)}
+.pg-sheet[data-ios-ride] [data-ios-navigation] {margin-inline:16px !important}
+.pg-sheet[data-ios-ride] [data-bar-item=cancellationAction] img {width:27px;height:27px}
+.pg-sheet[data-ios-ride] [data-ios-list] > :first-child {padding:0 16px 90px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section] {margin:15px 0 0 !important;gap:13px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section]:first-child {margin-top:16px !important}
+.pg-sheet[data-ios-ride] [data-ios-heading] {
+  margin:0 20px !important;top:2px;color:var(--ride-secondary) !important;
+  font-size:19px !important;line-height:24px !important;font-weight:600 !important;letter-spacing:-.53px !important;
+}
+/* Match the advance of the iPhone section headings in the bundled fallback. */
+html[data-app-font=inter] .pg-sheet[data-ios-ride] [data-ios-heading] {letter-spacing:-.17px !important}
+.pg-sheet[data-ios-ride] [data-ios-navigation] [dir] {font-size:19.333px !important;line-height:24px !important;letter-spacing:-.34px !important}
+.pg-sheet[data-ios-ride] [data-ios-row] > div > [dir]:first-child,
+.pg-sheet[data-ios-ride] .pg-toggle-row > [dir] {font-size:19px !important;line-height:24px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-group] {
+  padding:0 20px !important;gap:0 !important;border-radius:25px !important;
+}
+.pg-sheet[data-ios-ride] [data-ios-list] :is([data-ios-row],.pg-toggle-row) {min-height:56.333px !important}
+.pg-sheet[data-ios-ride] [data-ios-list] [data-ios-row][data-ios-subtitle] {min-height:74px !important}
+.pg-sheet[data-ios-ride] [data-ios-row][data-ios-subtitle] > div {gap:2px !important}
+.pg-sheet[data-ios-ride] [data-ios-group] > :is([data-ios-row],.pg-toggle-row,.ap-picker):not(:last-child)::after {
+  content:'';position:absolute;inset:auto 0 0;height:1px;
+  background:var(--ride-divider);pointer-events:none;
+}
+.pg-sheet[data-ios-ride] .pg-toggle-row {position:relative}
+.pg-sheet[data-ios-ride] .pg-toggle {width:63px;height:28px;margin-right:-2px;background:var(--ride-off)}
+.pg-sheet[data-ios-ride] .pg-toggle[data-on=true] {background:var(--ride-tint)}
+.pg-sheet[data-ios-ride] .pg-toggle .pg-form-thumb {width:37px;height:24px;top:2px;left:2px}
+.pg-sheet[data-ios-ride] .pg-toggle[data-on=true] .pg-form-thumb {transform:translateX(22px)}
+.pg-sheet[data-ios-ride] .ap-picker {
+  position:relative;min-height:71.667px;padding-inline:12px;justify-content:flex-start;gap:6px;
+  color:var(--ride-tint);font-size:19px;line-height:24px;letter-spacing:-.49px;
+}
+.pg-sheet[data-ios-ride][data-detent=medium] .ap-picker {color:var(--ap-foreground)}
+.pg-sheet[data-ios-ride] .ap-picker > svg {color:var(--ride-tint);opacity:1}
+
 /* iOS alerts remain inside the device, including under keyboard navigation. */
 dialog.ap-alert {
   position:fixed;
@@ -1086,4 +1176,63 @@ dialog.ap-choice-host{
 }
 .ap-popover[data-side=bottom]::before{bottom:calc(100% - 1px)}
 .ap-popover[data-side=top]::before{top:calc(100% - 1px);transform:rotate(180deg)}
+/* The outdoors trigger includes the map symbol. Keep its icon and
+   chevrons inset by the app's padding as the system font changes. */
+[data-testid=indoor-floor] [data-testid=glass]:has(> [data-symbol=map]){
+  min-width:157px;justify-content:space-between;
+}
+/* UIKit dims the selected tab behind the floor popover. Retain the
+   app's accent on the active map and restore it on dismissal. */
+@media (forced-colors:none) and (prefers-contrast:no-preference){
+  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
+    .pg-tabs[data-control=UITabBar] button[aria-selected=true]{color:#8e8e93}
+}
+dialog.ap-choice-host:has([data-ios-surface=floor])::backdrop{background:transparent}
+.ap-popover[data-ios-surface=floor]{
+  border-radius:36px;
+  --ios-frost:12px;
+  --ios-saturation:165%;
+  --ios-wash:rgb(255 255 255 / 64%);
+  --ios-ring:rgb(20 24 30 / 24%);
+  --ios-shadow:0 10px 30px rgb(19 37 48 / 13%),0 2px 7px rgb(19 37 48 / 6%);
+}
+[data-appearance=dark] .ap-popover[data-ios-surface=floor]{--ios-wash:rgb(35 35 38 / 72%)}
+.ap-popover[data-ios-surface=floor][data-ios-sampled=true]{--ios-wash:transparent}
+/* On a dense Chromium display the compositor can blend unblurred
+   map labels into the outermost filter pixels. Give the filter room
+   beyond the visible panel, then clip the finished glass to its radius.
+   WebKit's separate map backing uses its own clipping and tint. */
+@media (min-resolution:2dppx) {
+  .ap-popover[data-ios-surface=floor][data-ios-sampled=true] {
+    --ios-filter:none;
+  }
+  .ap-popover[data-ios-surface=floor][data-ios-sampled=true] .ap-popover-content::before {
+    content:'';
+    position:absolute;
+    inset:-28px;
+    clip-path:inset(28px round 36px);
+    pointer-events:none;
+    background:rgb(255 255 255 / 64%);
+    backdrop-filter:saturate(var(--ios-saturation)) blur(var(--ios-frost));
+  }
+  [data-appearance=dark] .ap-popover[data-ios-surface=floor][data-ios-sampled=true] .ap-popover-content::before {
+    background:rgb(35 35 38 / 72%);
+  }
+}
+.ap-popover[data-ios-surface=floor] [data-ios-floor-list]{max-height:var(--ap-floor-room,100dvh)}
+.ap-popover[data-ios-surface=floor] [data-symbol=checkmark]{
+  transform:translate(-1.5px,.5px) scaleY(1.3);
+}
+.ap-popover[data-ios-surface=floor]::before{
+  height:14px;
+  clip-path:path('M0 14 C6 14 9 9 15.5 1 Q18 -1 20.5 1 C27 9 30 14 36 14 Z');
+  background:color-mix(in srgb,var(--ios-solid) 96%,transparent);
+  -webkit-backdrop-filter:saturate(165%) blur(12px);
+  backdrop-filter:saturate(165%) blur(12px);
+}
 @media(prefers-reduced-transparency:reduce){.ap-popover::before{background:var(--ios-solid)}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  .ap-popover[data-ios-surface=floor]::before{
+    background:var(--ios-solid);-webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}

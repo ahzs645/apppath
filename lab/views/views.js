@@ -1,8 +1,10 @@
 import { isVisible } from './ready.js';
+import { createMapCredits } from './credits.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
 const phone = $('phone');
+const setCreditFrame = createMapCredits($('stage'));
 const menu = $('items');
 const group = $('group');
 const search = $('search');
@@ -143,6 +145,8 @@ function pause() {
   button.querySelector('use').setAttribute('href', '#play-icon');
   button.querySelector('span').textContent = 'Play';
 }
+$('map-credit').addEventListener('focusin', pause);
+$('map-credit').addEventListener('pointerdown', pause);
 
 function schedule() {
   clearTimeout(advance);
@@ -168,6 +172,7 @@ function open(row) {
   iframe.src = row.url;
   iframe.title = row.app + ' · ' + row.title;
   $('open-app').href = iframe.src;
+  setCreditFrame(row.app === 'PGMaps' ? iframe : null);
   phone.replaceChildren(iframe);
   const started = Date.now();
   let listening,

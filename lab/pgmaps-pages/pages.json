@@ -6,6 +6,7 @@
     ["field","Field","Tap Place to add a point without GPS."]
   ],
   "Map panels": [
+    ["map-credits","Basemap credits","Tap Map information in Explorer to see the sources for the current map.","explore"],
     ["search","Search","Tap the magnifying glass in Explore and enter a place or layer."],
     ["results","Results","Tap the Explorer heading to browse layers and locations."],
     ["detail","Place details","Select a result. The first result can change as records update."],
@@ -53,6 +54,12 @@
   "UNBC campus": [
     ["unbc-search","Find a place","Use the magnifying glass in UNBC campus. Type a room number, name or path.","open-unbc"],
     ["unbc-info","Map information","Use the information button for floor display settings and campus sources.","open-unbc"],
+    ["unbc-sources","Campus sources","In Map information, scroll to the campus data providers and visitor notices.","open-unbc"],
+    ["unbc-credits","Campus basemap credits","In Campus sources, tap Basemap credits to open the current map’s attribution sheet.","open-unbc"],
+    ["unbc-floor-picker","Choose a floor","Choose Campus outdoors from Floor 1, then tap Campus to reopen the floor menu over the outdoor map.","open-unbc"],
+    ["unbc-floor-2","Floor 2","Open the floor selector and choose Floor 2.","open-unbc"],
+    ["unbc-flat","Floor 1 in 2D","Tap 2D to see a plan view. Tap 3D to return to the tilted map.","open-unbc"],
+    ["unbc-outdoors","Campus outdoors","Open the floor selector and choose Campus outdoors for the buildings and paths.","open-unbc"],
     ["unbc-directions","Campus directions","Choose Directions to set a route or try an example.","open-unbc"],
     ["unbc-from","Starting point","Open Directions, then choose a starting point.","open-unbc"],
     ["unbc-to","Destination","Open Directions and choose a destination.","open-unbc"],
