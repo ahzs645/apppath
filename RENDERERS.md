@@ -46,6 +46,23 @@ The strongest counterexample to relying on compiler counts is the difference bet
 
 The [private screen browser](scripts/apps/research/README.md) keeps observations on the two app revisions separate. Its tests check a foreground label, a selection or a map change and the return path where available. Each shortcut needs its own launch evidence. The hosted support table and this local comparison have separate build inputs.
 
+## TCGer release build
+
+The [live TCGer dashboard](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-home) runs the selected SwiftUI views described in the [mobile build notes](scripts/apps/README.md). A separate compiler test checks the unmodified iOS release at `320fdd09`. It uses UIKitWeb at `987c6bd8`, the framework compatibility modules from the same checkout, and the Swift 6.4.4 WASI SDK.
+
+**20 of 26 imports passed.** [The full results](scripts/lab/support/release-imports.json) include submodules. The compiler accepted `CoreImage` but could not import `CoreImage.CIFilterBuiltins`. It also lacked `CoreML`, `CoreMedia`, `CoreVideo`, `VideoToolbox` and `VisionKit`. The [public comparison](https://projects.ahmadjalil.com/apppath/lab/support/#tcger) lists both groups.
+
+Typechecking all 148 original Swift sources stopped at the Core Image submodule in `BinderPageScanner.swift`. A diagnostic pass over 110 files that skipped the scanner and page review sources still had a reference to `CardScannerView` in `ContentView`. The reduced model checks also needed `BinderPageRecord`. An import test cannot establish that a framework implements a device service. The sample dashboard, larger SwiftAnywhere builds and isolated source examples each have their own coverage.
+
+To reproduce, run [the import probe](scripts/apps/research/release-imports.py) with a clean, authorized release checkout and the [Linux UIKitWeb prerequisites](scripts/apps/README.md#rebuild-and-verify-on-linux). It prepares a separate package under `.runtimes/mobile-uikit/Examples/AppPathImports`. Each import is compiled in its own source file. The script then checks the 148 source files together. Only module names, pass or missing results, version pins and the aggregate build outcome go into the JSON.
+
+```sh
+export TCGER_RELEASE=/path/to/tcger-release
+python3 -B scripts/apps/research/release-imports.py --check
+```
+
+Use `--prepare` to inspect the generated package without compiling it. Use `--scratch <path-to-.build/wasm>` to reuse a build containing the same framework products. A matching snapshot includes the expected failure of the complete app to typecheck.
+
 ## Liquid Glass Examples
 
 The [gallery](https://github.com/pchelnikov/Liquid-Glass-Examples/tree/07ef7a2ca5e1d361a41dc14a076f9f8a2b6ec0bc) is pinned to 07ef7a2. The **Gallery** pane runs six source examples through the DOM renderer. Switch among Variants, Containers, Contrast, Light & dark, Icons and Tint. In Tint, click Like to change the Swift state. The DOM renderer draws a translucent panel even for Identity and replaces some symbols with dots. Open the original screenshots in either pane to check the differences. Reference images are static and screen layouts differ. There is no iOS device measurement of refraction, accessibility, animation timing or GPU performance here.

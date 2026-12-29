@@ -17,6 +17,31 @@ export function sharedRoute(a,b){
     if(f&&m&&f.from===m.from&&f.action.x===m.action.x&&f.action.y===m.action.y)
       return 'Filters and Magic from Home search';
   }
+  // The same scroll exposes the copy expander and the row actions.
+  const copies=byId.get('release-binder-middle'),print=byId.get('release-card-print-row');
+  if(copies&&print){
+    const [left,right]=[copies,print].map(s=>s.events[s.after-1]);
+    const expand=edge(copies.id,'out'),swipe=print.events[print.after];
+    if(left?.from&&left.from===right?.from&&left.from!==a.state&&
+       [left,right].every(e=>e.to===a.state&&e.action?.kind==='scroll'&&e.action.dy===407)&&
+       expand?.action.icon==='chevron.down'&&swipe?.from===a.state&&
+       swipe.to&&swipe.to!==a.state&&swipe.to!==expand.to&&swipe.action?.kind==='drag'&&
+       swipe.action.x2>swipe.action.x&&swipe.action.y2===swipe.action.y)
+      return 'Expand copies or swipe Lightning Bolt from the same binder position';
+  }
+  // A new binder and a populated binder open the same blank search form.
+  const first=byId.get('project-binder-first-card'),again=byId.get('project-binder-add-again');
+  if(first&&again){
+    const empty=edge(first.id,'in'),plus=edge(again.id,'in');
+    const query=s=>{
+      const tap=edge(s.id,'out'),input=s.events[s.after+1];
+      if(tap?.action.label==='Search for cards...'&&input?.from===tap.to&&input.action?.kind==='input')
+        return input.action.value;
+    };
+    if(empty?.action.label==='Add Your First Card'&&plus?.action.x===357&&plus.action.y===84&&
+       empty.from!==plus.from&&query(first)==='Lotus'&&query(again)==='NoSuchCard')
+      return 'Add the first card or search for another card after adding Black Lotus';
+  }
   const returns=id=>{
     const stop=byId.get(id);
     if(!stop)return;

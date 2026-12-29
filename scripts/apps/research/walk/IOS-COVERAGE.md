@@ -2,6 +2,23 @@
 
 Use the screen browser to follow a recorded path, then use the event trace to look for a missing stop. The strongest lead in the first review was the state between selecting a print and confirming it. It now has a capture and a check for the selected row.
 
+## Latest checked sessions
+
+The private trace with SHA-256 prefix `868190feffe0` includes the rerun of nine glass and search flows per build. All 86 sessions passed the [capture check](tcger-check.js). Run `node scripts/apps/research/walk/tcger-check.js` with the private capture tree to recompute these counts. The public [view browser](../../../../VIEWS.md) uses a smaller UIKitWeb app.
+
+| SwiftAnywhere build | Sessions | Recorded events | Capture stops | Distinct bodies | Distinct state signatures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Release `320fdd09` | 38 | 390 | 158 | 157 | 154 |
+| Project `33e53f52` | 48 | 514 | 192 | 190 | 186 |
+
+A body compares decoded pixels below the first 57 rows, where the clock can change. A state signature uses the runtime trace. A signature can stay the same while the displayed pixels change. The [shared screen checks](tcger-shared.js) keep three repeated bodies with distinct paths.
+
+- The release binder shows Charizard ex and Lightning Bolt together. Expanding copies and swiping a row both start at the same scroll position.
+- The project app opens the blank picker from an empty binder and opens it again after adding Black Lotus. The two searches exercise a hit and an empty result.
+- The project app opens the same detail view from owned cards and from the catalogue. Done must return to the correct list in each case.
+
+The [unit tests](tcger-shared.test.js) reject unmatched entry and exit gestures. The captures show specific paths through a seeded collection. They cannot establish that every account, permission or network state is reachable.
+
 ## What the trace proves
 
 Recompute candidates against the latest walks with `node scripts/apps/research/walk/tcger-gaps.js`.

@@ -63,6 +63,7 @@
         color: #465f65;
         max-width: 75ch;
       }
+      .release-check,
       article,
       .table,
       aside {
@@ -70,6 +71,17 @@
         background: white;
         border-radius: 17px;
         padding: 20px;
+      }
+      .release-check summary {
+        cursor: pointer;
+        font-weight: 650;
+        color: #116458;
+      }
+      .release-check p {
+        overflow-wrap: anywhere;
+      }
+      .release-check p:last-child {
+        margin-bottom: 0;
       }
       article > h3 {
         font-size: 19px;
@@ -391,6 +403,7 @@
       <div class="links">
         <a href="../../#both">Open both apps</a>
         <a href="#runtime">Runtime checks</a>
+        <a href="#tcger">TCGer build</a>
         <a href="#projects">Compare projects</a>
         <a href="https://github.com/ahzs645/apppath/blob/main/RENDERERS.md">Methods and sources</a>
       </div>
@@ -447,6 +460,24 @@
         coordinator. A working tab bar only covers the tab interaction. Map data, symbols, sheets and device
         services each have their own dependencies.
       </p>
+      <h2 id="tcger">Why does TCGer open a subset?</h2>
+      <p>
+        The <a href="../../AppPath-Views.html#uikit-home">live dashboard</a> runs selected SwiftUI screens
+        with a local collection. The complete iOS release also uses camera and image processing frameworks.
+        The Swift compiler stopped at <wbr />CoreImage.CIFilterBuiltins when checking all 148 source files.
+      </p>
+      <details class="release-check">
+        <summary id="import-summary">Inspect the Swift imports</summary>
+        <p><strong>Missing</strong><br /><span id="unavailable"></span></p>
+        <p><strong>Import accepted</strong><br /><span id="available"></span></p>
+        <p class="source">
+          A framework can import while some methods or device services remain unavailable.
+          <a href="https://github.com/ahzs645/apppath/blob/main/RENDERERS.md#tcger-release-build"
+            >Build notes</a
+          >
+          · <a href="release-imports.json">Download results</a>
+        </p>
+      </details>
       <h2 id="projects">Compare projects</h2>
       <p>
         Find a runtime, framework or way to stream a native device. Local tests range from a single library to

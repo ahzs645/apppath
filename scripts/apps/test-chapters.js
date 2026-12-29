@@ -41,7 +41,7 @@ async function read(page,id,title,folder) {
   page.on('pageerror',e=>errors.push(e.message.slice(0,180)));
   // A touch delivered to MapLibre can take another compositor frame while
   // the WASM guest finishes drawing the chapter menu on a software GPU.
-  page.setDefaultTimeout(record?110000:35000);
+  page.setDefaultTimeout(record?240000:35000);
   await observeMaps(page);
   await page.goto(new URL('?page='+id,root).href,{waitUntil:'domcontentloaded',timeout:record?122000:45000});
   await menu.waitFor({timeout:record?240000:52000});

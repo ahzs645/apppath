@@ -8,6 +8,17 @@ const projects = read('projects');
 const byID = new Map(projects.map((p) => [p.id, p]));
 const { targets, actions } = read('additional');
 
+test('The full release checks submodules separately from the top-level module', () => {
+  const release = read('release-imports');
+  assert.equal(release.sources, 148);
+  assert.equal(release.typechecked, false);
+  assert.equal(Object.keys(release.imports).length, 26);
+  assert.equal(Object.values(release.imports).filter((status) => status === 'ok').length, 20);
+  assert.equal(release.imports.CoreImage, 'ok');
+  assert.equal(release.imports['CoreImage.CIFilterBuiltins'], 'missing');
+  assert.equal(release.imports.UIKit, 'ok');
+});
+
 test('Every UIKit comparison identifies the evidence and links to the project', () => {
   assert.equal(byID.size, projects.length);
   assert.equal(projects.length, 28);
