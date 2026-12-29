@@ -58,6 +58,7 @@ npm test
 npm run test:walk-models
 npm run check:pgmaps-catalogue
 npm run check:site
+npm run test:support
 npm run test:views
 npm run test:views -- uikit-search-card project-example-sidecar-slideshow--chapter-1
 ```
@@ -65,6 +66,18 @@ npm run test:views -- uikit-search-card project-example-sidecar-slideshow--chapt
 `test:views` uses Chromium by default. Add `-- --webkit` for a compatible Playwright WebKit installation. It opens the public HTML, checks the selected frame, verifies the direct link and inspects the narrow layout, filtering and playback controls. Use `PAGES_URL` with a trailing slash to test the deployed build. Use [the page test](scripts/apps/test-pgmaps.js), [reader checks](scripts/apps/test-chapters.js) and [control checks](scripts/apps/test-controls.js) for deeper assertions.
 
 Use a clean public build. Keep `APPPATH_PRIVATE_REFERENCE` unset. The [publication script](scripts/pages/publish.sh) checks the assembled directory, pushes the static site to `gh-pages` and writes [its exact revision](scripts/pages/revision.txt). Commit the revision alongside the source on `main`. The [Pages workflow](.github/workflows/pages.yml) checks out that revision. For a separate staging directory pass it to `npm run check:site -- <directory>`. Review the file diff before pushing. A source push without a changed deployment pin does not publish new assets.
+
+The packaging job checks the pinned tree against the catalogue, comparison data, guide images and font allowlist on `main`. It uploads a separate archive for each attempt and verifies its ID, name and nonzero size before the deploy job receives Pages permissions. If metadata is delayed, the check retries for up to one minute. If deployment still fails, inspect that run's upload and rerun it against the same pin.
+
+After deployment, exercise the canonical links and both phone widths against the public host.
+
+```sh
+export PAGES_URL=https://projects.ahmadjalil.com/apppath/
+npm run test:support
+npm run test:views -- uikit-home uikit-search-card explore project-example-sidecar-slideshow--chapter-1
+```
+
+The support check covers the compiler table, runtime rows, project filters and a two-column comparison on phones. The view check opens the Swift dashboard and search, the Expo map and a numbered chapter. The [mobile app tests](scripts/apps/test-uikit.js) also change a binder, check card totals and switch PGMaps tabs. These write to a temporary browser session.
 
 ## Private comparisons and deeper coverage
 
