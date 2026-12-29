@@ -110,9 +110,10 @@ async function read(page,id,title,folder) {
       if(!article || !chapter)return false;
       return article.height>75 && article.height<innerHeight && chapter.height>15 &&
         Math.abs(article.top-chapter.top)<6;
-    // On large projects the previous chapter can remain visible for the
-    // entire old wait while the new layer and paragraph finish together.
-    },{index,layout},{timeout:record?165000:14500});
+    // Poll the selection and actual paragraph position independently of
+    // the frame clock. A large thematic layer can occupy the GPU for
+    // several frames while the DOM is already at its new scroll position.
+    },{index,layout},{polling:240,timeout:record?240000:14500});
   }
   async function choose(previous,target){
     await open();
@@ -199,10 +200,13 @@ try {
       failures.push(id);
       console.error('Failed',id,error.message.split('\n')[0].slice(0,210));
       writeFileSync(folder+'/details.txt',error.stack);
-      await page.screenshot({path:folder+'/failed.png'}).catch(()=>{});
+      // Read the pre-capture layout. The compositor can stall long enough
+      // for the selected tab and the chapter to change during a screenshot.
       const diagnostic=await page.evaluate(()=>[...document.querySelectorAll('[data-testid^="story-"]')].map(n=>
-        [n.dataset.testid,n.ariaLabel,Math.round(n.getBoundingClientRect().top),n.offsetHeight])).catch(()=>[]);
+        [n.dataset.testid,n.ariaLabel,Math.round(n.getBoundingClientRect().top),n.offsetHeight,
+          n.getAttribute('aria-selected'),getComputedStyle(n).borderBottomColor])).catch(()=>[]);
       writeFileSync(folder+'/layout.json',JSON.stringify(diagnostic,null,2));
+      await page.screenshot({path:folder+'/failed.png'}).catch(()=>{});
     } finally{await page.close()}
   }
   assert.deepEqual(failures,[]);

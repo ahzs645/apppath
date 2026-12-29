@@ -16,12 +16,13 @@ const marks={appearance:'Accent colour',regional:'Hide BC layers',forecast:'@for
   favourite:'@open-favourite',downloadInfo:'@open-download','unbc-search':'Suggested places','unbc-info':'@indoor-make-default',
   'unbc-directions':'@indoor-example-0','unbc-from':'Starting point','unbc-to':'Destination','unbc-entrances':'Entrances',
   'unbc-route':'Start','unbc-steps':'@indoor-step-0','unbc-follow':'@indoor-maneuver',
+  'map-credits':'MapLibre Native iOS','unbc-credits':'MapLibre Native iOS','unbc-sources':'@indoor-basemap-credits',
+  'unbc-floor-picker':'@indoor-floor-campus','unbc-outdoors':'Campus','unbc-floor-2':'Floor 2','unbc-flat':'3D',
   'ski-hills':'@ski-hill-hart','ski-runs':'Runs and lifts','ski-details':'Check signs at the hill for current closures.',
   'ski-options':'@ski-plan','ski-route':'@ski-swap','ski-forecast':'Avalanche forecast',
   'maps-filter':'@mode-parks',options:'Manage downloads',query:'@match-place-0',columns:'Restore default columns',summary:'Median'};
 assert.deepEqual(keys.toSorted(),Object.keys(marks).toSorted());
 const ids=process.env.SHORTCUTS?process.env.SHORTCUTS.split(','):keys;
-const time=Number(process.env.SHORTCUT_TIMEOUT||52000);
 mkdirSync(folder,{recursive:true});
 const browser=await (wk?webkit:chromium).launch({
  ...(wk?{executablePath:process.env.WEBKIT_PATH}:{executablePath:chromePath(),args:['--enable-unsafe-swiftshader']}),
@@ -40,6 +41,7 @@ const newPage=async()=>{
 try{
   for(const [index,id] of ids.entries()){
     assert(keys.includes(id),id);key=id;
+    const time=Number(process.env.SHORTCUT_TIMEOUT||(id.startsWith('unbc-')?270000:52000));
     const start=Date.now();
     const initial=index%7===0||!page||page.isClosed();
     if(initial)await newPage();
@@ -53,7 +55,15 @@ try{
     try{
       await marker.waitFor({timeout:time});
       await frame.locator('html[data-shortcut=ready]').waitFor({state:'attached',timeout:time});
-      if(id==='maps-filter'){
+      if(id==='unbc-floor-picker'){
+        const menu=frame.locator('dialog[open] [data-ios-surface=floor]');
+        assert(await menu.isVisible());
+        const campus=menu.getByTestId('indoor-floor-campus');
+        assert.equal(await campus.getAttribute('aria-pressed'),'true');
+        assert(await campus.locator(':scope > canvas[data-uikit=UIButton]').isVisible());
+        assert.equal(await frame.getByTestId('indoor-floor').getAttribute('aria-label'),'Floor, Campus');
+        assert(await frame.getByLabel('Fit campus',{exact:true}).isVisible());
+      }else if(id==='maps-filter'){
         assert.equal(await frame.getByPlaceholder('Find a map').inputValue(),'parks');
         assert(!(await frame.getByTestId('mode-food').isVisible()));
       }else if(id==='query')assert.equal(await frame.getByPlaceholder('Search places and layers').inputValue(),'Park');

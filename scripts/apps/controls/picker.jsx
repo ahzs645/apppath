@@ -37,7 +37,7 @@ export function ChoiceMenu({choices,selected,pick,label,testID,disabled,caption}
 
 // A standard action menu has the same hit testing, glass and keyboard
 // behavior as a picker. Only pickers expose mutually exclusive choices.
-export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=false,popover=false}){
+export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=false,popover=false,floor=false}){
   const dialog=useRef(),menu=useRef();
   const touched=useRef(false);
   function preventOpeningClick(event){
@@ -63,13 +63,21 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
       const top=(parseFloat(page.getPropertyValue('--ap-top'))||10)+6;
       const end=innerHeight-(parseFloat(page.getPropertyValue('--ap-bottom'))||12)-6;
       if(popover){
+        if(floor){
+          panel.style.removeProperty('--ap-floor-room');
+          panel.style.removeProperty('max-height');
+        }
         const middle=area.left+area.width/2;
         const below=end-area.bottom-13,above=area.top-top-13;
         const down=below>=panel.scrollHeight||below>=above;
         const room=Math.max(1,down?below:above);
         const height=Math.min(panel.scrollHeight,room);
         const y=down?area.bottom+13:area.top-height-13;
-        const x=Math.max(edge,Math.min(innerWidth-edge-panel.offsetWidth,middle-panel.offsetWidth/2));
+        // Keep the pointer clear of the floor card's 36pt corner even
+        // when the shorter indoor label replaces the outdoor trigger.
+        const inset=floor ? Math.max(edge,Math.min(28,middle-54,(innerWidth-panel.offsetWidth)/2)) : edge;
+        const x=Math.max(inset,Math.min(innerWidth-inset-panel.offsetWidth,middle-panel.offsetWidth/2));
+        if(floor)panel.style.setProperty('--ap-floor-room',room+'px');
         panel.dataset.side=down?'bottom':'top';
         panel.style.setProperty('--ap-arrow',Math.max(28,Math.min(panel.offsetWidth-28,middle-x))+'px');
         Object.assign(panel.style,{left:x+'px',top:y+'px',maxHeight:room+'px',
@@ -89,6 +97,7 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
     const focus=popover?panel.querySelector('[aria-pressed=true]')||rows[0]:
       rows[current]&&!rows[current].disabled?rows[current]:panel.querySelector('button:enabled');
     focus?.focus({preventScroll:true});
+    if(floor)focus?.scrollIntoView({block:'nearest'});
     if(!popover&&focus)panel.scrollTop=Math.max(0,focus.offsetTop-(panel.clientHeight-focus.offsetHeight)/2);
     window.addEventListener('resize',position);
     return ()=>{
@@ -96,7 +105,7 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
       outer.close();
       if(button?.isConnected)button.focus({preventScroll:true});
     };
-  },[anchor,current,popover]);
+  },[anchor,current,popover,floor]);
   function keys(e){
     if(e.key==='Escape'){dismissOnEscape(e);close();return}
     const rows=[...menu.current.querySelectorAll('button:enabled,[role=button]:not([aria-disabled=true])')];
@@ -119,7 +128,7 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
         onClick={close}/>
       <div ref={menu} id={id} className={'ap-choice-list'+(actions?' ap-action-list':popover?' ap-popover':'')}
         role={popover?'group':'menu'}
-        data-ios-material="regular" aria-label={label}>
+        data-ios-material="regular" data-ios-surface={floor?'floor':undefined} aria-label={label}>
         {popover?<div className="ap-popover-content">{children}</div>:children}
       </div>
     </dialog>,document.body);

@@ -10,6 +10,25 @@ export function isVisible(doc, row) {
   if (row.app === 'TCGer') return doc.querySelector('#app canvas') && 'ready';
   const root = doc.getElementById('mobile');
   if (!root?.childElementCount || doc.defaultView.appPathUIKit?.name !== 'UIKitWeb') return;
+  const { id } = row;
+  const campus = id === 'open-unbc' || id.startsWith('unbc-');
+  const requiresMap = campus || id === 'map-credits' || id === 'explore' || id.startsWith('mode-');
+  if (id === 'open-cloudburst') {
+    // The terrain modal is outside #mobile. Its map can be blank even
+    // after Explorer has finished drawing underneath it.
+    const text = doc.body.innerText;
+    if (/Could not load terrain|3D terrain requires|PGMaps couldn’t display/i.test(text)) return 'manual';
+    const widget = doc.querySelector('iframe[data-widget="TerrainDOM"]');
+    const canvas = widget?.contentDocument?.querySelector('canvas[data-cloud-terrain]');
+    if (
+      !canvas?.clientWidth ||
+      !canvas.clientHeight ||
+      !widget.sandbox.contains('allow-scripts') ||
+      !/[-\d,.]+\s+(m|ft)\s+–\s+[-\d,.]+\s+\1\b/.test(text)
+    )
+      return;
+    return 'ready';
+  }
   // PGMaps portals readers alongside #mobile. The Maps list can finish
   // rendering behind a sheet and show a different title or loading state.
   const project = row.id.startsWith('project-');
@@ -65,8 +84,31 @@ export function isVisible(doc, row) {
     )
       return;
     if (row.id === 'project-iea-data-centres' && !/Choose snapshot|\d+ hub records/.test(text)) return;
-  } else if (row.id.startsWith('online-')) {
+  } else if (campus) {
+    // The floor drawing stays mounted but aria-hidden when integrated
+    // into MapLibre. The maneuver card replaces the legend while following.
+    if (!doc.querySelector('iframe[data-widget="IndoorDOM"]')) return;
+    const control = id === 'unbc-follow' ? 'indoor-maneuver' : 'indoor-legend';
+    if (!doc.querySelector('[data-testid="' + control + '"]')) return;
+  } else if (id.startsWith('online-')) {
     if (!doc.querySelector('iframe[title="PGMaps online workspace"]')) return;
   }
+  if (['explore', 'maps', 'field', 'saved'].includes(id) && !doc.querySelector('[data-testid="current-' + id + '"]'))
+    return;
+  if (id === 'explore' || id.startsWith('mode-')) {
+    if (/Tap to retry/i.test(text)) return 'manual';
+    if (!doc.querySelector('.maplibregl-canvas')) return;
+    if (id === 'mode-projects') {
+      if (!doc.querySelector('[data-testid="result-0"]')) return;
+    } else {
+      const title = id === 'explore' ? 'Explorer' : row.title;
+      const found = Array.from(doc.querySelectorAll('[aria-label]')).some(
+        (el) => el.ariaLabel?.startsWith(title + '. ') && !/loading/i.test(el.ariaLabel),
+      );
+      if (!found) return;
+    }
+  }
+  if (requiresMap && doc.querySelector('.maplibregl-map[data-map-drawing="pending"]')) return;
+  if (['map-credits','unbc-credits'].includes(id) && !doc.querySelector('dialog.pg-credits[open] a[href]')) return;
   return 'ready';
 }

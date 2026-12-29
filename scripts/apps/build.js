@@ -1,4 +1,7 @@
+import {campusAliases,installCampus,mapControlType} from './pgmaps/campus-loader.js';
 import { widgets } from './pgmaps/widget-loader.js';
+import { installLabExport } from './pgmaps/lab-export-loader.js';
+import { installRideSchool } from './pgmaps/ride-school-loader.js';
 import { build } from 'esbuild';
 import { resolve, dirname, join } from 'node:path';
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs';
@@ -27,6 +30,7 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
         ...(!snapshot?{'@/maps/project-explorer/adapters/ieaHubs':fieldReader+'/src/maps/project-explorer/adapters/ieaHubs.ts'}:{}),
         ...(snapshot?{'@pgmaps/geo-toolkit/terrain':packages+'/geo-toolkit/src/terrain/index.ts'}:{}),
         'apppath-pgmaps-launch': host + '/pgmaps/launch.js',
+        ...(!snapshot?campusAliases(host,fieldReader):{}),
         'apppath-pgmaps-hubs': host + '/pgmaps/hubs.js',
         'apppath-pgmaps-store': host + '/pgmaps/store-view.js',
         '@': repo + '/src',
@@ -118,20 +122,41 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
               }
               return {contents,loader:'ts',resolveDir:dirname(path)};
             });
+            if(!snapshot) installCampus(b, fieldReader);
+            if(!snapshot) installRideSchool(b, repo, fieldReader);
             // PGMaps' own public, fictional loop demonstration. Keep the
             // rest of the app's zip imports as URLs, including offline packs.
             b.onResolve({filter:/^apppath-store-loop$/},()=>({
               path:join(repo,'public/field/sample.pgmaps.zip'),namespace:'store-loop',
             }));
             b.onLoad({filter:/.*/,namespace:'store-loop'},({path})=>({contents:read(path),loader:'binary'}));
-            widgets(b, repo);
+            // In PGMaps, map-data supplies both terrain and a native gzip
+            // decoder. Only bind terrain here. Other imports retain PGMaps'
+            // streaming, cancellable browser decoder.
+            b.onResolve({ filter: /^\.\.\/\.\.\/modules\/map-data$/ }, ({ importer }) => {
+              if (importer === join(root, 'src/maps/useNativeTerrain.ts'))
+                return { path: 'apppath-map-terrain', external: true };
+            });
+            widgets(b, repo, !snapshot);
+            // The web bridge fetches and decodes the first DEM tiles before
+            // reporting a height. A cold software GL context can exceed the
+            // native 5 s budget even when every response is successful.
+            if(!snapshot)b.onLoad({filter:/\/apps\/mobile\/src\/maps\/attachTerrain\.ts$/},({path})=>{
+              const source=read(path,'utf8');
+              const deadline='const deadline = setTimeout(() => finish(false), 5000)';
+              if(source.split(deadline).length!==2)throw Error('Check PGMaps elevation timeout');
+              return {contents:source.replace(deadline,deadline.replace('5000',
+                'waitForGround ? bridge.groundTimeout(tag) : 5000')),loader:'ts'};
+            });
+            if (!snapshot) installLabExport(b, root);
             // Notice is an ordinary View, not a glass control. Include it
             // in the map attribution layout just like the position banner.
             b.onLoad({filter:/\/apps\/mobile\/src\/components\/MapChrome\.tsx$/},({path})=>{
               const code=read(path,'utf8');
               const marker='<View style={[styles.notice,';
               if(code.split(marker).length!==2)throw Error('Check PGMaps notice anchor');
-              return {contents:code.replace(marker,'<View testID="map-notice" style={[styles.notice,'),loader:'tsx'};
+              const chrome = snapshot ? code : mapControlType(code);
+              return {contents:chrome.replace(marker,'<View testID="map-notice" style={[styles.notice,'),loader:'tsx'};
             });
             b.onLoad({ filter: /\/apps\/mobile\/src\/App\.tsx$/ }, ({ path }) => {
               const code = read(path, 'utf8');

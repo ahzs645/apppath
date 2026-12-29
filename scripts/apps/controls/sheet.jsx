@@ -6,6 +6,7 @@ import { dismissOnEscape } from './escape.js';
 // Pass that ratio to UILabel so it measures its own text at the final size.
 // The browser still lays out a full-height line and a full-size tap target.
 export const SheetScale = React.createContext(1);
+export const SheetTint = React.createContext(null);
 const key = (value) => (typeof value === 'string' ? value : (value?.height ?? 'fraction-' + value?.fraction));
 const viewport = () => window.visualViewport?.height || window.innerHeight;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -46,16 +47,30 @@ function SheetPanel({ host, group, close }) {
   const pointer = useRef(null);
   const frame = useRef(null);
   const latest = useRef({});
+  // Take the name from the same navigationTitle that the source passed
+  // down to its toolbar. The wrapper Group carries only presentation state.
+  const navigation = React.Children.toArray(group.props.children)[0];
+  const toolbar = React.Children.toArray(navigation?.props?.children)[0];
+  const body = React.Children.toArray(toolbar?.props?.children)[0];
+  const title = [body, ...React.Children.toArray(body?.props?.children)]
+    .flatMap((view) => view?.props?.modifiers ?? [])
+    .find((m) => m?.name === 'navigationTitle')?.args[0];
+  // Ride options presents a Form over its own full-screen modal. The
+  // card colour applies to the expanded form. The resting one is glass.
+  const ride=host!==document.body && title==='Ride options' && height>width && width<700;
+  const tint=ride ? prop('tint')[0] : undefined;
   // A standard iPhone form floats at the medium detent. Numeric reader
   // strips, custom backgrounds and wide split views own their own layout.
-  const form=height>width && width<700 && !surface && sizes.includes('medium') &&
+  const form=height>width && width<700 && (ride || !surface) && sizes.includes('medium') &&
     sizes.every(value=>typeof value==='string');
-  const top=Math.min(54,Math.round(height*.06));
+  const top=(ride && window.appPathSafeArea?.top) || Math.min(54,Math.round(height*.06));
   const max=Math.max(1,height-top);
   const gap=8;
   // UIKitWeb resolves half the available height. The medium form uses
   // that midpoint as its top and includes the lower safe area below it.
-  const size=value=>form && value==='medium'?height-gap-sheetSize(value,max):sheetSize(value,max);
+  // The ride's resting edge bisects the area clear of the 44pt bar.
+  const medium=ride ? height-44 : max;
+  const size=value=>form && value==='medium'?height-gap-sheetSize(value,medium):sheetSize(value,max);
   const stops = sizes
     .map((value) => ({ value, id: key(value), height: size(value) }))
     .filter((s) => s.height > 0)
@@ -180,14 +195,6 @@ function SheetPanel({ host, group, close }) {
     event.preventDefault();
     select(stops[positions[event.key]]);
   }
-  // Take the name from the same navigationTitle that the source passed
-  // down to its toolbar. The wrapper Group carries only presentation state.
-  const navigation = React.Children.toArray(group.props.children)[0];
-  const toolbar = React.Children.toArray(navigation?.props?.children)[0];
-  const body = React.Children.toArray(toolbar?.props?.children)[0];
-  const title = [body, ...React.Children.toArray(body?.props?.children)]
-    .flatMap((view) => view?.props?.modifiers ?? [])
-    .find((m) => m?.name === 'navigationTitle')?.args[0];
   return createPortal(
     <div className="pg-sheet-layer" data-blocked={!interactive} data-floating={floating} data-form={form} style={{padding:inset}}>
       {!interactive && (
@@ -204,7 +211,8 @@ function SheetPanel({ host, group, close }) {
         tabIndex={-1}
         aria-modal={!interactive}
         aria-label={typeof title === 'string' ? title : 'Map panel'}
-        data-ios-material={typeof surface === 'string' ? undefined : 'sheet'}
+        data-ios-ride={ride || undefined}
+        data-ios-material={typeof surface === 'string' && !(ride && floating) ? undefined : 'sheet'}
         data-ios-density={surface?.material}
         ref={frame}
         data-control="UISheetPresentationController.Detent"
@@ -212,6 +220,7 @@ function SheetPanel({ host, group, close }) {
         data-dragging={tracking != null}
         data-locked={!!locked}
         style={{
+          '--ride-tint': tint,
           height: tracking ?? current.height,
           backgroundColor: typeof surface === 'string' ? surface : undefined,
         }}
@@ -239,9 +248,9 @@ function SheetPanel({ host, group, close }) {
             <span />
           </button>
         )}
-        <div className="pg-sheet-body">
-          <SheetScale.Provider value={floating ? geometry.width / width : 1}>
-            {group.props.children}
+        <div className="pg-sheet-body" style={ride && floating ? {zoom:geometry.width/width}:undefined}>
+          <SheetScale.Provider value={floating && !ride ? geometry.width / width : 1}>
+            <SheetTint.Provider value={tint}>{group.props.children}</SheetTint.Provider>
           </SheetScale.Provider>
         </div>
       </div>

@@ -170,6 +170,8 @@ export function sampleBackdrop(el, filter, dark, backing) {
   const page=document.getElementById('app');
   const chat=document.querySelector('.chat-demo');
   const platter=el.classList.contains('pg-platter');
+  const floor=el.dataset.iosSurface==='floor';
+  const dialog=el.closest('dialog.pg-credits');
   const sheet=el.classList.contains('pg-sheet');
   function paint(surface,bounds,library){
     if(!el.isConnected||el.hidden)return;
@@ -204,7 +206,22 @@ export function sampleBackdrop(el, filter, dark, backing) {
     }else if(surface){
       const r=bounds||surface.getBoundingClientRect();
       ctx.drawImage(surface,r.left-box.left,r.top-box.top,r.width,r.height);
+      // MapLibre positions the campus badges above its WebGL canvas.
+      // Include their painted backgrounds and numbers in the floor glass.
+      if(floor){
+        for(const item of document.querySelectorAll('#mobile .maplibregl-marker canvas[data-uikit]')){
+          if(!item.width||!item.height||item.parentElement.closest('[aria-hidden=true]'))continue;
+          const rect=item.getBoundingClientRect();
+          if(rect.width&&rect.height&&intersects(rect))
+            ctx.drawImage(item,rect.left-box.left,rect.top-box.top,rect.width,rect.height);
+        }
+      }
       if(sheet)sampleControls(ctx,box,dark,intersects);
+      // A dialog's backdrop is above the map, below the glass panel.
+      if(dialog){
+        ctx.fillStyle=getComputedStyle(dialog,'::backdrop').backgroundColor;
+        ctx.fillRect(0,0,box.width,box.height);
+      }
     }else if(chat){
       // RN Web draws the text runs on separate canvases. Reuse their
       // contents, container geometry and avatar gradient at scroll time.

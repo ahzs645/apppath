@@ -21,7 +21,11 @@ const browser = await chromium.launch({
     ? { proxy: { server: process.env.LAB_PROXY, bypass: 'localhost,127.0.0.1' } }
     : {}),
 });
-const context = await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true });
+const deviceScaleFactor = Number(process.env.PGMAPS_CAPTURE_SCALE || 1);
+assert([1, 2, 3].includes(deviceScaleFactor), 'Capture at 1×, 2× or 3×');
+const context = await browser.newContext({
+  viewport: { width: 402, height: 874 }, hasTouch: true, deviceScaleFactor,
+});
 const privateHubs=fieldData.snapshot();
 if(privateHubs)await context.route(fieldData.url,r=>r.fulfill({json:privateHubs,headers:{'Access-Control-Allow-Origin':'*'}}));
 context.setDefaultTimeout((process.env.PGMAPS_AUDIT ? 45000 : 15000)*auditScale);
@@ -141,15 +145,44 @@ async function visit(id, title, route) {
     assert(await owner.evaluate(el=>el.sandbox.contains('allow-scripts')&&
       el.contentDocument.querySelector('canvas[data-cloud-terrain]')?.width>0));
   }
-  if (id.startsWith('unbc-')) {
+  const credits = () => p.locator('dialog.pg-credits[open]').getByRole('link',{name:'OpenStreetMap',exact:true}).waitFor();
+  if (id === 'map-credits') {
+    await label('Map information').click();
+    await credits();
+  } else if (id.startsWith('unbc-')) {
     // The first "Floor 1" label can arrive while the campus controls are
     // switching rows to make room for the indoor renderer and its legend.
     await p.locator('iframe[data-widget="IndoorDOM"]').first().waitFor();
     await testId('indoor-legend').waitFor();
     await p.waitForFunction(() => !/Opening (UNBC|floor)/.test(document.body.innerText));
-    if (id === 'unbc-info') {
+    if (['unbc-info', 'unbc-sources', 'unbc-credits'].includes(id)) {
       await label('Map information').click();
       await testId('indoor-make-default').waitFor();
+      if (id !== 'unbc-info') {
+        const button = testId('indoor-basemap-credits');
+        await button.evaluate((el) => el.scrollIntoView({block:'center'}));
+        await text('Basemap credits').waitFor();
+        if (id === 'unbc-credits') {
+          await button.click();
+          await credits();
+        }
+      }
+    } else if (id === 'unbc-flat') {
+      await label('Show in 2D').click();
+      await label('Show in 3D').waitFor();
+    } else if (['unbc-floor-picker', 'unbc-outdoors', 'unbc-floor-2'].includes(id)) {
+      await testId('indoor-floor').click();
+      await testId('indoor-floor-campus').waitFor();
+      const campus = id !== 'unbc-floor-2';
+      await testId(campus ? 'indoor-floor-campus' : 'indoor-floor-2').click();
+      await label(campus ? 'Floor, Campus' : 'Floor, Floor 2').waitFor();
+      await p.waitForFunction(() => !/Opening (UNBC|floor)/.test(document.body.innerText));
+      if (id === 'unbc-floor-picker') {
+        await testId('indoor-floor-campus').waitFor({state:'hidden'});
+        await testId('indoor-floor').click();
+        await testId('indoor-floor-campus').waitFor();
+        await text('Main building').waitFor();
+      }
     } else if (id === 'unbc-search') {
       await label('Find a place').click();
       await text('Suggested places').waitFor();

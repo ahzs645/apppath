@@ -17,7 +17,7 @@ function colorChannels(css) {
   return { red: r / 255, green: g / 255, blue: b / 255, alpha };
 }
 
-function Surface({ kind, text, fill, id, disabled, title }) {
+function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const canvas = ref.current;
@@ -92,14 +92,16 @@ function Surface({ kind, text, fill, id, disabled, title }) {
     observer.observe(box);
     const styles = new MutationObserver(paint);
     styles.observe(box, { attributes: true, attributeFilter: ['class', 'style'] });
+    if (paintOnDemand) paintOnDemand.current = paint;
     paint();
     return () => {
+      if (paintOnDemand) paintOnDemand.current = null;
       observer.disconnect();
       styles.disconnect();
       delete canvas.lastPaint;
       if (fill) box.removeAttribute('data-uikit-fill');
     };
-  }, [text, fill, id, disabled, title, kind]);
+  }, [text, fill, id, disabled, title, kind, paintOnDemand]);
   return (
     <canvas
       aria-hidden="true"
@@ -185,13 +187,20 @@ export const View = forwardRef(({ children, ...props }, ref) => {
 export const Pressable = forwardRef(({ children, onPress, style, ...props }, ref) => {
   props = withAccessibilityState(props);
   const [id] = useState(() => ++nextID);
+  const paintOnDemand = useRef(null);
   useLayoutEffect(() => () => kit.release(id), [id]);
   function trigger(event) {
     // UIKit's UIAction calls activate synchronously. Do not retain events
     // or React state inside the long-lived Wasm instance.
     actions.set(id, () => onPress(event));
     try {
-      kit.press(id);
+      // A child of a closed <dialog> has no size when its layout effect
+      // runs. showModal() can make it actionable before the first resize
+      // callback registers its UIButton. Retry only a rejected activation.
+      if (!props.disabled && kit.press(id) === false) {
+        paintOnDemand.current?.();
+        kit.press(id);
+      }
     } finally {
       actions.delete(id);
     }
@@ -204,6 +213,7 @@ export const Pressable = forwardRef(({ children, onPress, style, ...props }, ref
           <>
             <Surface
               kind="UIButton"
+              paintOnDemand={paintOnDemand}
               id={id}
               disabled={!!props.disabled}
               title={props.accessibilityLabel}

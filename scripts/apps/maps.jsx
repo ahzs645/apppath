@@ -10,6 +10,13 @@ import React, {
 import { View, Image } from 'react-native-web';
 import { Protocol } from 'pmtiles';
 import { createPortal } from 'react-dom';
+import { attachCompass } from './pgmaps/compass.js';
+import { installLayer } from './pgmaps/layer-style.js';
+import { dispatchMapPress } from './pgmaps/source-hit.js';
+import { createStaticMapImage } from './pgmaps/static-image.js';
+import { cameraOptions, initialCamera, mapBounds as bounds, applyGestures } from './pgmaps/camera.js';
+import { registerTerrainMap } from './pgmaps/terrain.js';
+import { roadLabelAnchor } from './pgmaps/campus-ground-data.js';
 import { normalizePolygons } from './pgmaps/polygons.js';
 import { trackCredits, readCredits, MapInformation } from './controls/attribution.jsx';
 // The native SDK installs PMTiles itself. Web MapLibre needs its protocol once per frame.
@@ -17,13 +24,6 @@ if (window.maplibregl) window.maplibregl.addProtocol('pmtiles', new Protocol().t
 const Context = createContext(null),
   SourceId = createContext(null);
 const pointXY = (point) => point && [point.x, point.y];
-const bounds = (b) =>
-  b?.length === 4
-    ? [
-        [b[0], b[1]],
-        [b[2], b[3]],
-      ]
-    : b;
 // A previous jump or ease can leave the viewport inset. GL JS adds
 // fitBounds padding to those insets. PGMaps supplies the total space
 // its controls need, so reserve only the remaining space at each edge.
@@ -47,19 +47,16 @@ export function fitCameraBounds(map, area, options) {
   }
   return map.fitBounds(bounds(area), options);
 }
-const Camera = forwardRef(({ initialViewState }, ref) => {
+const Camera = forwardRef(({ initialViewState, minZoom, maxZoom, maxBounds }, ref) => {
   const { holder } = useContext(Context);
   holder.initial ??= initialViewState;
-  // MapLibre GL tests for the *presence* of pitch/bearing. RN serializes
-  // undefined fields away. Passing them through would produce a NaN camera.
-  function cameraOptions(target) {
-    if (!target || typeof target !== 'object') return target;
-    return Object.fromEntries(
-      Object.entries(target).filter(
-        ([key, value]) => value != null && !(key === 'easing' && typeof value === 'string'),
-      ),
-    );
-  }
+  holder.limits = { minZoom, maxZoom, maxBounds };
+  useEffect(() => {
+    const map = holder.map;
+    if (!map) return;
+    if (minZoom != null && minZoom !== map.getMinZoom()) map.setMinZoom(minZoom);
+    if (maxZoom != null && maxZoom !== map.getMaxZoom()) map.setMaxZoom(maxZoom);
+  }, [holder, minZoom, maxZoom]);
   useImperativeHandle(
     ref,
     () => ({
@@ -84,24 +81,36 @@ const Field = forwardRef((props, ref) => {
   const latest = useRef(props),
     holder = useRef({ handlers: new Map() }).current,
     container = useRef(),
-    [epoch, update] = useState(0),
+    [loaded, update] = useState({ style: null, generation: 0 }),
     [information, setInformation] = useState(),
     [photo, setPhoto] = useState();
   latest.current = props;
-  useImperativeHandle(ref, () => ({
-    getCenter: async () => holder.map?.getCenter().toArray(),
-    getZoom: async () => holder.map?.getZoom(),
-    getViewState: async () => holder.state?.(),
-    getBounds: async () => holder.state?.().bounds,
-    showAttribution: async () => {
-      const info=readCredits(holder.map?.getContainer());
-      if(PEACH)window.alert(info.text);
-      else setInformation(info);
-    },
-    project: async (p) => pointXY(holder.map?.project(p)),
-    unproject: async (p) => holder.map?.unproject(p).toArray(),
-    queryRenderedFeatures: async (p, o) => holder.map?.queryRenderedFeatures(p, o) || [],
-  }));
+  // Data (especially the extra campus drawing) can finish loading while
+  // GL JS is replacing the basemap. Wait for the new style before adding
+  // any sources, then give it a fresh generation for dependent layers.
+  const prev = useRef(props.mapStyle);
+  const epoch = loaded.style === props.mapStyle ? loaded.generation : 0;
+  // FieldMap checks the renderer identity after asynchronous captures.
+  useImperativeHandle(
+    ref,
+    () => ({
+      getCenter: async () => holder.map?.getCenter().toArray(),
+      getZoom: async () => holder.map?.getZoom(),
+      getViewState: async () => holder.state?.(),
+      getBounds: async () => holder.state?.().bounds,
+      createStaticMapImage: (options) => createStaticMapImage(holder.map, options),
+      showAttribution: async () => {
+        const target = holder.map?.getContainer();
+        if (!target) return;
+        if (PEACH) window.alert(readCredits(target).text);
+        else setInformation(target);
+      },
+      project: async (p) => pointXY(holder.map?.project(p)),
+      unproject: async (p) => holder.map?.unproject(p).toArray(),
+      queryRenderedFeatures: async (p, o) => holder.map?.queryRenderedFeatures(p, o) || [],
+    }),
+    [holder],
+  );
   useEffect(() => {
     const target = PEACH ? document.createElement('div') : container.current;
     if (PEACH) {
@@ -112,13 +121,16 @@ const Field = forwardRef((props, ref) => {
     const map = (holder.map = new window.maplibregl.Map({
       container: target,
       style: props.mapStyle,
-      ...initial,
-      bounds: bounds(initial.bounds),
+      ...initialCamera(initial, holder.limits, window.maplibregl.LngLat),
       canvasContextAttributes: { preserveDrawingBuffer: PEACH },
       attributionControl: false,
     }));
+    if (!initial.bounds && initial.padding) map.jumpTo({ padding: initial.padding });
     map.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'top-left');
-    const stopCredits=!PEACH && window.appPathUIKit ? trackCredits(target):undefined;
+    // FieldMap, ProjectComparison and the specialist maps supply their own
+    // information buttons. Still collect source changes from GL JS.
+    const unregisterTerrain = !PEACH && registerTerrainMap(map, window.maplibregl.MercatorCoordinate);
+    const stopCredits = !PEACH ? trackCredits(target, props.attribution !== false) : undefined;
     holder.state = () => ({
       center: map.getCenter().toArray(),
       zoom: map.getZoom(),
@@ -126,8 +138,17 @@ const Field = forwardRef((props, ref) => {
       pitch: map.getPitch(),
       bearing: map.getBearing(),
     });
+    // A mounted canvas can still be empty. A new style invalidates the
+    // previous paint, including when switching between map presets.
+    const markPending = () => {
+      target.dataset.mapDrawing = 'pending';
+    };
+    markPending();
     map.on('style.load', () => {
-      update((v) => v + 1);
+      markPending();
+      const style = prev.current;
+      const roadLabel = roadLabelAnchor(map.getStyle());
+      update((v) => ({ style, generation: v.generation + 1, roadLabel }));
       latest.current.onDidFinishLoadingStyle?.();
     });
     map.on('error', (e) => console.warn('MapLibre', e.error.message));
@@ -139,22 +160,12 @@ const Field = forwardRef((props, ref) => {
       map.on(event, (e) =>
         latest.current[key]?.({ nativeEvent: { ...holder.state(), userInteraction: !!e.originalEvent } }),
       );
-    map.on('click', (e) => {
-      const nativeEvent = { point: pointXY(e.point), lngLat: e.lngLat.toArray() };
-      // Only the topmost interactive source gets the tap. Sending an extra map
-      // tap would immediately dismiss the selection or cancel cluster zoom.
-      const hits = map.queryRenderedFeatures(e.point);
-      const hit = hits.find((feature) => holder.handlers.get(feature.source)?.current);
-      if (hit) {
-        const features = hits.filter((f) => f.source === hit.source);
-        holder.handlers.get(hit.source).current({
-          nativeEvent: { ...nativeEvent, features },
-          stopPropagation: () => e.originalEvent.stopPropagation(),
-        });
-      } else latest.current.onPress?.({ nativeEvent });
-    });
+    map.on('click', (event) => dispatchMapPress(map, event, holder.handlers, latest.current.onPress));
     let pending;
-    map.on('idle', () => latest.current.onDidFinishRenderingMapFully?.());
+    map.on('idle', () => {
+      if (target.dataset.mapDrawing) delete target.dataset.mapDrawing;
+      latest.current.onDidFinishRenderingMapFully?.();
+    });
     const repaint = () => map.triggerRepaint();
     if (!PEACH) {
       map.on('render', () => window.appPathMapFrame?.(map.getCanvas()));
@@ -173,6 +184,7 @@ const Field = forwardRef((props, ref) => {
     resize.observe(target);
     return () => {
       clearTimeout(pending);
+      if (unregisterTerrain) unregisterTerrain();
       stopCredits?.();
       resize.disconnect();
       if (!PEACH) {
@@ -184,12 +196,27 @@ const Field = forwardRef((props, ref) => {
       if (PEACH) target.remove();
     };
   }, []);
-  const prev = useRef(props.mapStyle);
+  useEffect(() => {
+    if (holder.map) applyGestures(holder.map, props);
+  }, [holder, props.touchPitch, props.touchRotate]);
+  const compassTop = (props.compassPosition?.top ?? 8) + (window.appPathSafeArea?.top ?? 10);
+  const compassRight = (props.compassPosition?.right ?? 8) + (window.appPathSafeArea?.right ?? 0);
+  useEffect(() => {
+    if (PEACH || !holder.map || !props.compass) return;
+    return attachCompass(
+      holder.map,
+      window.maplibregl.NavigationControl,
+      { top: compassTop, right: compassRight },
+      props.compassHiddenFacingNorth,
+    );
+  }, [holder, props.compass, props.compassHiddenFacingNorth, compassTop, compassRight]);
   useEffect(() => {
     if (prev.current !== props.mapStyle) {
       prev.current = props.mapStyle;
+      if (container.current) container.current.dataset.mapDrawing = 'pending';
       // A style diff removes PGMaps sources without firing style.load.
       // Reload so the epoch above reinstalls layers, markers, and images.
+      if (holder.map.getTerrain()) holder.map.setTerrain(null);
       holder.map.setStyle(props.mapStyle, { diff: false });
     }
   }, [props.mapStyle]);
@@ -207,8 +234,10 @@ const Field = forwardRef((props, ref) => {
       ) : (
         <div ref={container} style={{ position: 'absolute', inset: 0 }} />
       )}
-      <Context.Provider value={{ holder, epoch }}>{props.children}</Context.Provider>
-      {!PEACH && information && <MapInformation info={information} onClose={()=>setInformation(null)}/>}
+      <Context.Provider value={{ holder, epoch, roadLabel: epoch ? loaded.roadLabel : undefined }}>
+        {props.children}
+      </Context.Provider>
+      {!PEACH && information && <MapInformation container={information} onClose={() => setInformation(null)} />}
     </View>
   );
 });
@@ -222,6 +251,8 @@ function source(type) {
       coordinates,
       tiles,
       tileSize,
+      tolerance,
+      encoding,
       minzoom,
       maxzoom,
       attribution,
@@ -229,6 +260,7 @@ function source(type) {
       clusterProperties,
       clusterRadius,
       clusterMaxZoom,
+      hitbox,
       onPress,
     },
     ref,
@@ -239,8 +271,8 @@ function source(type) {
     }, [data]);
     const { holder, epoch } = useContext(Context),
       [ready, set] = useState(0);
-    const press = useRef(onPress);
-    press.current = onPress;
+    const press = useRef();
+    press.current = { onPress, hitbox };
     useEffect(() => {
       holder.handlers.set(id, press);
       return () => holder.handlers.delete(id);
@@ -267,6 +299,8 @@ function source(type) {
               coordinates,
               tiles,
               tileSize,
+              tolerance,
+              encoding,
               minzoom,
               maxzoom,
               attribution,
@@ -278,9 +312,10 @@ function source(type) {
       return () => {
         if (!holder.map || !m.getSource(id)) return;
         for (const l of m.getStyle()?.layers || []) if (l.source === id) m.removeLayer(l.id);
+        if (type === 'raster-dem' && m.getTerrain()?.source === id) m.setTerrain(null);
         m.removeSource(id);
       };
-    }, [epoch, id, url, cluster, clusterRadius, clusterMaxZoom]);
+    }, [epoch, id, url, cluster, clusterRadius, clusterMaxZoom, tolerance, encoding]);
     useEffect(() => {
       if (data) holder.map?.getSource(id)?.setData?.(data);
     }, [data, id]);
@@ -313,35 +348,63 @@ function Layer({
     minzoom,
     maxzoom,
   });
+  const installed = useRef();
   useEffect(() => {
     const m = holder.map;
-    if (!epoch || !m || m.getLayer(id)) return;
-    m.addLayer(JSON.parse(spec), beforeId && m.getLayer(beforeId) ? beforeId : undefined);
+    if (!epoch || !m) return;
+    const layer = installLayer(m, spec, beforeId);
+    installed.current = layer;
     return () => {
-      if (holder.map && m.getLayer(id)) m.removeLayer(id);
+      installed.current = undefined;
+      if (holder.map) layer?.remove();
     };
-  }, [spec, epoch, beforeId]);
+  }, [holder, epoch, id, type, source, parent, sourceLayer, minzoom, maxzoom, beforeId]);
+  useEffect(() => {
+    installed.current?.update(spec);
+  }, [spec]);
   return null;
 }
 function Marker({ id, lngLat, anchor, offset, children, onPress, pointerEvents, accessibilityLabel }) {
   const { holder, epoch } = useContext(Context);
   const [element] = useState(() => document.createElement('div'));
+  const press = useRef(onPress);
+  press.current = onPress;
+  const interactive = !!onPress && pointerEvents !== 'none';
+  const [lng, lat] = lngLat;
+  const [dx, dy] = offset ?? [0, 0];
   useEffect(() => {
     if (!holder.map || !epoch) return;
     element.style.pointerEvents = pointerEvents === 'none' ? 'none' : 'auto';
+    element.style.cursor = interactive ? 'pointer' : '';
+    element.dataset.mapMarker = id;
+    const pin = new window.maplibregl.Marker({ element, anchor, offset: [dx, dy] })
+      .setLngLat([lng, lat]).addTo(holder.map);
     if (accessibilityLabel) element.setAttribute('aria-label', accessibilityLabel);
-    const pin = new window.maplibregl.Marker({ element, anchor, offset }).setLngLat(lngLat).addTo(holder.map);
+    if (interactive && accessibilityLabel) {
+      // A name plate duplicates the corresponding numbered button. Keep
+      // just the named button in the tab order. Both accept taps.
+      element.setAttribute('role', 'button');
+      element.tabIndex = 0;
+    }
     const click = (e) => {
-      if (!onPress) return;
+      if (!interactive) return;
       e.stopPropagation();
-      onPress({ nativeEvent: { id, lngLat } });
+      press.current?.({ nativeEvent: { id, lngLat: [lng, lat] } });
     };
+    const key = (e) => {
+      if (!interactive || e.repeat || !['Enter', ' '].includes(e.key)) return;
+      e.preventDefault();
+      click(e);
+    };
+    element.addEventListener('keydown', key);
     element.addEventListener('click', click);
     return () => {
+      element.removeEventListener('keydown', key);
       element.removeEventListener('click', click);
+      for (const attr of ['role', 'tabindex', 'aria-label']) element.removeAttribute(attr);
       pin.remove();
     };
-  }, [holder, element, epoch, id, anchor, offset, lngLat, onPress, pointerEvents, accessibilityLabel]);
+  }, [holder, element, epoch, id, anchor, dx, dy, lng, lat, interactive, pointerEvents, accessibilityLabel]);
   return createPortal(children, element);
 }
 
@@ -387,6 +450,7 @@ function Images({ images, onImageMissing }) {
 
 export const maps = {
   Map: Field,
+  useRoadLabelAnchor: () => useContext(Context)?.roadLabel,
   Camera,
   Layer,
   GeoJSONSource: source('geojson'),

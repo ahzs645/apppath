@@ -146,7 +146,11 @@ function liveCredits(items){
   el.rel='noopener noreferrer';
   content.append(el);
  }
- if(!content.textContent.trim())return false;
+ if(!content.textContent.trim()){
+   credit.replaceChildren();
+   credit.hidden=true;
+   return false;
+ }
  credit.replaceChildren(content);
  credit.hidden=false;
  return true;

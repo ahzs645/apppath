@@ -223,3 +223,84 @@ test('The public catalogue is reproducible without any private stages or traces'
     assert.doesNotMatch(content, /__NAVIGATION__|dist\/new|APPPATH_PRIVATE_REFERENCE|data:font/);
   }
 });
+
+test('Cloudburst waits for the terrain portal and reports renderer failures', () => {
+  const row = catalogue().find((entry) => entry.id === 'open-cloudburst');
+  const canvas = { clientWidth: 402, clientHeight: 560 };
+  const widget = {
+    contentDocument: { querySelector: (key) => (key === 'canvas[data-cloud-terrain]' ? canvas : null) },
+    sandbox: new Set(['allow-scripts']),
+  };
+  widget.sandbox.contains = widget.sandbox.has;
+  const check = (text, mounted = true) => {
+    const doc = mapDocument('Explorer\n2,365 results\n' + 'catalogue '.repeat(90) + '\n' + text);
+    doc.querySelector = (key) => (mounted && key === 'iframe[data-widget="TerrainDOM"]' ? widget : null);
+    return isVisible(doc, row);
+  };
+  assert.equal(check('Loading terrain…\nDrain'), undefined);
+  assert.equal(check('0 m³\nDrain'), undefined);
+  assert.equal(check('550 m – 930 m', false), undefined);
+  assert.equal(check('Could not load terrain. Check your connection and retry.'), 'manual');
+  assert.equal(check('3D terrain requires WebGL 2. Check hardware acceleration.'), 'manual');
+  assert.equal(check('Map detail unavailable.\nRetry\n550 m – 930 m'), 'ready');
+  assert.equal(check('1,804 ft – 3,051 ft'), 'ready');
+  canvas.clientHeight = 0;
+  assert.equal(check('550 m – 930 m'), undefined);
+});
+
+test('Campus waits for its map controls and permits the maneuver card in place of the legend', () => {
+  const rows = catalogue();
+  const widget = 'iframe[data-widget="IndoorDOM"]';
+  const legend = '[data-testid="indoor-legend"]';
+  const maneuver = '[data-testid="indoor-maneuver"]';
+  const check = (id, selectors, status = 'Floor 1') => {
+    const doc = mapDocument('', selectors);
+    doc.documentElement.dataset.shortcut = 'ready';
+    doc.getElementById('mobile').innerText = status;
+    return isVisible(doc, rows.find((row) => row.id === id));
+  };
+  assert.equal(check('open-unbc', [widget]), undefined);
+  assert.equal(check('open-unbc', [legend]), undefined);
+  assert.equal(check('open-unbc', [widget, legend], 'Opening floor…'), undefined);
+  assert.equal(check('open-unbc', [widget, legend]), 'ready');
+  assert.equal(check('unbc-follow', [widget, legend]), undefined);
+  assert.equal(check('unbc-follow', [widget, maneuver]), 'ready');
+});
+
+test('Map views wait for the requested map or tab and recognize a failed data load', () => {
+  const rows = catalogue();
+  const canvas = '.maplibregl-canvas';
+  const check = (id, selectors, ariaLabel = '') => {
+    const doc = mapDocument('', selectors);
+    doc.getElementById('mobile').innerText = ariaLabel;
+    doc.querySelectorAll = (key) => (key === '[aria-label]' ? [{ ariaLabel }] : []);
+    return isVisible(doc, rows.find((row) => row.id === id));
+  };
+  assert.equal(check('maps', ['[data-testid="current-field"]']), undefined);
+  assert.equal(check('maps', ['[data-testid="current-maps"]']), 'ready');
+  assert.equal(check('explore', ['[data-testid="current-explore"]'], 'Explorer. 3 results'), undefined);
+  assert.equal(check('explore', ['[data-testid="current-explore"]', canvas], 'Explorer. 3 results'), 'ready');
+  assert.equal(check('mode-food', [canvas], 'Explorer. 3 results'), undefined);
+  assert.equal(check('mode-food', [canvas], 'Food Safety. Loading…'), undefined);
+  assert.equal(check('mode-food', [canvas], 'Food Safety. Tap to retry'), 'manual');
+  assert.equal(check('mode-food', [canvas], 'Food Safety. 95 results'), 'ready');
+  assert.equal(check('mode-food', [canvas, '.maplibregl-map[data-map-drawing="pending"]'], 'Food Safety. 95 results'), undefined);
+  assert.equal(check('mode-parcelmap', [canvas], 'ParcelMap. Tap a parcel for details'), 'ready');
+  assert.equal(check('mode-projects', [canvas, '[data-testid="result-0"]']), 'ready');
+});
+
+test('The credits routes wait for a real attribution link even after shortcut completion', () => {
+  const list = catalogue();
+  const check = (id, extras) => {
+    const selectors = ['iframe[data-widget="IndoorDOM"]','[data-testid="indoor-legend"]',...extras];
+    const doc = mapDocument('', selectors);
+    doc.documentElement.dataset.shortcut = 'ready';
+    return isVisible(doc, list.find((row) => row.id === id));
+  };
+  for (const id of ['map-credits', 'unbc-credits']) {
+    assert.equal(check(id, []), undefined);
+    const link = 'dialog.pg-credits[open] a[href]';
+    assert.equal(check(id, [link, '.maplibregl-map[data-map-drawing="pending"]']), undefined);
+    assert.equal(check(id, [link]), 'ready');
+  }
+});
