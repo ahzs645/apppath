@@ -359,6 +359,44 @@ html[data-device] {
   --ap-tab-ink: #2c2c2e;
   --ap-tint: #0088ff;
 }
+/* The map fills the phone. A long sheet or list owns its own scroll
+   position and must never move the status bar or the surrounding page. */
+html[data-device=pgmaps], html[data-device=pgmaps] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-device=pgmaps] #mobile { min-height: 0; min-width: 0 }
+html[data-device=pgmaps] [data-ios-list]:focus:not(:focus-visible) { outline: none }
+html[data-device=pgmaps] [data-ios-list]:focus-visible {
+  outline: 2px solid var(--ap-tint);
+  outline-offset: -2px;
+}
+/* The phone draws a temporary overlay, leaving the width of each list
+   unchanged. Include portaled forms and nested scroll views. The outer
+   catalogue keeps the browser's scrollbar, as does forced-colors mode. */
+@media not (forced-colors: active) {
+  html[data-device], html[data-device] * { scrollbar-width: none }
+  html[data-device]::-webkit-scrollbar, html[data-device] *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+.ap-scroll-indicator {
+  position: fixed;
+  z-index: 2137482900;
+  left: 0;
+  top: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: .43;
+  background: var(--ap-foreground);
+  box-shadow: 0 0 0 .33px #fff5;
+}
+.ap-scroll-indicator[data-fade] { opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  .ap-scroll-indicator[data-fade] { transition: opacity .28s ease-out }
+}
 /* A dialog focuses a row on open and its trigger on return. Preserve
    keyboard focus rings without drawing one after a touch or deep link. */
 html[data-device=pgmaps]:not([data-input=keyboard]) [data-testid=indoor-floor]:focus,
@@ -464,9 +502,8 @@ html[data-device=pgmaps][data-status-style=light] .ap-status {
 html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
 /* Captured iOS views reserve the safe area but omit the physical cutout
    and transient home indicator. The clock continues to use local time. */
-html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-island {visibility:hidden}
-html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-home,
-html[data-device=pgmaps][data-status-style=hidden] .ap-home {display:none}
+html[data-device=pgmaps] .ap-island {visibility:hidden}
+html[data-device=pgmaps] .ap-home {display:none}
 html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-status {
   padding-top:2px;
   background:transparent;
@@ -501,11 +538,6 @@ html[data-device=pgmaps] [data-testid=glass] img:is([data-symbol=map],
   [data-symbol=viewfinder],[data-symbol=magnifyingglass],[data-symbol="location.fill"]) {scale:.90}
 html[data-device=pgmaps] [data-testid=glass] img[data-symbol=xmark] {scale:1.1}
 html[data-device=pgmaps] [data-testid=glass] img[data-symbol="info.circle"] {scale:.955}
-html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) .ap-home {
-  background:white;
-  opacity:.5;
-  box-shadow:0 0 2px #0006;
-}
 .ap-home {
   left:50%;
   translate:-50% 0;
@@ -727,8 +759,6 @@ html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role
 html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role=button]) [data-testid=glass] > [dir] {
   letter-spacing:-.13px !important;
 }
-html[data-device=pgmaps]:has([data-testid=ride-progress]) .ap-island {visibility:hidden}
-html[data-device=pgmaps]:has([data-testid=ride-progress]) .ap-home {display:none}
 @supports (mask-image:linear-gradient(#000,#000)) {
   [data-testid=ride-progress] > div {animation-timing-function:steps(8,end);animation-duration:.84s}
   [data-testid=ride-progress] > div > svg {visibility:hidden}
@@ -1310,4 +1340,172 @@ dialog.ap-choice-host:has([data-ios-surface=floor])::backdrop{background:transpa
   .ap-popover[data-ios-surface=floor]::before{
     background:var(--ios-solid);-webkit-backdrop-filter:none;backdrop-filter:none;
   }
+}
+
+/* The Saved page and the expanded Explorer form use the same iPhone list
+   metrics. Keep the catalogue grid, pushed pages and floating panels separate.
+   These are minimums so translated labels and multi-line results can grow. */
+html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
+  --list-paper: #f2f2f7;
+  --panel-group: #fff;
+  --list-secondary: rgb(60 60 67 / 60%);
+  --list-divider: rgb(60 60 67 / 12%);
+  --list-accent: #1f5fbf;
+  --list-field: #e3e3e8;
+  --list-prompt: #b1b1b7;
+  --list-spacing: -.49px;
+  --list-heading-spacing: -.53px;
+
+  & [data-ios-navigation] [dir] {
+    font-size: 19px !important;
+    line-height: 24px !important;
+    letter-spacing: var(--list-spacing) !important;
+  }
+  & [data-ios-section] {
+    margin: 0 !important;
+    gap: 13px !important;
+  }
+  & :is([data-ios-section], [data-ios-bare]) + [data-ios-section] {
+    margin-top: 13px !important;
+  }
+  & [data-ios-section]:has(> [data-ios-heading]) {
+    margin-top: 15.333px !important;
+  }
+  & [data-ios-heading] {
+    margin: 0 20px !important;
+    top: 2px;
+    color: var(--list-secondary) !important;
+    font-size: 19px !important;
+    font-weight: 600 !important;
+    line-height: 24px !important;
+    letter-spacing: var(--list-heading-spacing) !important;
+  }
+  & [data-ios-group]:not(:has(> [data-ios-bare])) {
+    padding: 0 20px !important;
+    border-radius: 25px !important;
+    gap: 0 !important;
+  }
+  & [data-ios-row] {
+    gap: 12px !important;
+    min-height: 56.333px !important;
+  }
+  & [data-ios-row][data-ios-subtitle] {min-height: 74px !important}
+  & [data-ios-row][data-ios-subtitle] > div {gap: 2px !important}
+  & [data-ios-row] > div > [dir]:first-child,
+  & [data-ios-group] > [dir] {
+    font-size: 19px !important;
+    line-height: 24px !important;
+    letter-spacing: var(--list-spacing) !important;
+  }
+  & [data-ios-group] > [dir] {
+    padding-block: 14.5px;
+    line-height: 26px !important;
+    text-wrap: pretty;
+  }
+  & [data-ios-footer] {margin-top: -4px}
+  & [data-ios-footer] > [dir] {
+    color: var(--list-secondary) !important;
+    font-size: 15px !important;
+    line-height: 22px !important;
+    letter-spacing: -.18px !important;
+  }
+  & [data-ios-group] > :is([data-ios-row], .ap-picker):not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--list-divider);
+    pointer-events: none;
+  }
+  & [data-ios-group] > [data-ios-row][data-ios-leading]:not(:last-child)::after {left: 32px}
+  & [data-ios-row] > [data-symbol] {transform: scale(.9)}
+  & [data-ios-row] > [data-symbol="checkmark"] {transform: scale(.92, 1.17)}
+  & [data-ios-row] > [data-symbol="chevron.forward"] {transform: scale(1.18);opacity: .8}
+
+  /* Saved places its search control in the first scrollable row. Explorer
+     uses the navigation drawer above its list and keeps the field pinned. */
+  & :is([data-ios-search], [data-ios-bare] > div:has(> [data-symbol=magnifyingglass] + input)) {
+    background: var(--list-field) !important;
+    min-width: 0;
+  }
+  & :is([data-ios-search], [data-ios-bare]) canvas[data-uikit=UIView]:has(+ [data-symbol=magnifyingglass]) {
+    visibility: hidden;
+  }
+  & [data-symbol=magnifyingglass] + input {
+    font-size: var(--list-search-size, 19px) !important;
+    letter-spacing: var(--list-spacing) !important;
+    caret-color: var(--list-accent);
+    outline: none;
+  }
+  & [data-symbol=magnifyingglass] + input::placeholder {color: var(--list-prompt)}
+  @media (prefers-contrast: more) {
+    & [data-symbol=magnifyingglass] + input::placeholder {color: var(--ap-foreground)}
+  }
+  & div:has(> [data-symbol=magnifyingglass] + input:focus-visible) {
+    outline: 2px solid var(--list-accent);
+    outline-offset: 2px;
+  }
+}
+html[data-device=pgmaps][data-app-font=inter] :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
+  --list-spacing: -.44px;
+  --list-heading-spacing: -.17px;
+}
+html[data-device=pgmaps][data-appearance=dark] :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
+  --list-paper: #151517;
+  --panel-group: #2c2c2e;
+  --list-secondary: #aeaeb2;
+  --list-divider: rgb(235 235 245 / 16%);
+  --list-accent: #75baff;
+  --list-field: #333336;
+  --list-prompt: #aaaab0;
+}
+
+html[data-device=pgmaps]:not([data-store-view]) [data-ios-saved] {
+  padding-top: var(--ap-top);
+  & [data-ios-navigation] {margin-bottom: 15.333px !important}
+  & [data-ios-bare] [data-symbol=magnifyingglass] {width: 20px;height: 20px}
+  /* Leave room for the longer search prompt on small phones. */
+  & input:placeholder-shown {--list-search-size: clamp(16px, 6.5vw - 4.8px, 19px)}
+}
+
+/* At full height the background is opaque. Leave the map visible above
+   the detent and retain the glass on its two navigation buttons. */
+html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"][data-detent=large] {
+  background: var(--list-paper) !important;
+  box-shadow: none !important;
+  border-radius: 37px 37px 0 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  &::after, & > .ap-frost {display: none}
+  /* Equal outer tracks center the title between an icon and a wider
+     text action without reducing either button's interactive area. */
+  & [data-ios-navigation] {
+    display: grid !important;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+  }
+  & .pg-handle {position: relative;flex-basis: 16px}
+  & .pg-handle span {
+    position: absolute;
+    top: 6px;
+    width: 60px;
+    height: 4px;
+    left: calc(50% - 30px);
+  }
+  & [data-bar-item=cancellationAction] img {width: 27px;height: 27px}
+  & [data-bar-item=confirmationAction] [dir] {color: var(--list-accent) !important}
+  & [data-ios-search] {margin-block: 7px 9px !important}
+  & [data-ios-search] input::placeholder {font-weight: 500}
+  & [data-ios-search] [data-symbol=magnifyingglass] {width: 21px;height: 21px;opacity: .72}
+  & .ap-picker {
+    position: relative;
+    min-height: 71.667px;
+    padding-inline: 12px;
+    justify-content: flex-start;
+    gap: 6px;
+    color: var(--list-accent);
+    font-size: 19px;
+    line-height: 24px;
+    letter-spacing: var(--list-spacing);
+  }
+  & .ap-picker > svg {opacity: 1}
 }
