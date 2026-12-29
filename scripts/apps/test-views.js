@@ -82,6 +82,10 @@ try {
   for (const w of [390, 320]) {
     await page.setViewportSize({ width: w, height: w === 390 ? 844 : 640 });
     await page.locator('#browse').waitFor();
+    await page.waitForFunction(() => {
+      const phone = document.querySelector('#phone').getBoundingClientRect();
+      return Math.abs(phone.x + phone.width / 2 - innerWidth / 2) < 1;
+    });
     await page.screenshot({ path: folder + '/phone-' + w + '.png' });
     assert(
       await page.evaluate(() => {
@@ -95,6 +99,25 @@ try {
         );
       }),
     );
+    const clipped = await page.evaluate((pairs) => {
+      const title = document.querySelector('#title');
+      const context = document.querySelector('#context');
+      const [savedTitle, savedContext] = [title.textContent, context.textContent];
+      try {
+        for (const [t, c] of pairs) {
+          title.textContent = t;
+          context.textContent = c;
+          const button = document.querySelector('#open-app').getBoundingClientRect();
+          const position = document.querySelector('#position').getBoundingClientRect();
+          if (Math.max(document.body.scrollWidth, button.right, position.right) > innerWidth)
+            return { t, c, width: innerWidth, right: button.right };
+        }
+      } finally {
+        title.textContent = savedTitle;
+        context.textContent = savedContext;
+      }
+    }, rows.map(row => [row.title, row.app + ' / ' + (row.story || row.group)]));
+    assert.equal(clipped, undefined, JSON.stringify(clipped));
     await page.locator('#browse').click();
     await page.locator('#search').fill('no-matching-screens');
     assert(await page.locator('#nothing').isVisible());
