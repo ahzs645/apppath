@@ -28,3 +28,37 @@ test('the isolated Swift lists work without private app builds and keep both rev
   }
   for (const id of basic) assert(expanded.includes(id), id);
 });
+
+test('the project printing picker requires the project edition even when the release card ID matches', () => {
+  const file = fileURLToPath(new URL('inline-cases.py', import.meta.url));
+  const check = String.raw`
+import runpy, sys
+inline = runpy.run_path(sys.argv[1])
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+catalog = '''
+Card(
+    id: "sample-magic-lightning-bolt-m10",
+    name: "Lightning Bolt",
+    setName: "Magic 2010"
+)
+Card(
+    id: "sample-magic-lightning-bolt-2xm",
+    name: "Lightning Bolt",
+    setName: "Double Masters 2022"
+)
+'''
+inline['check_prints'](catalog, require)
+markers = inline['INLINE']['inline-scanner-printing'][-1]
+assert markers == ['Choose Printing', 'Magic 2010', 'Double Masters 2022']
+for invalid in [catalog.replace(' 2022', ''), catalog.replace('-2xm', '-other')]:
+    try:
+        inline['check_prints'](invalid, require)
+    except ValueError as error:
+        assert 'sample-magic-lightning-bolt-2xm' in str(error)
+    else:
+        raise AssertionError("A different sample printing passed validation")
+`;
+  execFileSync('python3', ['-B', '-c', check, file], { cwd: tmpdir() });
+});

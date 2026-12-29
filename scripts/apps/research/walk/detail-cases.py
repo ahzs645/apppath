@@ -10,10 +10,13 @@ from textwrap import dedent
 
 
 def rows(build):
+    # The single-line heading is wider than the 402 pt project's text area.
+    # Verify its exact visible ending and the full source title independently.
+    recent_title = "Recent Debug Captur…" if build == "project" else "Recent Debug Captures"
     shared = [
         ("debug-recent", "Recent debug captures with one offline sample", "RecentDebugCapturesSheet",
          "RecentDebugCapturesSheet(captures: [SampleCapture()], color: .accentColor)",
-         ["Recent Debug Captures", "Charizard ex", "Unreviewed"]),
+         [recent_title, "Charizard ex", "Unreviewed"]),
         ("debug-detail", "Offline scanner capture details", "DebugCaptureDetailSheet",
          "DebugCaptureDetailSheet(capture: SampleCapture(), color: .accentColor)",
          ["Charizard ex", "Unreviewed", "Metadata", "Capture ID"]),
@@ -207,6 +210,7 @@ def fixture(name, text, sources, require):
                 and "let reviewTags: [CardScanReviewTag]" in dto, name + " response")
         if name == "RecentDebugCapturesSheet":
             text = debug_list(text)
+            require('.navigationTitle("Recent Debug Captures")' in text, name + " navigation title")
             helpers["DebugCaptureRow"] = debug_row
         else:
             text = debug_detail(text)
