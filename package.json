@@ -45,6 +45,7 @@
     "build:mobile-lab": "node scripts/lab/assemble.js && node scripts/apps/build.js && node scripts/apps/host.js && node scripts/lab/assemble.js",
     "test:pgmaps": "node scripts/apps/test-pgmaps.js",
     "test:views": "node scripts/apps/test-views.js",
+    "test:support": "node scripts/lab/test-support.js",
     "check:site": "node scripts/apps/views/check-site.js",
     "check:pgmaps-catalogue": "python3 scripts/apps/pgmaps/check-catalogue.py",
     "test:polygons": "node --test scripts/apps/test-polygons.js",

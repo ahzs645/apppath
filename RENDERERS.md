@@ -1,6 +1,6 @@
 # AppPath renderer lab
 
-The [default pair](scripts/apps/README.md) runs a Swift iOS preview of TCGer and the PGMaps Expo app with UIKitWeb controls. The [support matrix](https://projects.ahmadjalil.com/apppath/lab/support/) lists ten projects and includes 15 compiler probes. Run `npm run check:uikit` to reproduce the Linux probes and layout check for UIKitWeb and Piki with Swift 6.4.4. The Wasm diagnostics are pinned observations.
+The [default pair](scripts/apps/README.md) runs a Swift iOS preview of TCGer and the PGMaps Expo app with UIKitWeb controls. The [support matrix](https://projects.ahmadjalil.com/apppath/lab/support/) lists 28 projects and compares 15 Swift examples across ten targets. Run `npm run check:uikit` to reproduce the Linux probes and layout check for UIKitWeb and Piki with Swift 6.4.4. The Wasm diagnostics are pinned observations.
 
 Run two independent 402 × 874 previews on Linux. Open **SwiftUI** to compare the DOM and Canvas versions, **ARM64** for UIKitWeb and Web Sim, or **Gallery** for the compiled SwiftUI examples and the author's screenshot. The address remembers both selections. Reload either pane or reset both to start over. The same renderer can run on both sides.
 
@@ -21,6 +21,10 @@ Run two independent 402 × 874 previews on Linux. Open **SwiftUI** to compare th
 The five compiled sample screens and the Paint fixture share two tasks. Add a Charizard ex copy and verify the total changes from $42 to $84. Save stop 180053 at N Nechako Rd at Arend Dr. The PGMaps sample is a Swift or Objective-C recreation of one interaction from the React Native preview. These screens do not load either full production application. The existing AppPath branches, local pane state and Paint controls do not implement Swiftboard source branching or UI Tune code editing.
 
 ## Additional local UIKit tests
+
+The [live support matrix](https://projects.ahmadjalil.com/apppath/lab/support/) compares 28 projects. It shows all ten compiler targets on larger screens. Choose **Compare two** to focus on a pair. Select a Swift example to read the code and any diagnostics. The [runtime checks](https://projects.ahmadjalil.com/apppath/lab/support/#runtime) record button callbacks, editing events, navigation and tab support separately. Use **Tested locally** or **Review only** to filter the project list. Tests include single-library checks and adapted sample apps.
+
+Run `npm run test:support` against the assembled site or set `PAGES_URL=https://projects.ahmadjalil.com/apppath/` for the deployed version. The [additional compiler and action results](scripts/lab/support/additional.json) record only the per-example diagnostics and small runtime measurements. [Wasm checks](scripts/apps/research/wasm-probes.py) and [Linux tests](scripts/apps/research/linux/) describe the inputs. The two isim targets count as two configurations of the same project.
 
 Keep UIKitWeb as the default for the paired browser preview. Pick the SwiftAnywhere build for the wider TCGer iOS flows. PGMaps Field starts in Expo and uses native modules, Swift controls and vector map layers. TCGer also has a separate SwiftUI project. Their dependencies explain why changing just the UIKit renderer cannot expose every page.
 

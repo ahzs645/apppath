@@ -16,7 +16,7 @@ Use the JSON to inspect a component's file, line, enclosing sheet or modal, lite
 
 Keep three counts separate. The [catalogue check](../../pgmaps/check-catalogue.py) inventories starting pages. The [chapter test](../../test-chapters.js) moves through books and checks the selected paragraph and the return to chapter one. The [flow walker](pgmaps.js) records additional steps such as choosing a floor, filtering a layer and editing a sketch. A capture can belong to the same screen as a catalogue entry.
 
-The pinned review has 247 starting pages and 329 chapters in 62 books. The chapter-by-chapter replay in [the screen browser](sweep.js) is a separate test. Its report records failures even when an independent chapter walk already passed. In particular, a map backdrop can paint well before the requested overlay appears.
+The pinned review has 249 starting pages and 329 chapters in 62 books. The chapter-by-chapter replay in [the screen browser](sweep.js) is a separate test. Its report records failures even when an independent chapter walk already passed. In particular, a map backdrop can paint well before the requested overlay appears.
 
 | Starting point | Check | Evidence required |
 | --- | --- | --- |

@@ -116,7 +116,14 @@ report.examples=examples.map(([option,title,copy,action,left,right])=>{
   }
   return {option,title,copy,action,images:[picture(left),picture(right)]};
 });
+const {entries}=require('../pgmaps/inventory.cjs');
+const stories=require('../views/story-titles.json');
+const chapters=stories.reduce((sum,[,,list])=>sum+list.length,0);
 const template=fs.readFileSync(path.join(__dirname,'results.html'),'utf8')
+   .replace('__PG_ENTRIES__',String(entries))
+   .replace('__PG_CHAPTERS__',String(chapters))
+   .replace('__PG_MAPS__',String(stories.filter(([,,list])=>list.length).length))
+   .replace('__PG_TOTAL__',String(entries+chapters+stories.length+1))
    .replaceAll('TCGer-local.html',privateBuild?'TCGer-SF.html':'TCGer-local.html');
 const content=require('./private-files.cjs').reviewType(template).replace('/*__DATA__*/',()=>JSON.stringify(report).replaceAll('<','\\u003c'));
 require('./private-files.cjs').write(target,content);
