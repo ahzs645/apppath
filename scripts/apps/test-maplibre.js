@@ -131,6 +131,9 @@ async function outdoors() {
   await settleMaps(page, 'open-unbc', scale);
   const network = await record('outdoors-paths');
   assert.equal(network.campus.targets, 'visible');
+  const badge = page.locator('[data-map-marker="campus-14"][role=button]');
+  assert.equal(await badge.getAttribute('tabindex'), '0');
+  assert.match(await badge.getAttribute('aria-label'), /Northern Sport Centre/);
   await page.locator('[data-map-marker="campus-name-14"]').tap();
   await page.waitForFunction(() => document.querySelector('[data-testid=indoor-floor]')?.innerText.includes('Main'));
   await settleMaps(page, 'open-unbc', scale);
