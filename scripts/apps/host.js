@@ -5,14 +5,17 @@ const names =
   'Album ArrowLeft ArrowUpRight BookOpen Camera Check ChevronRight CirclePlus Ellipsis Heart House Layers Library Pencil RefreshCw Search Settings SlidersHorizontal X Compass Map Grid2x2 Bookmark LocateFixed Plus Info ChevronDown Ruler Route List Folder Bus Utensils Trees Zap Mountain School Wind Sun Droplet Globe Minus MapPin Download ChartBar Share Navigation Scan Crosshair Circle SquareParking CircleX Trash2 Clock Star Footprints Image Inbox HardDrive CloudRain Building2'.split(
     ' ',
   );
+import { symbols } from './symbols.js';
+const iconNames = [...new Set([...names, ...Object.values(symbols)])];
+for (const name of iconNames) if (!icons[name]) throw Error('Missing Lucide icon ' + name);
 const iconData = Object.fromEntries(
-  names.map((name) => [name, renderToStaticMarkup(createElement(icons[name], { size: 72 }))]),
+  iconNames.map((name) => [name, renderToStaticMarkup(createElement(icons[name], { size: 72 }))]),
 );
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFileSync as read, writeFileSync as write, copyFileSync as cp, mkdirSync } from 'node:fs';
-const base = 'dist/pages/lab',
+const base = process.env.APPPATH_HOST_OUT || 'dist/pages/lab',
   shared = base + '/mobile';
 mkdirSync(shared, { recursive: true });
 for (const file of ['sql-wasm.js', 'sql-wasm.wasm', 'maplibre-gl.js', 'maplibre-gl.css']) {
@@ -22,8 +25,20 @@ for (const file of ['sql-wasm.js', 'sql-wasm.wasm', 'maplibre-gl.js', 'maplibre-
   );
 }
 cp('scripts/apps/uikit-boot.js', shared + '/uikit-boot.js');
-// Package only the five geodata files used by PGMaps' route planner. Retain
-// the mobile app's per-file checks both here and when it reads the assets.
+cp('scripts/apps/node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2',shared+'/Inter.woff2');
+await build({
+  entryPoints:['scripts/apps/controls/device.js'],
+  bundle:true,
+  target:'es2022',
+  format:'iife',
+  globalName:'AppPathDevice',
+  minify:true,
+  outfile: shared+'/device.js',
+});
+write(shared+'/device.css',['controls/typography','controls/material','controls/device','controls/keyboard','controls/inset','controls/presentation']
+  .map(name=>read('scripts/apps/'+name+'.css','utf8')).join('\n'));
+// The route planner and the terrain viewer read different portions of
+// each hill. Ship the full set of indexed geodata for both experiences.
 const pgSource = resolve(process.env.MOBILE_SOURCES || '.sources/mobile', 'pgmaps');
 const hillSource = resolve(pgSource, 'vendor/hart-ski-hill');
 const hillIndex = JSON.parse(read(resolve(pgSource, 'apps/mobile/src/ski/packages.json'), 'utf8'));
@@ -32,10 +47,11 @@ for (const [id, folder] of Object.entries({ hart: 'hart-highlands', revelstoke: 
   const files = (skiAssets[id] = {});
   const dest = base + '/pgmaps-web/assets/hills/' + folder;
   mkdirSync(dest, { recursive: true });
-  for (const name of ['hill.json', 'terrain.bin', 'runs.geojson', 'lifts.geojson', 'boundary.geojson']) {
+  for (const name of Object.keys(hillIndex.packages[folder])) {
+    if (!/^[a-z0-9_-]+\.(json|geojson|bin)$/i.test(name)) throw Error('Review hill data name ' + name);
     const bytes = read(resolve(hillSource, 'public/hills', folder, name));
     if (createHash('sha256').update(bytes).digest('hex') !== hillIndex.packages[folder][name].sha256)
-      throw Error('Mismatched PGMaps planner input ' + folder + '/' + name);
+      throw Error('Mismatched PGMaps hill input ' + folder + '/' + name);
     write(dest + '/' + name, bytes);
     files[name] = './assets/hills/' + folder + '/' + name;
   }
@@ -102,7 +118,7 @@ for (const mode of ['uikit', 'web', 'peach']) {
           '<link rel="stylesheet" href="../mobile/maplibre-gl.css"><script src="../mobile/maplibre-gl.js"></script>'
         : '') +
       (kit
-        ? '<div id="status" role="status">Starting UIKitWeb…</div><script type="module" src="../mobile/uikit-boot.js"></script>'
+        ? '<link rel="stylesheet" href="../mobile/device.css"><div id="status" role="status">Starting UIKitWeb…</div><script src="../mobile/device.js"></script><script type="module" src="../mobile/uikit-boot.js"></script>'
         : '<script src="../mobile/' + mode + '.js"></script>');
     let html =
       '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
@@ -111,7 +127,7 @@ for (const mode of ['uikit', 'web', 'peach']) {
       tags +
       (kit ? '' : '<script src="bundle.js"></script>');
     if (op) {
-      html = read('dist/pages/pgmaps/index.html', 'utf8')
+      html = read((process.env.APPPATH_SITE_OUT || 'dist/pages')+'/pgmaps/index.html', 'utf8')
         .replaceAll('./assets/browser-runtime', '../../pgmaps/assets/browser-runtime')
         .replace('"baseUrl":"./"', '"baseUrl":"../../pgmaps/"')
         .replace(/"appBundle":"[^"]+"/, '"appBundle":"../lab/' + app + '-web/bundle.js"')
@@ -126,9 +142,10 @@ for (const mode of ['uikit', 'web', 'peach']) {
     write(target + '/index.html', html);
   }
 }
-cp('scripts/apps/glass.css', shared + '/glass.css');
+write(shared + '/glass.css', read('scripts/apps/glass.css','utf8') + '\n' + read('scripts/apps/controls/controls.css','utf8'));
 // Keep notices beside the static application, including dependencies embedded by esbuild.
 const included = new Set([
+  '@fontsource-variable/inter',
   'react',
   'react-dom',
   'react-native-web',

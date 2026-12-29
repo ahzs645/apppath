@@ -15,6 +15,11 @@ def section(text, start, end=None):
 # Keep the dashboard hierarchy, stats, binder rows and selection callbacks.
 # The preview has a ready, in-memory collection. No requests or notifications.
 dashboard = (views / 'DashboardView.swift').read_text()
+search = section(dashboard, '                    ToolbarItem(placement: .primaryAction)',
+                 '                }\n            }\n            .refreshable')
+search = search.replace('showingSearch.wrappedValue = true', 'environmentStore.searching = true')
+search = search.replace('.accessibilityIdentifier(ParityControlID.actionSearch)',
+                        '.buttonStyle(GlassTool(icon: true)).accessibilityLabel("Search Cards")')
 staged = section(dashboard, 'import SwiftUI', '    @Environment(\\.showingSearch)') + '''
     private var collections: [Collection] { environmentStore.collections }
 ''' + section(dashboard, '    private var recentCollections:', '        .task {') + '''
@@ -24,8 +29,12 @@ staged = section(dashboard, 'import SwiftUI', '    @Environment(\\.showingSearch
 ) + '''
             }
             .padding()
+            .padding(.bottom, environmentStore.usesMaterialBar ? 96 : 0)
         }
         .navigationTitle("Dashboard")
+        .toolbar {
+''' + search + '''
+        }
     }
 }
 ''' + section(dashboard, '// MARK: - Stats Section')
@@ -47,3 +56,19 @@ strip = (components / 'CardPreviewStrip.swift').read_text()
 )
 tabs = (source / 'Models/AppTab.swift').read_text()
 (out / 'AppTab.swift').write_text(section(tabs, 'enum AppTab:', '    var subtitle:') + '}\n')
+
+# Use TCGer's real text fields, color grid and fixed palette. The editor owns
+# only its draft and submit action. The app's backend stays outside the preview.
+colors = (source / 'Utils/ColorExtensions.swift').read_text()
+grid = (components / 'ColorPickerGrid.swift').read_text()
+# In UIKitWeb the outer group's label replaces each button's accessible
+# name. Keep TCGer's 18 individual labels and the form section header.
+grid = grid.replace('        .accessibilityLabel("Color")\n', '')
+fields = (components / 'NameDescriptionColorFields.swift').read_text()
+palette = section(colors, '    static let binderColors:', '    // Helper function')
+assert palette.count('Color(hex:') == 18
+(out / 'BinderForm.swift').write_text(
+    'import UIKit\n' + section(grid, 'import SwiftUI', '#Preview')
+    + section(fields, 'struct NameDescriptionColorSections:')
+    + '\nextension Color {\n' + palette + '}\n'
+)

@@ -1,0 +1,168 @@
+/* A Form on frosted glass uses translucent row groups. Opaque list cells
+   hide both the map and the light passing through the sheet. Only the
+   group's backing changes, preserving Swift text, controls and events. */
+.pg-sheet[data-ios-material=sheet] {
+  --panel-group:rgb(67 67 74 / 8%);
+  --panel-heading:#7c7c81;
+  --ios-saturation:165%;
+}
+[data-appearance=dark] .pg-sheet[data-ios-material=sheet] {
+  --panel-group:rgb(216 216 222 / 10%);
+  --panel-heading:#aeaeaf;
+}
+.pg-sheet[data-ios-material=sheet] [data-ios-group]:not(:has(> [data-ios-bare])) {
+  background:var(--panel-group) !important;
+  border-radius:23px !important;
+}
+.pg-sheet[data-ios-material=sheet] [data-ios-group] > canvas[data-uikit=UIView] {visibility:hidden}
+.pg-sheet[data-ios-material=sheet] [data-ios-footer] {margin-block:0 6px}
+.pg-sheet[data-ios-material=sheet] [data-ios-row]:not([data-ios-leading])::after {left:0}
+.pg-sheet[data-ios-material=sheet] [data-ios-row]:not(:last-child)::after {right:0}
+.pg-sheet[data-ios-material=sheet] [data-ios-navigation] [data-ios-material=regular] {
+  --ios-tint:rgb(255 255 255 / 21%);
+  --ios-shadow:0 2px 10px rgb(50 50 55 / 4%);
+}
+[data-appearance=dark] .pg-sheet[data-ios-material=sheet] [data-ios-navigation] [data-ios-material=regular] {
+  --ios-tint:rgb(210 210 227 / 13%);
+}
+.pg-sheet[data-ios-material=sheet] [data-ios-navigation] [data-bar-item=confirmationAction] {
+  padding-inline:17px !important;
+}
+.pg-sheet[data-ios-material=sheet] [data-bar-item=cancellationAction] > svg {width:26px;height:26px}
+.pg-sheet[data-ios-material=sheet] [data-bar-item] > svg {pointer-events:none}
+
+/* The floating form has a small gap above its first control, followed by
+   a larger margin for a section. The title bar stays above the scroll view. */
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet] {
+  --ios-frost:12px;
+  --ios-saturation:158%;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-navigation] {
+  display:grid !important;
+  grid-template-columns:1fr minmax(0,auto) 1fr;
+  margin-inline:18px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-navigation] > :nth-child(2) {
+  max-width:54vw;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-navigation] [dir] {top:.333px}
+.pg-sheet-layer[data-floating=true] [data-bar-item=cancellationAction] img {
+  width:22px;
+  height:22px;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-list] > :first-child {
+  padding-inline:19px !important;
+  padding-block-start:26px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-section] {
+  margin-block:15px 0 !important;
+  gap:9px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-section] + [data-ios-section] {
+  margin-top:6.5px !important;
+}
+/* Allow a little extra space between the last control group and the first list row. */
+.pg-sheet-layer[data-floating=true] [data-ios-section]:has(.pg-segments) + [data-ios-section]:not(:has(.pg-segments,> [data-ios-heading])) {margin-top:7.5px !important}
+.pg-sheet-layer[data-floating=true] [data-ios-section]:has(> [data-ios-heading]) {margin-top:16.5px !important}
+.pg-sheet-layer[data-floating=true] [data-ios-heading] {
+  margin:0 20px !important;
+  color:var(--panel-heading) !important;
+  line-height:20.33px !important;
+}
+/* Use a common grade for secondary headings above grouped lists. At this
+   size the SF Pro web face needs slightly more ink than its 500 instance. */
+html[data-app-font=sf-pro] :is(.pg-sheet-layer[data-floating=true], [data-ios-catalogue=true]) [data-ios-heading] {
+  font-weight:535 !important;
+  letter-spacing:-.32px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:not(:has(> [data-ios-bare])) {
+  padding:5px 19.333px !important;
+  gap:0 !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(> [data-ios-row]) {
+  padding-block:0 !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-row] {
+  min-height:50px !important;
+  gap:11.667px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] {
+  min-height:66.667px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] > div {gap:0 !important}
+.pg-sheet-layer[data-floating=true] [data-ios-row] [data-symbol] {width:19px;height:19px}
+.pg-sheet-layer[data-floating=true] [data-ios-footer] {margin-top:0;padding:0}
+.pg-sheet-layer[data-floating=true] [data-ios-footer] > [dir] {line-height:17px !important}
+
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(.pg-segments) {padding-block:15px 13.667px !important}
+.pg-sheet-layer[data-floating=true] [data-ios-group] > :has(> .pg-segments) {gap:6.5px !important}
+.pg-sheet-layer[data-floating=true] .pg-segments {min-height:31px;padding:2px}
+.pg-sheet-layer[data-floating=true] [data-ios-list] .pg-segments:not([data-ios-group] .pg-segments) {top:-.333px}
+.pg-sheet-layer[data-floating=true] .pg-segments .pg-form-thumb {
+  inset:2px auto 2px 2px;
+  width:calc((100% - 4px) / var(--segments));
+}
+.pg-sheet-layer[data-floating=true] .pg-range {height:32px;--ap-tint:#91b6ff;margin-right:-4px}
+.pg-sheet-layer[data-floating=true] .pg-range .pg-form-thumb {top:5px}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(.pg-segments) button:not(.pg-segments button) {
+  padding:0 !important;
+  min-height:20px !important;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-segments {
+  --control-thumb:rgb(157 157 165 / 56%);
+  --control-track:rgb(130 130 142 / 22%);
+}
+/* Light type on the dark track appears heavier. Keep the selected label
+   one weight step above its siblings, also while dragging the thumb. */
+html[data-app-font=sf-pro][data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-segments button [dir] {
+  font-weight:470 !important;
+  letter-spacing:-.185px !important;
+}
+html[data-app-font=sf-pro][data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-segments button[data-active=true] [dir] {
+  font-weight:570 !important;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet] {
+  --ios-frost:10.5px;
+  background-image:none !important;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-bar-item] [dir] {color:#91b6ff !important}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-bar-item] img {filter:saturate(.64) brightness(1.33)}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-ios-navigation] [data-bar-item] {
+  --ios-tint:rgb(212 212 230 / 7%);
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-ios-group] button:not(.pg-segments button) [dir] {
+  color:#f6f6f9 !important
+}
+
+/* A map supplies a low-contrast background, so the lens can let more
+   colour through than the platter above a scrolling list of labels. */
+html[data-device=pgmaps] [data-testid=glass]:not([data-ios-tinted=true]) {
+  --ios-rim:.68;
+  --ios-shadow:0 1px 11px rgb(28 32 36 / 5%);
+}
+html[data-device=pgmaps] [data-testid=glass-clear] {--ios-shadow:none}
+/* A standalone caption in a glass pill has a half-point baseline inset.
+   Translate the two-times backing canvas, so 1x browsers don't move the
+   entire text box to the next whole pixel. Leave buttons and stacks alone. */
+html[data-device=pgmaps] [data-testid=glass] > [dir] > canvas[data-uikit=UILabel] {
+  transform:translateY(.5px);
+}
+html[data-device=pgmaps][data-appearance=dark] [data-testid=glass]:not([data-ios-tinted=true]),
+html[data-device=pgmaps][data-appearance=dark] .pg-sheet {
+  --ios-rim:.31;
+  --ios-ring:rgb(0 0 0 / 12%);
+  --ios-light:rgb(255 255 255 / 39%);
+  --ios-shade:rgb(0 0 0 / 15%);
+  --ios-shadow:0 2px 15px rgb(0 0 0 / 11%);
+}
+html[data-device=pgmaps][data-appearance=dark] :is([data-testid=glass],.pg-sheet,[data-ios-material=regular]) {
+  box-shadow:inset 0 1px .5px rgb(255 255 255 / 6%),var(--ios-shadow) !important;
+}
+html[data-device=pgmaps] .pg-tabs:has([data-testid=current-explore]) .pg-platter {
+  --ios-frost:6px;
+  --ios-saturation:125%;
+}
+@media(prefers-contrast:more), (prefers-reduced-transparency:reduce) {
+  .pg-sheet[data-ios-material=sheet] {--panel-group:#fff}
+  [data-appearance=dark] .pg-sheet[data-ios-material=sheet] {--panel-group:#2c2c2e}
+}

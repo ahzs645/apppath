@@ -13,6 +13,10 @@ body:has(#mobile) {
   top: 121px !important;
   left: 6px !important;
 }
+/* The chapter strip moves Full map down into the default credit row. */
+#mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-left {
+  top: 154px !important;
+}
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
 }
@@ -45,4 +49,14 @@ body:has(#mobile) {
     500 14px/1.5 system-ui,
     sans-serif;
   text-align: center;
+}
+
+/* A full-height RNHostView inside the SwiftUI story stack must measure
+   the remaining viewport, not the sum of the chapters inside its scroll
+   view. The latter creates a feedback loop with chapter minimum heights. */
+#mobile [data-testid='story-article'] [data-expo-host-size='fill'],
+#mobile [data-testid='story-article'] :has(> [data-expo-host-size='fill']) {
+  min-height: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
 }

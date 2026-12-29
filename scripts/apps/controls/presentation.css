@@ -1,0 +1,121 @@
+/* iOS alerts remain inside the device, including under keyboard navigation. */
+dialog.ap-alert {
+  position:fixed;
+  inset:0;
+  --ios-wash:rgb(250 250 252 / 77%);
+  --ios-frost:25px;
+  --ios-shadow:0 9px 45px rgb(0 0 0 / 15%);
+  --action:rgb(43 43 50 / 8%);
+  --danger:#d31920;
+  --text:#000;
+  --default:#0071ec;
+  width:min(310px,calc(100% - 42px));
+  height:fit-content;
+  max-height:calc(100% - var(--ap-top,55px) - 60px);
+  box-sizing:border-box;
+  padding:24px 12px 12px;
+  margin:auto;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border-radius:34px;
+  color:var(--text);
+  background-color:var(--ios-wash);
+  border:none;
+  font-family:var(--app-font);
+  font-optical-sizing:auto;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+dialog.ap-alert::backdrop{background:rgb(0 0 0 / 34%)}
+[data-appearance=dark] dialog.ap-alert {
+  --text:white;
+  --danger:#ff665f;
+  --default:#007cf6;
+  --action:rgb(255 255 255 / 12%);
+  --ios-wash:rgb(33 33 36 / 76%);
+}
+.ap-alert h2,.ap-alert p{margin-inline:10px;white-space:pre-line;font-family:inherit}
+.ap-alert h2{font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px;margin-block:0}
+.ap-alert p{font-size:13px;line-height:18px;letter-spacing:-.08px;margin-block:6px 0}
+.ap-alert-actions{display:flex;gap:8px;margin-top:21px}
+.ap-alert-actions button{
+  font:500 17px/22px var(--app-font);
+  letter-spacing:-.43px;
+  border:0;
+  border-radius:25px;
+  min-height:46px;
+  min-width:0;
+  flex:1;
+  appearance:none;
+  background:var(--action);
+  color:var(--text);
+  white-space:nowrap;
+  padding:10px 14px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.ap-alert-actions[data-stack]{flex-direction:column}
+.ap-alert-actions[data-stack] button{white-space:normal;overflow-wrap:anywhere}
+.ap-alert-actions button[data-preferred]{background:var(--default);color:white;font-weight:600}
+.ap-alert-actions button[data-kind=cancel]{font-weight:600}
+.ap-alert-actions button[data-kind=destructive]{color:var(--danger)}
+.ap-alert-actions button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:2px}
+.ap-alert-actions button:active{scale:.97;filter:brightness(.93)}
+@media (prefers-reduced-motion:no-preference){
+  .ap-alert[open]{animation:ap-alert-in 235ms cubic-bezier(.22,1.08,.34,1)}
+  @keyframes ap-alert-in{from{opacity:0;scale:1.09}to{opacity:1;scale:1}}
+}
+@media (prefers-reduced-transparency:reduce){dialog.ap-alert{background-color:var(--ios-solid)!important}}
+
+.ap-picker,.ap-choice-host button{appearance:none;font:400 17px/22px var(--app-font);letter-spacing:-.43px;border:0;
+  color:var(--ap-foreground);cursor:pointer;touch-action:manipulation;background:transparent;text-align:left;margin:0}
+.ap-picker{padding:7px;min-width:0;display:flex;align-items:center;gap:7px;justify-content:space-between;flex:0 1 auto}
+.ap-picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-picker>svg{flex-shrink:0;opacity:.54}
+.ap-picker:disabled,.ap-choice-list button:disabled{opacity:.4;cursor:default}
+.ap-picker:active,.ap-picker[aria-expanded=true]{opacity:.5}
+dialog.ap-choice-host{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  margin:0;border:0;padding:0;background:transparent;overscroll-behavior:contain;overflow:hidden;
+}
+.ap-choice-host::backdrop{background:rgb(0 0 0 / 6%)}
+.ap-choice-host .ap-picker-dismiss{position:absolute;inset:0;cursor:default;width:100%;height:100%;outline:none}
+.ap-choice-list{
+  position:absolute;box-sizing:border-box;min-width:min(222px,100vw - 24px);max-width:min(324px,100vw - 24px);
+  width:max-content;padding:6px;overflow:auto;overscroll-behavior:contain;border-radius:29px;
+  --ios-frost:20px;--ios-wash:color-mix(in srgb,var(--ios-solid) 77%,transparent);
+  --ios-shadow:0 9px 33px rgb(0 0 0 / 16%),0 1px 5px rgb(0 0 0 / 6%);
+}
+.ap-choice-list button{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:44px;border-radius:22px;
+  padding:10px 20px 10px 10px;overflow-wrap:anywhere;text-wrap:pretty;
+}
+.ap-choice-list button svg{flex:none}
+.ap-action-list button{justify-content:space-between;padding-inline:16px;gap:24px}
+.ap-action-list button.destructive{color:var(--ios-red,#ff3b30)}
+.ap-action-list button span{min-width:0}
+.ap-action-list button img{flex:none;max-width:24px;max-height:24px}
+.ap-choice-list button:enabled:is(:active,:hover){background:var(--ios-selection)}
+.ap-picker:focus-visible,.ap-choice-list button:focus-visible{outline-offset:-2px;outline:2px solid var(--ap-tint)}
+@media (prefers-reduced-motion:no-preference){
+  .ap-choice-list{animation:ap-choice-in 215ms cubic-bezier(.22,1.15,.33,1)}
+  @keyframes ap-choice-in{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+}
+
+/* Keep custom Expo content and its scroll area above the map. */
+.ap-popover.ap-choice-list{overflow:visible;padding:0;min-width:0;max-width:calc(100vw - 24px);
+  --ios-wash:color-mix(in srgb,var(--ios-solid) 84%,transparent);border-radius:27px}
+.ap-popover-content{overflow:auto;overscroll-behavior:contain;max-height:inherit;
+  border-radius:inherit;color:var(--ap-foreground);font-family:var(--app-font)}
+.ap-popover-content [role=button]>div{flex-grow:1}
+.ap-popover-content [role=button]{border-radius:12px;cursor:pointer}
+.ap-popover-content [role=button]:is(:hover,:active){background-color:var(--ios-selection)}
+.ap-popover-content [role=button]:focus-visible{outline-offset:-2px;outline:2px solid var(--ap-tint)}
+.ap-popover::before{
+  content:"";position:absolute;left:calc(var(--ap-arrow) - 18px);width:36px;height:13px;
+  background:color-mix(in srgb,var(--ios-solid) 94%,transparent);pointer-events:none;
+  clip-path:path('M0 13 C7 13 10 8 15 2 Q18 -1 21 2 C26 8 29 13 36 13 Z');
+}
+.ap-popover[data-side=bottom]::before{bottom:calc(100% - 1px)}
+.ap-popover[data-side=top]::before{top:calc(100% - 1px);transform:rotate(180deg)}
+@media(prefers-reduced-transparency:reduce){.ap-popover::before{background:var(--ios-solid)}}

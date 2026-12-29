@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AppPath · Which renderer works?</title>
+<style>
+:root{--paper:#f6f7f4;--ink:#16251f;--muted:#50665b;--line:#d8e0d9;--green:#075f49;--light:#e0f0e8;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,a,select,summary{cursor:pointer}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:3px}
+button,select,input{max-width:100%;padding:9px 12px;border:1px solid #bfcfc5;border-radius:10px;background:white}
+button:hover,select:hover{border-color:var(--green)}
+:focus-visible{outline:3px solid #0563be;outline-offset:2px}
+button:disabled{cursor:default;opacity:.65}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{line-height:1.1;letter-spacing:-.037em}
+.wrap{width:min(1180px,93%);margin-inline:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header .wrap,.brand,nav,.pager,.navs,.filters{display:flex;align-items:center}
+header .wrap{min-height:72px;justify-content:space-between;gap:18px}
+nav{gap:22px;font-weight:540;font-size:14px}
+nav a,.brand{text-decoration:none}
+.brand{gap:10px;color:var(--ink);font-weight:740;letter-spacing:-.8px;font-size:23px}
+.brand svg{width:33px}
+.primary{display:inline-flex;align-items:center;justify-content:center;background:#143e34;color:white;padding:10px 16px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:590}
+.primary:hover{background:#055740}
+.hero{display:grid;grid-template-columns:1fr minmax(360px,49%);gap:38px;padding:55px 0 36px;align-items:end}
+.kicker{font:600 12.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
+h1{font-size:clamp(33px,4.2vw,56px);margin:13px 0 0;max-width:600px}
+.hero p,.description{color:var(--muted);font-size:17.5px;max-width:765px}
+.hero strong{color:var(--ink)}
+.comparison{background:#e4ebe6;border-radius:26px;border:1px solid #d7e3db;display:grid;grid-template-columns:minmax(255px,.96fr) 2fr;gap:25px;padding:30px}
+aside{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}
+aside h2{font-size:31px;margin:27px 0 13px}
+aside p{color:#374d44;line-height:1.57}
+.pager{gap:7px;width:100%}
+.pager button{font-weight:650}
+.pager select{min-width:0;flex:1;font-weight:560}
+.navs{gap:13px;margin-top:24px;flex-wrap:wrap}
+.note{font-size:13px;line-height:1.6;color:var(--muted);margin-top:18px}
+.phones{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:20px}
+figure{min-width:0}
+.shot{border:none;background:transparent;padding:0;display:block;margin:auto;box-shadow:0 12px 23px #163c3020;border-radius:9% / 4%;overflow:hidden;max-width:100%}
+.shot img{display:block;width:min(100%,274px);height:auto;aspect-ratio:402/874;object-fit:contain;background:white}
+figcaption{text-align:center;font-size:14px;font-weight:610;margin-bottom:11px}
+h2{font-size:clamp(26px,3vw,38px);margin-bottom:15px}
+h3{font-size:22px}
+section{margin:60px 0;scroll-margin-top:20px}
+.group{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.group article,.checks{border:1px solid var(--line);border-radius:20px;background:white;padding:25px}
+article h3{margin:12px 0}
+article p{color:var(--muted);font-size:15px}
+article a{display:inline-block;margin-top:16px;font-weight:570}
+.scroll{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:13px;margin:22px 0 10px;background:white}
+#fidelity .pickers{margin:22px 0;align-items:center}
+#fidelity table {white-space:nowrap;font-variant-numeric:tabular-nums}
+#label-table td:not(:first-child){font:13px/1.45 var(--mono);white-space:pre}
+#fidelity .primary {background:var(--green);color:white;font-weight:600;text-decoration:none;border-radius:11px;padding:11px 16px}
+#positions summary{font-size:16px;color:var(--green);font-weight:600;cursor:pointer}
+.details-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.details-grid h3{font-size:16px;margin-bottom:10px;letter-spacing:0}
+.details-grid canvas{width:100%;border-radius:13px;border:1px solid var(--line);display:block}
+.details-grid small{display:block;margin-top:6px;font:13px/1.35 var(--mono)}
+#fidelity .pickers label{min-width:0}
+#fidelity .pickers select{font-family:inherit;max-width:100%}
+#focus-label{width:205px}
+#positions{margin-top:24px}
+#regions{margin-top:15px}
+#regions summary{color:var(--green);font-weight:600}
+#label-table button{border:none;background:none;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;color:var(--green)}
+#label-table [aria-current=true] td{background:#edf6f0}
+#label-table [aria-current=true] td:first-child{font-weight:650}
+#store .description{max-width:865px}
+#store .pickers{margin:18px 0 24px}
+#store .pickers select{max-width:100%}
+#store .pickers .primary{background:var(--green)}
+.inspection{display:grid;grid-template-columns:minmax(200px,272px) minmax(0,1fr);gap:34px;align-items:start}
+.inspection .note{max-width:740px;margin-top:12px}
+.inspection h3{margin-top:4px}
+#release-phone{position:relative;overflow:hidden;border-radius:12.7% / 5.86%;aspect-ratio:440/956;box-shadow:0 0 0 4px #212425,0 12px 25px #11282622}
+#release-phone img{width:100%;display:block}
+#release-phone i{display:none;position:absolute;border-radius:5px;outline:2px solid #12e3ab;box-shadow:0 0 0 3px #062f22,0 0 0 750px rgb(9 22 16 / 29%)}
+#release-phone:has(img[src]) i{display:block}
+#store table{font-variant-numeric:tabular-nums;white-space:nowrap}
+#store table button{background:none;color:var(--green);padding:2px 0;border:none;text-decoration:underline;text-underline-offset:3px}
+#release-areas tr[aria-current=true]{background:#e5f2e9}
+#store summary{color:var(--green);font-weight:600}
+#store details{margin-top:25px}
+#store .navs{margin-top:18px}
+#store .inspection{min-width:0}
+#store .inspection>div{min-width:0}
+#store .text-table{max-height:264px;margin-top:14px}
+#store .text-table th{position:sticky;top:0;z-index:1;background:var(--paper)}
+#store .text-table :is(th,td){padding:10px 12px}
+#store .text-table th:not(:first-child),#store .text-table td:not(:first-child){text-align:right}
+#release-sample{margin-top:18px;border-radius:14px;background:#fff;border:1px solid var(--line);padding:13px 16px}
+#release-sample .detail-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}
+#release-sample label{font-weight:500;cursor:pointer}
+#release-sample input{vertical-align:middle;accent-color:var(--green)}
+#release-crop{position:relative;max-width:100%;overflow:hidden;margin:0 auto;border-radius:6px}
+#release-crop img{position:absolute;max-width:none;display:block}
+#release-crop :is(b,i){position:absolute;outline:2px solid #08785e;pointer-events:none}
+#release-crop i{outline:2px dashed #dc600f}
+#release-crop[data-lines=false] :is(b,i){display:none}
+#release-sample p{font-size:13px;color:var(--muted);margin-top:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+#release-sample .ref-ink{color:#9e430c}
+#release-sample .live-ink{color:#08735b}
+#release-screen{width:302px}
+#release-stats{margin:22px 0 12px;font-weight:580}
+table{width:100%;border-collapse:collapse;text-align:left;line-height:1.4;font-size:15px}
+td,th{padding:14px 16px;border-bottom:1px solid #e1e7e3}
+thead th{background:#eaf0eb;font-size:13px;font-weight:620;white-space:nowrap}
+tbody th{font-weight:580} tbody tr:last-child>*{border:none}
+.ok{color:#055b3e} .warn{color:#973b13}
+small{color:var(--muted)}
+.scores{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:26px 0}
+.score{display:flex;flex-direction:column;background:white;border:1px solid var(--line);border-radius:13px;padding:14px 16px;gap:5px;font-size:14px}
+.score b{font-size:21px}.score meter{width:100%;height:10px;accent-color:var(--green)}
+.checks .scroll{margin-bottom:0}.pickers{display:flex;gap:17px;align-items:end;flex-wrap:wrap}
+.pickers label{font-size:13px;color:var(--muted);font-weight:540}
+.pickers select{display:block;margin-top:6px;color:var(--ink);min-width:180px;font-size:16px}
+.pickers input{accent-color:var(--green)}
+#matrix th{width:33%}#matrix td{width:33%;vertical-align:top;overflow-wrap:anywhere;font-size:14px}
+pre{font:12px/1.6 var(--mono);background:var(--paper);padding:13px;border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:430px}
+.filters{gap:14px;flex-wrap:wrap;margin:24px 0 12px}.filters input{appearance:none;flex:1;min-width:150px;max-width:400px}
+#tally{color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+#projects .table{border-radius:16px;overflow:hidden;background:white;border:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,.76fr) 1.38fr 1.4fr 115px;gap:24px;align-items:start;padding:22px 25px;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:none}.row p{color:#394d45}.row>a{text-align:center;font-weight:600;color:var(--green);font-size:14px;text-decoration:none;background:var(--light);padding:7px 9px;border-radius:9px}
+.lead a{font-weight:650;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.lead small{display:block;margin-top:6px;font:13px var(--mono)}
+.head{background:#eaf0eb;font-size:13px;font-weight:610;padding-block:13px}
+footer{padding:25px 0 55px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+dialog{padding:14px;border:0;border-radius:16px;max-height:96dvh;max-width:94vw;background:var(--paper)}
+dialog::backdrop{background:#122820bb}dialog img{max-height:82dvh;max-width:100%;display:block;object-fit:contain;margin:auto}
+dialog button{margin:0 0 8px auto;display:block;padding:6px 14px}
+@media(max-width:960px){
+ .hero,.comparison{grid-template-columns:1fr;gap:20px}.hero{padding:34px 0 24px}
+ aside h2{margin-top:16px}.pager{max-width:420px}.hero p{max-width:650px}
+ .row{grid-template-columns:minmax(0,1fr) 1.8fr;gap:10px 20px}
+ .row p{grid-column:2}.row>a,.row>small{grid-row:2;grid-column:1;justify-self:start}
+ .head{display:none}.group{grid-template-columns:1fr}.scores{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:670px){
+ .inspection{grid-template-columns:minmax(0,1fr);gap:17px}
+ #release-phone{width:200px;justify-self:center}
+ #store .pickers{display:flex;flex-wrap:wrap;gap:12px}
+ #store label{max-width:100%}
+ #store .pickers select{padding:9px 7px}
+ .details-grid{grid-template-columns:1fr;gap:18px}
+ .details-grid canvas{max-width:420px}
+ #fidelity .pickers .primary{grid-column:span 2;justify-self:start;font-size:14px}
+ #fidelity .pickers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ header .wrap{flex-wrap:wrap;padding:12px 0;gap:9px}.brand{font-size:20px}
+ nav{gap:13px;font-size:13px}nav .primary{padding:6px 10px;font-size:13px}
+ .comparison{padding:17px;border-radius:18px}.phones{gap:12px}
+ figcaption{font-size:12px;min-height:38px;line-height:1.35;margin-bottom:4px}
+ .hero p,.description{font-size:16px}.navs{margin-top:16px}
+ section{margin:42px 0}aside h2{font-size:26px}
+ .row{display:flex;flex-direction:column;padding:20px}.row p:nth-child(3){color:var(--muted)}
+ .scores{grid-template-columns:1fr 1fr}.score{font-size:13px;padding:12px}
+ .checks{padding:14px}.pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pickers select{min-width:0;width:100%;font-size:14px;padding:8px 3px}
+ .pickers label:last-child{grid-column:1/-1}td,th{padding:10px}
+ #matrix, #matrix tr, #matrix thead, #matrix tbody, #matrix td, #matrix th{display:block;width:100%}
+ #matrix thead{display:none}#matrix td:before{content:attr(data-build) "  ";font-weight:600}
+ #matrix td:last-child{border-bottom:2px solid var(--line)}#matrix tr:last-child td{border-bottom:1px solid var(--line)}
+ .filters>input,.filters>select{width:100%;flex-basis:100%}.filters{gap:9px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="#top">
+<svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#123f34"/><path d="M9 26V12c0-4 5-5 7-2l5 14c1 4 6 3 6-1V10" stroke="#aff6d1" stroke-width="3.6" stroke-linecap="round"/></svg>AppPath</a>
+<nav aria-label="Sections"><a href="#store" hidden>Apps</a><a href="#fidelity" hidden>Fonts</a><a href="#checks">UIKit</a><a href="#projects">Projects</a><a class="primary" href="AppPath-lab.html">Open lab ↗</a></nav></div></header>
+<main class="wrap" id="top">
+<div class="hero"><div><div class="kicker">Renderer tests · 29 Dec 2026</div><h1>Which renderer works for these apps?</h1></div>
+<p>Keep <strong>UIKitWeb for PGMaps</strong>. For TCGer, use <strong>SwiftAnywhere in a browser</strong> or <strong>isim on Linux</strong>. Both ran adapted copies of the iOS project. The Linux build includes a device frame, system keyboard and native-style toolbars.</p></div>
+<div class="comparison">
+<aside>
+<div class="pager"><button id="prev" type="button" aria-label="Previous comparison">←</button><select id="example" aria-label="Compare a screen"></select><button id="next" type="button" aria-label="Next comparison">→</button></div>
+<div aria-live="polite"><h2 id="title"></h2><p id="copy"></p></div>
+<div class="navs"><a class="primary" id="compare" href="AppPath-lab.html">Compare in lab ↗</a><a href="TCGer-local.html">Run TCGer</a></div>
+<p class="note">These are saved images. Select one to enlarge it. The interactive lab and TCGer build open from companion files in this folder.</p>
+</aside>
+<div class="phones"><figure><figcaption></figcaption><button class="shot"><img alt=""></button></figure><figure><figcaption></figcaption><button class="shot"><img alt=""></button></figure></div>
+</div>
+<section class="group">
+<article><div class="kicker">PGMaps</div><h3>Keep the app’s map</h3><p>The Expo project runs with MapLibre. Swift handles tab selection and resolves sheet heights. The browser supplies map rendering, gestures and icon artwork. The guide has 247 entries, 329 chapters, 62 full maps, a flat map and a comparison view.</p><a href="PGMaps-guide.html">Browse all 640 images ↗</a></article>
+<article><div class="kicker">TCGer</div><h3>Choose the right build</h3><p>The default UIKitWeb preview uses selected SwiftUI components from an earlier revision. The two larger ports use the newer app’s Swift entry point. MyOpenSim runs a separate React Native client. All tests use sample records.</p><a href="AppPath-lab.html?compare=project">See the two versions ↗</a></article>
+<article><div class="kicker">Our experiments</div><h3>Two browser renderers</h3><p>AppPath turns Cacao’s drawing commands into SVG and Rune’s SwiftUI view tree into HTML. Both ran the small TCGer dashboard, binder edits and the pricing switch. Each sends input back to Swift.</p><a href="AppPath-lab.html?compare=svg">Try SVG ↗</a> &nbsp; <a href="AppPath-lab.html?compare=dom">Try HTML ↗</a></article>
+</section>
+<section id="store" hidden>
+<h2>How close are the ten App Store screens?</h2>
+<p class="description">We opened five views in each version 1.0 project and compared each one to its iPhone listing image. Choose a screen area or inspect individual labels at 3×. The overlay lets you compare the live app with Apple’s image.</p>
+<div class="pickers">
+  <label>Screen<select id="release-screen"></select></label>
+  <label>Browser<select id="release-engine"><option>Chromium</option><option>WebKit</option></select></label>
+  <label>Inspect<select id="release-mode"><option value="area">Screen areas</option><option value="type">Text at 3×</option></select></label>
+  <a class="primary" id="release-live" href="AppPath-Glass.html?scene=store">Open overlay ↗</a>
+</div>
+<div class="inspection">
+  <div id="release-phone"><img alt=""><i aria-hidden="true"></i></div>
+  <div>
+    <h3 id="release-name"></h3>
+    <p id="release-stats" aria-live="polite"></p>
+    <div id="release-sample" hidden>
+      <div class="detail-bar"><strong id="release-word"></strong><label><input type="checkbox" id="release-lines"> Show outlines</label></div>
+      <div id="release-crop" data-lines="false"><img alt=""><b aria-hidden="true"></b><i aria-hidden="true"></i></div>
+      <p id="release-dimensions" aria-live="polite"></p>
+      <p id="release-strokes" hidden></p>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Measured areas">
+      <table><thead><tr id="release-columns"></tr></thead><tbody id="release-areas"></tbody></table>
+    </div>
+    <p class="note" id="release-method">Positions show the shift that gives the closest color match within each rectangle. A positive horizontal or vertical value puts the live content farther right or lower. A zero shift can still include different letters, icons and colors.</p>
+    <p class="note" id="release-type-method" hidden>Each table entry shows the live measurement minus the listing measurement in iPhone points. One pixel equals a third of a point. Stroke coverage estimates how much of the box the letters fill. Brightness uses a single background value. Where there’s space above and below the letters, a local reading follows the background through the glass. Color uses blue minus red. Compression and edge smoothing can change these readings even with the same font.</p>
+    <p class="note" id="release-caveat"></p>
+    <p class="note" id="release-credits"></p>
+    <div class="navs"><a id="release-pair" href="AppPath-Glass.html?scene=store">Compare side by side ↗</a><a id="release-source" target="_blank" rel="noopener noreferrer">View listing ↗</a></div>
+  </div>
+</div>
+<details id="release-all"><summary>All ten screens and the measurement method</summary>
+  <p class="note">Both sides use a 440 × 956 point frame. PGMaps Field uses a 1320 × 2868 image. TCGer fits a 1284 × 2778 image into the same frame. For placement, we sampled each area at integer offsets up to five points horizontally and eight vertically. The table counts areas within one point on both axes. Color error averages the absolute difference per red, green and blue channel from 0 to 255, with no shifting. It includes changing map data and photographs.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="App Store comparisons">
+    <table><thead><tr><th>Screen</th><th>Chromium within 1 pt</th><th>Color error</th><th>WebKit within 1 pt</th><th>Color error</th></tr></thead><tbody id="release-table"></tbody></table>
+  </div>
+  <p id="release-total" class="note"></p>
+  <p id="release-text-total" class="note"></p>
+</details>
+</section>
+<section id="fidelity" hidden>
+<h2>How closely does the text match?</h2>
+<p class="description">The private build loads the same SF Pro Graded and SF Pro font files as the supplied recordings. We measured the visible text in two samples. Each row compares a fresh browser capture to the original image at its own resolution.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Visual measurements">
+<table><thead><tr><th>Sample</th><th>Browser</th><th>Labels within 1 px</th><th>Largest difference</th><th>Average color error</th></tr></thead><tbody id="measured"></tbody></table>
+</div>
+<p class="note">We compared the left and top edges, width and height of each label’s visible pixels. The color column averages the absolute difference per red, green and blue channel on a 0–255 scale across the screen, excluding the rounded frame. Lower is closer. Neither recording contains PGMaps, TCGer or a touch sequence.</p>
+<details id="face-test"><summary>What changed when we switched fonts?</summary>
+<p class="note">We repeated both samples with each face in Linux. A label passes when all four measurements are within one pixel. The fallback uses Inter with its own spacing. SF Pro Graded is the private default and supports optical sizes through 96 pt. The samples alone cannot distinguish the three SF Pro files by position and size.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Font comparison">
+<table><thead><tr><th>Font</th><th>Chromium</th><th>Largest difference</th><th>WebKit</th><th>Largest difference</th></tr></thead><tbody id="font-rows"></tbody></table>
+</div></details>
+<div class="pickers"><label>Inspect a sample<select id="sample"><option value="groceries">Groceries</option><option value="chats">Chats</option></select></label>
+<label>Zoom in on<select id="focus-label"></select></label>
+<a id="overlay" class="primary" href="AppPath-Glass.html">Open overlay ↗</a></div>
+<div class="details-grid" id="inspect" aria-live="polite">
+<div><h3>Reference reference</h3><canvas width="960" height="260"></canvas><small></small></div>
+<div><h3>UIKitWeb · Chromium</h3><canvas width="960" height="260"></canvas><small></small></div>
+<div><h3>UIKitWeb · WebKit</h3><canvas width="960" height="260"></canvas><small></small></div>
+</div>
+<p class="note">All three crops show the same area in points. The Chats reference is 360 pixels wide, so it softens when enlarged. The browser captures are 804 pixels wide.</p>
+<details id="positions"><summary>Inspect individual labels</summary>
+<p class="note">Each group lists x, y, width and height in that order. The original bounds use iPhone points. Differences use reference image pixels. A positive x or y means the browser drew the label farther right or lower.</p>
+<div class="scroll" role="region" tabindex="0" aria-label="Label bounds">
+<table><thead><tr><th>Label</th><th>Original bounds (pt)</th><th>Chromium Δ (px)</th><th>WebKit Δ (px)</th></tr></thead><tbody id="label-table"></tbody></table></div></details>
+<details id="regions"><summary>Compare color differences by area</summary>
+<div class="scroll" role="region" tabindex="0" aria-label="Color differences">
+<table><thead><tr><th>Area</th><th>Chromium</th><th>WebKit</th></tr></thead><tbody id="color-table"></tbody></table></div></details>
+</section>
+<section id="checks">
+<h2>What worked at runtime?</h2>
+<p class="description">The same Swift code positioned a view, sent two button actions, edited a text field and navigated back. All four passed 15 compile checks at the chosen targets. Two had problems when used with the app.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Runtime table"><table><thead><tr><th>Build</th><th>Frame</th><th>Button</th><th>Write / edit events</th><th>Push and pop</th><th>PGMaps tabs</th></tr></thead><tbody id="calls"></tbody></table></div>
+<p class="note">The frame is x, y, width and height in points. Direct assignment should fire zero events and the explicit edit should fire one. OpenUIKit handled both simulated touches but missed both button actions sent by code. QuillUI lacked the tab delegate and selected image. The isim test supplied an NSObject coordinator.</p>
+</section>
+<section>
+<h2>Which UIKit APIs compiled?</h2>
+<p class="description">Each cell represents a separate Swift test. A pass can include a method that does nothing. For example, UIKitWeb accepts the storyboard call but returns no initial controller.</p>
+<div class="scores"></div>
+<div class="checks">
+<div class="pickers"><label>Build A<select id="left"></select></label><label>Build B<select id="right"></select></label><label><input type="checkbox" id="diff"> Only differences</label></div>
+<div class="scroll"><table id="matrix"><thead><tr><th>Swift test</th><th></th><th></th></tr></thead><tbody></tbody></table></div>
+<p class="note">Open a test for the code. The two isim columns use the same SDK with minimum deployment targets of iOS 17 and 26. Piki and Swiftboard use AppPath’s earlier pinned results.</p>
+</div>
+</section>
+<section id="projects">
+<h2>Project notes and sources</h2>
+<p class="description">Each row describes a test or source review. A project can appear more than once when the tests used different inputs.</p>
+<div class="filters"><input id="search" type="search" aria-label="Search projects" placeholder="Search project or feature"><select id="kind" aria-label="Evidence"><option value="">All evidence</option><option value="recent">This round</option><option value="prior">Earlier checks</option><option value="read">Source review</option></select><span id="tally" aria-live="polite"></span></div>
+<div class="table"><div class="row head"><div>Project</div><div>What we found</div><div>Limitations</div><div>Evidence</div></div><div id="records"></div></div>
+</section>
+<footer>Tests ran on Linux. Static references can show layout and color differences. Verifying native motion and timing requires a recording or a device running the same build. Camera capture, card recognition, production accounts and offline map packs are outside the verified flows. <a href="#top">Back to top ↑</a></footer></main>
+<dialog><button>Close ×</button><img alt=""></dialog>
+<script>
+const report=/*__DATA__*/;
+const one=s=>document.querySelector(s);
+const element=(tag,value,klass='')=>{const node=document.createElement(tag);node.textContent=value;node.className=klass;return node};
+const link=(text,url)=>{const a=element('a',text);a.href=url;return a};
+const examples=one('#example');
+report.examples.forEach(({option},i)=>examples.add(new Option(option,i)));
+function show(){
+  const row=report.examples[examples.selectedIndex];
+  one('#title').textContent=row.title;
+  one('#copy').textContent=row.copy;
+  const sample=row.action.startsWith('glass-');
+  const map=row.action.startsWith('map-');
+  one('#compare').href=sample?'AppPath-Glass.html?scene='+row.action.slice(6):map?'AppPath-Glass.html?page='+row.action.slice(4):'AppPath-lab.html?compare='+row.action;
+  one('#compare').textContent=sample?'Compare live ↗':map?'Open in PGMaps ↗':'Compare in lab ↗';
+  document.querySelectorAll('figure').forEach((figure,i)=>{
+    const [title,key]=row.images[i];
+    figure.querySelector('figcaption').textContent=title;
+    const img=figure.querySelector('img');
+    img.alt=title+' · '+row.option;
+    img.src='data:image/'+(key.endsWith('.webp')?'webp':'png')+';base64,'+report.pictures[key];
+  });
+}
+function move(n){
+  examples.selectedIndex=(examples.selectedIndex+n+examples.length)%examples.length;
+  show();
+}
+one('#prev').onclick=()=>move(-1);
+one('#next').onclick=()=>move(1);
+examples.onchange=show;
+if(report.store){
+  const {summary,views,typeSummary}=report.store;
+  const screen=one('#release-screen'),engine=one('#release-engine'),areas=one('#release-areas');
+  const image=one('#release-phone img'),highlight=one('#release-phone i');
+  const mode=one('#release-mode'),sample=one('#release-sample'),crop=one('#release-crop');
+  const closeup=one('#release-crop img'),lines=one('#release-lines');
+  lines.onchange=()=>{crop.dataset.lines=String(lines.checked)};
+  const precise=n=>Number(n.toFixed(2));
+  const delta=n=>(n>0?'+':'')+precise(n)+' pt';
+  const match=row=>row.differencePt.every(v=>Math.abs(v)<=1);
+  function magnify(name,row){
+    const [x,y,r,b]=row.rect.map(v=>v*row.scale),w=r-x,h=b-y;
+    one('#release-word').textContent=name;
+    const strokes=one('#release-strokes');
+    strokes.hidden=!Number.isFinite(row.relativeLumaInk);
+    if(!strokes.hidden){
+      const change=ratio=>((ratio>1)?'+':'')+precise(100*(ratio-1))+'%';
+      strokes.textContent='Stroke coverage vs listing · '+change(row.relativeLumaInk)+' by brightness'+
+        (Number.isFinite(row.relativeLocalInk)?' · '+change(row.relativeLocalInk)+' with local background':'')+
+        (row.blue?' · '+change(row.relativeInk)+' by color':'');
+    }
+    closeup.alt='Live text from '+engine.value+' at 3×. '+name;
+    Object.assign(crop.style,{width:w+'px',aspectRatio:w+'/'+h});
+    const position=(node,[l,t,width,height])=>Object.assign(node.style,{
+      left:(l-x)/w*100+'%',top:(t-y)/h*100+'%',width:width/w*100+'%',height:height/h*100+'%'
+    });
+    position(closeup,[0,0,440*row.scale,956*row.scale]);
+    position(one('#release-crop b'),row.live);
+    position(one('#release-crop i'),row.reference);
+    const bounds=box=>box.slice(2).map(n=>precise(n/row.scale)).join(' × ')+' pt';
+    one('#release-dimensions').replaceChildren(
+      element('strong','Listing · dashed','ref-ink'),'  '+bounds(row.reference)+'   ·   ',
+      element('strong','Live · solid','live-ink'),'  '+bounds(row.live)
+    );
+  }
+  const count=metrics=>{
+    const rects=Object.values(metrics.regions);
+    return rects.filter(r=>r.bestShift.every(n=>Math.abs(n)<=1)).length+' / '+rects.length;
+  };
+  const url=key=>'AppPath-Glass.html?scene=store&view='+key;
+  const title=view=>view.name+' · '+view.title;
+  one('#store').hidden=false;
+  one('nav a[href="#store"]').hidden=false;
+  for(const view of views){
+    screen.add(new Option(title(view),view.key));
+    const row=one('#release-table').insertRow();
+    row.insertCell().append(link(title(view)+' ↗',url(view.key)+'&layout=overlay'));
+    for(const browser of ['Chromium','WebKit']){
+      const m=view.engines[browser];
+      row.insertCell().textContent=count(m);
+      row.insertCell().textContent=m.mae.toFixed(2);
+    }
+  }
+  one('#release-total').textContent=Object.entries(summary).map(([browser,s])=>
+    browser+' placed '+s.withinOnePoint+' of '+s.regions+' areas within one point. Among these, '+s.exactPlacement+
+    ' matched best with no shift. Pixel-identical screens in '+browser+' totaled '+s.identicalScreens+' of '+s.screens+'.').join(' ');
+  one('#release-text-total').textContent=Object.entries(typeSummary).map(([browser,s])=>
+    browser+' matched the position, width and height of '+s.withinOnePoint+' of '+s.samples+
+    ' labels within one point. The largest difference was '+precise(s.maxPt)+' pt.').join(' ')+
+    ' We measured the outermost text pixels at 45% of the local contrast in each 3× capture. We excluded changing data such as trail counts.';
+  function inspect(){
+    const view=views[screen.selectedIndex];
+    const metrics=view.engines[engine.value];
+    const type=mode.value==='type';
+    const titles=type?['Label','Left','Top','Width','Height']:['Area','Horizontal','Vertical','Color error'];
+    one('#release-columns').replaceChildren(...titles.map(t=>element('th',t)));
+    image.src='data:image/png;base64,'+report.pictures[type?metrics.enlarged:metrics.src];
+    sample.hidden=!type;
+    one('#release-method').hidden=type;
+    one('#release-type-method').hidden=!type;
+    const scroll=areas.closest('.scroll');
+    scroll.classList.toggle('text-table',type);
+    scroll.setAttribute('aria-label',type?'Label measurements':'Measured areas');
+    scroll.scrollTop=scroll.scrollLeft=0;
+    if(type)closeup.src=image.src;
+    else closeup.removeAttribute('src');
+    image.alt=title(view)+' in '+engine.value;
+    one('#release-live').href=url(view.key)+'&layout=overlay';
+    one('#release-pair').href=url(view.key);
+    one('#release-source').href=view.source;
+    one('#release-name').textContent=title(view);
+    const words=Object.values(metrics.text);
+    one('#release-stats').textContent=type?
+      words.filter(match).length+' / '+words.length+' labels within 1 pt  ·  SF Pro at 3×':
+      count(metrics)+' areas within 1 pt  ·  Whole screen color error '+metrics.mae.toFixed(2)+' / 255';
+    const credits=one('#release-credits');
+    credits.replaceChildren();
+    if(metrics.credit)credits.append(link('OpenFreeMap','https://openfreemap.org/'),' © ',
+      link('OpenMapTiles','https://openmaptiles.org/'),' · Data from ',
+      link('OpenStreetMap','https://www.openstreetmap.org/copyright'));
+    one('#release-caveat').textContent=view.key.startsWith('tcger-')
+      ?'TCGer runs the August SwiftUI submission with a local sample collection in SwiftAnywhere. The Sets view includes the working filter row. That space is blank in the listing.'
+      :'PGMaps runs the December Expo submission with UIKitWeb and MapLibre. The current city feed has 28 additional trails. The measurement uses seven estimated points and the loop planner opens the project’s sample data.';
+    areas.replaceChildren();
+    for(const [name,region] of Object.entries(type?metrics.text:metrics.regions)){
+      const row=areas.insertRow(),button=element('button',type?name:name[0].toUpperCase()+name.slice(1));
+      row.insertCell().append(button);
+      for(const n of (type?region.differencePt:region.bestShift))row.insertCell().textContent=delta(n);
+      if(!type)row.insertCell().textContent=region.mae.toFixed(2);
+      button.onclick=()=>{
+        for(const other of areas.rows)other.removeAttribute('aria-current');
+        row.setAttribute('aria-current','true');
+        const [x,y,r,b]=region.rect;
+        Object.assign(highlight.style,{left:x/440*100+'%',top:y/956*100+'%',width:(r-x)/440*100+'%',height:(b-y)/956*100+'%'});
+        image.alt=title(view)+' in '+engine.value+' with '+name+' outlined';
+        if(type)magnify(name,region);
+      };
+    }
+    areas.querySelector('button').click();
+  }
+  const selected=new URLSearchParams(location.search);
+  screen.value=views.some(v=>v.key===selected.get('view'))?selected.get('view'):'parks';
+  if(selected.get('inspect')==='text')mode.value='type';
+  if(selected.get('engine')==='webkit')engine.value='WebKit';
+  screen.onchange=engine.onchange=mode.onchange=inspect;
+  inspect();
+}
+if(report.metrics){
+  one('#fidelity').hidden=false;
+  one('nav a[href="#fidelity"]').hidden=false;
+  for(const cells of report.fonts){
+    const row=one('#font-rows').insertRow();
+    for(const cell of cells)row.insertCell().textContent=cell;
+  }
+  const select=one('#sample');
+  for(const item of select.options){
+    for(const [engine,scenes] of Object.entries(report.metrics)){
+      const sample=scenes[item.value];
+      const bounds=Object.values(sample.labels_xywh);
+      const matched=bounds.filter(value=>value.delta_px.every(delta=>Math.abs(delta)<=1));
+      const row=one('#measured').insertRow();
+      for(const cell of [item.text+' · '+sample.reference_pixels.join(' × '),engine,matched.length+' / '+bounds.length,
+        sample.max_component_difference_px+' px',sample.areas.frame.mean_absolute_channel_error.toFixed(2)]){
+        row.insertCell().textContent=cell;
+      }
+    }
+  }
+  const focus=one('#focus-label');
+  const crops=[...document.querySelectorAll('#inspect canvas')];
+  const images=new Map();
+  async function paint(){
+    const scene=select.value;
+    const name=focus.value;
+    const record=report.metrics.Chromium[scene].labels_xywh[name];
+    const [x,y,w,h]=record.reference_pt;
+    const width=Math.min(402,Math.max(w+16,(h+10)*960/260,68));
+    const height=width*260/960;
+    const left=Math.max(0,Math.min(402-width,x+w/2-width/2));
+    const top=Math.max(0,Math.min(874-height,y+h/2-height/2));
+    const keys=['reference/'+scene+'.webp','reference/compare/'+scene+'-live','reference/webkit-compare/'+scene+'-live'];
+    const figures=[record.reference_pt,record.live_pt,report.metrics.WebKit[scene].labels_xywh[name].live_pt];
+    const inspection=one('#inspect');
+    inspection.dataset.label='';
+    const active=one('#label-table tr[aria-current=true]');
+    if(active)active.removeAttribute('aria-current');
+    one('#label-table').rows[focus.selectedIndex].setAttribute('aria-current','true');
+    await Promise.all(keys.map(async(key,i)=>{
+      if(!images.has(key)){
+        const image=new Image();
+        image.src='data:image/'+(key.endsWith('.webp')?'webp':'png')+';base64,'+report.pictures[key];
+        images.set(key,image);
+      }
+      const img=images.get(key);
+      await img.decode();
+      if(select.value!==scene || focus.value!==name)return;
+      const canvas=crops[i],ctx=canvas.getContext('2d');
+      const ratio=img.naturalWidth/402;
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(img,left*ratio,top*ratio,width*ratio,height*ratio,0,0,canvas.width,canvas.height);
+      canvas.setAttribute('aria-label',canvas.previousElementSibling.textContent+' · '+name);
+      canvas.nextElementSibling.textContent=figures[i][2]+' × '+figures[i][3]+' pt';
+    }));
+    if(select.value===scene && focus.value===name)inspection.dataset.label=name;
+  }
+  focus.onchange=paint;
+  select.onchange=()=>{
+    const scene=select.value;
+    const table=one('#label-table');
+    table.replaceChildren();
+    focus.replaceChildren();
+    one('#overlay').href='AppPath-Glass.html?scene='+scene+'&layout=overlay&size=1';
+    for(const [name,entry] of Object.entries(report.metrics.Chromium[scene].labels_xywh)){
+      const row=table.insertRow();
+      focus.add(new Option(name,name));
+      const button=element('button',name);
+      row.insertCell().append(button);
+      button.onclick=()=>{
+        focus.value=name;
+        paint();
+        focus.focus({preventScroll:true});
+        one('#focus-label').scrollIntoView({block:'center'});
+      };
+      for(const cell of [entry.reference_pt.join('  '),entry.delta_px.join('  '),
+        report.metrics.WebKit[scene].labels_xywh[name].delta_px.join('  ')])row.insertCell().textContent=cell;
+    }
+    const color=one('#color-table');
+    color.replaceChildren();
+    for(const [area,values] of Object.entries(report.metrics.Chromium[scene].areas)){
+      const row=color.insertRow();
+      for(const cell of [area,values.mean_absolute_channel_error.toFixed(3),report.metrics.WebKit[scene].areas[area].mean_absolute_channel_error.toFixed(3)]){
+        row.insertCell().textContent=cell;
+      }
+    }
+    focus.value=scene==='groceries'?'large title':'tab Chats';
+    paint();
+  };
+  select.onchange();
+}
+show();
+const dialog=one('dialog');
+for(const b of document.querySelectorAll('.shot')){
+  b.onclick=()=>{
+    const img=b.querySelector('img');
+    const full=one('dialog img');
+    full.src=img.src;full.alt=img.alt;dialog.showModal();
+  }
+}
+one('dialog button').onclick=()=>dialog.close();
+for(const [i,result] of report.behavior.entries()){
+  const row=one('#calls').insertRow();
+  const a=result.actions;
+  row.append(element('th',['UIKitWeb','OpenUIKit','QuillUI','isim · 26'][i]));
+  row.append(element('td',result.frame.join(', ')));
+  row.append(element('td',a.buttonCalls+' / 2',a.buttonCalls===2?'ok':'warn'));
+  row.append(element('td',a.onWrite+' / '+a.onEditingEvent));
+  row.append(element('td',a.navigation?'Pass':'Failed',a.navigation?'ok':'warn'));
+  row.append(element('td',result.tabMethods==='ok'?(result.host||'Compiled'):'Missing delegate',result.tabMethods==='ok'?'ok':'warn'));
+}
+const left=one('#left'),right=one('#right');
+for(const [key,label] of Object.entries(report.columns)){
+  left.add(new Option(label,key));right.add(new Option(label,key));
+  const n=report.probes.filter(p=>p[key]==='ok').length;
+  const score=element('div','','score');
+  score.append(element('span',label),element('b',n+' / 15'));
+  const meter=element('meter','');meter.max=15;meter.value=n;meter.setAttribute('aria-label',label+' passes');
+  score.append(meter);one('.scores').append(score);
+}
+left.value='canvas';right.value='open';
+function matrix(){
+  const keys=[left.value,right.value];
+  const body=one('#matrix tbody');body.replaceChildren();
+  const headers=one('#matrix thead tr').children;
+  keys.forEach((key,i)=>headers[i+1].textContent=report.columns[key]);
+  for(const test of report.probes){
+    if(one('#diff').checked && (test[keys[0]]==='ok')===(test[keys[1]]==='ok'))continue;
+    const tr=body.insertRow(),details=element('details',''),head=element('th','');
+    details.append(element('summary',test.name),element('pre',test.src));
+    head.append(details);tr.append(head);
+    for(const k of keys){
+      const ok=test[k]==='ok';
+      const td=element('td',ok?'Pass':test[k],ok?'ok':'warn');
+      td.dataset.build=report.columns[k];tr.append(td);
+    }
+  }
+  if(!body.children.length){
+    const td=body.insertRow().insertCell();td.colSpan=3;td.textContent='Both builds had the same pass or fail result for all 15 checks.';
+  }
+}
+left.onchange=right.onchange=one('#diff').onchange=matrix;matrix();
+function list(){
+  const dest=one('#records');dest.replaceChildren();
+  const search=one('#search').value.toLowerCase().trim(),selected=one('#kind').value;
+  for(const [name,repo,version,observed,limit,action,evidence] of report.research){
+    const kind=evidence==='Review only'?'read':(evidence==='Earlier test'||['Swiftboard','Piki'].includes(name))?'prior':'recent';
+    if(selected && kind!==selected)continue;
+    if(![name,repo,observed,limit].join(' ').toLowerCase().includes(search))continue;
+    const row=element('div','','row'),lead=element('div','','lead');
+    const destURL=repo.startsWith('https://')?repo:'https://github.com/'+repo;
+    const a=link(name+' ↗',destURL);
+    a.target='_blank';a.rel='noopener';
+    lead.append(a,element('small',version));
+    const url=action==='matrix'?'#matrix':action==='runtime'?'#checks':'AppPath-lab.html?compare='+action;
+    row.append(lead,element('p',observed),element('p',limit),action?link(evidence,url):element('small',evidence));
+    dest.append(row);
+  }
+  one('#tally').textContent=dest.children.length+' of '+report.research.length+' rows';
+}
+one('#search').oninput=one('#kind').onchange=list;list();
+</script>
+</body>
+</html>

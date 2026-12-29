@@ -1,0 +1,82 @@
+[
+  {
+    "id": "pgmaps",
+    "name": "PGMaps Field",
+    "date": "2026-12-17",
+    "url": "https://apps.apple.com/us/app/pgmaps-field/id6846574919",
+    "width": 440,
+    "height": 956,
+    "views": [
+      {
+        "key": "explorer",
+        "title": "Explorer",
+        "help": "Tap Map layers to collapse the legend, or drag to pan.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ec/42/1d/ec421d1c-32c9-52bf-ed8c-d5f02531dd0c/01-Explorer.png/1320x2868bb.jpg"
+      },
+      {
+        "key": "parks",
+        "title": "Parks & Trails",
+        "help": "Move the sheet or open Park guide for Cottonwood Island Park.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3d/b5/8b/3db58b9f-1a19-4131-34cd-d66c6c8cc73f/02-Parks.png/1320x2868bb.jpg"
+      },
+      {
+        "key": "measure",
+        "title": "Measure",
+        "help": "Undo a point or tap the map to change the draft.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/92/f6/1e/92f61eee-8e40-fdd7-7d09-7e145a42d261/03-Measure.png/1320x2868bb.jpg"
+      },
+      {
+        "key": "maps",
+        "title": "Maps",
+        "help": "Open a map from the catalogue, or search for a layer.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/ae/bd/9c/aebd9c11-14d2-44d5-a570-7a128eba81be/04-Maps.png/1320x2868bb.jpg"
+      },
+      {
+        "key": "loop",
+        "title": "Plan a loop",
+        "help": "Switch loops or move the distance slider on the sample map.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a5/f5/d7/a5f5d772-d0d1-f1fb-9dc3-f4af1bc9fa8e/05-Plan-a-loop.png/1320x2868bb.jpg"
+      }
+    ]
+  },
+  {
+    "id": "tcger",
+    "name": "TCGer",
+    "date": "2026-08-25",
+    "url": "https://apps.apple.com/us/app/tcger/id6759892850",
+    "width": 440,
+    "height": 956,
+    "views": [
+      {
+        "key": "tcger-dashboard",
+        "title": "Dashboard",
+        "help": "Open a recent binder or use the tabs to explore.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/56/ed/7c/56ed7c1a-18b4-3fdc-2cba-0facb1bf19c3/home-native.jpg/1284x2778bb.jpg"
+      },
+      {
+        "key": "tcger-collections",
+        "title": "Binders",
+        "help": "Choose a collection to view its cards.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/2a/be/d6/2abed61b-1476-76a2-b48c-0944e2f7504a/collections-native.jpg/1284x2778bb.jpg"
+      },
+      {
+        "key": "tcger-binder",
+        "title": "Favorites Binder",
+        "help": "Search for a card or dismiss the sheet with Done.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/cd/73/d4/cd73d4dd-ba76-ef04-ffc4-2c238cbbc5eb/binder-detail-native.jpg/1284x2778bb.jpg"
+      },
+      {
+        "key": "tcger-sets",
+        "title": "Sets",
+        "help": "Search for a set or open a row to inspect it.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/00/d9/e7/00d9e789-0d37-f23b-6854-4d700a2af73b/sets-native.jpg/1284x2778bb.jpg"
+      },
+      {
+        "key": "tcger-wishlists",
+        "title": "Wishlists",
+        "help": "Open a wishlist to browse its cards.",
+        "src": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e9/de/f1/e9def1b2-437d-a949-2f9e-8e1c94c82887/wishlists-native.jpg/1284x2778bb.jpg"
+      }
+    ]
+  }
+]

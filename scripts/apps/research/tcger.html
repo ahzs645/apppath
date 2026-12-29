@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src blob: data:; script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>TCGer · Local iOS preview</title>
+<style>
+:root{color-scheme:light;--ink:#142f2a;--muted:#516563;--quiet:#d9e4df;--green:#075e4c;--mint:#caefda}
+html,body{margin:0;min-height:100%;font:15px/1.55 system-ui,sans-serif;color:var(--ink)}
+body{background:#f4f7f5!important;overflow:auto!important}
+main{display:grid;grid-template-columns:310px minmax(360px,560px);gap:clamp(30px,5vw,96px);align-items:center;justify-content:center;min-height:100dvh;padding:0 32px;box-sizing:border-box}
+aside{font:16px/1.55 system-ui,sans-serif;margin:28px 0}
+.brand{display:flex;align-items:center;gap:9px;letter-spacing:-.55px;font-size:19px;font-weight:760}
+.brand small{border-left:1px solid #cad6d1;padding-left:11px;font-size:13px;color:var(--muted);font-weight:510;letter-spacing:0}
+.tag{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:13px;font-weight:680;letter-spacing:.01em}
+.tag:before{content:'';width:8px;height:8px;background:#129569;border-radius:100%}
+h1{font-size:54px;line-height:1.04;font-weight:710;letter-spacing:-2.5px;margin:34px 0 9px}
+p{color:var(--muted);margin:11px 0}
+h2{font-size:18px;margin:22px 0 6px;letter-spacing:-.35px}
+#sc-root{display:flex;flex-flow:column;justify-content:center;min-height:400px}
+#sc-root .sc-page{background:transparent;height:100dvh;min-height:390px}
+#sc-root .sc-toolbar{padding:12px 5px 2px;gap:7px}
+#sc-root .sc-toolbar :is(button,select){background:#fff;color:var(--ink);font-weight:550;font-size:13px;max-width:62%;min-height:32px;border-color:#cddad3}
+#sc-root .sc-debugbtn,.sc-title{display:none}
+#sc-root .sc-phone{box-shadow:0 0 0 2px #55605e,0 0 0 3px #a4ada8,0 22px 50px -16px #34584756}
+.actions{display:flex;gap:9px;margin:22px 0 16px;flex-wrap:wrap}
+.actions button,dialog button{cursor:pointer;font:600 14px system-ui;border:1px solid #c7d8d0;background:#fff;color:var(--green);border-radius:11px;padding:11px 15px}
+.actions button:first-child,dialog button{background:var(--green);color:white;border-color:var(--green)}
+.actions button:hover,dialog button:hover{filter:brightness(.94)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #5cac92;outline-offset:3px}
+.fine{font-size:13px;border-top:1px solid var(--quiet);padding-top:16px;line-height:1.6}
+#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:#f4f7f5;z-index:10;text-align:center;padding:24px;font:15px/1.5 system-ui}
+#loading b{font-size:26px;letter-spacing:-.7px}
+#loading span{color:var(--muted)}
+#loading[hidden]{display:none}
+dialog{color:var(--ink);width:min(510px,78vw);padding:24px;border:0;border-radius:20px;max-height:78dvh;box-shadow:0 15px 60px #09222133;font:15px/1.5 system-ui}
+dialog::backdrop{background:#122f2788}
+dialog h2{margin-top:0}
+pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f0;padding:12px;max-height:40dvh;overflow:auto}
+summary{cursor:pointer;font-weight:610;color:var(--green);padding:8px 0}
+dialog button{margin-top:15px}
+@media(max-width:795px){
+ main{display:flex;flex-direction:column;gap:0;align-items:stretch;padding:0 0 15px}
+ #sc-root{order:-1}aside{max-width:455px;margin:14px auto;padding:0 20px}
+ h1{margin:15px 0 6px;font-size:38px}
+}
+html.embedded body {overflow:hidden!important;background:white!important}
+.embedded main { display:block; padding:0 }
+.embedded aside { display:none }
+.embedded #sc-root .sc-phone { box-shadow:none }
+</style>
+</head>
+<body>
+<main>
+<aside>
+<div class="brand">
+<svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#0a6754"/><path d="M10 26V14a5 5 0 0 1 5-5h6a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/><circle cx="18" cy="26" r="2.5" fill="#90efb9"/></svg>
+AppPath <small>SwiftAnywhere</small>
+</div>
+<h1>TCGer</h1>
+<div class="tag">Local iOS preview</div>
+<p>Explore TCGer’s SwiftUI app with its built-in sample collection. The app runs in this browser.</p>
+<h2>Start with a binder</h2>
+<p id="usage">Tap Favorites Binder on the dashboard. Use the tabs to open Collections, Wishlists and Settings.</p>
+<div class="actions"><button id="reload">Start over</button><button id="info">About this build</button></div>
+<p class="fine">This experimental build stays offline. Use sample data only. Some controls are incomplete. Camera scanning and online services are unavailable.</p>
+</aside>
+<div id="sc-root" aria-label="TCGer phone"></div>
+</main>
+<div id="loading" role="status"><b>Opening TCGer</b><span>Reading the local Swift build…</span><progress aria-label="Starting TCGer"></progress></div>
+<dialog aria-labelledby="about">
+<h2 id="about">About this build</h2>
+<p>The original Swift app entry point runs in WebAssembly. This test uses TCGer revision <span id="version">33e53f5</span>, its on-device test session and the compatibility changes in the AppPath test kit. It runs on SwiftAnywhere 0.1.0 and uses substitute icons. <span id="font-note">The system font uses Inter.</span></p>
+<p>Changes include tab and menu labels, binder navigation, camera and Core ML availability, WebKit protocol compatibility and an offline host. The Swift compiler and runtime may supply placeholders for other unavailable APIs.</p>
+<p>This local build is separate from the public site. Review permissions and supply corresponding source before distributing a page containing the GPLv3 runtime.</p>
+<details><summary>Licenses and third-party notices</summary><pre tabindex="0"></pre></details>
+<button id="close">Done</button>
+</dialog>
+<script>
+// Both files can live on disk with separate opaque origins. Only announce
+// bootstrap state, and keep the user session inside this document.
+window.__appPathEmbedded=window.parent!==window && /^#apppath(?:=|$)/.test(location.hash);
+const display=new URLSearchParams(window.__appPathEmbedded ? location.hash.slice(1) : '');
+window.__appPathScreen={
+  density:Math.min(3,Math.max(devicePixelRatio,Number(display.get('density'))||1)),
+  reduceMotion:display.get('motion')==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches,
+  reduceTransparency:display.get('opaque')==='1'||matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active)').matches
+};
+function inform(state) {
+  if(window.__appPathEmbedded)parent.postMessage({kind:'apppath-tcger-build',state},'*');
+}
+if(window.__appPathEmbedded)document.documentElement.classList.add('embedded');
+inform('starting');
+if(window.__appPathEmbedded){
+  const touch=event=>{if(event.isTrusted)inform('interacting')};
+  for(const name of ['pointerdown','keydown','wheel'])
+    document.addEventListener(name,touch,{capture:true,passive:true});
+}
+const modal=document.querySelector('dialog');
+document.querySelector('#info').onclick=()=>modal.showModal();
+document.querySelector('#close').onclick=()=>modal.close();
+document.querySelector('#reload').onclick=()=>location.reload();
+const loading=document.querySelector('#loading');
+function fail(message){
+  inform('failed');
+  loading.hidden=false;
+  loading.querySelector('b').textContent='TCGer could not start';
+  loading.querySelector('span').textContent=String(message).slice(0,280);
+  loading.querySelector('progress')?.remove();
+}
+addEventListener('error',event=>{if(!loading.hidden && event.message)fail(event.message)});
+</script>
+<script type="module">
+const {config,files,notices,ids}=/*__APP__*/;
+const localFiles=/*__INLINE__*/;
+// Files opened directly stay self-contained. In a private gallery the
+// sandbox requests only this exact build's immutable files. A new Swift
+// runtime and a new collection are still created for every launch.
+if(localFiles){
+  for(const key of Object.keys(ids))files[key][1]=localFiles[key];
+}else{
+  try{
+    if(!window.__appPathEmbedded)throw Error('No parent');
+    const binaries=await new Promise((resolve,reject)=>{
+      const channel=new MessageChannel();
+      const timer=setTimeout(()=>{channel.port1.close();reject(Error('Resource timeout'))},130000);
+      channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data)};
+      parent.postMessage({kind:'apppath-local-files'},new URL(location.href).origin,[channel.port2]);
+    });
+    for(const [key,id] of Object.entries(ids)){
+      if(!(binaries?.[id] instanceof Blob))throw Error('Missing file');
+      files[key][1]=binaries[id];
+    }
+  }catch{
+    // The local app can also be launched on its own if a browser does
+    // not support sharing a Blob with a sandboxed frame.
+    location.replace(location.pathname+location.hash);
+    await new Promise(()=>{});
+  }
+}
+const destination=display.get('apppath');
+if(config.appPathExamples&&Object.hasOwn(config.appPathExamples,destination)){
+  const id=config.appPathExamples[destination];
+  config.env={...config.env,APPPATH_SWIFT_PREVIEW:id};
+  document.documentElement.dataset.example=id;
+}
+if(config.appPathStore){
+  const times={'tcger-dashboard':'9:32','tcger-collections':'9:32','tcger-sets':'9:33','tcger-wishlists':'9:33','tcger-binder':'9:34'};
+  const key=new URLSearchParams(location.hash.slice(1)).get('apppath');
+  const route=Object.hasOwn(times,key)?key:'tcger-dashboard';
+  window.__appPathRelease={route,time:times[route]};
+  config.env={...config.env,APPPATH_STORE_ROUTE:route};
+  document.querySelector('#version').textContent='320fdd0';
+  document.querySelector('.tag').textContent='Local preview · App Store submission';
+  document.querySelector('#usage').textContent='Tap Favorites Binder on the dashboard. Use the tabs to open Collections, Sets, Wishlists and More.';
+}
+if(config.appPathReference){
+  document.querySelector('#font-note').textContent='Upright system text uses the SF Pro faces from your reference. Monospaced text uses SF Mono when installed or JetBrains Mono. Other styles, scripts and emoji may use fallback fonts. Keep this copy private.';
+}
+document.querySelector('details').ontoggle=()=>{document.querySelector('pre').textContent=notices};
+const urls=new Map();
+const resolveURL=key=>{
+  key=key.replace(/^\.\//,'');
+  if(!key||key.endsWith('/'))return 'https://local.invalid/'+key;
+  if(urls.has(key))return urls.get(key);
+  if(!Object.hasOwn(files,key))throw Error('Unavailable offline asset '+key);
+  const [mime,source]=files[key];
+  let data;
+  if(source instanceof Blob)data=source;
+  else if(Uint8Array.fromBase64)data=Uint8Array.fromBase64(source);
+  else{
+    const str=atob(source);
+    data=new Uint8Array(str.length);
+    for(let i=0;i<str.length;i++)data[i]=str.charCodeAt(i);
+  }
+  const url=URL.createObjectURL(new Blob([data],{type:mime}));
+  urls.set(key,url);
+  delete files[key];
+  return url;
+};
+try{
+  // Isolate UI preferences and test data even when served with other apps.
+  const volatile=new Map();
+  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+    getItem:key=>volatile.get(String(key))??null,
+    setItem:(key,v)=>volatile.set(String(key),String(v)),
+    removeItem:key=>volatile.delete(String(key)),
+    key:i=>Array.from(volatile.keys())[i]??null,
+    clear:()=>volatile.clear(),
+    get length(){return volatile.size;}
+  }});
+  window.__scResolveURL=resolveURL;
+  window.__scGlassCPU=!config.appPathReference;
+  // SwiftAnywhere normally starts compilation early for an uncompressed
+  // URL. This offline package uses gzip. Feed its existing early-module
+  // hook a decompressed stream while the font registry and artwork load.
+  if(config.wasm.endsWith('.gz')&&window.DecompressionStream&&WebAssembly.compileStreaming){
+    const url=resolveURL(config.wasm);
+    const unpack=async()=>{
+      const response=await fetch(url);
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip')),
+        {headers:{'Content-Type':'application/wasm'}});
+    };
+    const early=WebAssembly.compileStreaming(unpack()).catch(async()=>{
+      const bytes=await (await unpack()).arrayBuffer();
+      return WebAssembly.compile(bytes);
+    });
+    early.catch(()=>{});
+    window.__scEarlyModule={url,module:early};
+  }
+  // Install the paint adapters before Swift's first frame. Avoid
+  // discarding a second, different, expensive navigation bar.
+  if(config.appPathReference){
+    const art=import(resolveURL('tab-art.js'));
+    const nav=config.appPathStore ? import(resolveURL('navigation.js')) : null;
+    window.__appPathInstall=async host=>(await art).installTabGlass(host,(await nav)?.releaseNavigation);
+  }
+  const {start}=await import(resolveURL('sc/boot.mjs'));
+  const status=setInterval(()=>{
+    const phase=window.__scStatus?.stage;
+    loading.querySelector('span').textContent=phase==='host'?'Loading fonts and artwork…':'Starting the local sample collection…';
+  },350);
+  try{await start(config,resolveURL)}finally{clearInterval(status)}
+
+  if(window.__scStatus?.error)throw Error(window.__scStatus.error);
+  if(config.appPathReference){
+    const loaded=[...document.fonts].some(face=>face.family.replace(/["']/g,'')==='SF Pro' &&
+      face.style==='normal' && face.status==='loaded');
+    if(!loaded)throw Error('The local SF Pro face failed to load.');
+    document.documentElement.dataset.appFont='sf-pro';
+    delete window.__appPathInstall;
+  }
+  let jumped=true;
+  if(config.previewRoutes&&Object.hasOwn(config.previewRoutes,destination)){
+    jumped=false;
+    try{
+      const {launchSwift}=await import(resolveURL('launch-swift.js'));
+      jumped=await launchSwift(window.__scHost,config.previewRoutes[destination],(n,total)=>{
+        loading.querySelector('span').textContent='Opening this view · '+n+' / '+total;
+      });
+    }catch(error){
+      console.warn('Use the listed steps to reach this screen.',error.message);
+    }
+  }
+  loading.hidden=true;
+  inform(jumped?'running':'manual');
+  document.querySelector('.sc-canvas')?.setAttribute('aria-label','TCGer SwiftUI preview');
+}catch(e){console.error(e);fail(e.message)}
+</script>
+</body></html>

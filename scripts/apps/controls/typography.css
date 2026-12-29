@@ -1,0 +1,30 @@
+/* Shared by the native text surfaces, live inputs and accessible text. */
+:root {
+  --app-font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+#mobile,
+#app,
+#status,
+#mobile :is(button, input, textarea, select, .maplibregl-ctrl-attrib),
+#app :is(button, input, textarea, select),
+.pg-sheet :is(button, input, textarea, select) {
+  font-family: var(--app-font);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+}
+#mobile :is(input, textarea)::placeholder,
+#app :is(input, textarea)::placeholder {
+  font: inherit;
+  letter-spacing: inherit;
+}
+/* SwiftUIWeb writes the complete system stack into its overlay controls.
+   Match the visible field so the native caret tracks the painted text. */
+#app :is(input, textarea)[style*='-apple-system'] {
+  font-family: var(--app-font) !important;
+}
+#app :is(input, textarea)[style*='17px'],
+#mobile :is(input, textarea)[style*='17px'] {
+  letter-spacing: var(--app-text-spacing, normal);
+}

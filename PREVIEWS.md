@@ -1,5 +1,7 @@
 # Click through the OpenPeach previews
 
+The current site opens UIKitWeb by default. [Browse live app views](https://projects.ahmadjalil.com/apppath/AppPath-Views.html) or [read the catalogue and release guide](VIEWS.md). This page covers the earlier OpenPeach targets. Building them alone does not assemble the mobile lab.
+
 [TCGer in SwiftUI](https://projects.ahmadjalil.com/apppath/legacy.html#tcger) · [PGMaps Field in React Native](https://projects.ahmadjalil.com/apppath/legacy.html#pgmaps) · [Compare saved captures](https://projects.ahmadjalil.com/apppath/compare.html)
 
 The [default homepage](https://projects.ahmadjalil.com/apppath/) now uses [UIKitWeb](scripts/apps/README.md). The two earlier OpenPeach journeys below remain available at `legacy.html`. Confirm real camera input, GPS accuracy and device performance on hardware.
@@ -50,5 +52,7 @@ PAGES_URL=https://projects.ahmadjalil.com/apppath/ npm run test:pages
 The [browser checks](scripts/pages/test.js) click and tap the rendered screens, read the OpenPeach accessibility tree and save screenshots under `dist/`. The site includes both exports, a standalone comparison of checked-in journeys and [license notices](https://github.com/ahzs645/apppath/tree/gh-pages/licenses). Local captures stay out of this build.
 
 ## Publish
+
+For the combined site, finish with the [mobile build](scripts/apps/README.md#rebuild-and-verify-on-linux) and [public checks](VIEWS.md#verify-and-publish). Confirm the preview, view catalogue and guide images are present before publishing.
 
 After checking the local build, a maintainer runs `bash scripts/pages/publish.sh`. This pushes the static files to the separate `gh-pages` branch. Commit the resulting `scripts/pages/revision.txt` with the source changes on `main`. The Pages workflow deploys that specific tested revision. Rebuild and rerun the tests after updating a source pin or renderer. No server process, source checkout or API key is needed on GitHub Pages.

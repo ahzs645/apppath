@@ -3,18 +3,36 @@ import React, * as R from 'react';
 import * as jsx from 'react/jsx-runtime';
 import * as Native from 'react-native-web';
 import { createRoot } from 'react-dom/client';
-import { services } from './services.js';
+import { AppScrollView } from './controls/scroll.jsx';
+import { presentAlert } from './controls/alert.js';
+import { isolateWidget, useDOMWindow } from './controls/dom.jsx';
+import { prepareSQLite, services } from './services.js';
 import { ui, modifiers, Glass, MapTabs } from './ui.jsx';
 import { lucide, SymbolView } from './icons.jsx';
 import { maps } from './maps.jsx';
 const noop = () => {};
-const safe = { top: PEACH ? 54 : 10, bottom: PEACH ? 28 : 12, left: 0, right: 0 },
-  frame = { x: 0, y: 0, width: 402, height: 874 };
+const safe = window.appPathSafeArea ?? { top: PEACH ? 54 : 10, bottom: PEACH ? 28 : 12, left: 0, right: 0 },
+  frame = { x: 0, y: 0, width: window.innerWidth || 402, height: window.innerHeight || 874 };
+function subscribeInsets(update){
+  window.addEventListener('apppath-insets',update);
+  return ()=>window.removeEventListener('apppath-insets',update);
+}
+function useSafeAreaInsets(){
+  if(PEACH)return safe;
+  return R.useSyncExternalStore(subscribeInsets,()=>window.appPathSafeArea??safe);
+}
+function useSafeAreaFrame(){
+  if(PEACH)return frame;
+  const {width,height}=Native.useWindowDimensions();
+  return R.useMemo(()=>({x:0,y:0,width,height}),[width,height]);
+}
 const safeModule = {
   initialWindowMetrics: { frame, insets: safe },
-  useSafeAreaFrame: () => frame,
-  useSafeAreaInsets: () => safe,
-  SafeAreaView: ({ edges = ['top', 'bottom'], style, ...props }) => (
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+  SafeAreaView: ({ edges = ['top', 'bottom'], style, ...props }) => {
+    const safe=useSafeAreaInsets();
+    return (
     <Native.View
       {...props}
       style={[
@@ -23,7 +41,7 @@ const safeModule = {
         edges.includes('bottom') && { paddingBottom: safe.bottom },
       ]}
     />
-  ),
+  );},
   SafeAreaProvider: ({ children, onLayout }) => (
     <Native.View style={{ flex: 1 }} onLayout={onLayout}>
       {children}
@@ -83,6 +101,9 @@ function OnlineDocument({ source, style, onMessage }) {
 }
 const rn = {
   ...Native,
+  useColorScheme: !PEACH && document.documentElement.dataset.storeView
+    ? ()=>document.documentElement.dataset.appearance : Native.useColorScheme,
+  ScrollView: PEACH ? Native.ScrollView : AppScrollView,
   LayoutAnimation: Native.LayoutAnimation || {
     configureNext: noop,
     create: noop,
@@ -98,10 +119,13 @@ const rn = {
   BackHandler: { addEventListener: () => ({ remove: noop }) },
   PlatformColor: (name) =>
     ({
-      label: '#17191e',
-      systemBackground: '#fff',
-      secondaryLabel: '#555b67',
-      secondarySystemBackground: '#f4f5fa',
+      label: isDark() ? '#fff' : '#000',
+      systemBackground: isDark() ? '#000' : '#fff',
+      secondaryLabel: isDark() ? '#aeaeb2' : '#636366',
+      secondarySystemBackground: isDark() ? '#1c1c1e' : '#f2f2f7',
+      tertiarySystemBackground: isDark() ? '#2c2c2e' : '#fff',
+      tertiarySystemFill: isDark() ? '#7676803d' : '#7676801f',
+      systemBlue: isDark() ? '#0091ff' : '#0088ff',
     })[name] || '#1173ee',
   Appearance: { ...Native.Appearance, setColorScheme: noop },
   Linking: {
@@ -113,7 +137,8 @@ const rn = {
     },
   },
   Alert: {
-    alert: (title, message, actions) => {
+    alert: !PEACH && mapsApp && window.AppPathDevice && typeof globalThis.HTMLDialogElement?.prototype?.showModal==='function'
+      ? presentAlert : (title, message, actions) => {
       const ok = window.confirm([title, message].filter(Boolean).join('\n'));
       (ok
         ? actions?.findLast((a) => a.style !== 'cancel')
@@ -178,24 +203,65 @@ const expo = {
 };
 // Some chart packages import the default component as CommonJS while the
 // mobile app uses named ESM components. Both imports must be renderable.
-function Svg({ style, children, ...props }) {
+function Svg({ style, children, accessibilityLabel, testID, ...props }) {
   if (PEACH) return null;
   return (
-    <svg {...props} style={Native.StyleSheet.flatten(style)}>
+    <svg
+      aria-label={accessibilityLabel}
+      role={accessibilityLabel ? 'img' : undefined}
+      data-testid={testID}
+      fontFamily="var(--app-font, -apple-system, system-ui, sans-serif)"
+      {...props}
+      style={Native.StyleSheet.flatten(style)}
+    >
       {children}
     </svg>
   );
 }
+// RN Web understands aria-hidden, including on Animated.View. PGMaps
+// mounts its library tabs while a map is open and marks them as hidden
+// using iOS props. Translate those props without wrapping native views
+// (their refs are used to resize, animate and scroll the original node).
+function nativeVisibility(render) {
+  return (type, props, key) => {
+    if (props?.['aria-hidden'] == null &&
+        (props?.accessibilityElementsHidden || props?.importantForAccessibility === 'no-hide-descendants')) {
+      props = { ...props, 'aria-hidden': true };
+    }
+    return render(type, props, key);
+  };
+}
+// A story or a full-screen page can request a different status-bar style
+// from the map behind it. Ignore pages PGMaps is keeping warm offscreen.
+function StatusBar({style='auto',hidden=false}){
+  if(PEACH || !window.appPathSafeArea)return null;
+  R.useLayoutEffect(()=>{
+    function refresh(){
+      const top=Array.from(document.querySelectorAll('[data-ios-status]')).filter(el=>!el.closest('[aria-hidden=true]')).at(-1);
+      const mode=top?.dataset.iosStatus||'auto';
+      if(document.documentElement.dataset.statusStyle!==mode)
+        document.documentElement.dataset.statusStyle=mode;
+    }
+    const observer=new MutationObserver(refresh);
+    observer.observe(document.getElementById('mobile')||document.body,{subtree:true,attributes:true,attributeFilter:['aria-hidden']});
+    refresh();
+    return ()=>{observer.disconnect();queueMicrotask(refresh)};
+  },[style,hidden]);
+  return <span hidden data-ios-status={hidden?'hidden':style}/>;
+}
 window.AppPathModules = {
   ...services,
+  'expo-status-bar': { StatusBar },
   'lucide-react-native': lucide,
   react: R,
-  'react/jsx-runtime': jsx,
+  'react/jsx-runtime': !PEACH && mapsApp
+    ? { ...jsx, jsx: nativeVisibility(jsx.jsx), jsxs: nativeVisibility(jsx.jsxs) }
+    : jsx,
   'react-native': rn,
   'react-native-safe-area-context': safeModule,
   'react-native-svg': Object.assign(Svg, svg, { __esModule: true, default: Svg, Svg }),
   expo,
-  'expo/dom': { useDOMImperativeHandle: R.useImperativeHandle },
+  'expo/dom': { isolateWidget, useDOMWindow, useDOMImperativeHandle: R.useImperativeHandle },
   'expo-glass-effect': { GlassView: Glass, GlassContainer: Native.View, isLiquidGlassAvailable: () => true },
   'expo-symbols': { SymbolView },
   '@expo/ui': ui,
@@ -206,10 +272,15 @@ window.AppPathModules = {
 };
 if (!PEACH)
   window.mountMobile = (App) => {
-    createRoot(document.getElementById('mobile')).render(<App />);
+    const mount=()=>createRoot(document.getElementById('mobile')).render(<App />);
+    // Only the map app loads SQL.js. A failed database load must still
+    // allow React to display the app's own error or offline state.
+    if (typeof window.initSqlJs === 'function') return prepareSQLite().then(mount,mount);
+    mount();
   };
 
-if (!PEACH) {
+function isDark() {return !PEACH && document.documentElement.dataset.appearance==='dark';}
+if (!PEACH && !window.AppPathDevice) {
   document.addEventListener(
     'pointermove',
     (e) => {
@@ -223,4 +294,4 @@ if (!PEACH) {
   );
 }
 import { installLenses } from './lens.js';
-if (!PEACH && mapsApp) installLenses();
+if (!PEACH && mapsApp && !window.AppPathDevice) installLenses();

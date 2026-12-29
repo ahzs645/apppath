@@ -1,25 +1,39 @@
 // Exercise direct links and stateful screens in real PGMaps, and capture the guide images.
 import { readFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { observeMaps, settleMaps } from './pgmaps/map-ready.js';
+import { marker } from './pgmaps/markers.js';
+import fieldData from './pgmaps/field-data.cjs';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../../src/runtimes/web.js';
 const pages = JSON.parse(readFileSync('scripts/apps/pgmaps/pages.json', 'utf8'));
 const maps = JSON.parse(readFileSync('scripts/apps/pgmaps/catalogue.json', 'utf8'));
 const projects = JSON.parse(readFileSync('scripts/apps/pgmaps/projects.json', 'utf8'));
-const out = 'dist/pgmaps-views';
+const out = process.env.PGMAPS_CAPTURE_DIR || 'dist/pgmaps-views';
 mkdirSync(out, { recursive: true });
 const root = new URL('lab/pgmaps-uikit/', process.env.PAGES_URL || 'http://127.0.0.1:4677/');
+const auditScale=Number(process.env.PGMAPS_TEST_SCALE||1);
+assert(Number.isFinite(auditScale)&&auditScale>=1&&auditScale<=6);
 const browser = await chromium.launch({
   executablePath: chromePath(),
-  args: ['--enable-unsafe-swiftshader'],
+  args: ['--enable-unsafe-swiftshader','--mute-audio'],
   ...(process.env.LAB_PROXY
     ? { proxy: { server: process.env.LAB_PROXY, bypass: 'localhost,127.0.0.1' } }
     : {}),
 });
-const p = await browser.newPage({ viewport: { width: 402, height: 874 }, hasTouch: true });
-p.setDefaultTimeout(15000);
-let key;
+const context = await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true });
+const privateHubs=fieldData.snapshot();
+if(privateHubs)await context.route(fieldData.url,r=>r.fulfill({json:privateHubs,headers:{'Access-Control-Allow-Origin':'*'}}));
+context.setDefaultTimeout((process.env.PGMAPS_AUDIT ? 45000 : 15000)*auditScale);
+let key, p, visits = 0;
 const errors = [];
+// Reclaim the WASM heaps and WebGL workers retained by a long navigation
+// history. A crashed renderer should fail that view alone.
+async function newPage(){
+await p?.close().catch(()=>{});
+p=await context.newPage();
+visits=0;
+await observeMaps(p);
 p.on('pageerror', (e) => {
   console.error(key, e.message);
   errors.push([key, e.message]);
@@ -31,51 +45,24 @@ p.on('dialog', async (d) => {
 p.on('response', (r) => {
   if (r.status() >= 400 && r.url().startsWith(root.origin + '/')) errors.push([key, r.status(), r.url()]);
 });
+p.on('crash',()=>{visits=Infinity;});
+}
 const testId = (id) => p.getByTestId(id).first();
 const text = (name) => p.getByText(name, { exact: true }).last();
 const inside = () => p.getByRole('dialog').last();
 const label = (name) => p.getByLabel(name, { exact: true }).last();
-const marker = {
-  explore: '@current-explore',
-  maps: '@current-maps',
-  saved: '@current-saved',
-  field: '@current-field',
-  add: '@add-point',
-  layers: 'Appearance',
-  packs: 'Packs and basemaps',
-  observations: '@library-open',
-  library: 'Every kind',
-  measure: 'Record a GPS track',
-  record: '@field-title',
-  search: 'Search Explorer',
-  results: '@result-0',
-  detail: '@save-map',
-  matches: '@match-0',
-  legend: 'Map legend',
-  tool: 'Park guide',
-  table: '@table-source',
-  settings: 'Maps layout',
-  download: '@area-name',
-  downloads: 'Storage on this device',
-  data: '@area-name',
-  mini: 'Mini maps',
-  trip: '@trip-stage',
-  forestry: '@forestry-tool',
-  'open-ski-hills': 'Revelstoke Mountain Resort',
-  'open-unbc': 'Floor 1',
-  'open-cloudburst': 'Drain',
-  'mode-projects': '@result-0',
-};
 async function visit(id, title, route) {
   key = id;
+  if(id==='open-cloudburst')await (await import('./pgmaps/test-terrain.js')).installTerrain(p);
   await p.goto(new URL('?page=' + encodeURIComponent(route), root).href, {
     waitUntil: 'domcontentloaded',
-    timeout: 45000,
+    timeout: 45000*auditScale,
   });
-  await p.waitForFunction(() => window.appPathUIKit?.name === 'UIKitWeb', null, { timeout: 45000 });
+  await p.waitForFunction(() => window.appPathUIKit?.name === 'UIKitWeb', null, { timeout: 45000*auditScale });
   const expected = marker[route];
   if (route.startsWith('project-')) {
-    // A match in the catalogue alone does not count. Wait for the reader or guide.
+    // A match in the catalogue alone does not count. Inline iOS navigation
+    // exposes a Close icon. The older stacked host used a visible Done label.
     await p.waitForFunction(
       (title) => {
         const copy = document.body.innerText;
@@ -83,16 +70,21 @@ async function visit(id, title, route) {
           !document.querySelector('[data-testid="result-0"]') &&
           copy.includes(title) &&
           (document.querySelector('[data-testid="story-mode"]') ||
-            (copy.includes('Done') && copy.length > 210))
+            ((document.querySelector('[data-ios-navigation] [aria-label="Close"]') ||
+              copy.includes('Done')) && copy.length > 210))
         );
       },
       title,
-      { timeout: 22000 },
+      { timeout: 50000*auditScale },
     );
     if (route === 'project-flight-paths') await text('Flat map').waitFor();
+    if (route === 'project-iea-data-centres' && !privateHubs) {
+      await p.waitForFunction(() => document.body.innerText.includes('Choose snapshot') ||
+        /\d+ hub records/.test(document.body.innerText), null, {timeout:50000*auditScale});
+    }
     // The reader appears before the gridded climate values arrive.
     if (route.startsWith('project-bc-climate-')) {
-      await text('Legend').waitFor({ timeout: 60000 });
+      await text('Legend').waitFor({ timeout: 60000*auditScale });
       await p.waitForTimeout(1500);
     }
     await p.waitForTimeout(800);
@@ -130,6 +122,7 @@ async function visit(id, title, route) {
           (el) => el.ariaLabel?.startsWith(title + '. ') && !/loading/i.test(el.ariaLabel),
         ),
       title,
+      { timeout: 45000 },
     );
   if (route === 'explore')
     await p
@@ -137,7 +130,23 @@ async function visit(id, title, route) {
       .first()
       .waitFor();
   if (route === 'table') await inside().getByText('Name', { exact: true }).first().waitFor();
+  if (id==='open-cloudburst') {
+    await p.waitForFunction(()=>/[\d,.]+\s+m\s+–\s+[\d,.]+\s+m\b/.test(document.body.innerText)||
+      document.body.innerText.includes('Could not load terrain'),null,{timeout:145000});
+    assert.doesNotMatch(await p.locator('body').innerText(),/Could not load terrain/);
+    const progress=p.locator('[data-ios-progress=linear]').first();
+    await progress.waitFor();
+    assert.equal(await progress.getAttribute('aria-valuenow'),'0');
+    const owner=p.locator('iframe[data-widget=TerrainDOM]');
+    assert(await owner.evaluate(el=>el.sandbox.contains('allow-scripts')&&
+      el.contentDocument.querySelector('canvas[data-cloud-terrain]')?.width>0));
+  }
   if (id.startsWith('unbc-')) {
+    // The first "Floor 1" label can arrive while the campus controls are
+    // switching rows to make room for the indoor renderer and its legend.
+    await p.locator('iframe[data-widget="IndoorDOM"]').first().waitFor();
+    await testId('indoor-legend').waitFor();
+    await p.waitForFunction(() => !/Opening (UNBC|floor)/.test(document.body.innerText));
     if (id === 'unbc-info') {
       await label('Map information').click();
       await testId('indoor-make-default').waitFor();
@@ -242,16 +251,83 @@ async function visit(id, title, route) {
     await testId('open-favourite').waitFor();
   } else if (id === 'downloadInfo') {
     await label('Download').click();
+    // The progress bar above the new row can disappear mid-tap. Wait for
+    // the automatic update check to finish and the row to settle.
+    await testId('download-0').waitFor();
+    await testId('refresh-check').waitFor();
     await testId('download-0').click();
     await testId('open-download').waitFor();
   }
   await p.waitForTimeout(id.startsWith('mode-') || id.startsWith('open-') || id === 'explore' ? 2450 : 600);
+  // Forecast begins at the Layers route. Toggling it starts a second
+  // request for the model and its forecast tiles after the initial map.
+  const rendering = await settleMaps(p, id==='forecast' ? id : route, auditScale);
+  if (rendering.review) console.warn('REVIEW', id, JSON.stringify(rendering));
   const content = await p.locator('body').innerText();
+  if(id==='project-iea-data-centres'&&privateHubs){
+    assert(content.toLowerCase().includes(privateHubs.hubs.length+' hub records'),'IEA totals unavailable');
+    assert(rendering.maps.some(map=>map.overlays>0),'IEA pins not drawn');
+  }
   assert.doesNotMatch(
     content,
-    /PGMaps couldn’t display|Table unavailable|could not start|is not a function|Project unavailable|Couldn.t load (this |the )?(guide|project|story)/i,
+    /PGMaps couldn’t display|Table unavailable|could not start|is not a function|Project unavailable|Couldn.t load (this |the )?(guide|project|story)|Unsupported project source|Unknown publication source|Unknown IEA source|Retry map/i,
   );
+  if (process.env.PGMAPS_AUDIT) {
+    const result = await p.evaluate(() => ({
+      control: document.querySelector('[data-control]')?.dataset.control,
+      detent: document.querySelector('[data-detent]')?.dataset.detent,
+      face: document.documentElement.dataset.appFont,
+      glass: document.querySelectorAll('[data-ios-sampled=true],.ap-frost:not([hidden])').length,
+      labelCount: document.querySelectorAll('canvas[data-uikit=UILabel]').length,
+      ...(document.querySelector('.pg-sheet')?{
+        sheet:(()=>{
+          const panel=document.querySelector('.pg-sheet');
+          const rect=panel.getBoundingClientRect();
+          const nav=panel.querySelector('[data-ios-navigation]');
+          return {x:Math.round(rect.x),y:Math.round(rect.y),width:Math.round(rect.width),height:Math.round(rect.height),
+            title:nav?.children[1]?.textContent.slice(0,60),
+            overflow:nav ? nav.scrollWidth-nav.clientWidth : 0,
+            offscreen:Array.from(panel.querySelectorAll('button[data-bar-item]')).filter(el=>{
+              const r=el.getBoundingClientRect();
+              return r.width>0 && (r.x<rect.left-1 || r.right>rect.right+1);
+            }).length};
+        })()
+      }:{}),
+      fallback: [...new Set([...document.querySelectorAll('[data-icon="Circle"]')].map((e) => e.dataset.symbol))],
+      textLength: document.body.innerText.length,
+      maxIcon:Math.max(0,...Array.from(document.querySelectorAll('img[data-icon]'),el=>Math.round(el.getBoundingClientRect().height))),
+      widgets:[...new Set(Array.from(document.querySelectorAll('iframe[data-widget]'),n=>n.dataset.widget))],
+      ...(document.querySelector('[data-testid="story-next"]')?{
+         nextVisible:(()=>{
+           const r=document.querySelector('[data-testid="story-next"]').getBoundingClientRect();
+           return r.left>=0 && r.right<=innerWidth+1 && r.width>30 && r.height>30;
+         })(),
+      }:{}),
+    }));
+    console.log('AUDIT', id, JSON.stringify({...result,...rendering}));
+    assert(result.maxIcon<80,id+' stretched toolbar icon');
+    assert.notEqual(result.nextVisible,false,id+' chapter arrow outside the viewport');
+  }
   await p.screenshot({ path: out + '/' + id + '.png' });
+  if (id==='project-iea-data-centres' && !privateHubs && content.includes('Choose snapshot')) {
+    // The guide keeps the real import screen. Only the test opens temporary,
+    // synthetic records after that screenshot, first invalid and then valid.
+    const upload = async (name,buffer) => {
+      const chooser = p.waitForEvent('filechooser',{timeout:20000*auditScale});
+      await text('Choose snapshot').click();
+      await (await chooser).setFiles({name,mimeType:name.endsWith('.gz')?'application/gzip':'application/json',buffer});
+    };
+    await upload('invalid.json',Buffer.from('{"hubs":[]}'));
+    await p.getByText('Choose a valid PGMaps hub snapshot',{exact:false}).first().waitFor();
+    const {gzipSync}=await import('node:zlib');
+    const hubs=[ 'greater','less' ].map((type,i)=>({
+      hub_name:'Test hub '+i,market:'XX',type,latitude:52+i,longitude:-122+i,value:7+i,
+    }));
+    await upload('hubs.json.gz',gzipSync(JSON.stringify({hubs})));
+    await p.waitForFunction(()=>document.body.innerText.includes('2 hub records'),null,{timeout:45000*auditScale});
+    assert(!/Choose snapshot|Retry map|Choose a valid PGMaps/.test(await p.locator('body').innerText()));
+    console.log('Verified local IEA file validation and hub rendering');
+  }
   console.log('OK', id, content.split('\n').slice(1, 5).join(' ').slice(0, 90));
 }
 try {
@@ -265,12 +341,15 @@ try {
     );
   for (const [id, title, , route = id] of checks) {
     if (only.length && !only.includes(id)) continue;
+    if(!p || p.isClosed() || visits>=16) await newPage();
+    visits++;
     try {
       await visit(id, title, route);
     } catch (e) {
       console.error('Failed', id, e.message.slice(0, 140));
       errors.push([id, e.message.slice(0, 140)]);
       await p.screenshot({ path: 'dist/pgmaps-failed-' + id + '.png' }).catch(() => {});
+      visits=Infinity;
     }
   }
   assert.deepEqual(errors, []);

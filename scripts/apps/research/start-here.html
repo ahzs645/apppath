@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<title>AppPath · App review</title>
+<style>
+:root{color-scheme:light;--ink:#132e28;--fern:#08624f;--mint:#d8eee5;--muted:#517067;--border:#d5dfd9;--bg:#f7faf8}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.45 system-ui,sans-serif}
+button,a,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-decoration:none;touch-action:manipulation}
+button,a{font-weight:570}
+button{padding:0}
+:focus-visible{outline:3px solid #02846c;outline-offset:4px}
+[hidden]{display:none!important}
+p,h1,h2,figure{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,5vw);height:70px;border-bottom:1px solid var(--border);background:white}
+.brand{display:flex;align-items:center;gap:11px;font-size:23px;letter-spacing:-.8px;font-weight:720}
+.brand svg{width:32px;height:32px}
+header span,nav{font-size:14px;font-weight:540;color:var(--muted)}
+nav{display:flex;gap:23px;align-items:center}
+a:hover{text-decoration:underline}
+main{display:grid;grid-template-columns:minmax(318px,460px) minmax(340px,1fr);align-items:center;gap:clamp(48px,7vw,104px);max-width:1230px;min-height:calc(100svh - 70px);margin:auto;padding:36px min(5vw,62px)}
+.kicker{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:620;color:var(--fern)}
+.kicker:before{content:'';display:inline-block;width:7px;height:7px;background:#219677;border-radius:50%}
+h1{font-size:clamp(39px,4.4vw,62px);line-height:1.02;font-weight:690;letter-spacing:-.045em;margin:14px 0}
+.lead{font-size:17px;color:var(--muted);max-width:410px}
+#builds{margin:28px 0 22px;display:grid;gap:7px}
+#builds button{padding:13px 15px;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;border-radius:16px;border:1px solid var(--border);background:white;line-height:1.3}
+#builds button:hover{border-color:#7ba999}
+#builds button[aria-pressed=true]{background:var(--mint);border-color:#8fcbb6}
+#builds b{font-weight:640;font-size:17px}
+#builds span{color:var(--muted);font-size:14px;font-weight:430}
+#builds i{font-style:normal;grid-column:2;grid-row:1 / 3;color:var(--fern);font-size:21px;padding-left:12px}
+small{font-size:13px;display:block;color:var(--muted);line-height:1.45}
+.actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:var(--fern);margin-bottom:15px;font-size:15px}
+.primary{border-radius:30px;background:var(--fern);color:white;padding:12px 18px;display:inline-block}
+.actions a:hover{filter:brightness(1.15)}
+figure{display:flex;align-items:center;flex-direction:column;min-width:0}
+.phone{position:relative;display:grid;place-items:center;width:100%;isolation:isolate}
+.phone:before{content:'';position:absolute;z-index:-1;width:106%;height:105%;background:radial-gradient(ellipse at center,#d9eee2 5%,#e4f2ed 44%,transparent 72%)}
+#shot{width:min(calc((100svh - 253px)*.46),calc(100% - 120px),402px);min-width:215px;aspect-ratio:402/874;display:block;border-radius:13% / 6%;background:white;box-shadow:0 0 0 5px #101d19,0 0 0 6px #929d97,0 28px 42px -16px #1b463c45}
+.arrow{position:absolute;top:calc(50% - 21px);border:1px solid var(--border);color:var(--fern);width:42px;height:42px;border-radius:100%;background:#ffffffea;display:grid;place-items:center}
+.arrow:hover{background:var(--mint)}
+.arrow svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+#before{left:0}#after{right:0}#after svg{transform:rotate(180deg)}
+figcaption{margin-top:27px;max-width:100%;display:flex;align-items:center;gap:17px;justify-content:center}
+#current{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+select{border-radius:14px;background:white;color:var(--ink);border:1px solid var(--border);font-weight:570;padding:8px 12px;min-width:130px;max-width:220px;font-size:16px}
+#switch{display:none}
+@media(max-width:825px){
+ header{height:57px;padding:0 20px}
+ .brand{font-size:20px}.brand svg{width:28px;height:28px}
+ nav{font-size:14px;gap:15px}nav a:nth-child(2){display:none}
+ main{display:flex;flex-direction:column;max-width:480px;min-height:auto;padding:17px 19px 29px;gap:19px}
+ #switch{display:block;width:100%;max-width:100%}
+ figure{width:100%;order:1}
+ #shot{min-width:205px;width:min(calc((100svh - 224px)*.46),calc(100% - 88px),322px)}
+ #builds{display:none}
+ article{order:2;width:100%}
+ h1{font-size:32px;margin:9px 0}.lead{font-size:16px}
+ .actions{margin-top:16px}
+ .arrow{width:36px;height:36px}
+}
+@media(max-width:350px){.arrow{width:30px;height:30px}.brand{font-size:18px}header span,nav{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.arrow:active{transform:scale(.96)}}
+</style>
+<header>
+<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#096a56"/><path d="M10 26V14a5 5 0 0 1 5-5h6a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="white" stroke-width="3.4" stroke-linecap="round"/><circle cx="18" cy="26" r="2.5" fill="#90efb9"/></svg>AppPath</div>
+<span id="badge">Private review</span><nav hidden><a href="AppPath-Views.html">All screens ↗</a><a href="AppPath-results.html">Renderer tests ↗</a></nav>
+</header>
+<main>
+<select id="switch" aria-label="Choose an app and build"></select>
+<article>
+<p class="kicker" id="scope"></p>
+<h1>PGMaps &amp; TCGer</h1>
+<p class="lead" id="description"></p>
+<div id="builds" role="group" aria-label="App builds"></div>
+<div class="actions" hidden>
+<a class="primary" id="open">Open in app ↗</a><a id="locate">Find this screen ↗</a><a id="tour" hidden>Play tour ↗</a>
+</div>
+<small id="note"></small>
+</article>
+<figure>
+<div class="phone">
+<button class="arrow" id="before" aria-label="Previous capture"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<img id="shot" draggable="false" alt="">
+<button class="arrow" id="after" aria-label="Next capture"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+</div>
+<figcaption><select id="screen" aria-label="Choose a screen"></select><span id="current" role="status"></span></figcaption>
+</figure>
+</main>
+<script id="review" type="application/json">/*__REVIEW__*/</script>
+<script>
+'use strict';
+const $=selector=>document.querySelector(selector);
+const {data,stats,linked}=JSON.parse($('#review').textContent);
+let which=0,position=0;
+$('nav').hidden=$('.actions').hidden=!linked;
+$('#badge').hidden=linked;
+const count=data.reduce((total,g)=>total+g.views.length,0);
+$('#scope').textContent=count+' saved captures · '+data.length+' builds';
+$('#description').textContent=linked?'Choose a build, then browse the captures or open the running app. The full browser includes '+stats.screens.toLocaleString('en-US')+' saved views.':'Choose a build and use the arrows to compare its screens. These are original captures from the browser builds.';
+$('#note').textContent=linked?'Keep the extracted files together. Map tiles need an internet connection. Run preview.py for smoother playback and Live mode.':'This file works offline. In the full review, use Live to interact with the app. Scanner and account screens use local samples.';
+function show(i){
+ const group=data[which];
+ const n=group.views.length;
+ position=(i+n)%n;
+ const row=group.views[position];
+ $('#shot').alt=group.name+' · '+group.engine+' · '+row.title;
+ $('#shot').src='data:image/png;base64,'+row.png;
+ $('#current').textContent=(position+1)+' / '+n;
+ $('#screen').value=row.id;
+ if(linked){
+  $('#open').href=row.url;
+  $('#open').textContent=row.direct?'Open in app ↗':'Open starting screen ↗';
+  $('#locate').href=row.link;
+  $('#tour').hidden=!row.tour;
+  if(row.tour)$('#tour').href=row.tour;
+ }
+ try{history.replaceState(null,'','#'+row.id)}catch{}
+}
+function switchTo(n,i=0){
+ which=n;
+ $('#switch').value=String(which);
+ for(const [j,b] of Array.from($('#builds').children).entries())b.setAttribute('aria-pressed',String(j===which));
+ $('#screen').replaceChildren(...data[n].views.map(row=>new Option(row.caption,row.id)));
+ show(i);
+}
+for(const [i,group] of data.entries()){
+ const option=group.name+' · '+group.engine;
+ $('#switch').append(new Option(option,String(i)));
+ const button=document.createElement('button');
+ const name=document.createElement('b'),hint=document.createElement('span'),arrow=document.createElement('i');
+ name.textContent=option;hint.textContent=group.hint;arrow.textContent='→';arrow.setAttribute('aria-hidden','true');
+ button.append(name,hint,arrow);
+ button.onclick=()=>switchTo(i);
+ $('#builds').append(button);
+}
+$('#switch').onchange=e=>switchTo(Number(e.target.value));
+$('#screen').onchange=e=>show(e.target.selectedIndex);
+$('#before').onclick=()=>show(position-1);
+$('#after').onclick=()=>show(position+1);
+document.onkeydown=e=>{
+ if(e.target.matches('select')||e.metaKey||e.altKey||e.ctrlKey)return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();show(position+(e.key==='ArrowLeft'?-1:1));
+ }
+};
+let start=null;
+$('#shot').onpointerdown=e=>{if(e.isPrimary)start=[e.clientX,e.clientY]};
+$('#shot').onpointerup=e=>{
+ if(!e.isPrimary||!start)return;
+ const x=e.clientX-start[0],y=e.clientY-start[1];
+ start=null;
+ if(Math.abs(x)>30&&Math.abs(x)>Math.abs(y)*1.5)show(position-Math.sign(x));
+};
+$('#shot').style.touchAction='pan-y';
+$('#shot').onpointercancel=()=>{start=null};
+function find(){
+ for(const [i,g] of data.entries()){
+  const j=g.views.findIndex(v=>v.id===location.hash.slice(1));
+  if(j>=0)return switchTo(i,j);
+ }
+ switchTo(0);
+}
+addEventListener('hashchange',find);
+find();
+</script>
+</html>

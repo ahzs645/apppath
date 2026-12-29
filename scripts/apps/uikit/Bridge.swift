@@ -16,6 +16,24 @@ struct Bridge {
     @MainActor private static var buttons: [Int: UIButton] = [:]
     @MainActor private static var callbacks: [JSClosure] = []
 
+    // Canvas2DTextEngine caches widths by UIKit font and text before the
+    // browser applies tracking, numeric variants and the exact CSS weight.
+    // Share that cache only among labels with the same browser font.
+    private struct LabelFont: Hashable {
+        let size, weight: Double
+        let family, style, spacing, numerals: String?
+    }
+    @MainActor private static var labelEngines: [LabelFont: Canvas2DTextEngine] = [:]
+
+    @MainActor private static func engine(for font: LabelFont, measuringWith context: JSObject) -> Canvas2DTextEngine {
+        if let cached = labelEngines[font] { return cached }
+        // Keep the number of independent caches bounded for animated styles.
+        if labelEngines.count >= 64 { labelEngines.remove(at: labelEngines.startIndex) }
+        let engine = Canvas2DTextEngine(context: context, bridge: JSObject.global.__swiftuiweb.object!)
+        labelEngines[font] = engine
+        return engine
+    }
+
     @MainActor private static func install() {
         let window = JSObject.global
         let document = window.document.object!
@@ -29,7 +47,9 @@ struct Bridge {
         let api = window.Object.function!.new()
         api.name = .string(UIKitWebMarker.implementation)
         let paint = JSClosure { args in
-            .boolean(MainActor.assumeIsolated { draw(args[0].object!, into: args[1].object!) })
+            .boolean(MainActor.assumeIsolated {
+                draw(args[0].object!, into: args[1].object!, measuringWith: context)
+            })
         }
         let press = JSClosure { args in
             .boolean(MainActor.assumeIsolated {
@@ -45,29 +65,36 @@ struct Bridge {
             }
             return .undefined
         }
-        callbacks = [paint, press, release]
+        callbacks = [paint, press, release] + MapControls.install(on: api)
         api.paint = paint.jsValue
         api.press = press.jsValue
         api.release = release.jsValue
         window.appPathUIKit = .object(api)
     }
 
-    @MainActor private static func draw(_ spec: JSObject, into context: JSObject) -> Bool {
+    @MainActor private static func draw(_ spec: JSObject, into context: JSObject, measuringWith scratch: JSObject) -> Bool {
         let width = spec.width.number!, height = spec.height.number!, scale = spec.scale.number!
         let size = CGSize(width: width, height: height)
         let color = UIColor(red: spec.red.number!, green: spec.green.number!,
                             blue: spec.blue.number!, alpha: spec.alpha.number!)
         let kind = spec.kind.string!
+        let scene = UIKitScene.shared
+        let previous = scene.textEngine
+        defer { if kind == "UILabel" { scene.textEngine = previous } }
         let view: UIView
         switch kind {
         case "UILabel":
             let label = UILabel()
             label.text = spec.text.string
             label.textColor = color
-            let weight = spec.weight.number ?? 400
+            let weight = spec.weight.number ?? 400, fontSize = spec.fontSize.number!
+            let font = LabelFont(size: fontSize, weight: weight, family: spec.fontFamily.string,
+                                 style: spec.fontStyle.string, spacing: spec.letterSpacing.string,
+                                 numerals: spec.fontVariantNumeric.string)
+            scene.textEngine = engine(for: font, measuringWith: scratch)
             let fontWeight: UIFont.Weight = weight >= 800 ? .heavy : weight >= 700 ? .bold :
                 weight >= 600 ? .semibold : weight >= 500 ? .medium : .regular
-            label.font = .systemFont(ofSize: spec.fontSize.number!, weight: fontWeight)
+            label.font = .systemFont(ofSize: fontSize, weight: fontWeight)
             label.textAlignment = spec.align.string == "center" ? .center :
                 spec.align.string == "right" ? .right : .left
             label.numberOfLines = Int(spec.lines.number!)

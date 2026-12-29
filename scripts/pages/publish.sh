@@ -6,6 +6,9 @@ cd "$repo"
 test "$(git remote get-url origin)" = "https://github.com/ahzs645/apppath.git"
 test -s dist/pages/compare.html
 test -s dist/pages/index.html
+if [[ -f dist/pages/lab/mobile/uikit/AppPathUIKit.wasm.gz ]]; then
+  node scripts/apps/views/check-site.js dist/pages
+fi
 for app in tcger pgmaps; do
   test -s "dist/pages/$app/manifest.json"
 done
@@ -23,6 +26,7 @@ tree="$(
   cd "$GIT_WORK_TREE"
   git add -f -- .nojekyll index.html compare.html licenses pgmaps tcger
   if [[ -f legacy.html ]]; then git add -f -- legacy.html; fi
+  if [[ -f lab/mobile/uikit/AppPathUIKit.wasm.gz ]]; then git add -f -- AppPath-Views.html; fi
   if [[ -f lab/index.html ]]; then git add -f -- lab; fi
   git write-tree
 )"

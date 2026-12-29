@@ -10,6 +10,8 @@ import React, {
 import { View, Image } from 'react-native-web';
 import { Protocol } from 'pmtiles';
 import { createPortal } from 'react-dom';
+import { normalizePolygons } from './pgmaps/polygons.js';
+import { trackCredits, readCredits, MapInformation } from './controls/attribution.jsx';
 // The native SDK installs PMTiles itself. Web MapLibre needs its protocol once per frame.
 if (window.maplibregl) window.maplibregl.addProtocol('pmtiles', new Protocol().tile);
 const Context = createContext(null),
@@ -22,6 +24,29 @@ const bounds = (b) =>
         [b[2], b[3]],
       ]
     : b;
+// A previous jump or ease can leave the viewport inset. GL JS adds
+// fitBounds padding to those insets. PGMaps supplies the total space
+// its controls need, so reserve only the remaining space at each edge.
+// Keep the existing viewport intact and avoid a second camera event.
+export function fitCameraBounds(map, area, options) {
+  if (!map) return;
+  const requested = options?.padding;
+  const retained = requested && map.getPadding?.();
+  if (retained && Object.values(retained).some((value) => value > 0)) {
+    const remaining = (key) => {
+      const amount = typeof requested === 'number' ? requested : requested[key] ?? 0;
+      return Math.max(0, amount - (retained[key] ?? 0));
+    };
+    const padding = {
+      top: remaining('top'),
+      right: remaining('right'),
+      bottom: remaining('bottom'),
+      left: remaining('left'),
+    };
+    return map.fitBounds(bounds(area), { ...options, padding });
+  }
+  return map.fitBounds(bounds(area), options);
+}
 const Camera = forwardRef(({ initialViewState }, ref) => {
   const { holder } = useContext(Context);
   holder.initial ??= initialViewState;
@@ -41,12 +66,12 @@ const Camera = forwardRef(({ initialViewState }, ref) => {
       jumpTo: async (target) => holder.map?.jumpTo(cameraOptions(target)),
       flyTo: async (target) => holder.map?.flyTo(cameraOptions(target)),
       easeTo: async (target) => holder.map?.easeTo(cameraOptions(target)),
-      fitBounds: async (target, options) => holder.map?.fitBounds(bounds(target), cameraOptions(options)),
+      fitBounds: async (target, options) => fitCameraBounds(holder.map, target, cameraOptions(options)),
       zoomTo: async (zoom, options) => holder.map?.zoomTo(zoom, cameraOptions(options)),
       setStop: async ({ bounds: area, ...target }) => {
         const map = holder.map;
         const options = cameraOptions(target);
-        if (area) map?.fitBounds(bounds(area), options);
+        if (area) fitCameraBounds(map, area, options);
         else if (target.easing === 'fly') map?.flyTo(options);
         else map?.easeTo(options);
       },
@@ -60,6 +85,7 @@ const Field = forwardRef((props, ref) => {
     holder = useRef({ handlers: new Map() }).current,
     container = useRef(),
     [epoch, update] = useState(0),
+    [information, setInformation] = useState(),
     [photo, setPhoto] = useState();
   latest.current = props;
   useImperativeHandle(ref, () => ({
@@ -67,6 +93,11 @@ const Field = forwardRef((props, ref) => {
     getZoom: async () => holder.map?.getZoom(),
     getViewState: async () => holder.state?.(),
     getBounds: async () => holder.state?.().bounds,
+    showAttribution: async () => {
+      const info=readCredits(holder.map?.getContainer());
+      if(PEACH)window.alert(info.text);
+      else setInformation(info);
+    },
     project: async (p) => pointXY(holder.map?.project(p)),
     unproject: async (p) => holder.map?.unproject(p).toArray(),
     queryRenderedFeatures: async (p, o) => holder.map?.queryRenderedFeatures(p, o) || [],
@@ -87,6 +118,7 @@ const Field = forwardRef((props, ref) => {
       attributionControl: false,
     }));
     map.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'top-left');
+    const stopCredits=!PEACH && window.appPathUIKit ? trackCredits(target):undefined;
     holder.state = () => ({
       center: map.getCenter().toArray(),
       zoom: map.getZoom(),
@@ -123,6 +155,11 @@ const Field = forwardRef((props, ref) => {
     });
     let pending;
     map.on('idle', () => latest.current.onDidFinishRenderingMapFully?.());
+    const repaint = () => map.triggerRepaint();
+    if (!PEACH) {
+      map.on('render', () => window.appPathMapFrame?.(map.getCanvas()));
+      window.addEventListener('apppath-map-repaint', repaint);
+    }
     if (PEACH)
       map.on('render', () => {
         if (!pending)
@@ -136,7 +173,12 @@ const Field = forwardRef((props, ref) => {
     resize.observe(target);
     return () => {
       clearTimeout(pending);
+      stopCredits?.();
       resize.disconnect();
+      if (!PEACH) {
+        window.removeEventListener('apppath-map-repaint', repaint);
+        window.appPathMapFrame?.(map.getCanvas(), true);
+      }
       map.remove();
       holder.map = null;
       if (PEACH) target.remove();
@@ -146,7 +188,9 @@ const Field = forwardRef((props, ref) => {
   useEffect(() => {
     if (prev.current !== props.mapStyle) {
       prev.current = props.mapStyle;
-      holder.map.setStyle(props.mapStyle);
+      // A style diff removes PGMaps sources without firing style.load.
+      // Reload so the epoch above reinstalls layers, markers, and images.
+      holder.map.setStyle(props.mapStyle, { diff: false });
     }
   }, [props.mapStyle]);
   return (
@@ -164,6 +208,7 @@ const Field = forwardRef((props, ref) => {
         <div ref={container} style={{ position: 'absolute', inset: 0 }} />
       )}
       <Context.Provider value={{ holder, epoch }}>{props.children}</Context.Provider>
+      {!PEACH && information && <MapInformation info={information} onClose={()=>setInformation(null)}/>}
     </View>
   );
 });
@@ -188,10 +233,10 @@ function source(type) {
     },
     ref,
   ) {
-    data = React.useMemo(
-      () => (typeof data === 'string' && data.trimStart().startsWith('{') ? JSON.parse(data) : data),
-      [data],
-    );
+    data = React.useMemo(() => {
+      const value = typeof data === 'string' && data.trimStart().startsWith('{') ? JSON.parse(data) : data;
+      return type === 'geojson' ? normalizePolygons(value) : value;
+    }, [data]);
     const { holder, epoch } = useContext(Context),
       [ready, set] = useState(0);
     const press = useRef(onPress);

@@ -1,5 +1,9 @@
 # AppPath
 
+**[Browse live views](https://projects.ahmadjalil.com/apppath/AppPath-Views.html)** · [TCGer card search](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-search-card) · [PGMaps story](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#project-example-sidecar-slideshow--chapter-1) · [View catalogue and coverage](VIEWS.md)
+
+Use **Browse views** to filter the two apps by section, play through destinations or copy a link to one starting state. The [machine-readable catalogue](https://projects.ahmadjalil.com/apppath/lab/views/catalogue.json) lists routes for both apps. See [the testing guide](VIEWS.md#verify-and-publish) to run them locally and [the research notes](scripts/apps/research/README.md) for recorded actions and isolated SwiftUI examples.
+
 **[Open the interactive previews](https://projects.ahmadjalil.com/apppath/)** · [TCGer SwiftUI](https://projects.ahmadjalil.com/apppath/#tcger) · [PGMaps Field](https://projects.ahmadjalil.com/apppath/#pgmaps) · [Compare captures](https://projects.ahmadjalil.com/apppath/compare.html)
 
 [Browse PGMaps pages](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) · [Compare TCGer iOS and React Native](https://projects.ahmadjalil.com/apppath/lab/#tcger-ios/tcger-uikit) · [UIKit support](https://projects.ahmadjalil.com/apppath/lab/support/) · [Build and limits](scripts/apps/README.md)

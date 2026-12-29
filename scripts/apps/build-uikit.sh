@@ -10,13 +10,17 @@ if [[ ! -d "$dir/.git" ]]; then
   git -C "$dir" checkout -q --detach "$ref"
 fi
 [[ "$(git -C "$dir" rev-parse HEAD)" == "$ref" ]] || { echo 'Check mobile UIKitWeb revision' >&2; exit 1; }
-ios="$(realpath "${MOBILE_SOURCES:-.sources/mobile}")/tcger/mobile-apps/ios/TCGer/TCGer"
+sources="$(realpath "${MOBILE_SOURCES:-.sources/mobile}")"
+ios="$sources/tcger/mobile-apps/ios/TCGer/TCGer"
 pkg=Examples/AppPathUIKit
 src="$pkg/Sources"
 cd "$dir"
 mkdir -p "$src/AppPathUIKit" "$src/TCGerIOS"
 cp "$root/scripts/apps/uikit/Package."{swift,resolved} "$pkg/"
-cp "$root/scripts/apps/uikit/Bridge.swift" "$src/AppPathUIKit/"
+cp "$root/scripts/apps/uikit/"{Bridge,MapControls}.swift "$src/AppPathUIKit/"
+python3 "$root/scripts/apps/uikit/stage-tabs.py" \
+  "$sources/pgmaps/apps/mobile/modules/map-tabs/ios/MapTabsModule.swift" \
+  "$src/AppPathUIKit/MapTabsView.swift"
 cp "$root/scripts/apps/ios/App.swift" "$src/TCGerIOS/"
 python3 "$root/scripts/apps/ios/stage.py" "$ios" "$src/TCGerIOS"
 # Use UIKitWeb's own canvas decoder for the inline controls too.
@@ -34,6 +38,7 @@ build_product() {
 }
 if [[ ${1:-all} != ios ]]; then build_product AppPathUIKit mobile/uikit; fi
 if [[ ${1:-all} != bridge ]]; then
+  python3 "$root/scripts/apps/uikit/shadow-bounds.py" Packages/WebGraphics/Sources/WebGraphicsCanvas/PainterGLScript.swift
   build_product TCGerIOS tcger-ios
   cp "$root/scripts/apps/ios/index.html" "$root/dist/pages/lab/tcger-ios/"
 fi
