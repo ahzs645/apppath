@@ -5,8 +5,14 @@ const params = new URL(location.href).searchParams;
 const shortcut = params.get('ap-view');
 const route = params.get('page');
 window.previewRoute = route;
+// Only the gallery's confirmed request can opt this one ride into the
+// online graphics engine. Reload, sharing a URL and autoplay start clean.
+const hostFrame = window.frameElement;
+const preferSmartImposter =
+  shortcut === 'ski-last-spike' && hostFrame?.appPathRidePreference === 'smartimposter';
+if (hostFrame?.appPathRidePreference) delete hostFrame.appPathRidePreference;
 if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
-  window.previewDestination = { shortcut, route };
+  window.previewDestination = { shortcut, route, preferSmartImposter };
 } else {
   window.previewDestination = {};
   document.documentElement.dataset.shortcut = 'manual';
@@ -153,6 +159,21 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
   const ski=async()=>{
     await show('Revelstoke Mountain Resort');
     if(ride){
+      if(id==='ski-last-spike' && window.previewDestination.preferSmartImposter){
+        // Go through the same visible switch as a manual start. If the
+        // device lost support in the meantime, keep PGMaps' normal renderer.
+        await label('Map options and credits');
+        const panel=()=>last('.pg-sheet[aria-label="Map options"]');
+        await wait(panel);
+        await see('ski-plan');
+        const toggle=byTest('ski-engine');
+        if(toggle()?.getAttribute('aria-checked')==='false'){
+          await tap(toggle);
+          await wait(()=>toggle()?.getAttribute('aria-checked')==='true');
+        }
+        await tap(()=>panel()?.querySelector('[aria-label="Close"]'));
+        await wait(()=>!panel());
+      }
       // Choose the named run before pressing the same button used for
       // Free ride. The scene posts ready separately from the map and HUD.
       await label('Find runs and lifts');
@@ -162,7 +183,8 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
       await press('ski-ride');
       await wait(()=>{
         const loader=byLabel('Back to trail map')()?.parentElement;
-        if(loader?.querySelector('[aria-label="Try online"],[aria-label="Try again"]'))throw new Error('Ride unavailable');
+        if(byTest('ride-graphics-error')() ||
+           loader?.querySelector('[aria-label="Try online"],[aria-label="Try again"]'))throw new Error('Ride unavailable');
         return byLabel('Pause ride')() && last('iframe[data-widget="SkiRide"]');
       });
       if(id==='ski-last-spike')return;
