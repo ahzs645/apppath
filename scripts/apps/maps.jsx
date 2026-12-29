@@ -13,6 +13,9 @@ import { createPortal } from 'react-dom';
 import { attachCompass } from './pgmaps/compass.js';
 import { installLayer } from './pgmaps/layer-style.js';
 import { dispatchMapPress } from './pgmaps/source-hit.js';
+import { cachedMapPNG } from './memory-files.js';
+import { mapImages } from './pgmaps/image-source.js';
+import { watchStyleFailures } from './pgmaps/style-failure.js';
 import { createStaticMapImage } from './pgmaps/static-image.js';
 import { cameraOptions, initialCamera, mapBounds as bounds, applyGestures } from './pgmaps/camera.js';
 import { registerTerrainMap } from './pgmaps/terrain.js';
@@ -20,7 +23,11 @@ import { roadLabelAnchor } from './pgmaps/campus-ground-data.js';
 import { normalizePolygons } from './pgmaps/polygons.js';
 import { trackCredits, readCredits, MapInformation } from './controls/attribution.jsx';
 // The native SDK installs PMTiles itself. Web MapLibre needs its protocol once per frame.
-if (window.maplibregl) window.maplibregl.addProtocol('pmtiles', new Protocol().tile);
+const images = mapImages(cachedMapPNG);
+if (window.maplibregl) {
+  window.maplibregl.addProtocol('pmtiles', new Protocol().tile);
+  window.maplibregl.addProtocol(images.protocol, images.load);
+}
 const Context = createContext(null),
   SourceId = createContext(null);
 const pointXY = (point) => point && [point.x, point.y];
@@ -151,6 +158,7 @@ const Field = forwardRef((props, ref) => {
       update((v) => ({ style, generation: v.generation + 1, roadLabel }));
       latest.current.onDidFinishLoadingStyle?.();
     });
+    const stopStyleFailures = watchStyleFailures(map, () => latest.current.onDidFailLoadingMap?.());
     map.on('error', (e) => console.warn('MapLibre', e.error.message));
     for (const [event, key] of [
       ['movestart', 'onRegionWillChange'],
@@ -185,6 +193,7 @@ const Field = forwardRef((props, ref) => {
     return () => {
       clearTimeout(pending);
       if (unregisterTerrain) unregisterTerrain();
+      stopStyleFailures();
       stopCredits?.();
       resize.disconnect();
       if (!PEACH) {
@@ -220,8 +229,15 @@ const Field = forwardRef((props, ref) => {
       holder.map.setStyle(props.mapStyle, { diff: false });
     }
   }, [props.mapStyle]);
+  // Field keeps its background map mounted while a separate floor drawing
+  // or a comparison takes over. Hide that map and its tab stops only when
+  // Field says so. A passive overlay can still leave the map accessible.
+  const hidden =
+    props['aria-hidden'] == null
+      ? props.accessibilityElementsHidden === true || props.importantForAccessibility === 'no-hide-descendants'
+      : props['aria-hidden'] === true || props['aria-hidden'] === 'true';
   return (
-    <View style={props.style} pointerEvents={props.pointerEvents}>
+    <View style={props.style} pointerEvents={props.pointerEvents} aria-hidden={hidden}>
       {PEACH ? (
         photo ? (
           <Image
@@ -232,7 +248,7 @@ const Field = forwardRef((props, ref) => {
           />
         ) : null
       ) : (
-        <div ref={container} style={{ position: 'absolute', inset: 0 }} />
+        <div ref={container} inert={hidden} style={{ position: 'absolute', inset: 0 }} />
       )}
       <Context.Provider value={{ holder, epoch, roadLabel: epoch ? loaded.roadLabel : undefined }}>
         {props.children}
@@ -285,9 +301,20 @@ function source(type) {
       }),
       [holder, id],
     );
+    const image = useRef();
+    const sourceURL = type === 'image' ? undefined : url;
+    const corners = type === 'image' && JSON.stringify(coordinates);
     useEffect(() => {
       const m = holder.map;
       if (!epoch || !m) return;
+      if (type === 'image') {
+        const item = images.attach(m, id);
+        image.current = item;
+        return () => {
+          image.current = undefined;
+          item.remove(holder.map === m);
+        };
+      }
       if (!m.getSource(id))
         m.addSource(
           id,
@@ -315,7 +342,12 @@ function source(type) {
         if (type === 'raster-dem' && m.getTerrain()?.source === id) m.setTerrain(null);
         m.removeSource(id);
       };
-    }, [epoch, id, url, cluster, clusterRadius, clusterMaxZoom, tolerance, encoding]);
+    }, [epoch, id, sourceURL, cluster, clusterRadius, clusterMaxZoom, tolerance, encoding]);
+    useEffect(() => {
+      if (!image.current) return;
+      if (image.current.update(url, coordinates)) set(epoch);
+      else console.warn('Map image unavailable', id);
+    }, [epoch, id, url, corners]);
     useEffect(() => {
       if (data) holder.map?.getSource(id)?.setData?.(data);
     }, [data, id]);

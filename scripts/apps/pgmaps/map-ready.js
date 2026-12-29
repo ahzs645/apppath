@@ -87,7 +87,7 @@ export async function observeMaps(page, includeFrames = false) {
         painted: map.queryRenderedFeatures({layers}).length,
       };
     };
-    window.previewFloor=()=>{
+    window.previewFloor=(room)=>{
       const map=active();
       if(!map?.getLayer('unbc-floor-rooms') || map.isMoving())return null;
       const layers=map.getLayersOrder().filter(id=>id.startsWith('unbc-floor-')||id==='unbc-plan-selection');
@@ -99,7 +99,10 @@ export async function observeMaps(page, includeFrames = false) {
       const labels=features.filter(f=>f.properties.kind==='label' && f.properties.id);
       const volumes=map.getLayoutProperty('unbc-floor-volumes','visibility');
       const info={order,volumes,rooms:rooms.length,labels:labels.length};
-      for(const feature of [...labels,...rooms]){
+      // Locate a particular painted label before the optional WebGL
+      // floor takes over. It hides the ordinary MapLibre floor layers.
+      const targets=room?labels.filter(f=>f.properties.id===room):[...labels,...rooms];
+      for(const feature of targets){
         const polygon=feature.geometry.type==='Polygon'?feature.geometry.coordinates[0]:null;
         const at=polygon ? polygon[0] : feature.geometry.type==='Point'?feature.geometry.coordinates:null;
         if(!at)continue;
@@ -110,7 +113,14 @@ export async function observeMaps(page, includeFrames = false) {
         if(document.elementFromPoint(left,top)!==canvas)continue;
         const hits=map.queryRenderedFeatures([[x-5,y-5],[x+5,y+5]],{layers});
         const ids=[...new Set(hits.map(h=>h.properties.id).filter(Boolean))];
-        if(ids.includes(feature.properties.id))return {...info,point:{x:left,y:top,ids}};
+        if(ids.includes(feature.properties.id)){
+          const point={x:left,y:top,ids};
+          if(room){
+            point.label=feature.properties.text;
+            point.building=map.queryRenderedFeatures([x,y],{layers:['campus-buildings']}).length>0;
+          }
+          return {...info,point};
+        }
       }
       return info;
     };

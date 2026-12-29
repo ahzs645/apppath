@@ -203,7 +203,8 @@ function displayMode(on,departing=false){
  showState('opening');
  // A long PGMaps path can still be loading tiles after the last input.
  const mapSequence=active.app==='PGMaps'&&new URLSearchParams(active.url).has('jump');
- startup=setTimeout(()=>showState('manual'),engine==='SwiftAnywhere'?450000:mapSequence?560000:290000);
+ const ride=active.id.startsWith('ski-last-spike');
+ startup=setTimeout(()=>showState('manual'),engine==='SwiftAnywhere'?450000:mapSequence?560000:ride?455000:290000);
  const slot=$('#mount');
  if(device){
    device.onJump=showState;

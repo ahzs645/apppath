@@ -56,8 +56,11 @@
   <main>
     <header>
       <button id="browse" class="small" aria-label="Browse views" aria-controls="library" aria-expanded="false"><svg><use href="#list-icon"/></svg></button>
-      <div class="description"><div id="context">AppPath</div><h2 id="title">Loading views…</h2></div>
+      <div class="description"><div id="context">AppPath</div><h2 id="title" tabindex="-1">Loading views…</h2></div>
       <div class="actions">
+        <button class="small" id="prefer-smartimposter" aria-label="Prefer SmartImposter" title="Prefer SmartImposter" aria-haspopup="dialog" aria-controls="ride-dialog" hidden>
+          <span>Prefer SmartImposter</span><span>GPU</span>
+        </button>
         <button class="small" id="reload" aria-label="Reload view" title="Reload view"><svg><use href="#restart"/></svg></button>
         <button class="small" id="copy" aria-label="Copy link" title="Copy link"><svg><use href="#link"/></svg></button>
         <a id="open-app" class="small" aria-label="Open app in new tab" target="_blank" rel="noopener" title="Open app in new tab">
@@ -79,6 +82,14 @@
       <div class="position"><span id="position"></span><span id="bar"><span></span></span></div>
     </div>
   </main>
+  <dialog id="ride-dialog" aria-labelledby="ride-title" aria-describedby="ride-summary">
+    <h2 id="ride-title">Prefer SmartImposter?</h2>
+    <p id="ride-summary">Restarting The Last Spike resets your progress and may download up to 34 MB from PGMaps. If SmartImposter is unavailable, the ride uses Three.js.</p>
+    <form method="dialog">
+      <button class="small" autofocus>Cancel</button>
+      <button class="small" type="button" id="restart-ride">Restart ride</button>
+    </form>
+  </dialog>
   <noscript>JavaScript is required to run the previews.</noscript>
 </body>
 </html>

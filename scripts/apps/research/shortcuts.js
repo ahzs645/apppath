@@ -139,6 +139,21 @@
   const ski=async()=>{
     await show('Revelstoke Mountain Resort');
     if(ride){
+      if(id==='ski-last-spike' && window.previewDestination.preferSmartImposter){
+        // Go through the same visible switch as a manual start. If the
+        // device lost support in the meantime, keep PGMaps' normal renderer.
+        await label('Map options and credits');
+        const panel=()=>last('.pg-sheet[aria-label="Map options"]');
+        await wait(panel);
+        await see('ski-plan');
+        const toggle=byTest('ski-engine');
+        if(toggle()?.getAttribute('aria-checked')==='false'){
+          await tap(toggle);
+          await wait(()=>toggle()?.getAttribute('aria-checked')==='true');
+        }
+        await tap(()=>panel()?.querySelector('[aria-label="Close"]'));
+        await wait(()=>!panel());
+      }
       // Choose the named run before pressing the same button used for
       // Free ride. The scene posts ready separately from the map and HUD.
       await label('Find runs and lifts');
@@ -148,7 +163,8 @@
       await press('ski-ride');
       await wait(()=>{
         const loader=byLabel('Back to trail map')()?.parentElement;
-        if(loader?.querySelector('[aria-label="Try online"],[aria-label="Try again"]'))throw new Error('Ride unavailable');
+        if(byTest('ride-graphics-error')() ||
+           loader?.querySelector('[aria-label="Try online"],[aria-label="Try again"]'))throw new Error('Ride unavailable');
         return byLabel('Pause ride')() && last('iframe[data-widget="SkiRide"]');
       });
       if(id==='ski-last-spike')return;

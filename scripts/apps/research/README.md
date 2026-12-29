@@ -2,29 +2,43 @@
 
 For live app destinations on GitHub Pages, use the [public browser](https://projects.ahmadjalil.com/apppath/AppPath-Views.html) and its [catalogue guide](../../../VIEWS.md). The instructions below cover private local comparisons. Their captures and Swift builds stay in the review folder.
 
-Start with **AppPath-Views.html** in the private review folder. The screen browser and **AppPath-Glass.html** use the same two TCGer Swift companion files. Keep all four together. The screen browser can open saved images by itself.
+For an offline introduction, open **Start here.html** in the private review folder. Choose **All screens** to open **AppPath-Views.html**. This screen browser can display saved images by itself. For live sessions keep it beside **AppPath-Glass.html**, **TCGer-SF.html** and **TCGer-Store.html**.
 
-## Walk the screens
-
-1. Choose **PGMaps** or **TCGer**. Use **All views** to narrow the list. Press **Play** in Capture to visit every saved entry in the current list, including views that require a specific gesture or a test fixture.
-2. Choose **Browse paths**. A walkthrough follows a recorded session. **Stories** groups chapters by book. **Source review** lists named destinations, including ones without a working route. **Back paths** explores the PGMaps navigation model. **Inputs** lets you try [TCGer search](http://127.0.0.1:4832/AppPath-Views.html#search-inputs) or [PGMaps well filters](http://127.0.0.1:4832/AppPath-Views.html#well-inputs). The caption identifies the recorded example. An area-specific count can change while the phone still shows All areas. The export contains the original sample data only.
-3. Use **Recorded actions** to inspect the controls seen on a particular image. A number links to the next image. Choose **Show inputs** to inspect a multi-step sequence. **Aa** lists searches entered in a focused text field. Keyboard actions without touch coordinates are listed beside the phone. The full tour can start another branch when there is no recorded path from the end of the previous one. Those restarts are viewer operations.
-
-   For a single destination, open its capture and choose **Play from Home**. Where the recording allows, the screen browser follows the fewest transitions between captures. Use the arrow keys to inspect each stop and **Exit route** to return to the destination. A link such as [the sample binder overflow](http://127.0.0.1:4832/AppPath-Views.html#route=uikit-preview-counter) opens paused at the start. PGMaps chapter routes begin at chapter 1.
-
-   **Play every action in this build** also checks separate controls that open the same view. After following at least one action, choose **Play remaining** to continue with the unreviewed actions in that build. The viewer remembers an action when its destination image loads. Jumping along the timeline, rewinding and restarting a path leave that count unchanged. History is local to this browser and origin. **Clear viewing history** keeps your bookmarks.
-4. Use **Live** to interact with the browser build. Live playback waits for a direct view to finish opening before counting down. It can turn consecutive chapters without closing a PGMaps reader. Touching the app pauses the tour. For **Needs steps**, start the app and follow the steps beside it. A **Capture only** screen is an isolated study.
-5. **Unseen captures** and **Unopened live** resume a review on the same browser and origin. Reapply the filter after a run. **Export list** saves the filtered list. Keep the screen IDs when reporting a problem because several views share a title.
-
-Copy the address while a view is open in **Live** to reopen it inside the screen browser. For example, [TCGer card search](http://127.0.0.1:4832/AppPath-Views.html#live=uikit-search-card) opens the UIKitWeb build. [PGMaps Sidecar](http://127.0.0.1:4832/AppPath-Views.html#live=project-example-sidecar-slideshow--chapter-1) opens the first chapter with its story selected. Press **Play** to advance. The link starts a fresh session. It does not preserve edits or launch a saved tour.
-
-For faster loading, serve the files locally with Python 3. From the extracted review folder run
+To run the private viewer, open a terminal in the extracted review folder and use
 
 ```sh
 python3 preview.py --port 4832
 ```
 
-Open [the screen browser](http://127.0.0.1:4832/AppPath-Views.html), [PGMaps](http://127.0.0.1:4832/AppPath-Glass.html?page=explore&focus=1), [TCGer UIKitWeb](http://127.0.0.1:4832/AppPath-Glass.html?tcger=uikit&focus=1), [iOS 1.0](http://127.0.0.1:4832/AppPath-Glass.html?tcger=release&focus=1) or [Project](http://127.0.0.1:4832/AppPath-Glass.html?tcger=project&focus=1). Stop with Ctrl+C. For a different port, use the address printed by Python. Maps and the online workspaces can still request public data. The browser can display the saved images offline.
+On Windows use `py preview.py --port 4832`. Open [the comparison](http://127.0.0.1:4832/) and choose **Browse screens** below the phones, or open [the screen browser](http://127.0.0.1:4832/AppPath-Views.html) directly. Press Ctrl+C to stop the server. If that port is busy, choose another available port and open the address printed by Python. Reuse the same browser profile, host and port to keep your bookmarks and viewing history. Without `--port`, the server picks a port at startup.
+
+### Choose a TCGer build
+
+In **Apps**, choose **TCGer** on a narrow display to reveal the build menu. In the screen browser, choose **TCGer** and open **All builds**. Use the list icon or **Browse** to reveal the filters on a phone.
+
+| Apps menu | Screen browser | Where to start |
+| --- | --- | --- |
+| [UIKitWeb · 3 tabs](http://127.0.0.1:4832/AppPath-Glass.html?tcger=uikit&focus=1) | UIKitWeb · 3 tabs | From Home open First editions. Collections and Settings are also available. |
+| [iOS app · 5 tabs](http://127.0.0.1:4832/AppPath-Glass.html?tcger=project&focus=1) | Project · 5 tabs | Open Scan or Settings from the tab bar. |
+| [iOS 1.0 · 5 tabs](http://127.0.0.1:4832/AppPath-Glass.html?tcger=release&focus=1) | iOS 1.0 | Open Sets from the tab bar. More contains Scan and Settings. |
+
+The five-tab previews use SwiftAnywhere and local sample data. You can explore scanner controls. Camera capture and recognition require a device. In the private comparison, **Typeface** switches the UIKitWeb previews between **SF Pro** and **System fallback**. The fallback uses the Apple system face when available and Inter elsewhere. Both five-tab builds keep SF Pro. With either one selected, the font control applies only to PGMaps. Changing the font restarts the affected preview.
+
+## Walk the screens
+
+1. Choose **PGMaps** or **TCGer**. Use **All views** to narrow the list. Press **Play** in Capture to visit every saved entry in the current list, including views that require a specific gesture or a test fixture.
+2. Choose **Paths** or the **Browse paths** icon. A walkthrough follows a recorded session. **Stories** groups chapters by book. **Source review** lists named destinations, including ones without a working route. **Back paths** explores the PGMaps navigation model. **Inputs** lets you try [TCGer search](http://127.0.0.1:4832/AppPath-Views.html#search-inputs) or [PGMaps well filters](http://127.0.0.1:4832/AppPath-Views.html#well-inputs). The caption identifies the recorded example. An area-specific count can change while the phone still shows All areas. The export contains the original sample data only.
+3. Under **All views** choose **Recorded actions**. Select a screen and choose **Actions** beside **Capture**. A number links to the next image. Choose **Previous capture** to go back or **Show inputs** to inspect a multi-step sequence. **Aa** lists searches entered in a focused text field. Keyboard actions without touch coordinates are listed beside the phone. The full tour can start another branch when there is no recorded path from the end of the previous one. Those restarts are viewer operations.
+
+   For a single TCGer destination, open its capture and choose **Play from Home** when available. PGMaps chapter routes offer **Play from chapter 1**. Where the recording allows, the screen browser follows the fewest transitions between captures. Use the arrow keys to inspect each stop and **Exit route** to return to the destination. A link such as [the sample binder overflow](http://127.0.0.1:4832/AppPath-Views.html#route=uikit-preview-counter) opens paused at the start.
+
+   **Play every action in this build** also checks separate controls that open the same view. After following at least one action, choose **Play remaining** to continue with the unreviewed actions in that build. The viewer remembers an action when its destination image loads. Jumping along the timeline, rewinding and restarting a path leave that count unchanged. History is local to this browser and origin. **Clear viewing history** keeps your bookmarks.
+4. Use **Live** to interact with the browser build. Live playback waits for a direct view to finish opening before counting down. It can turn consecutive chapters without closing a PGMaps reader. Touching the app pauses the tour. For **Needs steps**, start the app and follow the steps beside it. A **Capture only** screen is an isolated study.
+5. Use **Bookmark screen** to mark a view and **Saved** to show your bookmarks. Under **All views**, **Unseen captures** and **Unopened live** let you resume your review. Reapply the filter after a run. **Export list** saves the filtered list. Keep the screen IDs when reporting a problem because several views share a title.
+
+Copy the address while a view is open in **Live** to reopen it inside the screen browser. For example, [TCGer card search](http://127.0.0.1:4832/AppPath-Views.html#live=uikit-search-card) opens the UIKitWeb build. [PGMaps Sidecar](http://127.0.0.1:4832/AppPath-Views.html#live=project-example-sidecar-slideshow--chapter-1) opens the first chapter with its story selected. Press **Play** to advance. The link starts a fresh session. It does not preserve edits or launch a saved tour.
+
+Open [PGMaps](http://127.0.0.1:4832/AppPath-Glass.html?page=explore&focus=1) to explore the map directly. Maps, online workspaces and App Store reference images can request public data. For the online ski comparison, open [The Last Spike](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike) in the public viewer. It starts with Three.js. On supported browsers, **Prefer SmartImposter** appears as **GPU** in compact layouts. **Restart ride** resets progress and may download up to 34 MB of graphics. **Cancel** keeps the current ride. See [the ride guide](../pgmaps/RIDE.md) for requirements and fallback behavior.
 
 ## Iterate over the gallery
 
@@ -145,7 +159,9 @@ The Inputs tab uses `uikit-search/cases.json`, `uikit-search/verified.json` and 
 
 The submission and project are different source revisions. Use [store-sources.sh](store-sources.sh) with a clean folder for the submission. The full Swift test uses SwiftAnywhere 0.1.0 with a trusted development plan, matching SDK objects and an isolated home. [store-ios/build.py](store-ios/build.py) describes the release inputs. [swiftanywhere.py](swiftanywhere.py) stages the project, local data and presentation adaptations. [standalone-ios.cjs](standalone-ios.cjs) packages each finished build. The independent UIKitWeb dashboard is rebuilt using the ordinary mobile lab toolchain.
 
-The menu override in [swift_menu.py](swift_menu.py) is specific to that version of SwiftAnywhere. For diagnostic IDs, keep the stock SwiftUI public method layouts. Compile the runtime with `--identifiers`, run [swift_ax_build.py](swift_ax_build.py) against the matching app file and object lists, and give its `apps.rsp` to [swift_relink.py](swift_relink.py). Use a separate directory for each output. Read the scripts' `--help` for the expected paths. Launch the resulting app and check the visible sheet, identifiers and return path again. This instrumentation is local to the test build.
+The menu override in [swift_menu.py](swift_menu.py) is specific to that version of SwiftAnywhere. It keeps an inline title centered when it fits. If an asymmetric toolbar covers the title, the renderer measures the gap between the buttons and places the title inside that gap. [phosphor.py](phosphor.py) supplies the extra open-source symbols, including the dashed circle used for unavailable offline packages.
+
+For diagnostic IDs, keep the stock SwiftUI public method layouts. Compile the runtime with `--identifiers`, run [swift_ax_build.py](swift_ax_build.py) against the matching app file and object lists, and give its `apps.rsp` to [swift_relink.py](swift_relink.py). Use a separate directory for each output. Read the scripts' `--help` for the expected paths. Launch the resulting app and check the visible sheet, identifiers and return path again. This instrumentation is local to the test build.
 
 For the separate collection of 96 isolated SwiftUI layouts, [list the launch IDs and run the offline checks](walk/source-availability.md#expanded-offline-samples). The [interaction audit](walk/IOS-COVERAGE.md#latest-checked-sessions) explains which screens appeared during a real navigation sequence.
 

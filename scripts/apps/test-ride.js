@@ -5,26 +5,25 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { decode } from 'fast-png';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../../src/runtimes/web.js';
+import { rideTestMode, watchRideEngine } from './pgmaps/test-ride-engine.js';
 
 // --last-spike uses the named start and skis. Capture all four gallery
 // states in one session so the hill, time and equipment stay consistent.
-const args = process.argv.slice(2);
-assert(args.length === 0 || (args.length === 1 && args[0] === '--last-spike'), 'Expected --last-spike or no arguments');
-const named = args.includes('--last-spike');
+const base = new URL('lab/pgmaps-uikit/', process.env.PAGES_URL || 'http://127.0.0.1:4677/');
+const { named, smart, software, launch } = rideTestMode(process.argv.slice(2), base);
 const gallery = named ? {
   ride: 'ski-last-spike',
   'options-medium': 'ski-last-spike-options',
   'options-large': 'ski-last-spike-expanded',
   paused: 'ski-last-spike-paused',
 } : {};
-const base = new URL('lab/pgmaps-uikit/', process.env.PAGES_URL || 'http://127.0.0.1:4677/');
-const out = process.env.RIDE_OUT || 'dist/ride';
+const out = process.env.RIDE_OUT || (smart ? 'dist/ride-webgpu' : 'dist/ride');
 const scale = Number(process.env.PGMAPS_TEST_SCALE || 1);
 assert(scale >= 1 && scale <= 6);
 mkdirSync(out, { recursive: true, mode: 0o700 });
 const browser = await chromium.launch({
   executablePath: chromePath(),
-  args: ['--enable-unsafe-swiftshader', '--mute-audio'],
+  ...launch,
   ...(process.env.LAB_PROXY ? { proxy: { server: process.env.LAB_PROXY, bypass: '127.0.0.1,localhost' } } : {}),
 });
 const page = await browser.newPage({
@@ -91,10 +90,12 @@ async function panel(detent, rect) {
 }
 
 try {
+  const engine = smart && await watchRideEngine(page, checks, base, software);
   console.log('Opening Revelstoke from open-ski-hills');
   await page.goto(new URL('?page=open-ski-hills', base).href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.appPathUIKit?.name === 'UIKitWeb');
   await page.getByText('Revelstoke Mountain Resort', { exact: true }).first().waitFor();
+  if (engine) await engine.choose();
   if (named) {
     await label('Find runs and lifts').tap();
     await page.getByTestId('ski-the-last-spike').tap();
@@ -102,6 +103,7 @@ try {
   }
   const start = page.getByTestId('ski-ride');
   assert.equal(await start.getAttribute('aria-label'), named ? 'Ride this run' : 'Free ride');
+  if (engine) engine.starting();
   await start.tap();
   console.log('Loading the simulator', checks.start);
   if (named) {
@@ -121,14 +123,16 @@ try {
       await shot('loading');
     }
   }
-  const failed = page.getByText(/^Try (online|again)$/);
+  const failed = page.getByText(/^Try (online|again)$/).or(page.getByTestId('ride-graphics-error'));
   await pause.or(failed).first().waitFor({ timeout: 320000 });
   assert(!await failed.first().isVisible(), 'The simulator could not start');
   console.log('Checking first playable frame');
   // Read the host and its same-origin canvas together. Cross-frame geometry
   // queries cost a compositor pass per control on a software renderer.
-  const canvas = await page.evaluateHandle(() =>
-    document.querySelector('iframe[data-widget=SkiRide]').contentDocument.querySelector('canvas.ride-canvas'));
+  const canvas = await page.evaluateHandle(() => {
+    const doc = document.querySelector('iframe[data-widget=SkiRide]').contentDocument;
+    return doc.querySelector('[data-engine] canvas') || doc.querySelector('canvas.ride-canvas');
+  });
   const geometry = await canvas.evaluate(el => {
     const host = el.ownerDocument.defaultView.frameElement.ownerDocument;
     const bounds = id => {
@@ -155,6 +159,7 @@ try {
     console.log('Selecting skis through Ride options');
     await tapToolbar(options);
     await skis.or(board).waitFor();
+    if (engine) await engine.picture(canvas, sheet);
     if (await skis.isVisible()) await skis.tap();
     await board.waitFor();
     await close.tap();
@@ -175,6 +180,10 @@ try {
     colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
   }
   assert(colors.size > 40, 'The terrain behind the controls is blank');
+  if (engine) {
+    await engine.active(canvas);
+    checks.smartimposter.picture = true;
+  }
   console.log('Opening Ride options and checking the headlamp switch');
   await tapToolbar(options);
   await panel('medium', [8, 415, 386, 451]);
@@ -232,6 +241,7 @@ try {
   }
   await held.waitFor({ state: 'hidden' });
   assert(await jump.isVisible(), 'Game hid the controls instead of releasing Jump');
+  if (engine) await engine.active(canvas);
   assert(checks.terrain, 'Revelstoke terrain was not fetched');
   assert.deepEqual(mismatches, [], 'Unexpected ride layout');
   assert.equal(checks.errors, 0);

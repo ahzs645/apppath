@@ -56,7 +56,7 @@ test('Trail taps use ten pixels only during selection, leaving sketch and planne
 test('Other layers keep their own hit area and MapLibre paint order', () => {
   const handlers = new Map([
     ['wide', handler(box(10))],
-    ['tight', handler()],
+    ['tight', handler(box(0))],
     ['arrow', handler({ top: 3 })],
   ]);
   const nearby = feature('tight', 94, 100, 'higher');
@@ -74,7 +74,61 @@ test('Other layers keep their own hit area and MapLibre paint order', () => {
   assert.equal(sourceHit(scene(nearby), point, handlers), undefined);
 });
 
-test('Ordinary map taps still make a single exact-point query', () => {
+test('An omitted source hitbox reaches 22 points in each direction and preserves feature order', () => {
+  const northWest = feature('places', 68, 78, 'first');
+  const southEast = feature('places', 112, 122, 'second');
+  const outside = feature('label', 112.01, 100);
+  const map = scene(outside, northWest, southEast, feature('places', 90, 122.01, 'third'));
+  const handlers = new Map([
+    ['label', handler()],
+    ['places', handler()],
+  ]);
+  assert.deepEqual(sourceHit(map, point, handlers).features, [northWest, southEast]);
+  assert.deepEqual(map.calls, [
+    [
+      [68, 78],
+      [112, 122],
+    ],
+  ]);
+  assert.equal(sourceHit(scene(outside), point, handlers), undefined);
+});
+
+test('The highest layer of a matching source wins even when another source is under the tap', () => {
+  const label = feature('places', 180, 200, 'label');
+  const road = feature('roads', 90, 100);
+  const pin = feature('places', 105, 100, 'pin');
+  const handlers = new Map([
+    ['roads', handler()],
+    ['places', handler()],
+  ]);
+  const hit = sourceHit(scene(label, road, pin), point, handlers);
+  assert.equal(hit.onPress, handlers.get('places').current.onPress);
+  assert.deepEqual(hit.features, [pin]);
+});
+
+test('A nearby path receives the original tap at every screen density, including near the map edge', () => {
+  for (const ratio of [1, 2, 3]) {
+    const path = feature('campus', 21, 14);
+    const map = scene(path);
+    map.getPixelRatio = () => ratio;
+    const handlers = new Map([['campus', handler()]]);
+    const event = { point: { x: 2, y: 8 }, lngLat: { toArray: () => [-122.8, 53.9] } };
+    let received;
+    handlers.get('campus').current.onPress = ({ nativeEvent }) => {
+      received = nativeEvent;
+    };
+    dispatchMapPress(map, event, handlers, () => assert.fail('Unexpected bare map press'));
+    assert.deepEqual(received, { point: [2, 8], lngLat: [-122.8, 53.9], features: [path] });
+    assert.deepEqual(map.calls, [
+      [
+        [-20, -14],
+        [24, 30],
+      ],
+    ]);
+  }
+});
+
+test('An explicit zero hitbox still makes a single exact-point query', () => {
   const hit = feature('places', 90, 100);
   const map = scene(feature('label', 100, 80), feature('places', 91, 100), hit);
   assert.deepEqual(
@@ -82,8 +136,8 @@ test('Ordinary map taps still make a single exact-point query', () => {
       map,
       point,
       new Map([
-        ['label', handler()],
-        ['places', handler()],
+        ['label', handler(box(0))],
+        ['places', handler(box(0))],
       ]),
     ).features,
     [hit],

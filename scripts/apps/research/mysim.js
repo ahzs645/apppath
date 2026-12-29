@@ -57,6 +57,7 @@ const png=async()=>{
  }finally{await browser.close();}
 };
 const images=await png();
+copyFileSync('scripts/apps/memory-files.js',dir+'/memory-files.js');
 const services=read('scripts/apps/services.js')
  .replace('export const services','const services')
  .replace('window.fetch.bind(window)','unavailable')

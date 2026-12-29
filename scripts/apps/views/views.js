@@ -1,10 +1,24 @@
 import { isVisible } from './ready.js';
 import { createMapCredits } from './credits.js';
+import { galleryPrograms } from './programs.js';
+import { galleryRide } from './ride.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
 const phone = $('phone');
+const prepareSwift = galleryPrograms();
 const setCreditFrame = createMapCredits($('stage'));
+const rideDialog = $('ride-dialog');
+const prepareRide = galleryRide({
+  button: $('prefer-smartimposter'),
+  dialog: rideDialog,
+  pause,
+  restart: (preference) => {
+    open(selected, preference);
+    // The one-use trigger is now hidden. Keep keyboard focus in the header.
+    $('title').focus({ preventScroll: true });
+  },
+});
 const menu = $('items');
 const group = $('group');
 const search = $('search');
@@ -58,8 +72,9 @@ function showMenu(open) {
   }
 }
 function closeMenu() {
+  const inMenu = document.body.classList.contains('menu') || $('library').contains(document.activeElement);
   showMenu(false);
-  if (small.matches) $('browse').focus();
+  if (inMenu && small.matches) $('browse').focus();
 }
 $('browse').onclick = () => showMenu(true);
 $('close').onclick = $('scrim').onclick = closeMenu;
@@ -158,7 +173,7 @@ function schedule() {
   advance = setTimeout(() => navigate(filtered[currentIndex + 1], 'replace'), selected.chapter ? 7000 : 4700);
 }
 
-function open(row) {
+function open(row, preference) {
   clearInterval(wait);
   clearTimeout(advance);
   tell('');
@@ -169,6 +184,8 @@ function open(row) {
   $('context').textContent = row.app + ' / ' + (row.story || row.group);
   $('context').title = $('context').textContent;
   const iframe = document.createElement('iframe');
+  prepareSwift(iframe, row.app);
+  prepareRide(iframe, row, preference);
   iframe.src = row.url;
   iframe.title = row.app + ' · ' + row.title;
   $('open-app').href = iframe.src;
@@ -293,7 +310,7 @@ $('copy').onclick = async () => {
 };
 document.addEventListener('visibilitychange', schedule);
 document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (rideDialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Escape' && document.body.classList.contains('menu')) return closeMenu();
   if (e.target.closest('input,select,textarea,[contenteditable=true]')) {
     if (e.key === 'Enter' && e.target === search && filtered.length) {

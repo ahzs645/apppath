@@ -109,12 +109,16 @@ export function readCredits(container) {
 
 export function MapInformation({ container, onClose }) {
   const ref = useRef(null);
+  const cancel = useRef(null);
   const [info, setInfo] = useState(() => readCredits(container));
   useLayoutEffect(() => {
     const dialog = ref.current;
     const update = () => setInfo(readCredits(container));
     const observer = watchCredits(container, update);
     update();
+    // React attempts autoFocus while the dialog is closed. Tell showModal
+    // which control to focus before it selects the first external link.
+    cancel.current.autofocus = true;
     dialog.showModal();
     return () => {
       observer?.disconnect();
@@ -149,7 +153,7 @@ export function MapInformation({ container, onClose }) {
           ),
         )}
       </div>
-      <button data-ios-material="sheet" type="button" autoFocus onClick={onClose}>
+      <button data-ios-material="sheet" type="button" ref={cancel} onClick={onClose}>
         Cancel
       </button>
     </dialog>,

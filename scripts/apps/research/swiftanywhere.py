@@ -108,6 +108,24 @@ def preview_factories(build):
     return files
 
 
+def append_preview_factory(path, text, factory):
+    """Adapt the preview-only match list in the two isolated WASI builds."""
+    if path == 'Views/ScannerSessionReviewView.swift' and 'static func isolatedPicker(' in factory:
+        # SwiftAnywhere 0.1 measures an unresolved LazyHStack at height zero
+        # inside a vertical scroller. Measure both sample buttons immediately.
+        # Keep the horizontal ScrollView, Swift's order, spacing and labels.
+        # The dev compiler can wrap the spacing value in a design-value call.
+        start = 'private struct ScannerMatchPickerView: View {'
+        pattern = (r'(?m)^( +)LazyHStack(?=\(alignment: \.top, spacing: [^\n]+\) \{\n'
+                   r'\1    ForEach\(Array\(topCandidates\.enumerated\(\)\), id: \\\.element\.id\))')
+        before, owner, picker = text.partition(start)
+        picker, count = re.subn(pattern, r'\1HStack', picker)
+        if not owner or count != 1:
+            raise ValueError('Review the isolated scanner match list in this revision')
+        text = before + owner + picker
+    return text + factory
+
+
 def preview_root(text, build):
     """Include only the reviewed examples in an opt-in, isolated test build."""
     if os.environ.get('APPPATH_SWIFT_EXAMPLES') != '1':
@@ -541,7 +559,7 @@ extension PackOpeningFetchBridge {
     patch('TCGerApp.swift', lambda s: preview_root(s, 'project'))
     patch('Views/CardScannerView.swift', scanner_session)
     for path, factory in preview_factories('project').items():
-        patch(path, lambda s: s + factory)
+        patch(path, lambda s: append_preview_factory(path, s, factory))
     if adapt_navigation:
         navigation(root)
         # OpenCombine publishes the new request before updating the stored ID.

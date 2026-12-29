@@ -79,7 +79,7 @@ export function RideControl({
           {thumbStyle}
         </style>
       )}
-      {!!symbol && <SymbolView name={symbol} tintColor={color} size={caption ? 22 : 28} />}
+      {!!symbol && <SymbolView name={symbol} variant="ride" tintColor={color} size={caption ? 22 : 28} />}
       {!!caption && (
         <span
           style={{ maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}

@@ -70,8 +70,13 @@ async function checkCardRotation(){
       const search=document.querySelector('#app [aria-label="Search Cards"]')?.getBoundingClientRect();
       const title=document.querySelector('#app [aria-label="Overview"]')?.getBoundingClientRect();
       // The trailing search button moves only once Swift has resized.
-      if(!search || !title || Math.abs(search.right-width)>25)return false;
-      return {x:search.left,y:search.top,overview:title.top,safe:window.appPathSafeArea,
+      const safe=window.appPathSafeArea;
+      if(!search || !title || Math.abs(search.right-width)>25 || !safe || safe.top!==window.appPathTabs?.safeTop)return false;
+      const app=document.querySelector('#app');
+      // Probe outside the floating bar at both sides of the safe-area edge.
+      // Clipped controls must not remain tappable underneath the indicator.
+      const hits=[-1,1].map(dy=>app.contains(document.elementFromPoint(8,innerHeight-safe.bottom+dy)));
+      return {x:search.left,y:search.top,overview:title.top,safe,hits,app:[app.clientWidth,app.clientHeight],
         top:window.appPathTabs.safeTop,clock:document.querySelector('.ap-status').getBoundingClientRect().bottom};
     },width).then(handle=>handle.jsonValue());
     if(wk)await page.locator('.ap-tabs .ap-frost[data-source=canvas]').waitFor({timeout:8500});
@@ -81,6 +86,8 @@ async function checkCardRotation(){
     await shot(name);
     assert.equal(record.top,width>height?10:59);
     assert.equal(record.top,record.safe.top);
+    assert.deepEqual(record.app,[width,height]);
+    assert.deepEqual(record.hits,[true,false]);
     assert(record.y>=record.top && record.y>=record.clock);
   }
   const [first,wide,restored]=positions;

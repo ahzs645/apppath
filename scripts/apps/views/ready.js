@@ -6,6 +6,7 @@ export function isVisible(doc, row) {
   if (status) return;
   const shortcut = doc.documentElement.dataset.shortcut;
   if (shortcut === 'manual') return 'manual';
+  if (row.id.startsWith('ski-last-spike') && doc.querySelector('[data-testid="ride-graphics-error"]')) return 'manual';
   if (row.url.includes('ap-view=') && shortcut !== 'ready') return;
   if (row.app === 'TCGer') return doc.querySelector('#app canvas') && 'ready';
   const root = doc.getElementById('mobile');
@@ -18,7 +19,11 @@ export function isVisible(doc, row) {
     // becomes available after the simulator reports its first frame.
     const widget = doc.querySelector('iframe[data-widget="SkiRide"]');
     if (!widget?.sandbox.contains('allow-scripts')) return;
-    const canvas = widget.contentDocument?.querySelector('canvas.ride-canvas');
+    const surface = widget.contentDocument;
+    const engine = surface?.querySelector('[data-engine="smartimposter"]');
+    // The original Three.js canvas can remain mounted behind the WebGPU
+    // surface. Only its active renderer can establish a usable picture.
+    const canvas = engine ? engine.querySelector('canvas') : surface?.querySelector('canvas.ride-canvas');
     if (!canvas?.width || !canvas.height || !canvas.clientWidth || !canvas.clientHeight) return;
     if (id === 'ski-last-spike-paused') return doc.querySelector('[data-testid="ride-resume"]') ? 'ready' : undefined;
     if (id === 'ski-last-spike') return doc.querySelector('[aria-label="Pause ride"]') ? 'ready' : undefined;

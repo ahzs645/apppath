@@ -39,7 +39,7 @@
       try {
         await AppPathDevice.initialize('tcger');
         const { init } = await import('./index.js');
-        await init();
+        await init(await AppPathDevice.swiftOptions?.('TCGer'));
         if (new URL(location.href).searchParams.has('ap-view')) {
           await import('../views/open-library.js').catch(() => {
             document.documentElement.dataset.shortcut = 'manual';

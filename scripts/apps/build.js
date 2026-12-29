@@ -1,6 +1,9 @@
 import {campusAliases,installCampus,mapControlType} from './pgmaps/campus-loader.js';
-import { widgets } from './pgmaps/widget-loader.js';
+import { widgets, rideScreenErrors } from './pgmaps/widget-loader.js';
 import { installLabExport } from './pgmaps/lab-export-loader.js';
+import { installParcelReads } from './pgmaps/parcel-loader.js';
+import { installTableBounds } from './pgmaps/table-loader.js';
+import { installWheel } from './pgmaps/wheel-loader.js';
 import { installRideSchool } from './pgmaps/ride-school-loader.js';
 import { build } from 'esbuild';
 import { resolve, dirname, join } from 'node:path';
@@ -149,6 +152,9 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
                 'waitForGround ? bridge.groundTimeout(tag) : 5000')),loader:'ts'};
             });
             if (!snapshot) installLabExport(b, root);
+            if (!snapshot) installParcelReads(b, root);
+            if (!snapshot) installTableBounds(b, root);
+            if (!snapshot) installWheel(b, root);
             // Notice is an ordinary View, not a glass control. Include it
             // in the map attribution layout just like the position banner.
             b.onLoad({filter:/\/apps\/mobile\/src\/components\/MapChrome\.tsx$/},({path})=>{
@@ -239,7 +245,7 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
             // frame. Shader compilation in a software renderer can outlast
             // the native timer. A new loading stage still resets the clock.
             if(!snapshot)b.onLoad({filter:/\/apps\/mobile\/src\/ski\/RideScreen\.tsx$/},({path})=>{
-              const source=read(path,'utf8');
+              const source=rideScreenErrors(read(path,'utf8'));
               const timer="setError('The simulator took too long to start.'), 90000)";
               if(source.split(timer).length!==2)throw Error('Check the Free ride timeout');
               // Give this spinner a styling hook and announce RideScreen's own messages.

@@ -17,6 +17,14 @@
 
 A direct link starts a fresh session, opens the parent screen and activates the same controls a person would use. A real tap, keypress or scroll during navigation cancels the remaining steps. The guide pictures are reference captures. The live map loads data when you open it.
 
+### Touch targeting
+
+For tappable map layers, [the bridge](pgmaps/source-hit.js) follows [MapLibre iOS](https://github.com/maplibre/maplibre-react-native/blob/3b81dc7ea3c7ffd20318e559d6692aa7caec8e8e/package/ios/components/sources/MLRNSource.m#L12) and checks a 44-point square centred on your tap. This reaches 22 CSS pixels on each side at any screen density. PGMaps narrows the search to 5 points per side for UNBC floor plans and 10 for Mini map trails. Building badges and name labels have their own buttons.
+
+When several sources match, [the source with the highest layer](https://github.com/maplibre/maplibre-react-native/blob/3b81dc7ea3c7ffd20318e559d6692aa7caec8e8e/package/ios/components/map-view/MLRNMapView.m#L627-L655) wins. PGMaps receives the matching features and the original tap coordinates. Zoom in to separate nearby places or paths.
+
+On Floor 1, open **Map information** and turn on **Use WebGL for 3D floors**. When the local floor model appears, the outdoor building layer gives up its tap handler so PGMaps can identify the room on the model. Turn the switch off to return to the regular MapLibre floor.
+
 ### Privacy and connectivity
 
 **Centre on me** requests a single position after **Use location** in the foreground campus view. The browser may ask for permission as well. The camera uses the coordinates without creating a PGMaps location record or updating the global Expo location service. Switching away invalidates a pending response. The tile provider can infer which map area you view. Location requires a secure context and a browser that supports geolocation.
@@ -35,6 +43,10 @@ The street basemap, visitor data and elevation tiles use network requests. The a
 
 ### Ski Hills
 
+Open [Revelstoke](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#open-ski-hills) and expand **Map options and credits**. Under terrain analysis, choose **Slope angle (avalanche terrain)**. Switch to **Custom filter**, then lower **Minimum slope** from 35° to 15° to see the highlighted area grow. These overlays describe the terrain and do not predict avalanche conditions.
+
+Field generates a PNG from the hill's elevation grid for each filter. The [image source bridge](pgmaps/image-source.js) snapshots the [temporary cache file](memory-files.js) and gives GL JS a revocable key. The map keeps the existing raster and its position below the boundary while the replacement decodes. A new choice, style change or closed map invalidates a pending decode. No file path enters the map style.
+
 [Ride The Last Spike](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike) · [Pause](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-paused) · [Ride options](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-options) · [Expanded options](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-expanded)
 
 [Revelstoke](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#open-ski-hills) has two ways to reach The Last Spike. **Free ride** starts lower down. For the upper start, open **Find runs and lifts**, choose **The Last Spike**, then **Ride this run**. Use the three dots to open Ride options. Tap the grabber to expand the panel and set the weather. The [ride guide](pgmaps/RIDE.md) explains the two starts, mini-map, terrain data, touch controls and settings.
@@ -43,11 +55,13 @@ The street basemap, visitor data and elevation tiles use network requests. The a
 
 The reference is a 402 by 874 point portrait screen at 3×, with Campus outdoors selected and the floor menu open. A Floor 1 capture has different ground features and camera position. The expected menu frame is x 28, y 183, width 260 and height 350. The six row centres are at 245, 289, 333, 377, 421 and 465 points. The 100 m scale covers about 54 points. Northern Sport Centre’s badge centres near (222, 586). The camera uses the current viewport and control insets, so smaller screens and landscape have different results.
 
-The map labels and control font sizes use [shared measurement](controls/typography.js). On an Apple platform the system stack can supply San Francisco. Elsewhere the public preview uses the bundled Inter fallback. The private review can load a reference font locally. Neither the phone screenshots nor the private font files are part of the public build. Time, system indicators, text antialiasing, symbol artwork and backdrop filtering can differ across devices.
+Building badges, names and controls use [shared measurement](controls/typography.js). On an Apple platform the system stack can supply San Francisco. Elsewhere the public preview uses the bundled Inter fallback. The private review can load a reference font locally. MapLibre draws room labels and cluster counts separately with Noto Sans glyphs from the map style. Neither the phone screenshots nor the private font files are part of the public build. Time, system indicators, text antialiasing, symbol artwork and backdrop filtering can differ across devices.
 
 The browser draws the control layer and map independently. The floor menu uses its anchor’s actual location, a scrolling list, and sampled glass where backdrop filtering is unreliable. UIKitWeb registers a newly displayed button before handling a first tap, even if its dialog had zero size on mount. The [first-press test](test-uikit-button.js) covers this timing case.
 
 ## Reproduce the checks
+
+The [attribution test](test-attribution.js) opens the actual map information buttons, resizes the sheet from a small phone to a tablet and checks the canvas behind the glass. In WebKit the resize can paint without emitting another map-wide idle event. In that case the test requests a fresh frame and checks its size, the stationary camera, the absence of a loading indicator, a quiet interval and both basemap and overlay features. A new style must still finish its first draw. The results file records each of these conditions.
 
 Follow the [build instructions](README.md). With the rebuilt site served on port 4677 and Chromium installed, run
 
@@ -56,6 +70,7 @@ export PAGES_URL=http://127.0.0.1:4677/
 npm test
 npm run test:uikit-button
 npm run test:maplibre -- outdoors campus terrain
+npm run test:ski-overlay
 npm run test:attribution
 npm run test:credit-hosts
 npm run test:pgmaps-returns
@@ -63,5 +78,13 @@ PGMAPS_CAPTURE_SCALE=3 PGMAPS_AUDIT=1 npm run test:pgmaps -- unbc-floor-picker
 ```
 
 Change `PAGES_URL` to check another deployment. Set `CHROME_PATH` if Chromium is outside the default search path. Slow software-rendering hosts can set `PGMAPS_TEST_SCALE` from 1 to 6 for driver timeouts. The map check writes screenshots and a JSON report to `dist/maplibre` or `MAPLIBRE_OUT`. It records the camera, rendered features, credits and response codes. It cancels the location prompt without reading the device position.
+
+Run `MAPLIBRE_DPR=3 npm run test:maplibre -- outdoors` for the 402 × 874 point comparison. In `results.json`, compare `exposure` for `outdoors-menu` and `outdoors-open`. The [marker check](pgmaps/marker-exposure.js) excludes panel rectangles and measures light and dark paint in square CSS pixels from each PNG. In a 1× Chromium capture the picker left 46% of Weller Library, 52% of McCaffray Hall and 68% of Health Sciences Centre exposed. Those fractions vary with fonts. The test requires both the 14 badge and Northern Sport Centre name to remain fully exposed with contrasting paint. It checks which control would receive a tap at each centre after dismissal because the open picker intercepts taps even outside its visible panel.
+
+Run `npm run test:maplibre -- mesh` separately to exercise the optional local WebGL floor model. It requires WebGL 2. The check locates the Library desk on Floor 1, switches renderers, waits for the new drawing to paint, taps the desk and verifies **05-136** and **Floor 1 · Library Services Desk**. It then restores the regular 3D floor with that room still selected.
+
+The [ski overlay check](test-ski-overlay.js) taps those three menu choices and saves the decoded images, map frames and measurements under `dist/maplibre/ski-overlay` or `MAPLIBRE_OUT`. It checks that the source and layer stay in place and the wider mask appears in the rendered map at the same camera position. The [pinned data test](../../test/map-file-image.test.js) checks the underlying 358 × 304 Revelstoke grid. The two custom filters highlight 742 and 2,955 cells respectively. Screen pixel counts vary with zoom and resolution.
+
+With Playwright WebKit installed, run `npm run test:webkit-map-image` to check image decoding and object URL cleanup locally. Set `WEBKIT_PATH` to use a custom Playwright WebKit executable. This small test uses a canvas with known pixels and does not start Field.
 
 [Navigation coverage](research/walk/pgmaps-edges.md) distinguishes possible stack transitions from the subset exercised by touches. [Prior work](research/maplibre-prior-art.md) links the source implementations that informed the bridge.

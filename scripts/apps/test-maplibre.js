@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromePath } from '../../src/runtimes/web.js';
 import { observeMaps, settleMaps } from './pgmaps/map-ready.js';
+import { markerExposure } from './pgmaps/marker-exposure.js';
 
 const groups = process.argv.slice(2);
 const all = ['terrain', 'campus', 'outdoors'];
-for (const group of groups) assert(all.includes(group), 'Use terrain, campus or outdoors');
+for (const group of groups) assert([...all, 'mesh'].includes(group), 'Use terrain, campus, outdoors or mesh');
 const output = process.env.MAPLIBRE_OUT || 'dist/maplibre';
 const base = new URL('lab/pgmaps-uikit/', process.env.PAGES_URL || 'http://127.0.0.1:4677/');
 const scale = Number(process.env.PGMAPS_TEST_SCALE || 1);
@@ -53,7 +54,11 @@ async function record(name) {
   }));
   records.push({ name, ...state });
   console.log(name, JSON.stringify(state));
-  await shot(name);
+  const bytes = await shot(name);
+  if (name === 'outdoors-menu' || name === 'outdoors-open') {
+    records.at(-1).exposure = await page.evaluate(markerExposure, bytes.toString('base64'));
+    console.log(name + '-exposure', JSON.stringify(records.at(-1).exposure));
+  }
   return records.at(-1);
 }
 async function outdoors() {
@@ -112,10 +117,18 @@ async function outdoors() {
   for (const name of ['Health Sciences Centre', 'McCaffray Hall', 'Weller Library']) {
     assert(marker(name), name);
   }
+  // These two labels sit below the picker. The other three can have
+  // only a few letters exposed on the right, so just log their samples.
+  const sportMarkers = ['14', 'Northern Sport Centre'];
+  for (const name of sportMarkers) {
+    const sample = state.exposure[name];
+    assert(sample?.exposed === 1 && sample.dark >= 4 && sample.light >= 4, name + ' marker not painted');
+  }
   await by('indoor-floor-campus').tap();
   await menu.waitFor({ state: 'hidden' });
   assert.equal(await by('indoor-floor').evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
-  await record('outdoors-open');
+  const open = await record('outdoors-open');
+  for (const name of sportMarkers) assert(open.exposure[name]?.hit, name + ' marker cannot receive taps');
   await label('Centre on me').tap();
   await page.getByText('Centre on me?', { exact: true }).waitFor();
   await shot('location-prompt');
@@ -179,6 +192,78 @@ async function terrain() {
   const flat = await record('field-reset');
   assert.doesNotMatch(flat.credits, /Mapterhorn/);
 }
+async function mesh() {
+  await goto('open-unbc');
+  await by('indoor-legend').waitFor();
+  await page.waitForFunction(() => window.previewFloor()?.rooms > 0);
+  await settleMaps(page, 'open-unbc', scale);
+  const start = await record('mesh-before');
+  assert.equal(start.floor.volumes, 'visible');
+  const point = await page.evaluate(() => window.previewFloor('05-136')?.point);
+  assert.equal(point?.label, 'Library desk', 'No Library desk label on the original tilted floor');
+  assert(point.building, 'The test needs an outdoor building fill underneath the room');
+  start.target = point;
+  const toggle = page.getByRole('switch', { name: 'Use WebGL for 3D floors', exact: true });
+  async function switchFloor(enabled) {
+    await label('Map information').tap();
+    await toggle.scrollIntoViewIfNeeded();
+    assert.equal(await toggle.getAttribute('aria-checked'), String(!enabled));
+    await toggle.tap();
+    await toggle.and(page.locator('[aria-checked="' + enabled + '"]')).waitFor();
+    await page.keyboard.press('Escape');
+    await toggle.waitFor({ state: 'hidden' });
+  }
+  await switchFloor(true);
+  // A checked switch alone doesn't prove that Field displayed the mesh.
+  // Require the overlay to paint at the landmark and the normal volumes
+  // to disappear. The transparent widget leaves touches on the map.
+  const proof = await page.waitForFunction(
+    ({ x, y }) => {
+      const frame = document.querySelector('iframe[data-widget=IndoorDOM]');
+      const [mesh, labels] = frame?.contentDocument?.querySelectorAll('canvas.floor-canvas') ?? [];
+      if (!mesh || !labels || !mesh.checkVisibility() || !labels.checkVisibility()) return false;
+      if (
+        getComputedStyle(mesh).visibility !== 'visible' ||
+        getComputedStyle(labels).visibility !== 'visible'
+      )
+        return false;
+      if (window.previewFloor()?.volumes !== 'none') return false;
+      if (!document.elementFromPoint(x, y)?.matches('.maplibregl-canvas')) return false;
+      const rect = frame.getBoundingClientRect();
+      const sx = labels.width / rect.width,
+        sy = labels.height / rect.height;
+      const ctx = labels.getContext('2d');
+      if (!ctx || !rect.width || !rect.height) return false;
+      const { data } = ctx.getImageData((x - rect.left - 12) * sx, (y - rect.top - 7) * sy, 24 * sx, 14 * sy);
+      let ink = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 128) ink++;
+      if (ink > 8 * sx * sy)
+        return { width: mesh.width, height: mesh.height, labelInk: Math.round(ink / sx / sy) };
+    },
+    point,
+    { polling: 400 },
+  );
+  const active = await record('mesh-active');
+  active.mesh = await proof.jsonValue();
+  await proof.dispose();
+  assert(Math.abs(active.camera.pitch - 42) < 0.1 && Math.abs(active.camera.zoom - start.camera.zoom) < 0.01);
+  assert.equal(await label('Clear place').count(), 0);
+  await page.touchscreen.tap(point.x, point.y);
+  await label('Clear place').waitFor();
+  const room = page.getByText('05-136', { exact: true }).last();
+  const detail = page.getByText('Floor 1 · Library Services Desk', { exact: true }).last();
+  await room.waitFor();
+  await detail.waitFor();
+  await settleMaps(page, 'open-unbc', scale);
+  const selected = await record('mesh-room');
+  selected.selection = { room: await room.innerText(), detail: await detail.innerText() };
+  assert.equal(selected.floor.volumes, 'none');
+  await switchFloor(false);
+  await page.waitForFunction(() => window.previewFloor()?.volumes === 'visible');
+  await settleMaps(page, 'open-unbc', scale);
+  await detail.waitFor();
+  await record('mesh-restored');
+}
 async function campus() {
   await goto('open-unbc');
   await by('indoor-legend').waitFor();
@@ -227,7 +312,7 @@ async function campus() {
 try {
   for (const id of groups.length ? groups : all) {
     try {
-      await { campus, terrain, outdoors }[id]();
+      await { campus, terrain, outdoors, mesh }[id]();
     } catch (e) {
       errors.push(id + ' ' + e.message.slice(0, 380));
       console.error(id, e.message.slice(0, 380));

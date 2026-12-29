@@ -57,6 +57,25 @@ def principal_layout(source):
                   '''let leftGroup = placeGroup(visibleLeading, x: leadingX, alignTrailing: false, y: top, inset: 4, height: 44)
             glassGroups.append(leftGroup)
             leadingX = leftGroup.0.maxX + 12''')
+    # The SDK hides a centered inline title if either button group touches
+    # it. Unequal controls (Close / Save history) often leave ample space
+    # elsewhere in the bar. Keep the original placement when it already fits.
+    overlap = '            inlineTitleHidden = glassGroups.contains { $0.0.insetBy(dx: -4, dy: 0).intersects(t.frame) }'
+    source = once(source, overlap, overlap + '''
+            if inlineTitleHidden, !screen.inlineLarge, principal.isEmpty, subtitleNode == nil {
+                let available = trailingX - leadingX
+                if available >= 28 {
+                    let proposal = ProposedViewSize(width: available, height: 44)
+                    let size = t.sizeThatFits(proposal)
+                    let x = max(leadingX, min(frame.midX - size.width / 2, trailingX - size.width))
+                    let rect = CGRect(x: x, y: t.frame.minY, width: size.width, height: size.height)
+                    if size.width <= available + 0.5, size.height <= 44.5,
+                       !glassGroups.contains(where: { $0.0.insetBy(dx: -4, dy: 0).intersects(rect) }) {
+                        t.place(rect, proposal: proposal, safeRect: safeRect)
+                        inlineTitleHidden = false
+                    }
+                }
+            }''')
     return once(source, '''        if !principal.isEmpty {
             let row = principal[0]
             let q = ProposedViewSize(width: frame.width - 160, height: 44)

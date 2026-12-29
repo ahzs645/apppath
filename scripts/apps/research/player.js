@@ -60,17 +60,25 @@
     const start=performance.now(),data=document.documentElement.dataset;
     const expectMap=maps&&(/^(project-|mode-|store-)/.test(route)||['explore','forecast'].includes(route));
     const terrain=maps&&route==='open-cloudburst'&&!destination.jump;
+    const ride=maps&&destination.shortcut?.startsWith('ski-last-spike');
     // Most layers settle in seconds. A dense assessment map can take
     // longer on a software GPU, even after its labels are visible.
-    const timeout=destination.shortcut?.startsWith('unbc-')?270000:
+    const timeout=ride?415000:destination.shortcut?.startsWith('unbc-')?270000:
       destination.shortcut?195000:expectMap||terrain||destination.chapter?148000:85000;
+    let ready=false;
     while(performance.now()-start<timeout){
       await new Promise(resolve=>setTimeout(resolve,maps?210:80));
       if(!root.isConnected || data.shortcut==='manual')return false;
       if(!root.childElementCount||destination.shortcut&&data.shortcut!=='ready')continue;
-      if(!maps)break;
+      if(!maps){ready=true;break}
       if(/The source took too long\.|The guide does not match this project\.|PGMaps couldn’t display/.test(root.innerText.slice(0,400)))return false;
       if(chapter&&!chapterVisible(chapter))continue;
+      if(ride){
+        const widget=document.querySelector('iframe[data-widget=SkiRide]');
+        const canvas=widget?.contentDocument?.querySelector('canvas.ride-canvas');
+        if(!widget?.sandbox.contains('allow-scripts')||!canvas?.width||!canvas.height||
+          !canvas.clientWidth||!canvas.clientHeight)continue;
+      }
       // The map behind Cloudburst can finish before the terrain surface.
       if(terrain){
         const status=document.body.innerText;
@@ -93,9 +101,12 @@
       if(waiting||/Loading…|Loading\.\.\./i.test(root.innerText.slice(0,320)))continue;
       if(visible.some(({map,idle,changed})=>!idle||performance.now()-changed<650||
         map.isMoving()||!map.isStyleLoaded()||!map.areTilesLoaded()))continue;
+      ready=true;
       break;
     }
-    if(performance.now()-start>=timeout)return false;
+    // A slow frame can cross the deadline while the final sample runs.
+    // Keep its result only when every paint and navigation check passed.
+    if(!ready)return false;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     return !chapter||chapterVisible(chapter);
   }
@@ -340,7 +351,8 @@
       window.previewDestination=destination;
       window.previewControls=mode==='classic'?'classic':'adaptive';
       await js('maplibre-gl.js');
-      if(destination?.embedded||destination?.contents||destination?.jump&&route==='mode-parcelmap')watchMaps();
+      // Standalone jumps also need the rendered parcel layer or Results map extent.
+      if(destination?.embedded||destination?.contents||destination?.jump&&['mode-parcelmap','results'].includes(route))watchMaps();
       await js('sql-wasm.js');
       const initialize = window.initSqlJs;
       window.initSqlJs = async opts => initialize({...opts,wasmBinary:await read('sql-wasm.wasm')});

@@ -354,11 +354,15 @@ def refresh(build, data, runtime, visible, tokens, isolated_results):
                 continue
             ident = e["id"]
             item = items.get(ident)
+            png = results.parent / (ident + ".png")
             passed = (item and item.get("passed") is True and item.get("state") == "ready"
                       and item.get("build") == build and ident == f"{build}-example-{item.get('example')}"
                       and item.get("token") == tokens[ident] and not item.get("icons") and not item.get("missing")
                       and not item.get("errors") and not item.get("blocked")
-                      and (results.parent / (ident + ".png")).is_file())
+                      and png.is_file())
+            if passed and item["example"] == "isolated-scan-match":
+                proof = item.get("matchCards", {})
+                passed = len(proof.get("cards", [])) == 2 and proof.get("sha256") == sha256(png.read_bytes()).hexdigest()
             e["capture"] = "passed" if passed else "pending" if not item else "unverified"
     for row in rows:
         name = row["name"]

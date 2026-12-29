@@ -12,7 +12,7 @@ See [fonts and glass](scripts/apps/research/appearance.md) for the measured diff
 | --- | --- | --- |
 | [Mobile UIKitWeb](https://github.com/iamcgn/swiftui-web/tree/987c6bd89042acd31d147f297898a1fbb6a173c6) | Swift UIApplicationDelegate and UIHostingController for TCGer, hosted UIView, UILabel and UIButton trees for RN | Selected iOS views with a local session. RN uses web layout and MapLibre. |
 | [WasmAny](https://github.com/felix021/wasmany/tree/4e0d40506dbe38a52ea7e83beb7a044ce7b24a46) | The same Records ARM64 guest as Web Sim, packaged in Records.ipa | A Go WebAssembly worker runs the guest. Browser controls draw the resulting tree and forward taps. Build after the Objective-C sample with Go 1.27.5 and `npm run build:wasmany`. |
-| OpenPeach | AppPath's [pinned previews](PREVIEWS.md) of TCGer SwiftUI and PGMaps Field React Native | Selected flows use app code and local sample data. Scanner, position and map services are simulated. |
+| OpenPeach | The [mobile lab](scripts/apps/README.md) runs both Expo bundles. The [legacy previews](PREVIEWS.md) run selected TCGer SwiftUI and PGMaps React Native views. | The mobile PGMaps pane shows snapshots of an offscreen map. The legacy preview draws local shapes. |
 | [SwiftUI DOM](https://github.com/Vitorsilveira31/SwiftUIWeb/tree/bd9bd8287b2597637bb01768f12466cdc3634d6c) | Embedded Swift compiled to Wasm with browser DOM rendering | Original ButtonStylesExample plus a sample screen. The prominent button keeps its orange tint. Glass buttons look flat. |
 | [SwiftUI Canvas](https://github.com/iamcgn/swiftui-web/tree/2e19cf19e229dbc51057ecb06789b9f3c21bde5f) | SwiftUIWeb Wasm with a Canvas renderer | The original overlay painted but ignored taps in this test. Replacing the overlay with a ZStack made the buttons interactive. The prominent button renders blue and the regular button has low contrast. |
 | UIKit Canvas | Swift UIKitWeb and the Regular and Clear surfaces extracted from UIKitIntegrationExample | AppPath supplies a view controller and replaces the SwiftUI representable wrapper. The two surfaces differ visibly in opacity. |
@@ -28,7 +28,7 @@ The [live support matrix](https://projects.ahmadjalil.com/apppath/lab/support/) 
 
 Run `npm run test:support` against the assembled site or set `PAGES_URL=https://projects.ahmadjalil.com/apppath/` for the deployed version. The [additional compiler and action results](scripts/lab/support/additional.json) record only the per-example diagnostics and small runtime measurements. [Wasm checks](scripts/apps/research/wasm-probes.py) and [Linux tests](scripts/apps/research/linux/) describe the inputs. The two isim targets count as two configurations of the same project.
 
-Keep UIKitWeb as the default for the paired browser preview. Pick the SwiftAnywhere build for the wider TCGer iOS flows. PGMaps Field starts in Expo and uses native modules, Swift controls and vector map layers. TCGer also has a separate SwiftUI project. Their dependencies explain why changing just the UIKit renderer cannot expose every page.
+Keep UIKitWeb as the default for the paired browser preview. Pick the SwiftAnywhere build for the wider TCGer iOS flows. PGMaps Field starts in Expo and uses native modules, Swift controls and [an interactive MapLibre surface](scripts/apps/research/maplibre-prior-art.md#choosing-a-map-for-pgmaps). TCGer also has a separate SwiftUI project. Their dependencies explain why changing just the UIKit renderer cannot expose every page.
 
 The same [15 Swift snippets](scripts/lab/support/probes.json) cover windows, labels, actions, layout, focus, lists, navigation, presentation, storyboards and glass. The compiler column counts accepted snippets. The last column summarizes distinct runtime observations in this checkout. Compare the [test code](scripts/apps/research/linux/) and [pinned results](scripts/apps/research/review.cjs) before selecting a renderer.
 
@@ -40,13 +40,19 @@ The same [15 Swift snippets](scripts/lab/support/probes.json) cover windows, lab
 | [OpenUIKit](https://github.com/Vercantez/openuikit/tree/f039b1a) | 15/15 | Touch worked, but the two programmatic primary actions produced zero callbacks. The four PGMaps tabs needed template images. |
 | [QuillUI](https://github.com/Lore-Hex/QuillUI/tree/006b072) | 15/15 | Actions, editing, constraints and navigation worked. The app-specific tab check exposed missing UITabBarDelegate and selectedImage APIs. |
 | Swiftboard | 7/15 | The compiler results describe the supported subset. |
-| OpenPeach | 6/15 | The preview uses staged source and local data. |
+| OpenPeach | 6/15 | [Rebuilding UIKit at 618c137](scripts/apps/research/review.cjs#L23) gave the same compiler result as the earlier revision. |
 | Piki | 5/15 | The compiler results describe the supported subset. |
 | [Rune preview](https://github.com/timsonner/swiftui-rune-preview/tree/0b2fa3a) | 0/15 | The SwiftUI scene ran with a separate HTML presenter. Its UIKit module exposes placeholders. |
 
 The strongest counterexample to relying on compiler counts is the difference between OpenUIKit and QuillUI. Both accepted every snippet. One missed a dispatch event, and the other lacked types used by the app. The same distinction applies to glass. A renderer can accept `UIGlassEffect` while leaving the backdrop opaque or missing the highlights over a moving map.
 
 The [private screen browser](scripts/apps/research/README.md) keeps observations on the two app revisions separate. Its tests check a foreground label, a selection or a map change and the return path where available. Each shortcut needs its own launch evidence. The hosted support table and this local comparison have separate build inputs.
+
+## What the OpenPeach benchmark covers
+
+OpenPeach’s [December 20, 2026 scoreboard](https://github.com/Indosaram/openpeach/blob/618c137d01555dc441cfb3613c354c85234262ec/benchmarks/PREVIEW_SCOREBOARD.md) reports 34 of 35 previews passing across React Native, SwiftUI, Capacitor and Flutter. The [pass criteria](https://github.com/Indosaram/openpeach/blob/618c137d01555dc441cfb3613c354c85234262ec/benchmarks/run-preview-benchmark.ts#L587-L594) require an initial ready frame and no exceptions, console errors or local 404s. They do not check that each tap reaches its intended screen. The sample excludes TCGer and PGMaps.
+
+The [lab host](scripts/apps/host.js#L129-L135) loads both mobile OpenPeach comparisons with the browser runtime from [Pages revision 3c67fab](https://github.com/ahzs645/apppath/blob/3c67fabcec38b09f518bc157faaae066889a3ca4/pgmaps/manifest.json#L11-L19). The separate UIKit compiler check at 618c137 did not update that runtime. After a runtime change, run [`npm run test:mobile-lab`](scripts/apps/test.js#L60-L102) to check the TCGer demo and Binders, PGMaps results and tab changes in both OpenPeach and RN Web.
 
 ## TCGer release build
 

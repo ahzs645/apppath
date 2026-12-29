@@ -28,6 +28,11 @@ for (const [publicFile, original] of [
   ['lab/views/views.js', 'views.js'],
   ['lab/views/ready.js', 'ready.js'],
   ['lab/views/credits.js', 'credits.js'],
+  ['lab/views/programs.js', 'programs.js'],
+  ['lab/views/ride.js', 'ride.js'],
+  ['lab/pgmaps/ride-support.js', '../pgmaps/ride-support.js'],
+  ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
+  ['lab/tcger-ios/index.html', '../ios/index.html'],
   ...[
     'index.html',
     'support.js',
