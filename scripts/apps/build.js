@@ -242,7 +242,15 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
               const source=read(path,'utf8');
               const timer="setError('The simulator took too long to start.'), 90000)";
               if(source.split(timer).length!==2)throw Error('Check the Free ride timeout');
-              return {contents:source.replace(timer,timer.replace('90000','240000')),loader:'tsx'};
+              // Give this spinner a styling hook and announce RideScreen's own messages.
+              const indicator='<ActivityIndicator color={theme.tint} />}\n            <Text style=';
+              if(source.split(indicator).length!==2)throw Error('Check the Free ride progress indicator');
+              const progress='<ActivityIndicator testID="ride-progress" accessibilityLabel="Loading ride" ' +
+                'color={theme.tint} style={{color:theme.tint}} />}\n            <Text accessibilityLiveRegion="polite" style=';
+              return {
+                contents:source.replace(timer,timer.replace('90000','240000')).replace(indicator,progress),
+                loader:'tsx',
+              };
             });
             // Loading a project guide and rendering its map have separate
             // timers. A large polygon layer can outlive the native 45 s

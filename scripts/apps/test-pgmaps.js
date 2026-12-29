@@ -149,6 +149,15 @@ async function visit(id, title, route) {
   if (id === 'map-credits') {
     await label('Map information').click();
     await credits();
+  } else if (id === 'open-unbc') {
+    // The basemap can reach idle before the separate floor geometry
+    // arrives. Floor 1 must show its rooms and labels in the guide.
+    await testId('indoor-legend').waitFor();
+    await p.waitForFunction(() => {
+      if (/Opening (UNBC|floor)/.test(document.body.innerText)) return false;
+      const floor = window.previewFloor();
+      return floor?.volumes === 'visible' && floor.rooms > 0 && floor.labels > 0;
+    }, null, { polling: 350, timeout: 60000 * auditScale });
   } else if (id.startsWith('unbc-')) {
     // The first "Floor 1" label can arrive while the campus controls are
     // switching rows to make room for the indoor renderer and its legend.

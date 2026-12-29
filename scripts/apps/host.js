@@ -163,12 +163,29 @@ for (const id of ['tcger', 'pgmaps']) {
   }
 }
 const notices = [read((process.env.MOBILE_SOURCES || '.sources/mobile') + '/pgmaps/LICENSE', 'utf8')];
+// Releases without a license file in the npm archive. Keep their notices
+// available offline and recheck the upstream source on version changes.
+const noticeVersions = {
+  // License header in the npm package's src/gsap-core.js
+  gsap: '3.15.1',
+  // https://github.com/bjornharrtell/jsts/tree/45f577525351960771b5ab638ddab6ec32fa8aa0
+  jsts: '2.12.1',
+  // https://github.com/Esri/lerc/tree/33910e56d2d46e402b6233492eabb6c4fe0b3c5e
+  lerc: '3.0.0',
+  // https://github.com/protomaps/PMTiles/blob/3b10e67edb65c6b04549f74c0279cef8328d859c/LICENSE
+  pmtiles: '4.5.0',
+  // MIT per package.json, plus licenses of both linked WebAssembly dependencies.
+  // https://github.com/httptoolkit/xz-decompress/tree/02e7ec3ee164de24cd3d1baf76911dd0be68a7c0
+  'xz-decompress': '0.2.3',
+};
 for (const pkg of [...included].sort()) {
   const root = 'scripts/apps/node_modules/' + pkg;
+  const count = notices.length;
   for (const name of [
     'LICENSE',
     'LICENSE.txt',
     'LICENSE.md',
+    'LICENSE.markdown',
     'LICENSE-MIT',
     'LICENSE.MIT',
     'license',
@@ -180,6 +197,11 @@ for (const pkg of [...included].sort()) {
     } catch (e) {
       if (e.code !== 'ENOENT') throw e;
     }
+  }
+  if (notices.length === count && Object.hasOwn(noticeVersions, pkg)) {
+    const { version } = JSON.parse(read(root + '/package.json', 'utf8'));
+    if (version !== noticeVersions[pkg]) throw Error('Check the upstream license for ' + pkg + '@' + version);
+    notices.push(pkg + '\n' + read('scripts/apps/licenses/' + pkg + '-' + version + '.txt', 'utf8'));
   }
 }
 write(shared + '/NOTICES.txt', notices.join('\n\n'));
