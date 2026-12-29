@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { catalogue } from './build.js';
+import { catalogue, launchers } from './build.js';
 import inventory from '../pgmaps/inventory.cjs';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
@@ -18,6 +18,8 @@ const fonts = {
   'JetBrainsMono-Variable.ttf': '48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda',
 };
 const expected = catalogue();
+for (const [file, code] of Object.entries(launchers()))
+  assert(read('lab/views/' + file).equals(Buffer.from(code)), 'Rebuild the launch controls in ' + file);
 assert.deepEqual(load('lab/views/catalogue.json'), expected, 'Reassemble the public catalogue');
 assert.match(read('index.html').toString(), /href="\.\/AppPath-Views\.html"/);
 for (const [publicFile, original] of [

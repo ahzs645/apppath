@@ -136,11 +136,14 @@ export default function places(flow){
     await c.see(controls.or(error).first(),320000);
     assert(!await error.isVisible(),'Free ride could not load bundled terrain');
     const scene=c.p.frameLocator('iframe[data-widget=SkiRide]');
+    // Read the canvas in its own document. A cross-frame boundingBox
+    // requires another compositor pass for each ancestor while riding.
     const canvas=scene.locator('canvas:visible').first();
-    await c.see(canvas,95000);
     await c.capture('ski-ride','Free ride',controls,{wait:950,check:async()=>{
-      const size=await canvas.boundingBox();
-      assert(size.width>260 && size.height>380,'The terrain canvas is not filling the viewer');
+      const size=await canvas.evaluate(el=>({
+        width:el.clientWidth,height:el.clientHeight,buffer:el.width*el.height,
+      }),null,{timeout:180000});
+      assert(size.width>260 && size.height>380 && size.buffer>0,'The terrain canvas is not filling the viewer');
     }});
     await c.tap('!Pause ride','Tap Pause ride.');
     await c.capture('ski-paused','Ride paused','@ride-resume');

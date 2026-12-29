@@ -258,8 +258,12 @@ async function visit(context,entry,record) {
     }))await center(node,false);
     const token=await command('tap',target);
     const event=await eventTarget(node,'tap');
-    await node.click({timeout:130000});
+    // The terrain can occupy the software compositor for several frames.
+    // Send one touch and let it settle. A second press could resume the ride.
+    if(entry.name==='ski-ride')await node.tap({timeout:325000});
+    else await node.click({timeout:130000});
     const point=await p.evaluate(()=>window.__pgWalkPress);
+    if(entry.name==='ski-ride')assert(point,'The ride control did not receive the touch');
     record.events.push({...event,target:token,...point});
     step(how);
     await pause();

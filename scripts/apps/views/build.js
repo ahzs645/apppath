@@ -39,12 +39,14 @@ export function catalogue() {
       }
     } else if (route) {
       if (route.picks) {
+        assert.deepEqual(Object.keys(route), ['picks']);
         assert.equal(id, 'uikit-pick-' + route.picks.join('-'));
         assert(
           [1, 2].includes(route.picks.length) &&
             route.picks.every((n) => Number.isInteger(n) && n >= 1 && n <= 8),
         );
       } else {
+        assert.deepEqual(Object.keys(route), ['query']);
         assert.match(route.query, /^(?:[a-z]{1,2}| )$/);
         assert.equal(id, 'uikit-search-case-' + (route.query === ' ' ? 'space' : route.query));
       }
@@ -101,27 +103,29 @@ export function buildViews(site) {
   for (const name of ['views.css', 'views.js']) copyFileSync(join(root, name), join(dir, name));
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));
   writeFileSync(join(dir, 'catalogue.json'), JSON.stringify(rows) + '\n');
+  for (const [file, source] of Object.entries(launchers())) writeFileSync(join(dir, file), source);
+  console.log('Published view catalogue', rows.length, 'including', library.length, 'TCGer destinations');
+}
+
+export function launchers() {
   const navigation = Object.fromEntries(
     library.filter((row) => row[3]).map(([id, , , route]) => [id, route]),
   );
   const trigger = read('../research/walk/launch-uikit.js');
   assert.equal(trigger.split('/*__NAVIGATION__*/{}').length, 2);
-  writeFileSync(
-    join(dir, 'open-library.js'),
-    trigger.replace('/*__NAVIGATION__*/{}', () => JSON.stringify(navigation)) +
+  return {
+    'open-library.js':
+      trigger.replace('/*__NAVIGATION__*/{}', () => JSON.stringify(navigation)) +
       '\nconst allowed = new Set(' +
       JSON.stringify(library.map((row) => row[0])) +
       ');\n' +
       read('open-library.js'),
-  );
-  writeFileSync(
-    join(dir, 'open-panel.js'),
-    'const panels = ' +
+    'open-panel.js':
+      'const panels = ' +
       JSON.stringify(panels) +
       ';\n' +
       read('open-panel.js') +
       '\n' +
       read('../research/shortcuts.js'),
-  );
-  console.log('Published view catalogue', rows.length, 'including', library.length, 'TCGer destinations');
+  };
 }

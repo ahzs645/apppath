@@ -1,6 +1,7 @@
 // nice -n 9 node scripts/apps/research/walk/uikit-picks.js --resume [--limit 3]
 // Each ordered pair gets a disposable, credential-free browser context.
 // --verify checks a saved sweep without launching the browser.
+// --verify --complete also checks the published route definitions against every selection.
 import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -19,8 +20,9 @@ const refs=new Map(base.visits.map(v=>[v.id,v])),sample=refs.get(picker);
 const model=fixture(readFileSync(new URL('../../ios/App.swift',import.meta.url),'utf8'),sample);
 const {options,cards,sourceSHA256}=model;
 const nameField='Binder Name',noteField='Description (optional)',add='Add a sample card';
-const {values}=parseArgs({options:{verify:{type:'boolean'},resume:{type:'boolean'},limit:{type:'string'}}});
+const {values}=parseArgs({options:{verify:{type:'boolean'},complete:{type:'boolean'},resume:{type:'boolean'},limit:{type:'string'}}});
 const verify=values.verify,resume=values.resume||verify;
+assert(!values.complete||verify,'Use --complete with --verify after the sweep');
 const limit=Number(values.limit??64);
 assert(Number.isInteger(limit)&&limit>=1&&limit<=64,'--limit must be an integer from 1 to 64');
 mkdirSync(dir,{recursive:true,mode:0o700});
@@ -325,6 +327,19 @@ const todo=pairs.filter(p=>!seen.has(pickId(p))).slice(0,limit);
 if(verify){
   assert.deepEqual(JSON.parse(readFileSync(join(dir,'verified.json'))),previous);
   assert.deepEqual(JSON.parse(readFileSync(join(dir,'screens.json'))),previous.screens);
+  if(values.complete){
+    assert(previous.summary.complete,'Incomplete sweep. Run with --resume first');
+    const library=JSON.parse(readFileSync(new URL('../../views/library.json',import.meta.url),'utf8'));
+    const routes=library.filter(([id])=>id.startsWith('uikit-pick-'));
+    const verified=previous.screens.map(({id,title,picks})=>{
+      const evidence=previous.evidence[id];
+      assert.deepEqual(evidence.picks,picks);
+      assert.equal(evidence.totalsVerified,picks.length===2);
+      return [id,title,'Card picker',{picks}];
+    });
+    const compare=([a],[b])=>a.localeCompare(b,'en');
+    assert.deepEqual(routes.sort(compare),verified.sort(compare),'Public routes differ from the verified selections');
+  }
   console.log('Verified',previous.summary);
 }else if(!todo.length){
   console.log('Verified',checkpoint());

@@ -4,12 +4,42 @@
 // widget, including when two previews mount the same generated id.
 import {readFileSync as read} from 'node:fs';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 function checked(source,before,after,n=1){
   if(source.split(before).length!==n+1)throw Error('Review widget bridge for '+before);
   return source.replaceAll(before,after);
 }
 export function widgets(build,repo) {
+  build.onResolve({filter:/^apppath-software-ride$/},()=>({
+    path:fileURLToPath(new URL('./software-ride.js',import.meta.url))
+  }));
+  // Running this Three.js scene through a CPU rasterizer can stall even
+  // the pause controls. Use the ride's own reduced-effects path only for
+  // known software renderers. Keep the hill, physics and controls intact.
+  build.onLoad({filter:/\/hart-ski-hill\/src\/game\/world\/rideStage\.ts$/},({path})=>{
+    let source="import {softwareRide} from 'apppath-software-ride';\n"+read(path,'utf8');
+    source=checked(source,'private lastDraw = 0;',
+      'private lastDraw = 0; private readonly software: ReturnType<typeof softwareRide>;');
+    source=checked(source,'this.renderer.shadowMap.enabled = true;',[
+      'this.software = softwareRide(this.renderer.getContext());',
+      'if (this.software) lowPower = true;',
+      'this.renderer.shadowMap.enabled = !this.software;',
+    ].join('\n'));
+    const draw='this.post.render(this.scene, this.camera)';
+    source=checked(source,draw,'if (this.software) this.software.draw(() => '+draw+'); else '+draw);
+    source=checked(source,'this.post.dispose();','this.software?.dispose(); this.post.dispose();');
+    source=checked(source,'samples: lowPower ? 2 : 4','samples: this.software ? 0 : lowPower ? 2 : 4');
+    source=checked(source,'paintSize: lowPower ? 1024 : 2048','paintSize: this.software ? 512 : lowPower ? 1024 : 2048');
+    source=checked(source,'if (detail) {',[
+      'if (this.software) {',
+      '  pixelRatio = Math.min(0.8, pixelRatio);',
+      '  detail = { ratio: pixelRatio, nearM: 36, farM: 350, shadowSize: 512, contactShading: false, reduceEffects: true };',
+      '}',
+      'if (detail) {',
+    ].join('\n'));
+    return {contents:source,loader:'ts'};
+  });
   // React starts fetching the campus model before the browser finishes
   // compiling the 3D widget. Preserve cancellation when the user moves
   // away, and keep the existing fallback drawing and retry controls.
