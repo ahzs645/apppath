@@ -7,6 +7,44 @@ html[data-device] {
   --ap-tab-ink: #2c2c2e;
   --ap-tint: #0088ff;
 }
+/* The map fills the phone. A long sheet or list owns its own scroll
+   position and must never move the status bar or the surrounding page. */
+html[data-device=pgmaps], html[data-device=pgmaps] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-device=pgmaps] #mobile { min-height: 0; min-width: 0 }
+html[data-device=pgmaps] [data-ios-list]:focus:not(:focus-visible) { outline: none }
+html[data-device=pgmaps] [data-ios-list]:focus-visible {
+  outline: 2px solid var(--ap-tint);
+  outline-offset: -2px;
+}
+/* The phone draws a temporary overlay, leaving the width of each list
+   unchanged. Include portaled forms and nested scroll views. The outer
+   catalogue keeps the browser's scrollbar, as does forced-colors mode. */
+@media not (forced-colors: active) {
+  html[data-device], html[data-device] * { scrollbar-width: none }
+  html[data-device]::-webkit-scrollbar, html[data-device] *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+.ap-scroll-indicator {
+  position: fixed;
+  z-index: 2137482900;
+  left: 0;
+  top: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: .43;
+  background: var(--ap-foreground);
+  box-shadow: 0 0 0 .33px #fff5;
+}
+.ap-scroll-indicator[data-fade] { opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  .ap-scroll-indicator[data-fade] { transition: opacity .28s ease-out }
+}
 /* A dialog focuses a row on open and its trigger on return. Preserve
    keyboard focus rings without drawing one after a touch or deep link. */
 html[data-device=pgmaps]:not([data-input=keyboard]) [data-testid=indoor-floor]:focus,
@@ -112,9 +150,8 @@ html[data-device=pgmaps][data-status-style=light] .ap-status {
 html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
 /* Captured iOS views reserve the safe area but omit the physical cutout
    and transient home indicator. The clock continues to use local time. */
-html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-island {visibility:hidden}
-html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-home,
-html[data-device=pgmaps][data-status-style=hidden] .ap-home {display:none}
+html[data-device=pgmaps] .ap-island {visibility:hidden}
+html[data-device=pgmaps] .ap-home {display:none}
 html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-status {
   padding-top:2px;
   background:transparent;
@@ -149,11 +186,6 @@ html[data-device=pgmaps] [data-testid=glass] img:is([data-symbol=map],
   [data-symbol=viewfinder],[data-symbol=magnifyingglass],[data-symbol="location.fill"]) {scale:.90}
 html[data-device=pgmaps] [data-testid=glass] img[data-symbol=xmark] {scale:1.1}
 html[data-device=pgmaps] [data-testid=glass] img[data-symbol="info.circle"] {scale:.955}
-html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) .ap-home {
-  background:white;
-  opacity:.5;
-  box-shadow:0 0 2px #0006;
-}
 .ap-home {
   left:50%;
   translate:-50% 0;
@@ -375,8 +407,6 @@ html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role
 html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role=button]) [data-testid=glass] > [dir] {
   letter-spacing:-.13px !important;
 }
-html[data-device=pgmaps]:has([data-testid=ride-progress]) .ap-island {visibility:hidden}
-html[data-device=pgmaps]:has([data-testid=ride-progress]) .ap-home {display:none}
 @supports (mask-image:linear-gradient(#000,#000)) {
   [data-testid=ride-progress] > div {animation-timing-function:steps(8,end);animation-duration:.84s}
   [data-testid=ride-progress] > div > svg {visibility:hidden}

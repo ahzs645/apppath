@@ -22,6 +22,21 @@ function mapDocument(sheet, selectors = []) {
   };
 }
 
+test('Sample loops waits for the planner and its actual map before announcing a route', () => {
+  const row = catalogue().find((r) => r.id === 'sample-loop');
+  assert.equal(row.url, 'lab/pgmaps-uikit/?page=sample-loop');
+  const text = 'Sample loops\nLoop 1\nLoop 2\n2.77 km · 41 min';
+  const map = '.maplibregl-canvas';
+  const planner = '.pg-sheet[aria-label="Plan a loop"]';
+  const pending = '.maplibregl-map[data-map-drawing="pending"]';
+  assert.equal(isVisible(mapDocument(text, [map]), row), undefined);
+  assert.equal(isVisible(mapDocument(text, [planner]), row), undefined);
+  assert.equal(isVisible(mapDocument('Sample loops', [planner, map]), row), undefined);
+  assert.equal(isVisible(mapDocument(text, [planner, map, pending]), row), undefined);
+  assert.equal(isVisible(mapDocument(text, [planner, map]), row), 'ready');
+  assert.equal(isVisible(mapDocument('The Sample loops map could not be opened.'), row), 'manual');
+});
+
 test('PGMaps waits for a project sheet outside the map, even when the title arrives first', () => {
   const row = catalogue().find((entry) => entry.id === 'project-score-preset-deprived-far-from-jobs');
   const close = '[data-ios-navigation] [aria-label="Close"]';

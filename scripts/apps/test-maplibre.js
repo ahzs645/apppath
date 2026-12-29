@@ -44,14 +44,17 @@ page.on('dialog', async (d) => {
   errors.push(d.message());
   await d.dismiss();
 });
-async function record(name) {
-  const state = await page.evaluate(() => ({
-    camera: window.previewTerrain(),
-    floor: window.previewFloor(),
-    campus: window.previewCampus(),
-    credits: document.querySelector('.maplibregl-ctrl-attrib-inner')?.textContent,
-    compass: !!document.querySelector('.maplibregl-ctrl-compass')?.getClientRects().length,
-  }));
+async function record(name, roomId) {
+  const state = await page.evaluate(
+    (room) => ({
+      camera: window.previewTerrain(),
+      floor: window.previewFloor(room),
+      campus: window.previewCampus(),
+      credits: document.querySelector('.maplibregl-ctrl-attrib-inner')?.textContent,
+      compass: !!document.querySelector('.maplibregl-ctrl-compass')?.getClientRects().length,
+    }),
+    roomId,
+  );
   records.push({ name, ...state });
   console.log(name, JSON.stringify(state));
   const bytes = await shot(name);
@@ -105,7 +108,10 @@ async function outdoors() {
   assert.equal(state.campus.paths, 'none');
   assert.equal(state.campus.targets, 'none');
   const names = ['Floor 4', 'Floor 3', 'Floor 2', 'Floor 1', 'Basement', 'Campus outdoors'];
-  assert.deepEqual(layout.rows.map(([name]) => name), names);
+  assert.deepEqual(
+    layout.rows.map(([name]) => name),
+    names,
+  );
   layout.rows.forEach(([name, selected, rect], i) => {
     assert.equal(selected, String(name === 'Campus outdoors'));
     assert(close(rect, [46, 223 + i * 44, 224, 44]), name);
@@ -148,7 +154,9 @@ async function outdoors() {
   assert.equal(await badge.getAttribute('tabindex'), '0');
   assert.match(await badge.getAttribute('aria-label'), /Northern Sport Centre/);
   await page.locator('[data-map-marker="campus-name-14"]').tap();
-  await page.waitForFunction(() => document.querySelector('[data-testid=indoor-floor]')?.innerText.includes('Main'));
+  await page.waitForFunction(() =>
+    document.querySelector('[data-testid=indoor-floor]')?.innerText.includes('Main'),
+  );
   await settleMaps(page, 'open-unbc', scale);
   const sport = await record('sport-centre-main');
   assert(sport.floor.rooms > 20 && sport.floor.labels > 0);
@@ -161,12 +169,14 @@ async function terrain() {
   await toggle.waitFor();
   await toggle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await settleMaps(page, 'layers', scale);
-  await record('field-flat');
+  const initial = await record('field-flat');
+  assert.equal(initial.camera.groundMeters, null);
+  assert.doesNotMatch(initial.credits, /Mapterhorn/);
   await toggle.tap();
   await page.waitForFunction(() => {
     const c = window.previewTerrain();
     return (
-      (c?.source && c.elevation > 0 && !c.moving && Math.abs(c.pitch - 50) < 0.2) ||
+      (c?.source && c.groundMeters > 0 && !c.moving && Math.abs(c.pitch - 50) < 0.2) ||
       document.body.innerText.includes('3D terrain unavailable')
     );
   });
@@ -176,9 +186,11 @@ async function terrain() {
     'field-dem',
     'Terrain unavailable. Check Mapterhorn responses in results.json.',
   );
+  assert.equal(raised.camera.sourceType, 'raster-dem');
   assert.equal(raised.camera.encoding, 'terrarium');
+  assert.equal(raised.camera.exaggeration, 1);
   assert(
-    raised.camera.elevation > 350 && raised.camera.elevation < 1200,
+    raised.camera.groundMeters > 350 && raised.camera.groundMeters < 1200,
     'Unexpected elevation at Prince George',
   );
   assert.match(raised.credits, /Mapterhorn/);
@@ -190,17 +202,55 @@ async function terrain() {
   });
   await settleMaps(page, 'layers', scale);
   const flat = await record('field-reset');
+  assert.equal(flat.camera.elevation, null);
+  assert.equal(flat.camera.groundMeters, null);
   assert.doesNotMatch(flat.credits, /Mapterhorn/);
+}
+const desk = { id: '05-136', label: 'Library desk', detail: 'Floor 1 · Library Services Desk' };
+const theatre = { id: '09-200', label: 'Theatre', detail: 'Floor 1 · Theatre' };
+async function recordTarget(name, target) {
+  // The symbols can still be settling after the camera stops. Never
+  // substitute an adjacent polygon or the first item in GL's draw order.
+  await page.waitForFunction((id) => !!window.previewFloor(id)?.point, target.id, { polling: 350 });
+  const state = await record(name, target.id);
+  const point = state.floor?.point;
+  assert.equal(point?.id, target.id);
+  assert.equal(point.label, target.label);
+  assert(point.ids.includes(target.id));
+  assert.equal(new Set(point.ids).size, point.ids.length);
+  assert.deepEqual(state.floor.selected, []);
+  assert.equal(await label('Clear place').count(), 0);
+  return state;
+}
+async function recordSelection(name, target) {
+  await label('Clear place').waitFor();
+  // Read the two fields on the same selection card, independently of
+  // the map marker and any labels under the camera after it zooms.
+  // React Native Web's multiline Text has an extra clamping wrapper.
+  // Start at the nearest card that also owns the clear button.
+  const card = page
+    .getByText(target.detail, { exact: true })
+    .last()
+    .locator('xpath=ancestor::*[.//*[@aria-label="Clear place"]][1]');
+  const detail = card.getByText(target.detail, { exact: true });
+  const room = card.getByText(target.id, { exact: true });
+  await detail.waitFor();
+  await room.waitFor();
+  assert((await card.boundingBox())?.height < 140, 'Expected the selected place card');
+  await settleMaps(page, 'open-unbc', scale);
+  const state = await record(name);
+  state.selection = { room: await room.innerText(), detail: await detail.innerText() };
+  assert.deepEqual(state.selection, { room: target.id, detail: target.detail });
+  return state;
 }
 async function mesh() {
   await goto('open-unbc');
   await by('indoor-legend').waitFor();
   await page.waitForFunction(() => window.previewFloor()?.rooms > 0);
   await settleMaps(page, 'open-unbc', scale);
-  const start = await record('mesh-before');
+  const start = await recordTarget('mesh-before', desk);
   assert.equal(start.floor.volumes, 'visible');
-  const point = await page.evaluate(() => window.previewFloor('05-136')?.point);
-  assert.equal(point?.label, 'Library desk', 'No Library desk label on the original tilted floor');
+  const point = start.floor.point;
   assert(point.building, 'The test needs an outdoor building fill underneath the room');
   start.target = point;
   const toggle = page.getByRole('switch', { name: 'Use WebGL for 3D floors', exact: true });
@@ -247,22 +297,16 @@ async function mesh() {
   active.mesh = await proof.jsonValue();
   await proof.dispose();
   assert(Math.abs(active.camera.pitch - 42) < 0.1 && Math.abs(active.camera.zoom - start.camera.zoom) < 0.01);
+  assert.equal(active.floor.rooms, 0);
+  assert.equal(active.floor.labels, 0);
   assert.equal(await label('Clear place').count(), 0);
   await page.touchscreen.tap(point.x, point.y);
-  await label('Clear place').waitFor();
-  const room = page.getByText('05-136', { exact: true }).last();
-  const detail = page.getByText('Floor 1 · Library Services Desk', { exact: true }).last();
-  await room.waitFor();
-  await detail.waitFor();
-  await settleMaps(page, 'open-unbc', scale);
-  const selected = await record('mesh-room');
-  selected.selection = { room: await room.innerText(), detail: await detail.innerText() };
+  const selected = await recordSelection('mesh-room', desk);
   assert.equal(selected.floor.volumes, 'none');
   await switchFloor(false);
   await page.waitForFunction(() => window.previewFloor()?.volumes === 'visible');
-  await settleMaps(page, 'open-unbc', scale);
-  await detail.waitFor();
-  await record('mesh-restored');
+  const restored = await recordSelection('mesh-restored', desk);
+  assert(restored.floor.rooms > 0);
 }
 async function campus() {
   await goto('open-unbc');
@@ -273,6 +317,7 @@ async function campus() {
   assert(Math.abs(start.camera.pitch - 42) < 0.1);
   assert.equal(start.floor.volumes, 'visible');
   assert(start.floor.rooms > 20);
+  assert(start.floor.roomFeatures > start.floor.rooms, 'Expected overlapping fill and extrusion layers');
   await by('indoor-angle').tap();
   await page.waitForFunction(() => {
     const camera = window.previewCamera();
@@ -280,16 +325,14 @@ async function campus() {
       camera && !camera.moving && Math.abs(camera.pitch) < 0.1 && window.previewFloor()?.volumes === 'none'
     );
   });
-  const floor = await record('floor-plan');
+  const floor = await recordTarget('floor-plan', theatre);
   assert.deepEqual(floor.floor.order, start.floor.order);
   assert.equal(floor.floor.order.length, 3);
   const point = floor.floor.point;
-  assert(point, 'No interactive room under a visible map pixel');
   await page.touchscreen.tap(point.x, point.y);
-  await label('Clear place').waitFor();
-  await settleMaps(page, 'open-unbc', scale);
-  const room = await record('room-selected');
+  const room = await recordSelection('room-selected', theatre);
   assert.deepEqual(room.floor.order, start.floor.order);
+  assert.deepEqual(room.floor.selected, [theatre.id]);
   await label('Clear place').tap();
   await label('Clear place').waitFor({ state: 'hidden' });
   await page.mouse.move(154, 422);
@@ -308,6 +351,7 @@ async function campus() {
   await compass.waitFor({ state: 'hidden' });
   const north = await record('compass-north');
   assert.equal(north.compass, false);
+  assert.deepEqual(north.floor.selected, []);
 }
 try {
   for (const id of groups.length ? groups : all) {

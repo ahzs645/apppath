@@ -26,6 +26,14 @@ When several sources match, [the source with the highest layer](https://github.c
 
 On Floor 1, open **Map information** and turn on **Use WebGL for 3D floors**. When the local floor model appears, the outdoor building layer gives up its tap handler so PGMaps can identify the room on the model. Turn the switch off to return to the regular MapLibre floor.
 
+### Trails and wildlife
+
+PGMaps includes [Sample loops](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#sample-loop), a small map of eight fictional trails. Choose a different loop or open the list of trails to see its route. The planner reads the sample archive in memory. The distances and elevation profiles belong to the example.
+
+On a mini map, the legend looks at features currently drawn on screen. The trail profile reader can also request [loaded vector tile geometry](pgmaps/source-ref.js) by layer and feature ID. It needs the individual pieces even when a display filter hides a line. For eligible trails without a packaged profile, PGMaps first checks that the data covers the trail. It can then send points along the line to Open-Meteo for an elevation estimate. A short fragment or an empty tile set cannot supply a complete profile.
+
+In [Wildlife collisions](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#mode-wars), open the map legend and turn on **Ungulate winter range**. This downloads the provincial boundary data. The [browser reader](pgmaps/winter-range-loader.js) feeds PGMaps’ own overlap calculations while it decodes the polygons. Leaving this map releases the temporary file.
+
 ### Privacy and connectivity
 
 **Centre on me** requests a single position after **Use location** in the foreground campus view. The browser may ask for permission as well. The camera uses the coordinates without creating a PGMaps location record or updating the global Expo location service. Switching away invalidates a pending response. The tile provider can infer which map area you view. Location requires a secure context and a browser that supports geolocation.
@@ -41,6 +49,10 @@ The street basemap, visitor data and elevation tiles use network requests. The a
 - [Terrain](pgmaps/terrain.js) uses the app’s [Mapterhorn](https://mapterhorn.com/attribution) Terrarium raster source. A decoded tile covering the camera centre distinguishes sea level from a pending elevation. Software rendering has a longer first-frame timeout. The browser does not supply the native forest instance renderer.
 - [Map credits](controls/attribution.jsx) follow the visible sources and keep the full provider URLs. The gallery can show attribution below the phone. It suppresses the duplicate within the preview only when the outside line is actually available. The information sheet preserves the app’s provider wording. MapLibre Native iOS refers to the mobile origin of the control. The web canvas runs GL JS.
 - [Export](pgmaps/lab-export.js) connects the source app’s Lens capture and PDF renderer to an in-browser preview and download. The browser handles files and decides where they go. A missing map, unrendered layer or blocked canvas can prevent export.
+
+### Resizing a map
+
+Switching from portrait to landscape can leave the old camera padding taller than the resized map. GL JS 5.15 adds those retained insets to the next bounds calculation. [The adapter](maps.jsx) replaces unusable insets on the affected axis and fits the map in one motion. It preserves the bearing, offset and animation. See the [camera comparison](research/maplibre-prior-art.md#fitting-bounds-after-rotation) for the native behavior and the [regression tests](research/walk/pgmaps-camera.test.js) for the viewport sizes.
 
 ### Ski Hills
 
@@ -62,6 +74,10 @@ The browser draws the control layer and map independently. The floor menu uses i
 
 ## Reproduce the checks
 
+The [sample trail check](test-map-trails.js) uses the loaded PMTiles archive. It filters Pine Bend out of the visible map, checks that the same line geometry is still available from the source and confirms that a nonexistent trail ID returns no results. The [winter range check](test-winter-range.js) follows the data download through the map legend and year filters. It checks layer order, overlap counts and reuse of the same indexed polygons after toggling. Totals can change when the source data changes.
+
+The [directions and credits check](test-map-linking.js) intercepts the final browser action. It checks cancellation, a failed open and the Apple Maps, Google Maps, terrain and font destinations without sending coordinates to those sites. In an ordinary session, choosing a directions provider opens a browser tab and shares the destination with that provider.
+
 The [attribution test](test-attribution.js) opens the actual map information buttons, resizes the sheet from a small phone to a tablet and checks the canvas behind the glass. In WebKit the resize can paint without emitting another map-wide idle event. In that case the test requests a fresh frame and checks its size, the stationary camera, the absence of a loading indicator, a quiet interval and both basemap and overlay features. A new style must still finish its first draw. The results file records each of these conditions.
 
 Follow the [build instructions](README.md). With the rebuilt site served on port 4677 and Chromium installed, run
@@ -71,6 +87,9 @@ export PAGES_URL=http://127.0.0.1:4677/
 npm test
 npm run test:uikit-button
 npm run test:maplibre -- outdoors campus terrain
+npm run test:map-linking
+npm run test:map-trails
+npm run test:winter-range
 npm run test:ski-overlay
 npm run test:attribution
 npm run test:credit-hosts

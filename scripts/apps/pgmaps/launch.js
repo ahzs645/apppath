@@ -9,7 +9,7 @@ export function usePreviewRoute(ready, w, navigation, showMini, showCloudburst, 
     if (!ready || !route.current) return;
     const page = route.current;
     route.current = null;
-    if(page.startsWith('store-'))return;
+    if (page.startsWith('store-') || page === 'sample-loop') return;
     if (['maps', 'saved', 'field', 'explore'].includes(page)) return w.navigate(page);
     if (page === 'forestry') {
       w.navigate('field');

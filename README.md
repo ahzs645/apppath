@@ -14,6 +14,8 @@ The [renderer lab](https://projects.ahmadjalil.com/apppath/lab/) also compares R
 
 ## Explore PGMaps
 
+[Plan a walking loop](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#sample-loop) on the eight fictional trails included with PGMaps. Try **Loop 2** or tap the trail count to see the route. In [Wildlife collisions](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#mode-wars), open the legend and enable **Ungulate winter range** to compare reports with provincial boundaries.
+
 [Find the UNBC Library Services Desk](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-library-desk) on Floor 1. The map opens with room **05-136** selected. Choose **Directions** to set a starting point or **Clear place** to explore the floor.
 
 [Open the UNBC floor menu](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker) over the campus map. Choose a level, tap a room, or follow [an example route](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-follow). [Map information](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-info) contains display settings and source information.

@@ -424,6 +424,18 @@ async function visit(id, title, route) {
   }
   await p.screenshot({ path: out + '/' + id + '.png' });
   if (id === 'unbc-library-desk') await clearLibraryDesk(p);
+  if (id === 'sample-loop') {
+    const planner = p.getByRole('dialog', { name: 'Plan a loop', exact: true });
+    assert(await planner.isVisible());
+    assert(await p.locator('.ap-island').isHidden());
+    assert(await p.locator('.ap-home').isHidden());
+    await planner.getByRole('button', { name: 'Loop 2', exact: true }).tap();
+    await text('2.74 km · 41 min').waitFor();
+    await planner.getByRole('button', { name: 'Loop 1', exact: true }).tap();
+    await text('2.77 km · 41 min').waitFor();
+    await planner.getByRole('button', { name: '3 trails', exact: true }).tap();
+    await text('Willow Walk').waitFor();
+  }
   if (id==='project-iea-data-centres' && !privateHubs && content.includes('Choose snapshot')) {
     // The guide keeps the real import screen. Only the test opens temporary,
     // synthetic records after that screenshot, first invalid and then valid.

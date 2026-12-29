@@ -5,6 +5,7 @@ import * as Native from 'react-native-web';
 import { createRoot } from 'react-dom/client';
 import { AppScrollView } from './controls/scroll.jsx';
 import { presentAlert } from './controls/alert.js';
+import { createOpenURL } from './controls/linking.js';
 import { withCreditMotion } from './controls/credit-motion.js';
 import { isolateWidget, useDOMWindow } from './controls/dom.jsx';
 import { prepareSQLite, services } from './services.js';
@@ -137,9 +138,7 @@ const rn = {
     ...Native.Linking,
     getInitialURL: async () => null,
     addEventListener: () => ({ remove: noop }),
-    openURL: (url) => {
-      if (/^https?:/.test(url)) window.open(url, '_blank', 'noopener');
-    },
+    openURL: createOpenURL(window),
   },
   Alert: {
     alert: !PEACH && mapsApp && window.AppPathDevice && typeof globalThis.HTMLDialogElement?.prototype?.showModal==='function'

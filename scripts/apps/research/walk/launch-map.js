@@ -116,7 +116,9 @@ import {pgState} from './pg-state.js';
     const table=recipe.page==='results'&&recipe.actions[0].target==='Table'&&
       recipe.actions.some(step=>step.target==='@table-source');
     const comparison=recipe.page==='project-example-prague'&&recipe.chapter==='4'&&
-      recipe.actions[0].target==='@story-mode'&&recipe.actions[1]?.target==='@comparison-divider';
+      recipe.actions[0].action==='tap'&&recipe.actions[0].target==='@story-mode'&&
+      recipe.actions[1]?.action==='press'&&recipe.actions[1].target==='@comparison-divider'&&
+      recipe.actions[1].value==='ArrowLeft';
     const cold=table||basemap||recipe.page==='open-unbc'||recipe.page.startsWith('project-');
     const parcelDates=recipe.page==='mode-assessment'&&recipe.actions.some(s=>s.action==='tap'&&s.target==='@parcel-dates');
     const parcelCompare=parcelDates&&recipe.actions.some(s=>s.action==='tap'&&s.target==='@parcel-run-comparison');
@@ -164,6 +166,37 @@ import {pgState} from './pg-state.js';
       return 50000;
     }
     const find=target=>wait(()=>locate(target),target,waitLimit(target));
+    // ProjectComparison can finish with a failed pair while Explorer's
+    // original map is still rendered underneath. Only retry that panel,
+    // once, before moving the divider. Never repeat a gesture or a jump.
+    async function firstDivider(){
+      const target='@comparison-divider';
+      const read=()=>{
+        const divider=locate(target);
+        if(divider)return {divider};
+        if(!document.querySelector('[aria-label="Retry"]'))return;
+        const error=locate('Couldn’t load both maps.')||locate("Couldn't load both maps.");
+        if(error)return {error};
+      };
+      const first=await wait(read,target,waitLimit(target));
+      if(first.divider)return first.divider;
+      // UIKitWeb keeps the readable label in a span next to its canvas.
+      // The next sibling of Text is the Host for this Retry button.
+      const label=first.error.tagName==='SPAN'?first.error.parentElement:first.error;
+      const retry=label.nextElementSibling?.querySelector('[aria-label="Retry"]');
+      if(!locate('!Story')||!visible(retry)||retry.closest(block))
+        throw Error('Prague comparison could not load both maps. Retry is unavailable.');
+      const box=retry.getBoundingClientRect();
+      if(!retry.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)))
+        throw Error('Prague comparison could not load both maps. Retry is obscured.');
+      ensure();
+      tap(retry);
+      progress();
+      await wait(()=>!visible(first.error),'Prague comparison to restart',5000);
+      const next=await wait(read,'Prague comparison divider after Retry',waitLimit(target));
+      if(!next.divider)throw Error('Prague comparison could not load both maps after Retry.');
+      return next.divider;
+    }
     async function mapGesture({action,x,y,toX,toY}){
       const parcel=action==='point'&&recipe.page==='mode-parcelmap';
       const polygon=action==='point'&&basemap;
@@ -228,10 +261,11 @@ import {pgState} from './pg-state.js';
         end=Math.min(deadline,performance.now()+195000);
         ensure();
       }
+      let initialPosition;
       for(const step of recipe.actions){
         const {action,target,value}=step;
         phase=action+(target?' '+target:'');
-        const el=target?await find(target):null;
+        const el=comparison&&step===recipe.actions[1]?await firstDivider():target?await find(target):null;
         // A renderer can block for the whole wait while drawing a dense
         // layer. A newly visible control is progress even after that paint.
         if(el)progress();
@@ -249,7 +283,16 @@ import {pgState} from './pg-state.js';
           case 'center':el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});break;
           case 'fill':type(el,value);break;
           case 'blur':el.blur();break;
-          case 'press':key(el,value);break;
+          case 'press':{
+            const handle=comparison&&target==='@comparison-divider';
+            if(handle&&value==='ArrowLeft')initialPosition=Number(el.getAttribute('aria-valuenow'));
+            key(el,value);
+            if(handle)await wait(()=>{
+              const position=locate(target)?.getAttribute('aria-valuenow');
+              return position!=null&&(value==='ArrowLeft'?Number(position)<initialPosition:Number(position)===initialPosition);
+            },value==='ArrowLeft'?'Prague divider to move':'Prague divider to return',5000);
+            break;
+          }
           case 'point':
           case 'pan':await mapGesture(step);break;
           case 'tap':{
@@ -282,7 +325,12 @@ import {pgState} from './pg-state.js';
       }
       phase='final view';
       if(recipe.marker){
-        await find(recipe.marker);
+        const marker=await find(recipe.marker);
+        if(comparison&&recipe.marker!=='@comparison-divider'){
+          const credits=Array.from(marker.querySelectorAll('[role="button"]')).filter(visible);
+          if(!['OpenStreetMap','OpenMapTiles','OpenFreeMap'].every(name=>credits.some(el=>el.innerText.includes(name))))
+            throw Error('Prague comparison Map information is missing source credits.');
+        }
         ensure();
         progress();
       }

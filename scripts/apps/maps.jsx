@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { attachCompass } from './pgmaps/compass.js';
 import { installLayer } from './pgmaps/layer-style.js';
 import { dispatchMapPress } from './pgmaps/source-hit.js';
+import { sourceRef } from './pgmaps/source-ref.js';
 import { cachedMapPNG } from './memory-files.js';
 import { mapImages } from './pgmaps/image-source.js';
 import { watchStyleFailures } from './pgmaps/style-failure.js';
@@ -34,24 +35,43 @@ const pointXY = (point) => point && [point.x, point.y];
 // A previous jump or ease can leave the viewport inset. GL JS adds
 // fitBounds padding to those insets. PGMaps supplies the total space
 // its controls need, so reserve only the remaining space at each edge.
-// Keep the existing viewport intact and avoid a second camera event.
+// Preserve usable insets and avoid a second camera event.
 export function fitCameraBounds(map, area, options) {
   if (!map) return;
   const requested = options?.padding;
-  const retained = requested && map.getPadding?.();
-  if (retained && Object.values(retained).some((value) => value > 0)) {
-    const remaining = (key) => {
-      const amount = typeof requested === 'number' ? requested : requested[key] ?? 0;
-      return Math.max(0, amount - (retained[key] ?? 0));
-    };
-    const padding = {
-      top: remaining('top'),
-      right: remaining('right'),
-      bottom: remaining('bottom'),
-      left: remaining('left'),
-    };
-    return map.fitBounds(bounds(area), { ...options, padding });
+  const retained = map.getPadding?.() ?? {};
+  const amount = (edge) => (typeof requested === 'number' ? requested : requested?.[edge] ?? 0);
+  const padding = {};
+  let replacement;
+  for (const [start, end, size] of [
+    ['top', 'bottom', map.transform?.height],
+    ['left', 'right', map.transform?.width],
+  ]) {
+    const held = (retained[start] ?? 0) + (retained[end] ?? 0);
+    padding[start] = Math.max(0, amount(start) - (retained[start] ?? 0));
+    padding[end] = Math.max(0, amount(end) - (retained[end] ?? 0));
+    if (!(size > 0) || held + padding[start] + padding[end] < size) continue;
+
+    // A portrait inset can consume the entire landscape viewport. Replace
+    // only that axis, leaving one CSS pixel free as MLRN does on iOS.
+    const total = amount(start) + amount(end);
+    const scale = total >= size ? (size - 1) / total : 1;
+    replacement ??= { ...retained };
+    replacement[start] = amount(start) * scale;
+    replacement[end] = amount(end) * scale;
+    // GL JS 5.15 adds both sides to the held size in cameraForBounds.
+    // A symmetric signed adjustment changes its size calculation without
+    // shifting the centre. Only the final nonnegative insets reach the map.
+    padding[start] = padding[end] = (total * scale - held) / 2;
   }
+  if (replacement) {
+    const target = map.cameraForBounds(bounds(area), { ...options, padding });
+    if (!target) return map;
+    const move = { ...target, ...options, padding: replacement };
+    return move.linear ? map.easeTo(move) : map.flyTo(move);
+  }
+  if (requested && Object.values(retained).some((value) => value > 0))
+    return map.fitBounds(bounds(area), { ...options, padding });
   return map.fitBounds(bounds(area), options);
 }
 const Camera = forwardRef(({ initialViewState, minZoom, maxZoom, maxBounds }, ref) => {
@@ -293,15 +313,9 @@ function source(type) {
       holder.handlers.set(id, press);
       return () => holder.handlers.delete(id);
     }, [id, holder]);
-    useImperativeHandle(
-      ref,
-      () => ({
-        getClusterLeaves: (...args) => holder.map?.getSource(id)?.getClusterLeaves(...args),
-        getClusterExpansionZoom: (...args) => holder.map?.getSource(id)?.getClusterExpansionZoom(...args),
-      }),
-      [holder, id],
-    );
+    useImperativeHandle(ref, () => sourceRef(holder, id, type), [holder, id, type]);
     const image = useRef();
+    const initialData = useRef();
     const sourceURL = type === 'image' ? undefined : url;
     const corners = type === 'image' && JSON.stringify(coordinates);
     useEffect(() => {
@@ -315,7 +329,7 @@ function source(type) {
           item.remove(holder.map === m);
         };
       }
-      if (!m.getSource(id))
+      if (!m.getSource(id)) {
         m.addSource(
           id,
           JSON.parse(
@@ -335,8 +349,11 @@ function source(type) {
             }),
           ),
         );
+        if (type === 'geojson') initialData.current = { source: m.getSource(id), data };
+      }
       set(epoch);
       return () => {
+        initialData.current = undefined;
         if (!holder.map || !m.getSource(id)) return;
         for (const l of m.getStyle()?.layers || []) if (l.source === id) m.removeLayer(l.id);
         if (type === 'raster-dem' && m.getTerrain()?.source === id) m.setTerrain(null);
@@ -349,8 +366,15 @@ function source(type) {
       else console.warn('Map image unavailable', id);
     }, [epoch, id, url, corners]);
     useEffect(() => {
-      if (data) holder.map?.getSource(id)?.setData?.(data);
-    }, [data, id]);
+      // addSource already submitted this data. A second setData queues
+      // another full parse and tile index in GL JS, even for the same URL.
+      const initial = initialData.current;
+      initialData.current = undefined;
+      if (!epoch || !data) return;
+      const current = holder.map?.getSource(id);
+      if (initial && initial.source === current && initial.data === data) return;
+      current?.setData?.(data);
+    }, [data, id, epoch, holder]);
     return ready && ready === epoch ? <SourceId.Provider value={id}>{children}</SourceId.Provider> : null;
   });
 }

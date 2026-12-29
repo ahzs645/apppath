@@ -775,10 +775,11 @@ function Toolbar({ children }) {
     (p) => p.props?.placement === 'principal',
   );
   if(adaptive && mod(form?.props.modifiers,'navigationBarTitleDisplayMode')==='inline') {
-    return <View dataSet={{iosToolbar:'true',iosCatalogue:name==='Maps'?'true':undefined}} style={{flex:1,backgroundColor:palette.group}}>
+    return <View dataSet={{iosToolbar:'true',iosCatalogue:name==='Maps'?'true':undefined,iosSaved:name==='Saved'?'true':undefined}} style={{flex:1,backgroundColor:palette.group}}>
       <InlineNavigation controls={controls} name={name}/>
       {search && <DrawerSearch search={search}/>}
-      <ScrollView dataSet={{iosList:'true'}} contentContainerStyle={{paddingHorizontal:16,paddingBottom:115}}>
+      <ScrollView dataSet={{iosList:'true'}} tabIndex={0} accessibilityLabel={name + ' list'}
+        contentContainerStyle={{paddingHorizontal:16,paddingBottom:115}}>
         {body}
       </ScrollView>
     </View>;

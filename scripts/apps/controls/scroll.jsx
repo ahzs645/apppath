@@ -106,5 +106,10 @@ const ReaderScroll=forwardRef(function ReaderScroll(
 export const AppScrollView=forwardRef(function AppScrollView(props,ref){
   const reader=props.alwaysBounceHorizontal && props.directionalLockEnabled && !props.horizontal;
   const Component=reader?ReaderScroll:ScrollView;
-  return <Component {...props} ref={ref} />;
+  const dataSet = {
+    ...props.dataSet,
+    ...(props.showsHorizontalScrollIndicator === false && {apHideHorizontal:'true'}),
+    ...(props.showsVerticalScrollIndicator === false && {apHideVertical:'true'}),
+  };
+  return <Component {...props} dataSet={dataSet} ref={ref} />;
 });

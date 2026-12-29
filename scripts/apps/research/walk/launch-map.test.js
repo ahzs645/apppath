@@ -101,7 +101,7 @@ function startingPhone({shown={},disabledUntil=0,loaderUntil=0,openingUntil=0,in
   };
   const map={getCanvas:()=>canvas,isMoving:()=>now<movingUntil,
     isStyleLoaded:()=>true,areTilesLoaded:()=>now>=tilesAt};
-  let stall=0;
+  let stall=0,position=50;
   const button={
     getClientRects:()=>[{}],getBoundingClientRect:()=>{
       const top=now<flight?.onscreenAt?900:80;
@@ -113,13 +113,14 @@ function startingPhone({shown={},disabledUntil=0,loaderUntil=0,openingUntil=0,in
       if(flight&&selector==='[aria-modal="true"][role="dialog"]:not(.pg-sheet)')return now>=flight.dialogAt?overlay:null;
       return selector.includes('[disabled]')&&now<disabledUntil?button:null;
     },
-    querySelector:()=>null,matches:()=>false,
+    querySelector:()=>null,matches:()=>false,getAttribute:name=>name==='aria-valuenow'?String(position):null,
     click:()=>{actions.push(['tap',now]);stall=afterTap.shift()||0},
     scrollIntoView:()=>actions.push(['center',now]),
     dispatchEvent(event){
       if(event.type==='keydown'){
         actions.push([event.key,now]);
         if(event.key==='End')sheet.dataset.detent='large';
+        if(event.key==='ArrowLeft')position-=10;
       }
       return true;
     }
@@ -356,6 +357,89 @@ test('Prague waits for Story and both maps before using the comparison divider',
     await assert.rejects(blocked.open('project-example-prague',steps,'4'),reason);
     assert.deepEqual(blocked.actions.map(([type])=>type),['tap']);
     assert(blocked.elapsed()<205000);
+  }
+});
+function comparisonPhone({repeat=false,unrelated=false,covered=false,disabled=false,interrupt=false,stuck=false,
+                          credits=true,slow=false}={}){
+  const window={},actions=[],handlers={};
+  const failure='Couldn’t load both maps.';
+  const sourceMarker='dialog[open].ap-choice-host .ap-popover[role=group][aria-label="Map information"]';
+  const sourceButton='[aria-haspopup=dialog][aria-label="Map information"]';
+  const page='project-example-prague',chapter='4';
+  let now=0,retried=false,expanded=false,opened=false,position=50;
+  const node={
+    getClientRects:()=>[{}],closest:()=>null,querySelector:()=>null,matches:()=>false,
+    getBoundingClientRect:()=>({top:100,bottom:144,left:40,width:42,height:44}),
+  };
+  const retry={...node,contains:el=>el===retry,closest:s=>disabled&&s.includes('[disabled]')?retry:null,
+    click(){actions.push('Retry');retried=true}};
+  const error={...node,tagName:'SPAN',getClientRects:()=>retried?[]:[{}],parentElement:{nextElementSibling:{
+    querySelector:key=>!unrelated&&key.includes('[aria-label="Retry"]')?retry:null,
+  }}};
+  const divider={...node,getAttribute:name=>name==='aria-valuenow'?String(position):null,dispatchEvent(event){
+    if(event.type==='keydown'){
+      actions.push(event.key);
+      if(!stuck)position+=event.key==='ArrowLeft'?-10:10;
+    }
+    return true;
+  }};
+  const query=key=>{
+    if(key.includes('story-tab-3'))return node;
+    if(key==='[data-testid="story-mode"]')return {...node,click(){actions.push('Full map');expanded=true}};
+    if(key==='[aria-label="Story"]'&&expanded)return node;
+    if(key==='[data-testid="comparison-divider"]'&&retried&&!repeat&&!slow)return divider;
+    if(key===sourceButton)return {...node,click(){actions.push('Map information');opened=true}};
+    if(key===sourceMarker&&opened)return {...node,querySelectorAll:()=>credits?
+      ['© OpenStreetMap contributors','© OpenMapTiles','OpenFreeMap'].map(innerText=>({...node,innerText})):[]};
+  };
+  runInNewContext(source,{
+    window,AbortController,innerHeight:874,innerWidth:402,CSS:{escape:x=>x},NodeFilter:{SHOW_TEXT:4},
+    performance:{now:()=>now},addEventListener:(name,fn)=>{handlers[name]=fn},
+    KeyboardEvent:class {constructor(type,{key}){this.type=type;this.key=key}},
+    getComputedStyle:()=>({visibility:'visible'}),
+    document:{body:{},elementFromPoint:()=>covered?node:retry,
+      querySelector:key=>key==='[aria-label="Retry"]'&&(!retried||repeat)?retry:null,
+      querySelectorAll:key=>query(key)?[query(key)]:[],
+      createTreeWalker(){
+        const entries=[{data:failure,parentElement:retried?{...node,parentElement:error.parentElement}:error}];
+        return {nextNode:()=>entries.shift()};
+      }},
+    setTimeout(resolve,ms){
+      now+=slow&&retried?406000:1000+ms;
+      if(interrupt)handlers.pointerdown({isTrusted:true});
+      resolve();
+    }
+  });
+  const open=()=>window.launchMap({page,chapter,marker:'#'+sourceMarker,actions:[
+    {action:'tap',target:'@story-mode'},
+    {action:'press',target:'@comparison-divider',value:'ArrowLeft'},
+    {action:'press',target:'@comparison-divider',value:'ArrowRight'},
+    {action:'tap',target:'#'+sourceButton},
+  ]},{route:page,chapter});
+  return {actions,open};
+}
+test('the Prague comparison retries only its own failed pair before opening real source credits',async()=>{
+  const phone=comparisonPhone();
+  assert(await phone.open());
+  assert.deepEqual(phone.actions,['Full map','Retry','ArrowLeft','ArrowRight','Map information']);
+  const empty=comparisonPhone({credits:false});
+  await assert.rejects(empty.open(),/missing source credits/);
+  const stuck=comparisonPhone({stuck:true});
+  await assert.rejects(stuck.open(),/divider to move/);
+  assert.deepEqual(stuck.actions,['Full map','Retry','ArrowLeft']);
+});
+test('a repeated comparison failure, covered action or real intervention cannot trigger further retries',async()=>{
+  for(const [options,message,retried] of [
+    [{repeat:true},/both maps after Retry/,true],
+    [{slow:true},/timed out/,true],
+    [{unrelated:true},/Retry is unavailable/],
+    [{disabled:true},/Retry is unavailable/],
+    [{covered:true},/Retry is obscured/],
+    [{interrupt:true},/interrupted/],
+  ]){
+    const phone=comparisonPhone(options);
+    await assert.rejects(phone.open(),message);
+    assert.deepEqual(phone.actions,retried?['Full map','Retry']:['Full map']);
   }
 });
 test('campus waits for the embedded drawing, legend, completed load and enabled control',async()=>{

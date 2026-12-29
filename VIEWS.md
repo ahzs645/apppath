@@ -13,13 +13,13 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 
 | Public target | Destinations | How they are reached |
 | --- | ---: | --- |
-| PGMaps app and catalogue | 104 | 74 app destinations including 44 views opened from a parent, plus 30 map choices |
+| PGMaps app and catalogue | 105 | 75 app destinations including 44 views opened from a parent, plus 30 map choices |
 | PGMaps projects | 159 | 63 stories, 10 research packs, 1 climate map and 85 Index Lab presets |
 | PGMaps story modes | 63 | 62 full maps and one flat flight map |
 | PGMaps chapters | 329 | Numbered destinations across the 62 chapter readers |
 | TCGer iOS preview | 80 | 36 sample screens, 15 navigation paths and 29 additional search cases |
 | TCGer card picker | 72 | 8 first choices and 64 ordered pairs, including 8 repeated choices |
-| **Total** | **807** | **655 PGMaps and 152 TCGer** |
+| **Total** | **808** | **656 PGMaps and 152 TCGer** |
 
 A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 
@@ -86,6 +86,18 @@ npm run test:views -- --app TCGer --section "Card picker" --limit 8 --resume
 Repeat the last command to continue. Each run checks up to eight more starts. The test stops at the first failed check and retries the unfinished view next time. It saves screenshots and `progress.json` locally. A batch also checks the controls at two phone widths. If interrupted during the controls check, it reopens a view to finish. A completed batch does not establish that the rest of the section passed.
 
 The [checkpoint reader](scripts/apps/views/batch.js) verifies the saved image hashes, site URL, browser engine, catalogue, test source and Pages pin. Use a separate output directory for each run. Omit `--resume` to start over after local app or data changes, a browser update or an unpinned deployment. The list is generated from the current checkout. Use [the live verifier](scripts/pages/verify-live.py) to confirm that the published site matches the pin.
+
+### Check the story readers
+
+The [reader test](scripts/apps/test-public-reader.js) can start each book once, use its chapter controls and keep the evidence for each chapter. It records fresh launches separately from transitions inside a running app.
+
+```sh
+npm run test:public-reader -- --all --links-only
+npm run test:public-reader -- --pair project-air-quality-bylaws-bc
+npm run test:public-reader -- --all --resume
+```
+
+`--links-only` checks the published catalogue and phone document responses without rendering the chapters. `--pair` also opens the final chapter by its direct link. Use `--fresh` when each chapter needs a separate launch. The [phone scrolling test](scripts/apps/SCROLLING.md) covers Maps, the expanded Explorer sheet and Saved with desktop scrollbars enabled.
 
 ## Renderer changes and limits
 

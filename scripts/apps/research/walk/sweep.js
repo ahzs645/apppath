@@ -99,7 +99,7 @@ async function verify(row,item){
    const nav=sheet?.querySelector('[data-ios-navigation]');
    const glyphs=Array.from(document.querySelectorAll('img[data-icon]'));
    const output={
-     font:data.appFont,route:window.previewRoute,shortcut:data.shortcut,
+     font:data.appFont,route:window.previewRoute,shortcut:data.shortcut,waitingFor:data.previewWaiting,
      width:innerWidth,height:innerHeight,engine:window.appPathUIKit?.name,
      glass:document.querySelectorAll('[data-ios-sampled=true],.ap-frost:not([hidden])').length,
      labels:document.querySelectorAll('canvas[data-uikit=UILabel]').length,
@@ -138,7 +138,7 @@ async function verify(row,item){
    else if(marker)output.landmark=marker[0]==='@'?!!rect(byId(marker.slice(1)))?.width:body.includes(marker);
    else output.landmark=Array.from(document.querySelectorAll('[aria-label]')).some(e=>
      e.ariaLabel?.startsWith(title+'. ')&&!/loading/i.test(e.ariaLabel));
-   output.failure||=/The source took too long|The campus map took too long|Could not load terrain/.test(body);
+   output.failure||=/The source took too long|The campus map took too long|Could not load terrain|Couldn[’']t load both maps\./.test(body);
    if(id.startsWith('ski-last-spike')){
      const widget=document.querySelector('iframe[data-widget=SkiRide]');
      const canvas=widget?.contentDocument?.querySelector('canvas.ride-canvas');
@@ -185,7 +185,7 @@ async function verify(row,item){
    state=await screen();
  }
  Object.assign(item,state);
- assert.equal(item.status,'ready','App did not report ready');
+ assert.equal(item.status,'ready',item.waitingFor?'App stopped at '+item.waitingFor:'App did not report ready');
  assert.equal(item.route,via||parent||id);
  assert.equal(item.font,'sf-pro');
  assert.equal(item.engine,'UIKitWeb');

@@ -6,7 +6,7 @@ import {launchSwift,swiftLabels} from './launch-swift.js';
 // delaying the test or making any real browser requests.
 const line=(s,x=30,y=50)=>({op:'text',x:x-10,y:y+5,lines:[{s,x:0,y:0,w:20}]});
 async function start({readyAt=80000,end,stopAt=Infinity,id='',actions=[],expected=[end||'Dashboard'],
-    absent=[],screen=()=>[],taps=[],stall=0}={}){
+    absent=[],screen=()=>[],taps=[],stall=0,keyboard=()=>0}={}){
   const previous=new Map();
   const provide=(key,value)=>{
     previous.set(key,Object.getOwnPropertyDescriptor(globalThis,key));
@@ -25,7 +25,7 @@ async function start({readyAt=80000,end,stopAt=Infinity,id='',actions=[],expecte
     taps.push([event.clientX,event.clientY]);
     if(taps.length===actions.length-1)now+=stall;
   }};
-  const host={device,canvas,list:{get ops(){
+  const host={device,canvas,keyboard:{shownHeight:()=>keyboard(taps.length)},list:{get ops(){
     if(now<readyAt)return [];
     return taps.length?screen(taps.length):[line('Dashboard'),line('Overview')];
   }}};
@@ -77,6 +77,36 @@ test('a moved binder is never tapped outside its list, with ambiguous labels or 
     binder(id,[line('Create'),line('River',78,517)])]){
     await assert.rejects(start(route),/Expected view/);
     assert.equal(route.taps.length,2);
+  }
+});
+
+function favorites({id='release-binder-middle',x=123,y=517,extra=[],tab=144,trade=true,keyboard}={}){
+  const controls=[line('Binders'),line('Search binders'),line('Last Opened'),line('Unsorted Library')];
+  if(trade)controls.push(line('Trade Binder',109,y===517?705:517));
+  return {id,readyAt:0,taps:[],expected:['Done','Select','Edit'],keyboard,
+    actions:[{kind:'tap',x:tab,y:904,titles:['Dashboard']},
+      {kind:'tap',label:'Favorites Binder',x:123,y:705,titles:['Binders']}],
+    screen:n=>n===1?[...controls,line('Favorites Binder',x,y),...extra]:
+      [line('Done'),line('Select'),line('Edit')]};
+}
+
+test('release copy routes follow Favorites in either observed Last Opened position',async()=>{
+  for(const id of ['release-binder-middle','release-binder-copies'])for(const y of [517,705]){
+    const route=favorites({id,y});
+    assert.equal(await start(route),true);
+    assert.deepEqual(route.taps,[[144,904],[123,y]]);
+  }
+});
+
+test('a filtered, ambiguous or unrelated binder list cannot redirect a tap',async()=>{
+  for(const options of [
+    {trade:false},{tab:221},{x:222},{y:399},{extra:[line('Cancel')]},
+    {keyboard:n=>n===1?300:0},{extra:[line('Favorites Binder',123,705)]},
+    {id:'release-card-print-row'},{id:'project-binder-copies'},
+  ]){
+    const route=favorites(options);
+    await assert.rejects(start(route),/Expected view/);
+    assert.equal(route.taps.length,1);
   }
 });
 
