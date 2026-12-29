@@ -1,0 +1,1089 @@
+/* Shared by the native text surfaces, live inputs and accessible text. */
+:root {
+  --app-font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+#mobile,
+#app,
+#status,
+#mobile :is(button, input, textarea, select, .maplibregl-ctrl-attrib),
+#app :is(button, input, textarea, select),
+.pg-sheet :is(button, input, textarea, select) {
+  font-family: var(--app-font);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+}
+#mobile :is(input, textarea)::placeholder,
+#app :is(input, textarea)::placeholder {
+  font: inherit;
+  letter-spacing: inherit;
+}
+/* SwiftUIWeb writes the complete system stack into its overlay controls.
+   Match the visible field so the native caret tracks the painted text. */
+#app :is(input, textarea)[style*='-apple-system'] {
+  font-family: var(--app-font) !important;
+}
+#app :is(input, textarea)[style*='17px'],
+#mobile :is(input, textarea)[style*='17px'] {
+  letter-spacing: var(--app-text-spacing, normal);
+}
+
+/* Each surface samples what the app is showing now. Keep native backdrop
+   blur, tint and lighting available when no image can be sampled. */
+:root,
+[data-appearance='light'] {
+  --ios-dark: 0;
+  --ios-fallback: rgb(249 249 251 / 63%);
+  --ios-solid: #f6f6f8;
+  --ios-ring: rgb(9 13 25 / 20%);
+  --ios-light: rgb(255 255 255 / 93%);
+  --ios-shade: rgb(59 64 72 / 20%);
+  --ios-selection: rgb(0 0 0 / 7.6%);
+  --ios-grabber: rgb(60 60 67 / 31%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) {
+    --ios-dark: 1;
+    --ios-fallback: rgb(27 27 31 / 72%);
+    --ios-solid: #232326;
+    --ios-ring: rgb(0 0 0 / 45%);
+    --ios-light: rgb(255 255 255 / 51%);
+    --ios-shade: rgb(0 0 0 / 40%);
+    --ios-selection: rgb(255 255 255 / 14%);
+    --ios-grabber: rgb(235 235 245 / 32%);
+  }
+}
+[data-appearance='dark'] {
+  --ios-dark: 1;
+  --ios-fallback: rgb(27 27 31 / 72%);
+  --ios-solid: #232326;
+  --ios-ring: rgb(0 0 0 / 45%);
+  --ios-light: rgb(255 255 255 / 51%);
+  --ios-shade: rgb(0 0 0 / 40%);
+  --ios-selection: rgb(255 255 255 / 14%);
+  --ios-grabber: rgb(235 235 245 / 32%);
+}
+
+:is([data-ios-material], [data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs']) {
+  --ios-frost: 9px;
+  --ios-wash: var(--ios-fallback);
+  --ios-rim: 0.85;
+  --ios-glow: 0;
+  --ios-saturation: 144%;
+  --ios-shadow: 0 3px 15px rgb(21 26 35 / 11%), 0 1px 4px rgb(21 26 35 / 6%);
+  --ios-filter: saturate(var(--ios-saturation)) blur(var(--ios-frost));
+  -webkit-backdrop-filter: var(--ios-filter);
+  backdrop-filter: var(--ios-filter);
+  background-image:
+    radial-gradient(
+      ellipse 95px 68px at var(--ios-x, 50%) var(--ios-y, 50%),
+      rgb(255 255 255 / var(--ios-glow)),
+      transparent
+    ),
+    linear-gradient(155deg, rgb(255 255 255 / 9%), transparent 45%, rgb(255 255 255 / 4%)) !important;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 31%),
+    inset 0 -1px 1px rgb(255 255 255 / 27%),
+    0 0 0 0.5px var(--ios-ring),
+    var(--ios-shadow) !important;
+  transition: scale 290ms cubic-bezier(0.22, 1.4, 0.5, 1);
+}
+:is([data-ios-material], [data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs']):not(
+  [data-ios-tinted='true']
+) {
+  background-color: var(--ios-tint, var(--ios-wash)) !important;
+}
+[data-ios-material='bar'],
+[data-testid='glass-tabs'] {
+  --ios-frost: 11px;
+  --ios-saturation: 130%;
+  --ios-shadow: 0 3px 16px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 4%);
+}
+/* Some compositors accept backdrop-filter but skip it inside a scaled
+   iframe. Keep scrolling text legible on either side of the glass. */
+:is([data-ios-material='bar'], [data-testid='glass-tabs']):not([data-ios-sampled='true']) {
+  --ios-wash: color-mix(in srgb, var(--ios-solid) 88%, transparent);
+}
+[data-ios-navigation='true'] [data-ios-material='regular'] {
+  --ios-shadow: 0 1px 5px rgb(0 0 0 / 5%), 0 0 1px rgb(0 0 0 / 4%);
+}
+[data-ios-material='sheet'] {
+  --ios-frost: 19px;
+  --ios-wash: color-mix(in srgb, var(--ios-solid) 83%, transparent);
+  --ios-shadow: 0 -4px 26px rgb(10 15 23 / 13%), 0 -1px 3px rgb(0 0 0 / 6%);
+}
+[data-ios-material='clear'],
+[data-ios-material='lens'],
+[data-testid='glass-clear'] {
+  --ios-frost: 1.1px;
+  --ios-wash: rgb(239 243 250 / 12%);
+  --ios-saturation: 113%;
+}
+[data-ios-sampled='true'] {
+  --ios-wash: transparent;
+  --ios-filter: saturate(var(--ios-saturation)) blur(0.55px) var(--ios-lens);
+}
+/* The highlight follows the curved edge, leaving labels and icons sharp. */
+:is(
+  [data-ios-material],
+  [data-testid='glass'],
+  [data-testid='glass-clear'],
+  [data-testid='glass-tabs']
+)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: linear-gradient(
+    133deg,
+    var(--ios-light) 9%,
+    var(--ios-shade) 36%,
+    transparent 60%,
+    var(--ios-light) 89%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--ios-rim);
+}
+[data-ios-interactive='true'][data-ios-pressed='true'] {
+  --ios-glow: 0.38;
+  scale: 1.075;
+  transition-duration: 115ms;
+}
+[data-ios-material='lens'] {
+  pointer-events: none;
+  --ios-frost: 5px;
+  --ios-shadow: 0 6px 12px rgb(7 15 23 / 16%), 0 1px 4px rgb(7 15 23 / 12%);
+}
+[data-ios-material='lens']:not([data-held='true']) {
+  background: var(--ios-selection) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none !important;
+}
+[data-ios-material='lens']:not([data-held='true'])::after {
+  content: none;
+}
+
+.pg-tab-host:has([data-control='UITabBar']) {
+  bottom: max(20px, env(safe-area-inset-bottom));
+}
+/* Soften scrolling text at the home indicator. Leave exposed map imagery
+   untouched, including the space immediately under the floating platter. */
+html[data-device] .pg-tab-host:has([data-testid='current-maps'], [data-testid='current-saved'])::before {
+  content: '';
+  position: absolute;
+  inset: calc(100% - 6px) 0 -36px;
+  background: linear-gradient(transparent, var(--ios-solid) 48%);
+  pointer-events: none;
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  .pg-tab-host:has([data-control='UITabBar']) {
+    bottom: 11px;
+  }
+}
+.pg-tabs[data-control='UITabBar'] {
+  --ink: #101013;
+  background: transparent !important;
+}
+.pg-tabs[data-control='UITabBar'] button svg {
+  width: 26px;
+  height: 26px;
+}
+.pg-tabs[data-control='UITabBar'] button svg[data-symbol^='bookmark'] {
+  transform: scale(.9, 1.07);
+}
+.pg-tabs[data-control='UITabBar'][data-appearance='dark'] {
+  --ink: #f8f8fa;
+}
+.pg-platter {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.pg-tabs .pg-selector {
+  inset: var(--pg-rim) auto var(--pg-rim) var(--pg-rim);
+  width: var(--slot);
+  transform: translate(var(--offset), var(--rise));
+  scale: 1;
+  transition: transform 330ms cubic-bezier(0.2, 0.85, 0.32, 1.16);
+}
+.pg-tabs[data-held='true'] .pg-selector {
+  scale: 1;
+  transform: translate(var(--offset), var(--rise)) scale(1.15, 1.27);
+  transition-duration: 165ms;
+}
+.pg-tabs[data-dragging='true'] .pg-selector {
+  transition-duration: 0ms;
+}
+.pg-tabs[data-held='true'] button[data-active='true'] svg {
+  scale: 1.16;
+}
+/* Swapping an outline for a filled SVG can remove a path between down
+   and up. Keep the button itself as the stable click target. */
+.pg-tabs[data-control='UITabBar'] button svg,
+.pg-tabs[data-control='UITabBar'] button svg * {
+  pointer-events: none;
+}
+.pg-tabs button svg {
+  transition: scale 220ms cubic-bezier(0.18, 0.9, 0.4, 1.24);
+}
+/* Open the platter under a raised lens so it sees the live map. Separate
+   sibling layers preserve the raw backdrop and keep every icon sharp. */
+.pg-tabs[data-held='true'] .pg-platter {
+  --ios-inset: var(--pg-rim);
+  --ios-offset: var(--offset);
+  --ios-slot: var(--slot);
+  --ios-cap: calc(64px - 2 * var(--pg-rim));
+}
+[data-ios-material='bar'][data-ios-aperture='true'] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: transparent !important;
+}
+[data-ios-aperture='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--ios-filter);
+  backdrop-filter: var(--ios-filter);
+  background-color: var(--ios-wash);
+}
+[data-ios-material='bar'] [data-ios-material='lens'] {
+  transform-origin: calc(50% + var(--ios-offset, 0px)) center;
+}
+[data-ios-aperture='true'] [data-ios-material='lens'][data-held='true'] {
+  transition-property: scale, background-color;
+}
+.ap-frost {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Keep the sample behind the control's own labels and interactive views. */
+:is([data-ios-material],[data-testid='glass'],[data-testid='glass-clear']):has(> .ap-frost) {isolation:isolate}
+.ap-frost canvas {display:block;width:100%;height:100%}
+.pg-tabs[data-held='true'] .pg-platter,
+[data-ios-aperture='true'] > .ap-frost,
+[data-ios-aperture='true']::before {
+  --start: calc(var(--ios-inset) + var(--ios-offset));
+  --span: calc(var(--ios-slot) - var(--ios-cap));
+  --cap: radial-gradient(circle closest-side, black calc(100% - 1px), transparent);
+  --flat: linear-gradient(black 0 0);
+  mask:
+    var(--flat) exclude,
+    var(--cap) var(--start) center / var(--ios-cap) var(--ios-cap) no-repeat add,
+    var(--flat) calc(var(--start) + var(--ios-cap) / 2) center / var(--span) var(--ios-cap) no-repeat add,
+    var(--cap) calc(var(--start) + var(--span)) center / var(--ios-cap) var(--ios-cap) no-repeat;
+}
+.pg-sheet[data-ios-material='sheet'] [data-ios-toolbar='true'] {
+  background: transparent !important;
+}
+.pg-sheet[data-ios-material='sheet'] [data-ios-toolbar='true'] > canvas[data-uikit='UIView'] {
+  visibility: hidden;
+}
+.pg-sheet[data-ios-density='thick'] {
+  --ios-frost: 25px;
+}
+.pg-sheet .pg-handle span {
+  background: var(--ios-grabber);
+}
+.pg-sheet .pg-handle:focus-visible span {
+  background: #116bc0;
+}
+@supports not (mask-composite: exclude) and not (-webkit-mask-composite: xor) {
+  [data-ios-material]::after,
+  [data-testid^='glass']::after {
+    content: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ios-interactive='true'][data-ios-pressed='true'],
+  .pg-tabs[data-held='true'] button[data-active='true'] svg {
+    scale: 1;
+  }
+  [data-ios-material],
+  .pg-tabs .pg-selector,
+  .pg-tabs button svg {
+    transition: none !important;
+  }
+  .pg-tabs[data-held='true'] .pg-selector {
+    transform: translateX(var(--offset));
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :is(
+    [data-ios-material],
+    [data-testid='glass'],
+    [data-testid='glass-clear'],
+    [data-testid='glass-tabs']
+  ):not([data-ios-tinted='true']) {
+    background: var(--ios-solid) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none !important;
+    outline: 1px solid GrayText;
+  }
+  .pg-tabs[data-held='true'] .pg-platter {
+    mask: none;
+  }
+  [data-ios-material]::after {
+    content: none;
+  }
+}
+@media (forced-colors: active) {
+  [data-ios-material='lens']:not([data-held='true']) {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Positions are in logical iPhone points. Keep device chrome inside the
+   preview viewport, away from controls in the enclosing page. */
+html[data-device] {
+  --ap-top: 59px;
+  --ap-bottom: 34px;
+  --ap-foreground: #000;
+  --ap-tab-ink: #2c2c2e;
+  --ap-tint: #0088ff;
+}
+/* HTML dialogs focus an item on open. Keep keyboard focus visible once
+   a hardware key is used, without drawing a ring on a touch or deep link. */
+html[data-device=pgmaps]:not([data-input=keyboard]) :is([aria-modal=true],dialog.ap-choice-host) :is(button,[role=button]):focus {
+  outline: none;
+}
+html[data-device][data-appearance=dark] {
+  --ap-foreground: white;
+  --ap-tab-ink: #f8f8fa;
+  --ap-tint: #10a2ff;
+}
+html[data-device] .maplibregl-ctrl-top-left {top: calc(var(--ap-top) + 111px) !important}
+html[data-device] #mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-left {
+  top: calc(var(--ap-top) + 144px) !important;
+}
+.ap-status, .ap-home, .ap-tabs, .ap-keyboard {
+  box-sizing:border-box;
+  font-family:var(--app-font, -apple-system, system-ui, sans-serif);
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;
+  user-select:none;
+  color:var(--ap-foreground);
+  text-rendering:geometricPrecision;
+  pointer-events:none;
+}
+.ap-status, .ap-home {
+  position:fixed;
+  z-index:2137483000;
+}
+.ap-status {
+  top:0;
+  left:0;
+  right:0;
+  height:var(--ap-top);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding-top:5.5px;
+}
+.ap-status .ap-clock, .ap-status .ap-battery {
+  flex:1 0 0;
+  text-align:center;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.ap-status .ap-clock {
+  font-weight:600;
+  font-size:17.5px;
+  line-height:22px;
+  letter-spacing:0;
+  padding-left:10px;
+  padding-top:3px;
+}
+html[data-store-view]{--ap-top:62px}
+/* App Store images omit the island. Reserve the smaller gap between
+   the time and the cellular, Wi-Fi and battery indicators instead. */
+html[data-store-view] .ap-island{visibility:hidden;width:80px}
+html[data-store-view] .ap-home{display:none}
+html[data-store-view] .ap-status{padding-top:2px}
+html[data-store-view] .ap-clock,html[data-store-view] .ap-battery{padding-inline:0}
+html[data-store-view] [data-ios-toolbar=true]{padding-top:var(--ap-top)}
+html[data-store-view] .pg-sheet [data-ios-toolbar=true]{padding-top:0}
+html[data-app-font='sf-pro'] .ap-clock {
+  padding-top:.5px;
+  letter-spacing:-.15px;
+}
+.ap-battery {padding-right:12px}
+.ap-battery svg {width:78%;max-width:86px;overflow:visible}
+html[data-store-view] .ap-status .ap-clock {
+  font-size:18.25px;
+  line-height:21px;
+  letter-spacing:0;
+  padding-top:0;
+}
+html[data-store-view] .ap-battery svg {max-width:92px;translate:-2px 1px}
+html[data-store-view]:has([data-testid=current-maps]) .ap-status {
+  background:transparent;
+  text-shadow:none;
+}
+.ap-island {
+  height:36.5px;
+  width:min(125px,33%);
+  border-radius:24px;
+  background:black;
+  box-shadow:inset 0 0 0 .55px #ffffff12;
+}
+html[data-device=pgmaps] .ap-status {
+  color:#000;
+  background:linear-gradient(to bottom, rgb(251 251 253 / .58),rgb(251 251 253 / .33) 60%,transparent);
+  text-shadow:0 0 3px #ffffff60;
+}
+html[data-device=pgmaps][data-appearance=dark]:not([data-status-style=dark]) .ap-status,
+html[data-device=pgmaps][data-status-style=light] .ap-status {
+  color:white;
+  background:linear-gradient(to bottom,rgb(14 16 18 / .57),rgb(14 16 18 / .28) 60%,transparent);
+  text-shadow:0 0 3px #0006;
+}
+html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
+html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) .ap-home {
+  background:white;
+  opacity:.5;
+  box-shadow:0 0 2px #0006;
+}
+.ap-home {
+  left:50%;
+  translate:-50% 0;
+  bottom:8px;
+  width:min(144px,38%);
+  height:5px;
+  border-radius:5px;
+  background:var(--ap-foreground);
+  opacity:.72;
+}
+.ap-tabs {
+  margin-inline:auto;
+  inset:auto 16px 20px;
+  max-width:520px;
+  position:fixed;
+  padding:4px 6px;
+  height:64px;
+  border-radius:32px;
+  z-index:120;
+  pointer-events:auto;
+}
+.ap-tabs[hidden]{display:none!important}
+.ap-tab-track {position:relative;display:flex;height:100%;touch-action:none;cursor:pointer}
+.ap-tab-lens {
+  position:absolute;
+  left:0;
+  top:0;
+  height:100%;
+  width:calc(100% / var(--ap-tab-count));
+  border-radius:28px;
+  pointer-events:none;
+}
+.ap-tab-track button {
+  position:relative;
+  display:flex;
+  flex:1 1 0;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  border:none;
+  background:transparent;
+  font:620 10px/12px var(--app-font);
+  letter-spacing:.08px;
+  gap:3px;
+  color:var(--ap-tab-ink);
+  border-radius:28px;
+  min-width:0;
+  padding:0 0 2px;
+  cursor:pointer;
+  touch-action:none;
+}
+.ap-tab-track button[aria-selected=true]{color:var(--ap-tint);font-weight:600}
+.ap-tab-track button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:-2px}
+.ap-tab-track button svg{width:26px;height:26px;fill:currentColor}
+/* Keep the optical centres of the glyphs on the label axes. The hand
+   drawn handset and gear have different side bearings. */
+.ap-tab-track [data-tab=chats] svg{width:28px;translate:.25px .125px;scale:1.038}
+.ap-tab-track [data-tab=calls] svg{translate:.25px 0;scale:.98}
+.ap-tab-track [data-tab=contacts] svg{scale:.977;translate:.125px .125px}
+.ap-tab-track [data-tab=settings] svg{translate:.75px .25px;scale:1.035}
+.ap-tab-track [data-tab=settings] .spoke{transform-origin:center;scale:1.06}
+.ap-tab-track button > *{pointer-events:none}
+.ap-tab-track b {
+  position:absolute;
+  left:calc(50% + 7.75px);
+  border-radius:10px;
+  background:#fc3930;
+  color:white;
+  font:600 12px/17px var(--app-font);
+  top:4.75px;
+  width:17px;
+  height:17px;
+  text-align:center;
+}
+.ap-tab-track [data-tab=contacts] b{left:calc(50% + 7.5px);width:16.75px;height:16.75px}
+@media (prefers-reduced-motion:no-preference) {
+ .ap-tab-track button {transition:color .16s}
+ .ap-tabs .ap-tab-lens {transition:transform .36s cubic-bezier(.18,.92,.24,1.12),scale .22s,background-color .18s}
+ .ap-tabs .ap-tab-lens[data-held=true] {transition-duration:.075s,.18s,.15s;scale:1.08 1.14}
+}
+@media (max-height:570px) and (orientation:landscape) {
+ html[data-device]{--ap-top:10px;--ap-bottom:14px}
+ .ap-status{display:none}
+ .ap-home{bottom:4px;height:3px}
+ .ap-tabs{bottom:11px;height:51px}
+ .ap-tabs svg{width:22px;height:22px}
+ .ap-tab-track button{gap:1px}
+}
+[data-ios-toolbar=true] {padding-top:calc(var(--ap-top) + 5px)}
+.pg-sheet [data-ios-toolbar=true] {padding-top:0}
+[data-external-credits=true] [data-testid=street-credits]{display:none !important}
+[data-external-credits=true] [data-testid=map-scale-reading] {margin-left:-8px; margin-bottom:-8px;}
+[data-ios-search=true] input {outline:none}
+[data-ios-group=true] [data-ios-row=true]:not(:last-child)::after {
+  content:"";
+  background:rgb(60 60 67 / 24%);
+  position:absolute;
+  bottom:-.5px;
+  height:.5px;
+  left:28px;
+  right:0;
+  pointer-events:none;
+}
+[data-appearance=dark] [data-ios-group=true] [data-ios-row=true]:not(:last-child)::after{background:rgb(84 84 88 / 70%)}
+/* A SwiftUI BareRow has no opaque group behind it. PGMaps uses one for
+   the bottom inset, which must remain part of the scrollable content. */
+[data-ios-group=true]:has(> [data-ios-bare=true]):not(:has(> :not(canvas,[data-ios-bare=true]))) {
+  background:transparent !important;
+  padding:0 !important;
+}
+[data-ios-group=true]:has(> [data-ios-bare=true]):not(:has(> :not(canvas,[data-ios-bare=true]))) > canvas[data-uikit=UIView] {
+  visibility:hidden;
+}
+
+/* PGMaps' map catalogue is an inset Form. The source chooses its own
+   column count, card widths and list layout at compact or large text sizes.
+   Only restore the native section metrics and BareRow listRowInsets here. */
+html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
+  --catalogue-margin: 20px;
+  --catalogue-heading: #808086;
+  --catalogue-detail: #848489;
+}
+html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg-sheet *) {
+  --catalogue-heading: #aeaeb2;
+  --catalogue-detail: #aeaeb2;
+}
+@media (max-width:349px) {
+  html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
+    --catalogue-margin: 16px;
+  }
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > :is([data-ios-navigation],[data-ios-search]) {
+  margin-inline: var(--catalogue-margin) !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol] {
+  width: 24px !important;
+  height: 24px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol=ellipsis] {
+  width: 22px !important;
+  height: 22px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-list] > :first-child {
+  padding-inline: var(--catalogue-margin) !important;
+  padding-top: 1px !important;
+}
+/* Sheet.tsx puts FilterSearch above the Form. In the shared scroll host
+   it needs to cancel the Form inset and keep its own 16pt side padding. */
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-list] div:has(> div > [data-symbol=magnifyingglass] + input) {
+  margin-inline: calc(-1 * var(--catalogue-margin));
+  padding-block: 6px;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) div:has(> [data-symbol=magnifyingglass] + input) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-symbol=magnifyingglass] + input {
+  outline: none;
+  caret-color: var(--ap-tint);
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) div:has(> [data-symbol=magnifyingglass] + input:focus-visible) {
+  outline: 2px solid var(--ap-tint);
+  outline-offset: 2px;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-section] {
+  margin-block: 17px 0 !important;
+  gap: 10px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-heading] {
+  margin: 0 20px !important;
+  color: var(--catalogue-heading) !important;
+  font-size: 17px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.23px !important;
+  line-height: calc(61px / 3) !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-group] {
+  gap: 0 !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-group] > [data-ios-bare] {
+  padding-block: 3px;
+}
+/* In a list row the icon host precedes a column with a title and summary.
+   Grid rows keep their single title and the app's selected tint. */
+[data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-bare] > button [data-expo-host-size] + div > :nth-child(2) {
+  color: var(--catalogue-detail) !important;
+}
+
+/* 402-point keyboard geometry. Live text stays in an ordinary editor. */
+.ap-keyboard {
+  --key: white;
+  --kb-line:#cacbd0;
+  --kb-canvas:rgb(220 222 227 / 89%);
+  --kb-suggestion:#494b50;
+  --kb-face:#000;
+  --kb-extra:#c6c9cd;
+  --kb-pop:#fff;
+  --kb-size:min(1px,calc(100vw / 402));
+  font-size:var(--kb-size);
+  position:fixed;
+  bottom:0;
+  width:100%;
+  z-index:2137482900;
+  height:328.5em;
+  left:0;
+  pointer-events:auto;
+  border-radius:26em 26em 0 0;
+  background:var(--kb-canvas);
+  box-shadow:inset 0 1px 1px #ffffff78,0 -.5px .5px #0002;
+  -webkit-backdrop-filter:saturate(158%) blur(22px);
+  backdrop-filter:saturate(158%) blur(22px);
+  touch-action:none;
+  overscroll-behavior:none;
+}
+html[data-appearance=dark] .ap-keyboard {
+  --key: #55575c;
+  --kb-canvas:rgb(38 39 43 / 91%);
+  --kb-line:#55585d;
+  --kb-suggestion:#e7e8ed;
+  --kb-face:#fff;
+  --kb-pop:#76777e;
+}
+.ap-keyboard[hidden]{display:none!important}
+.ap-keyboard .ap-key-preview[hidden]{display:none}
+.ap-keyboard .ap-key-preview {
+  --ios-tint: color-mix(in srgb,var(--kb-pop) 90%,transparent);
+  --ios-shadow:0 3px 12px #0002,0 1px 2px #0001;
+  position:absolute;
+  display:flex;
+  z-index:2;
+  pointer-events:none;
+  box-sizing:border-box;
+  border-radius:calc(18 * var(--kb-size));
+  color:var(--kb-face);
+  font:450 calc(30 * var(--kb-size))/1 var(--app-font);
+  padding:calc(4 * var(--kb-size));
+}
+.ap-key-preview span{
+  display:grid;
+  place-items:center;
+  width:calc(48 * var(--kb-size));
+  height:calc(50 * var(--kb-size));
+  border-radius:calc(14 * var(--kb-size));
+}
+.ap-key-preview[data-alternates=true] span{
+  font-size:calc(25 * var(--kb-size));
+  width:calc(38 * var(--kb-size));
+}
+.ap-key-preview[data-alternates=true] span[data-selected=true]{background:#007aff;color:white}
+.ap-keyboard button[data-highlight=true]{background:var(--kb-extra)}
+@media(prefers-reduced-motion:no-preference) {
+  .ap-key-preview{animation:ap-key-lift 95ms ease-out;transform-origin:center bottom}
+  @keyframes ap-key-lift{from{opacity:.6;scale:.88}}
+}
+.ap-keyboard button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:calc(8 * var(--kb-size));
+  background:var(--key);
+  min-width:0;
+  color:var(--kb-face);
+  font:400 calc(24 * var(--kb-size))/1 var(--app-font);
+  font-optical-sizing:auto;
+  height:100%;
+  position:relative;
+  cursor:pointer;
+  touch-action:none;
+}
+.ap-keyboard button:active:not(:disabled){filter:brightness(.88)}
+.ap-keyboard button svg{width:calc(23 * var(--kb-size));height:auto;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ap-keyboard [aria-pressed=true] svg{fill:currentColor}
+.ap-keyboard [data-locked=true]{box-shadow:inset 0 -4px currentColor}
+.ap-keyboard .ap-suggestions{height:52.5em;display:flex;align-items:center}
+.ap-keyboard .ap-suggestions::before,.ap-keyboard .ap-suggestions::after{
+  content:'';position:absolute;top:13.5em;left:33.33%;height:24em;width:1em;background:var(--kb-line)
+}
+.ap-keyboard .ap-suggestions::after{left:66.66%}
+.ap-keyboard .ap-suggestions button {
+  width:33.33%;
+  color:var(--kb-suggestion);
+  font-size:calc(17 * var(--kb-size));
+  letter-spacing:-.43px;
+  white-space:nowrap;
+  overflow:hidden;
+  background:none;
+}
+.ap-key-row {
+  height:43em;
+  padding-inline:6.5em;
+  margin-bottom:11em;
+  display:flex;
+  justify-content:space-between;
+  gap:5.5em;
+}
+.ap-key-row > div{display:flex;gap:5.5em;flex:1}
+.ap-key-row > div button{flex:1}
+.ap-keyboard .ap-key-row > div button {
+ font-size:calc(24.5 * var(--kb-size));
+ padding-bottom:calc(3 * var(--kb-size));
+}
+.ap-key-row > div button::before{content:'';position:absolute;inset:-4px -2px}
+.ap-key-row1{padding-inline:26em}
+.ap-key-row2 > button{flex:0 0 calc(45.5 * var(--kb-size))}
+/* Centre the seven keys between Shift and Delete on a half-point edge. */
+.ap-key-row2 > div{margin-inline:7.75em 8.25em;gap:5.85em}
+.ap-key-row2 > button svg {width:calc(20 * var(--kb-size))}
+.ap-key-row3{margin:0;padding-inline:6.5em}
+.ap-key-row3 button{flex:1}
+html[data-app-font='sf-pro'] .ap-suggestions button{padding-bottom:calc(1.5 * var(--kb-size))}
+html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{padding-bottom:calc(2 * var(--kb-size))}
+.ap-keyboard .ap-key-row3 button:first-child,.ap-keyboard .ap-key-row3 button:last-child {
+ flex:0 0 23.9%;font-size:calc(17.5 * var(--kb-size));letter-spacing:-.35px;padding-bottom:calc(1 * var(--kb-size))
+}
+.ap-key-row3 [data-key=Return] svg{width:calc(25 * var(--kb-size))}
+.ap-keyboard .ap-key-row2 [data-key="Change layout"]{font-size:calc(14 * var(--kb-size))}
+.ap-keyboard .ap-key-foot{display:flex;justify-content:space-between;align-items:center;height:61em;padding:0 24em}
+.ap-keyboard .ap-key-foot button{background:none;width:calc(36 * var(--kb-size));height:calc(40 * var(--kb-size))}
+.ap-keyboard .ap-key-foot button:disabled{cursor:default}
+.ap-keyboard .ap-key-foot svg{width:calc(29 * var(--kb-size));height:calc(29 * var(--kb-size));stroke-width:1.65}
+.ap-keyboard .ap-key-foot button:disabled svg{width:calc(31 * var(--kb-size));height:calc(31 * var(--kb-size));translate:0 -.5px}
+.ap-keyboard .ap-key-foot [aria-pressed=true] svg{color:var(--ap-tint);fill:none}
+.ap-keyboard[data-mode=emoji] .ap-key-row div button{font-size:calc(20 * var(--kb-size))}
+html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard)}
+html[data-typing=true] .pg-sheet{max-height:calc(100vh - var(--ap-keyboard) - var(--ap-top)) !important}
+html[data-typing=true] .ap-tabs{visibility:hidden}
+@media(prefers-reduced-motion:no-preference) {
+  .ap-keyboard:not([hidden]){animation:ap-key-show 210ms cubic-bezier(.2,.87,.37,1)}
+  @keyframes ap-key-show {from{translate:0 98%}to{translate:0 0}}
+}
+@media(prefers-reduced-transparency:reduce) {.ap-keyboard{background:var(--kb-extra);backdrop-filter:none}}
+
+/* A Form on frosted glass uses translucent row groups. Opaque list cells
+   hide both the map and the light passing through the sheet. Only the
+   group's backing changes, preserving Swift text, controls and events. */
+.pg-sheet[data-ios-material=sheet] {
+  --panel-group:rgb(67 67 74 / 8%);
+  --panel-heading:#7c7c81;
+  --ios-saturation:165%;
+}
+[data-appearance=dark] .pg-sheet[data-ios-material=sheet] {
+  --panel-group:rgb(216 216 222 / 10%);
+  --panel-heading:#aeaeaf;
+}
+.pg-sheet[data-ios-material=sheet] [data-ios-group]:not(:has(> [data-ios-bare])) {
+  background:var(--panel-group) !important;
+  border-radius:23px !important;
+}
+.pg-sheet[data-ios-material=sheet] [data-ios-group] > canvas[data-uikit=UIView] {visibility:hidden}
+.pg-sheet[data-ios-material=sheet] [data-ios-footer] {margin-block:0 6px}
+.pg-sheet[data-ios-material=sheet] [data-ios-row]:not([data-ios-leading])::after {left:0}
+.pg-sheet[data-ios-material=sheet] [data-ios-row]:not(:last-child)::after {right:0}
+.pg-sheet[data-ios-material=sheet] [data-ios-navigation] [data-ios-material=regular] {
+  --ios-tint:rgb(255 255 255 / 21%);
+  --ios-shadow:0 2px 10px rgb(50 50 55 / 4%);
+}
+[data-appearance=dark] .pg-sheet[data-ios-material=sheet] [data-ios-navigation] [data-ios-material=regular] {
+  --ios-tint:rgb(210 210 227 / 13%);
+}
+.pg-sheet[data-ios-material=sheet] [data-ios-navigation] [data-bar-item=confirmationAction] {
+  padding-inline:17px !important;
+}
+.pg-sheet[data-ios-material=sheet] [data-bar-item=cancellationAction] > svg {width:26px;height:26px}
+.pg-sheet[data-ios-material=sheet] [data-bar-item] > svg {pointer-events:none}
+
+/* The floating form has a small gap above its first control, followed by
+   a larger margin for a section. The title bar stays above the scroll view. */
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet] {
+  --ios-frost:12px;
+  --ios-saturation:158%;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-navigation] {
+  display:grid !important;
+  grid-template-columns:1fr minmax(0,auto) 1fr;
+  margin-inline:18px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-navigation] > :nth-child(2) {
+  max-width:54vw;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-navigation] [dir] {top:.333px}
+.pg-sheet-layer[data-floating=true] [data-bar-item=cancellationAction] img {
+  width:22px;
+  height:22px;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-list] > :first-child {
+  padding-inline:19px !important;
+  padding-block-start:26px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-section] {
+  margin-block:15px 0 !important;
+  gap:9px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-section] + [data-ios-section] {
+  margin-top:6.5px !important;
+}
+/* Allow a little extra space between the last control group and the first list row. */
+.pg-sheet-layer[data-floating=true] [data-ios-section]:has(.pg-segments) + [data-ios-section]:not(:has(.pg-segments,> [data-ios-heading])) {margin-top:7.5px !important}
+.pg-sheet-layer[data-floating=true] [data-ios-section]:has(> [data-ios-heading]) {margin-top:16.5px !important}
+.pg-sheet-layer[data-floating=true] [data-ios-heading] {
+  margin:0 20px !important;
+  color:var(--panel-heading) !important;
+  line-height:20.33px !important;
+}
+/* Use a common grade for secondary headings above grouped lists. At this
+   size the SF Pro web face needs slightly more ink than its 500 instance. */
+html[data-app-font=sf-pro] :is(.pg-sheet-layer[data-floating=true], [data-ios-catalogue=true]) [data-ios-heading] {
+  font-weight:535 !important;
+  letter-spacing:-.32px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:not(:has(> [data-ios-bare])) {
+  padding:5px 19.333px !important;
+  gap:0 !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(> [data-ios-row]) {
+  padding-block:0 !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-row] {
+  min-height:50px !important;
+  gap:11.667px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] {
+  min-height:66.667px !important;
+}
+.pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] > div {gap:0 !important}
+.pg-sheet-layer[data-floating=true] [data-ios-row] [data-symbol] {width:19px;height:19px}
+.pg-sheet-layer[data-floating=true] [data-ios-footer] {margin-top:0;padding:0}
+.pg-sheet-layer[data-floating=true] [data-ios-footer] > [dir] {line-height:17px !important}
+
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(.pg-segments) {padding-block:15px 13.667px !important}
+.pg-sheet-layer[data-floating=true] [data-ios-group] > :has(> .pg-segments) {gap:6.5px !important}
+.pg-sheet-layer[data-floating=true] .pg-segments {min-height:31px;padding:2px}
+.pg-sheet-layer[data-floating=true] [data-ios-list] .pg-segments:not([data-ios-group] .pg-segments) {top:-.333px}
+.pg-sheet-layer[data-floating=true] .pg-segments .pg-form-thumb {
+  inset:2px auto 2px 2px;
+  width:calc((100% - 4px) / var(--segments));
+}
+.pg-sheet-layer[data-floating=true] .pg-range {height:32px;--ap-tint:#91b6ff;margin-right:-4px}
+.pg-sheet-layer[data-floating=true] .pg-range .pg-form-thumb {top:5px}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(.pg-segments) button:not(.pg-segments button) {
+  padding:0 !important;
+  min-height:20px !important;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-segments {
+  --control-thumb:rgb(157 157 165 / 56%);
+  --control-track:rgb(130 130 142 / 22%);
+}
+/* Light type on the dark track appears heavier. Keep the selected label
+   one weight step above its siblings, also while dragging the thumb. */
+html[data-app-font=sf-pro][data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-segments button [dir] {
+  font-weight:470 !important;
+  letter-spacing:-.185px !important;
+}
+html[data-app-font=sf-pro][data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-segments button[data-active=true] [dir] {
+  font-weight:570 !important;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet] {
+  --ios-frost:10.5px;
+  background-image:none !important;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-bar-item] [dir] {color:#91b6ff !important}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-bar-item] img {filter:saturate(.64) brightness(1.33)}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-ios-navigation] [data-bar-item] {
+  --ios-tint:rgb(212 212 230 / 7%);
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] [data-ios-group] button:not(.pg-segments button) [dir] {
+  color:#f6f6f9 !important
+}
+
+/* A map supplies a low-contrast background, so the lens can let more
+   colour through than the platter above a scrolling list of labels. */
+html[data-device=pgmaps] [data-testid=glass]:not([data-ios-tinted=true]) {
+  --ios-rim:.68;
+  --ios-shadow:0 1px 11px rgb(28 32 36 / 5%);
+}
+html[data-device=pgmaps] [data-testid=glass-clear] {--ios-shadow:none}
+/* A standalone caption in a glass pill has a half-point baseline inset.
+   Translate the two-times backing canvas, so 1x browsers don't move the
+   entire text box to the next whole pixel. Leave buttons and stacks alone. */
+html[data-device=pgmaps] [data-testid=glass] > [dir] > canvas[data-uikit=UILabel] {
+  transform:translateY(.5px);
+}
+html[data-device=pgmaps][data-appearance=dark] [data-testid=glass]:not([data-ios-tinted=true]),
+html[data-device=pgmaps][data-appearance=dark] .pg-sheet {
+  --ios-rim:.31;
+  --ios-ring:rgb(0 0 0 / 12%);
+  --ios-light:rgb(255 255 255 / 39%);
+  --ios-shade:rgb(0 0 0 / 15%);
+  --ios-shadow:0 2px 15px rgb(0 0 0 / 11%);
+}
+html[data-device=pgmaps][data-appearance=dark] :is([data-testid=glass],.pg-sheet,[data-ios-material=regular]) {
+  box-shadow:inset 0 1px .5px rgb(255 255 255 / 6%),var(--ios-shadow) !important;
+}
+html[data-device=pgmaps] .pg-tabs:has([data-testid=current-explore]) .pg-platter {
+  --ios-frost:6px;
+  --ios-saturation:125%;
+}
+@media(prefers-contrast:more), (prefers-reduced-transparency:reduce) {
+  .pg-sheet[data-ios-material=sheet] {--panel-group:#fff}
+  [data-appearance=dark] .pg-sheet[data-ios-material=sheet] {--panel-group:#2c2c2e}
+}
+
+/* iOS alerts remain inside the device, including under keyboard navigation. */
+dialog.ap-alert {
+  position:fixed;
+  inset:0;
+  --ios-wash:rgb(250 250 252 / 77%);
+  --ios-frost:25px;
+  --ios-shadow:0 9px 45px rgb(0 0 0 / 15%);
+  --action:rgb(43 43 50 / 8%);
+  --danger:#d31920;
+  --text:#000;
+  --default:#0071ec;
+  width:min(310px,calc(100% - 42px));
+  height:fit-content;
+  max-height:calc(100% - var(--ap-top,55px) - 60px);
+  box-sizing:border-box;
+  padding:24px 12px 12px;
+  margin:auto;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border-radius:34px;
+  color:var(--text);
+  background-color:var(--ios-wash);
+  border:none;
+  font-family:var(--app-font);
+  font-optical-sizing:auto;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+dialog.ap-alert::backdrop{background:rgb(0 0 0 / 34%)}
+[data-appearance=dark] dialog.ap-alert {
+  --text:white;
+  --danger:#ff665f;
+  --default:#007cf6;
+  --action:rgb(255 255 255 / 12%);
+  --ios-wash:rgb(33 33 36 / 76%);
+}
+.ap-alert h2,.ap-alert p{margin-inline:10px;white-space:pre-line;font-family:inherit}
+.ap-alert h2{font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.43px;margin-block:0}
+.ap-alert p{font-size:13px;line-height:18px;letter-spacing:-.08px;margin-block:6px 0}
+.ap-alert-actions{display:flex;gap:8px;margin-top:21px}
+.ap-alert-actions button{
+  font:500 17px/22px var(--app-font);
+  letter-spacing:-.43px;
+  border:0;
+  border-radius:25px;
+  min-height:46px;
+  min-width:0;
+  flex:1;
+  appearance:none;
+  background:var(--action);
+  color:var(--text);
+  white-space:nowrap;
+  padding:10px 14px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.ap-alert-actions[data-stack]{flex-direction:column}
+.ap-alert-actions[data-stack] button{white-space:normal;overflow-wrap:anywhere}
+.ap-alert-actions button[data-preferred]{background:var(--default);color:white;font-weight:600}
+.ap-alert-actions button[data-kind=cancel]{font-weight:600}
+.ap-alert-actions button[data-kind=destructive]{color:var(--danger)}
+.ap-alert-actions button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:2px}
+.ap-alert-actions button:active{scale:.97;filter:brightness(.93)}
+@media (prefers-reduced-motion:no-preference){
+  .ap-alert[open]{animation:ap-alert-in 235ms cubic-bezier(.22,1.08,.34,1)}
+  @keyframes ap-alert-in{from{opacity:0;scale:1.09}to{opacity:1;scale:1}}
+}
+@media (prefers-reduced-transparency:reduce){dialog.ap-alert{background-color:var(--ios-solid)!important}}
+
+.ap-picker,.ap-choice-host button{appearance:none;font:400 17px/22px var(--app-font);letter-spacing:-.43px;border:0;
+  color:var(--ap-foreground);cursor:pointer;touch-action:manipulation;background:transparent;text-align:left;margin:0}
+.ap-picker{padding:7px;min-width:0;display:flex;align-items:center;gap:7px;justify-content:space-between;flex:0 1 auto}
+.ap-picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-picker>svg{flex-shrink:0;opacity:.54}
+.ap-picker:disabled,.ap-choice-list button:disabled{opacity:.4;cursor:default}
+.ap-picker:active,.ap-picker[aria-expanded=true]{opacity:.5}
+dialog.ap-choice-host{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  margin:0;border:0;padding:0;background:transparent;overscroll-behavior:contain;overflow:hidden;
+}
+.ap-choice-host::backdrop{background:rgb(0 0 0 / 6%)}
+.ap-choice-host .ap-picker-dismiss{position:absolute;inset:0;cursor:default;width:100%;height:100%;outline:none}
+.ap-choice-list{
+  position:absolute;box-sizing:border-box;min-width:min(222px,100vw - 24px);max-width:min(324px,100vw - 24px);
+  width:max-content;padding:6px;overflow:auto;overscroll-behavior:contain;border-radius:29px;
+  --ios-frost:20px;--ios-wash:color-mix(in srgb,var(--ios-solid) 77%,transparent);
+  --ios-shadow:0 9px 33px rgb(0 0 0 / 16%),0 1px 5px rgb(0 0 0 / 6%);
+}
+.ap-choice-list button{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:44px;border-radius:22px;
+  padding:10px 20px 10px 10px;overflow-wrap:anywhere;text-wrap:pretty;
+}
+.ap-choice-list button svg{flex:none}
+.ap-action-list button{justify-content:space-between;padding-inline:16px;gap:24px}
+.ap-action-list button.destructive{color:var(--ios-red,#ff3b30)}
+.ap-action-list button span{min-width:0}
+.ap-action-list button img{flex:none;max-width:24px;max-height:24px}
+.ap-choice-list button:enabled:is(:active,:hover){background:var(--ios-selection)}
+.ap-picker:focus-visible,.ap-choice-list button:focus-visible{outline-offset:-2px;outline:2px solid var(--ap-tint)}
+@media (prefers-reduced-motion:no-preference){
+  .ap-choice-list{animation:ap-choice-in 215ms cubic-bezier(.22,1.15,.33,1)}
+  @keyframes ap-choice-in{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+}
+
+/* Keep custom Expo content and its scroll area above the map. */
+.ap-popover.ap-choice-list{overflow:visible;padding:0;min-width:0;max-width:calc(100vw - 24px);
+  --ios-wash:color-mix(in srgb,var(--ios-solid) 84%,transparent);border-radius:27px}
+.ap-popover-content{overflow:auto;overscroll-behavior:contain;max-height:inherit;
+  border-radius:inherit;color:var(--ap-foreground);font-family:var(--app-font)}
+.ap-popover-content [role=button]>div{flex-grow:1}
+.ap-popover-content [role=button]{border-radius:12px;cursor:pointer}
+.ap-popover-content [role=button]:is(:hover,:active){background-color:var(--ios-selection)}
+.ap-popover-content [role=button]:focus-visible{outline-offset:-2px;outline:2px solid var(--ap-tint)}
+.ap-popover::before{
+  content:"";position:absolute;left:calc(var(--ap-arrow) - 18px);width:36px;height:13px;
+  background:color-mix(in srgb,var(--ios-solid) 94%,transparent);pointer-events:none;
+  clip-path:path('M0 13 C7 13 10 8 15 2 Q18 -1 21 2 C26 8 29 13 36 13 Z');
+}
+.ap-popover[data-side=bottom]::before{bottom:calc(100% - 1px)}
+.ap-popover[data-side=top]::before{top:calc(100% - 1px);transform:rotate(180deg)}
+@media(prefers-reduced-transparency:reduce){.ap-popover::before{background:var(--ios-solid)}}

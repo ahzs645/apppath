@@ -13,6 +13,10 @@ body:has(#mobile) {
   top: 121px !important;
   left: 6px !important;
 }
+/* The chapter strip moves Full map down into the default credit row. */
+#mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-left {
+  top: 154px !important;
+}
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
 }
@@ -46,3 +50,324 @@ body:has(#mobile) {
     sans-serif;
   text-align: center;
 }
+
+/* A full-height RNHostView inside the SwiftUI story stack must measure
+   the remaining viewport, not the sum of the chapters inside its scroll
+   view. The latter creates a feedback loop with chapter minimum heights. */
+#mobile [data-testid='story-article'] [data-expo-host-size='fill'],
+#mobile [data-testid='story-article'] :has(> [data-expo-host-size='fill']) {
+  min-height: 0;
+  flex: 1 1 0%;
+  overflow: hidden;
+}
+
+.pg-tab-host {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.pg-tabs {
+  --control-bg: #f9fbff;
+  --ink: #17191c;
+  --indicator: rgb(26 42 60 / 9%);
+  pointer-events: auto;
+  position: relative;
+  border-radius: 32px;
+  color: var(--ink);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  isolation: isolate;
+}
+.pg-tabs[data-appearance=dark] {
+  --control-bg: #212328;
+  --ink: #f8f9fc;
+  --indicator: rgb(255 255 255 / 14%);
+  --tint: rgb(26 30 32 / 86%);
+  --edge: #ffffff42;
+  --shine: #ffffff25;
+  background-color: rgb(18 19 25 / 68%) !important;
+}
+.pg-tabs button {
+  position: absolute;
+  background: none;
+  color: inherit;
+  height: calc(100% - 8px);
+  top: 4px;
+  padding: 0;
+  border: none;
+  display: grid;
+  place-items: center;
+  border-radius: 30px;
+  cursor: pointer;
+  touch-action: none;
+}
+.pg-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pg-tabs button[data-active=true] { color: var(--accent, #0571ed); }
+.pg-selector {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 32px;
+  background: var(--indicator);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pg-tabs button { transition: color 140ms; }
+  .pg-selector { transition: transform 260ms cubic-bezier(.2,.87,.34,1.16), scale 185ms; }
+  .pg-tabs:active .pg-selector { scale: 1.035; transition-duration: 110ms; }
+}
+@media (prefers-contrast: more) {
+  .pg-selector { border: 1px solid var(--ink); }
+}
+@media (max-height: 539px) and (orientation: landscape) {
+  .pg-tab-host { bottom: 6px; }
+}
+
+.pg-sheet-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 500;
+  display: flex;
+  align-items: end;
+}
+.pg-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(9 19 30 / 24%);
+  pointer-events: auto;
+}
+.pg-sheet {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  border-radius: 29px 29px 0 0;
+  box-shadow: 0 -5px 32px rgb(17 32 51 / 16%), 0 -1px 4px rgb(0 0 0 / 7%);
+  outline: 0;
+  pointer-events: auto;
+  background: #f3f4f8;
+}
+.pg-sheet-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pg-sheet-body > * { flex-shrink: 0; }
+/* In a sheet, the viewport comes from the active detent. Giving a chapter
+   its own unconstrained scroll parent makes the chapter minimum heights
+   feed back into the panel on each measurement. */
+.pg-sheet-body > :has([data-testid='story-narrative']),
+.pg-sheet-body [data-expo-host-size='fill']:has([data-testid='story-narrative']) {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+}
+.pg-handle {
+  display: grid;
+  place-items: center;
+  padding:0;
+  appearance:none;
+  -webkit-appearance:none;
+  width: 100%;
+  flex: 0 0 25px;
+  touch-action: none;
+  border: 0;
+  background: transparent;
+  cursor: ns-resize;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.pg-handle span {
+  width: 37px;
+  height: 5px;
+  border-radius: 5px;
+  background: #bfc1c7;
+}
+.pg-handle:focus-visible { outline: none; }
+.pg-handle:focus-visible span, .pg-handle:active span { background: #116bc0; }
+.pg-handle:disabled { cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .pg-sheet[data-dragging=false] { transition: height 240ms cubic-bezier(.21,.87,.2,1); }
+  .pg-sheet { animation: pg-show 220ms ease-out; }
+  @keyframes pg-show { from { transform: translateY(15%); opacity: .3; } }
+}
+.device-status {
+  background: #153c35;
+  color: white;
+  border: none;
+  border-radius: 24px;
+  padding: 13px 19px;
+  pointer-events: auto;
+  font: 600 14px system-ui;
+}
+.pg-tabs.device-tabs {
+  overflow: hidden;
+  background-color: white;
+  box-shadow: 0 3px 15px #172c3330, 0 1px 3px #172c3322;
+  --accent: #076bf6;
+}
+.pg-tabs.device-tabs[aria-busy=true] button {cursor: progress}
+.pg-tabs.device-tabs .device-crop {
+  width: 402px;
+  height: 874px;
+  max-width: none;
+  position: absolute;
+  pointer-events: none;
+}
+/* The app keeps the previous path until an interactive pop commits. */
+.pg-page {
+  --progress:0;
+  flex:1;
+  min-width:0;
+  min-height:0;
+  position:relative;
+  overflow:hidden;
+}
+.pg-page-front,.pg-page-under {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+}
+.pg-page-under { transform:translate3d(calc((var(--progress) - 1) * 22%),0,0);pointer-events:none }
+.pg-page[data-sliding="true"] .pg-page-front {
+  transform:translate3d(calc(var(--progress) * 100%),0,0);
+  box-shadow:-6px 0 22px rgb(0 0 0 / 14%);
+  pointer-events:none;
+}
+.pg-page-edge { position:absolute; inset:0 auto 0 0; width:16px; touch-action:pan-y;z-index:1 }
+.pg-page-edge,.pg-page[data-sliding="true"] { -webkit-user-select:none; user-select:none; }
+
+/* Match UIKit's compact controls. A selected pill lifts into the same
+   optical material as the tab selector while the pointer is down. */
+.pg-toggle-row {display:flex;align-items:center;gap:10px;min-height:44px}
+.pg-toggle,.pg-segments,.pg-range {
+  --control-track:rgb(118 118 128 / 15%);
+  --control-thumb:#fff;
+  position:relative;box-sizing:border-box;flex:none;
+  touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.pg-toggle,.pg-segments button {
+  display:flex;align-items:center;justify-content:center;
+  padding:0;margin:0;border:none;cursor:pointer;
+  border-radius:36px;
+  background:transparent;
+  appearance:none;-webkit-appearance:none;
+  touch-action:pan-y;
+}
+.pg-toggle:disabled,.pg-segments[aria-disabled=true],.pg-range[aria-disabled=true]{opacity:.45;cursor:default}
+.pg-toggle:focus-visible,.pg-segments button:focus-visible,.pg-range:has(:focus-visible) .pg-form-thumb {
+  outline:2px solid var(--ap-tint,#0088ff);outline-offset:2px;
+}
+.pg-form-thumb {
+  --ios-selection:var(--control-thumb);
+  --ios-tint:rgb(255 255 255 / 48%);
+  box-sizing:border-box;position:absolute;border-radius:32px;
+  pointer-events:none;transform-origin:center;
+}
+.pg-form-thumb[data-ios-material=lens]:not([data-held=true]){
+  box-shadow:0 1px 4px rgb(0 0 0 / 13%),0 0 0 .5px rgb(0 0 0 / 4%) !important;
+}
+.pg-form-thumb[data-held=true] {
+  --ios-shadow:0 2px 5px rgb(0 0 0 / 15%);
+  scale:1.09 1.17;
+}
+.pg-toggle {
+  width:60px;height:28px;
+  background:rgb(118 118 128 / 24%);
+}
+.pg-toggle::before {content:"";position:absolute;inset:-7px 0;border-radius:32px}
+.pg-toggle[data-on=true] {background:#34c759}
+.pg-toggle .pg-form-thumb {width:36px;height:22px;top:3px;left:3px}
+.pg-toggle[data-on=true] .pg-form-thumb {transform:translateX(18px)}
+.pg-segments {
+  display:flex;
+  padding:3px;
+  min-height:32px;
+  background:var(--control-track);
+  border-radius:32px;
+}
+.pg-segments button {
+  flex:1 1 0;min-width:0;position:relative;
+  padding:3px 4px;
+  font:500 13px var(--app-font,system-ui);
+}
+.pg-segments .pg-form-thumb {
+  inset:3px auto 3px 3px;
+  width:calc((100% - 6px) / var(--segments));
+  translate:calc(100% * var(--position)) 0;
+}
+.pg-range {height:40px;width:100%;min-width:0;flex:1 1 auto;display:flex;align-items:center}
+.pg-range input[type=range] {
+  width:100%;height:40px;margin:0;padding:0;
+  opacity:0;cursor:pointer;touch-action:pan-y;
+  -webkit-appearance:none;appearance:none;
+}
+.pg-range input::-webkit-slider-thumb {-webkit-appearance:none;width:36px;height:26px}
+.pg-range input::-moz-range-thumb {appearance:none;border:none;width:36px;height:26px}
+.pg-range-track {
+  position:absolute;inset:auto 0;
+  height:6px;border-radius:24px;
+  background:linear-gradient(to right,var(--ap-tint,#0088ff) calc(18px + (100% - 36px) * var(--fraction)),var(--control-track) 0);
+}
+.pg-range .pg-form-thumb {
+  top:9px;width:36px;height:22px;
+  left:calc((100% - 36px) * var(--fraction));
+}
+[data-appearance=dark] :is(.pg-toggle,.pg-segments,.pg-range) {--control-track:rgb(118 118 128 / 32%)}
+[data-appearance=dark] .pg-toggle {background:rgb(118 118 128 / 45%)}
+[data-appearance=dark] .pg-toggle[data-on=true] {background:#30d158}
+[data-appearance=dark] .pg-segments {--control-thumb:#636366}
+[data-appearance=dark] .pg-segments .pg-form-thumb[data-held=true] {--ios-tint:rgb(118 118 128 / 55%)}
+@media(prefers-reduced-motion:no-preference) {
+  .pg-form-thumb {transition:translate .22s cubic-bezier(.18,.92,.22,1.1),scale .15s,transform .2s cubic-bezier(.18,.92,.22,1.1)}
+  .pg-toggle{transition:background-color .22s}
+}
+@media(forced-colors:active) {
+  .pg-toggle,.pg-segments,.pg-range-track {outline:1px solid CanvasText}
+  .pg-toggle .pg-form-thumb,.pg-segments .pg-form-thumb,.pg-range .pg-form-thumb{outline:2px solid Highlight}
+}
+#mobile .maplibregl-ctrl-attrib {translate:0 var(--credit-shift,0px)}
+.pg-credits {
+  padding:0;margin:auto;
+  background:transparent;
+  border:0;border-radius:28px;
+  width:min(320px,calc(100% - 48px));max-height:calc(100% - 90px);
+  box-shadow:0 20px 50px rgb(0 0 0 / 20%);
+  color:var(--ap-foreground,#111);
+  font:15px/1.36 var(--app-font,system-ui);
+  text-align:center;
+}
+.pg-credits::backdrop {background:rgb(0 0 0 / 23%);backdrop-filter:blur(2px)}
+.pg-credits > div {border-radius:inherit;padding:22px 16px 15px;--ios-tint:color-mix(in srgb,var(--ios-solid,#f6f6f8) 92%,transparent)}
+.pg-credits :is(h2,p) {margin:0 6px 10px}
+.pg-credits h2 {font-size:18px;line-height:22px;letter-spacing:-.42px;font-weight:600}
+.pg-credits p {letter-spacing:-.23px;overflow-wrap:anywhere}
+.pg-credits a,.pg-credits button {
+  display:block;box-sizing:border-box;width:100%;padding:11px 9px;
+  color:#0069db;text-decoration:none;
+  font:500 17px/22px var(--app-font,system-ui);
+  letter-spacing:-.43px;border:0;border-radius:22px;
+}
+.pg-credits a:active {background:#80808020}
+.pg-credits button {margin-top:10px;background:#007aff;color:white;cursor:pointer}
+@media (prefers-color-scheme:dark){.pg-credits a {color:#67baff}}
+
+.pg-sheet-layer[data-floating=true] .pg-sheet { border-radius:43px; }
+.pg-sheet-layer[data-floating=true] .pg-handle { flex-basis:18.667px; position:relative; }
+.pg-sheet-layer[data-floating=true] .pg-handle span { width:58px; height:4px;position:absolute;top:6px;left:calc(50% - 29px); }
