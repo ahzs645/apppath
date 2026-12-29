@@ -107,17 +107,65 @@ async function checkInfo(name) {
   return state;
 }
 
+// The sheet can reflow before MapLibre's ResizeObserver sees the new viewport.
+// An already painted map in WPE can also miss the next all-sources idle event.
+async function waitForSheetMap(name) {
+  const probe = await page.evaluateHandle(({ width, height, wk }) => {
+    const state = { target: [width, height] };
+    const backing = window.appPathMapFrame;
+    let painted;
+    function frame(canvas, removed) {
+      backing?.(canvas, removed);
+      if (!removed && canvas.clientWidth === width && canvas.clientHeight === height) {
+        painted = canvas;
+        state.frame = [canvas.width, canvas.height];
+      }
+    }
+    function settled() {
+      const canvas = document.querySelector('.maplibregl-canvas');
+      const [map] = window.readPreviewMaps();
+      state.viewport = [innerWidth, innerHeight];
+      state.canvas = canvas && [canvas.clientWidth, canvas.clientHeight];
+      state.map = map;
+      state.moving = window.previewCamera()?.moving;
+      state.pending = !!canvas?.closest('[data-map-drawing="pending"]');
+      state.busy = window.previewBusy();
+      if (innerWidth !== width || innerHeight !== height) return false;
+      if (canvas?.clientWidth !== width || canvas.clientHeight !== height) return false;
+      if (state.pending || state.busy || state.moving !== false || !map || map.quiet < 450) return false;
+      if (map.ready) return true;
+      if (!wk) return false;
+      // Ask for one real render, forwarding it to the existing glass sampler.
+      // A fresh style must still clear its pending flag via MapLibre's idle.
+      if (!state.requested) {
+        state.requested = true;
+        window.appPathMapFrame = frame;
+        window.dispatchEvent(new Event('apppath-map-repaint'));
+        return false;
+      }
+      if (painted !== canvas || map.quiet < 2500) return false;
+      const [details] = window.readPreviewMaps(true);
+      state.map = details;
+      return details.overlays > 0 && details.features > details.overlays;
+    }
+    function finish() {
+      if (window.appPathMapFrame === frame) window.appPathMapFrame = backing;
+      return state;
+    }
+    return { settled, finish };
+  }, { ...page.viewportSize(), wk });
+  try {
+    await page.waitForFunction((probe) => probe.settled(), probe, { polling: 250 });
+  } finally {
+    const state = await probe.evaluate((probe) => probe.finish());
+    records.push({ name: name + '-map', ...state });
+    await probe.dispose();
+  }
+}
+
 async function checkSheet(name, tablet = false) {
   await cancel.waitFor();
-  // A modal can reflow before the ResizeObserver resizes MapLibre.
-  // Avoid sampling the old phone-sized canvas in a tablet viewport.
-  if (name === 'small-phone' || tablet) {
-    await page.waitForFunction(() => {
-      const canvas = document.querySelector('.maplibregl-canvas');
-      return canvas?.clientWidth === innerWidth && canvas.clientHeight === innerHeight &&
-        window.readPreviewMaps().some((map) => map.ready && map.quiet >= 450);
-    }, null, { polling: 200 });
-  }
+  if (name === 'small-phone' || tablet) await waitForSheetMap(name);
   await dialog.getByRole('link', { name: 'OpenStreetMap', exact: true }).waitFor();
   if (wk && await page.evaluate(() => !!document.querySelector('.ap-frost[data-source=map]'))) {
     await page.waitForFunction(() => {
@@ -222,6 +270,10 @@ try {
   assert(Math.abs(closed.width - closed.height) < 2, 'the collapsed control should be round');
   await info.press('Enter');
   await checkSheet('credits');
+  assert(
+    await cancel.evaluate((el) => el === document.activeElement && getComputedStyle(el).outlineStyle !== 'none'),
+    'Opening credits with the keyboard should visibly focus Cancel',
+  );
   await checkSourceUpdates();
   await dismiss(() => page.keyboard.press('Escape'));
   assert(await info.evaluate((el) => el === document.activeElement), 'Escape lost information focus');

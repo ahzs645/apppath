@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
+const {currentMatchCapture}=require('./scan-match.cjs');
 const catalogue=require('../../pgmaps/catalogue.json');
 const groups=require('../../pgmaps/pages.json');
 const projects=require('../../pgmaps/projects.json');
@@ -197,7 +198,8 @@ function collect({draft=false,pack=false}={}){
   for(const expanded of [true,false]){
   const isolated=path.join(walk,expanded?'expanded-preview':'','isolated','results.json');
   if(fs.existsSync(isolated)){
-    const valid=new Set(read(isolated).items.filter(r=>r.passed&&!r.icons?.length).map(r=>r.token));
+    const valid=new Set(read(isolated).items.filter(r=>r.passed&&!r.icons?.length&&
+      currentMatchCapture(r,path.dirname(isolated))).map(r=>r.token));
     const probes=require('./launches.cjs').launches({probe:true,isolated:true,expanded});
     // A new host changes every token. Keep the previous set available
     // until all captures in the new build have been checked together.

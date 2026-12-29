@@ -20,11 +20,21 @@ function pointer(host,phase,x,y,id=811){
     cancelable:true,bubbles:true,buttons:phase==='down'||phase==='move'?1:0};
   host.canvas.dispatchEvent(new PointerEvent('pointer'+phase,init));
 }
-function locate(state,a){
+function locate(state,a,id,previous){
   if(a.label){
     const lines=state.ops.flatMap(op=>op.lines?.filter(l=>l.s===a.label)
        .map(l=>[Math.round(op.x+l.x),Math.round(op.y+l.y),Math.round(l.w)])||[]);
     const candidates=lines.map(([x,y,w])=>[Math.round(x+w/2+(a.offsetX||0)),y+(a.offsetY??-5)]);
+    // Last Opened can put the new sample binder above Favorites. Follow
+    // its unique label only after Create, in the visible binder column.
+    if((id==='release-binder-empty'||id==='release-binder-first-card')&&
+       previous?.kind==='tap'&&previous.label==='Create'&&a.label==='River'){
+      if(candidates.length!==1||state.keyboard||state.text.includes('Create')||
+         !['Binders','Search binders','0 cards'].every(t=>state.text.includes(t)))return;
+      const [x,y]=candidates[0];
+      if(Math.abs(x-a.x)<=10&&y>=300&&y<=a.y+10)return [x,y];
+      return;
+    }
     return candidates.find(([x,y])=>Math.abs(x-a.x)<=10&&Math.abs(y-a.y)<=10);
   }
   if(a.icon){
@@ -72,11 +82,31 @@ const editable=()=>{
   return el?.matches('input.sc-input,textarea.sc-input')&&!el.disabled&&!el.readOnly&&el.type!=='password';
 };
 
+// The sample can finish its first automatic snapshot during the walk.
+// Match the same two list states as tcger-project.js, never its detail page.
+// The private launcher and the independent post-launch check use this rule.
+export function swiftLabels(id,text,expected,absent,aliases){
+  const variants=['No Recovery Points','Latest'];
+  let recovery;
+  if(id==='project-recovery'&&expected.length===2&&expected.includes('Recovery Points')&&
+      expected.some(t=>variants.includes(t))){
+    recovery=variants.find(t=>text.includes(t));
+    if(recovery)expected=expected.map(t=>variants.includes(t)?recovery:t);
+    absent=[...absent,'Recovery Point','TCGer JSON snapshot',...variants.filter(t=>t!==recovery)];
+  }
+  return {
+    missing:expected.filter(t=>!money.shown(text,t,aliases)),
+    unexpected:absent.filter(t=>money.shown(text,t,aliases)),
+    ...(recovery?{recovery}:{}),
+  };
+}
+
 async function follow(host,recipe,progress,signal){
   // A nested binder can need more than a dozen painted transitions.
   // Limit both the whole walk and the wait for an individual control.
   // A missing label should fail quickly even on the longest route.
   const total=recipe.actions.length;
+  const id=new URLSearchParams(window.location?.hash.slice(1)).get('apppath');
   const opened=performance.now();
   // A cold Dashboard can still be laying out its first frame. Keep that
   // wait separate from the budget for following an observed user path.
@@ -122,10 +152,16 @@ async function follow(host,recipe,progress,signal){
   await frame();
   for(const a of recipe.actions){
     progress(++index,recipe.actions.length);
+    // A swipe or a scanner submenu can consume the remaining route budget
+    // before its final control paints. Reserve one ordinary control wait
+    // each for the tap and its destination, within the same overall limit.
+    const finalPicker=index===total&&a.kind==='tap'&&(
+      id==='release-card-sale'&&a.label==='Sold'||id==='project-scanner-printing'&&a.label==='Printing');
+    if(finalPicker)deadline=Math.min(opened+380000,Math.max(deadline,performance.now()+70000));
     const target=await until(s=>{
       if(a.titles&&!a.titles.some(label=>s.text.includes(label)))return false;
       if(a.kind==='input'||(a.kind==='key'&&a.name==='Control+a'))return editable();
-      return a.kind==='tap'?locate(s,a):true;
+      return a.kind==='tap'?locate(s,a,id,recipe.actions[index-2]):true;
     });
     check();
     switch(a.kind){
@@ -153,12 +189,19 @@ async function follow(host,recipe,progress,signal){
       default:throw Error('Unknown launch operation');
     }
     await frame();
+    // These destinations have distinct final markers. Check the real
+    // presentation immediately and still require two stable paints.
+    if(finalPicker)break;
     if(a.kind==='scroll'||a.kind==='drag'||a.kind==='tap')await frame();
     await delay(a.kind==='drag'?925:a.kind==='input'?185:a.kind==='scroll'?580:
       a.kind==='key'?(a.name==='Control+a'?50:360):a.ms>800?Math.min(1450,a.ms):425);
   }
-  await until(s=>recipe.expected.every(t=>money.shown(s.text,t,recipe.aliases))
-    &&recipe.absent.every(t=>!money.shown(s.text,t,recipe.aliases))&&s.keyboard===recipe.keyboard);
+  await until(s=>{
+    const result=swiftLabels(id,s.text,recipe.expected,recipe.absent,recipe.aliases);
+    if(result.missing.length||result.unexpected.length||s.keyboard!==recipe.keyboard)return false;
+    // Both stable paints must show the same Recovery Points list variant.
+    return result.recovery??true;
+  });
   await frame();
   return true;
 }

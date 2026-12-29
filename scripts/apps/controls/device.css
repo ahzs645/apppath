@@ -120,7 +120,29 @@ html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-status {
   background:transparent;
 }
 html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-clock {padding-left:0}
+html[data-device=pgmaps][data-app-font=sf-pro]:has([data-testid=indoor-title]) .ap-clock {padding-top:4px}
 html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-battery {padding-right:10px}
+/* Move the label independently of the geographic length and hit region. */
+html[data-device=pgmaps] [data-testid=map-scale] [data-testid=glass] > [dir] {translate:0 -1px}
+@media (forced-colors:none) and (prefers-contrast:no-preference) {
+  html[data-device=pgmaps][data-appearance=light] [data-testid=glass]:has([data-testid=indoor-title]) > [data-symbol="chevron.down"],
+  html[data-device=pgmaps][data-appearance=light] [data-testid=indoor-title] + [dir],
+  html[data-device=pgmaps][data-appearance=light] [data-testid=indoor-floor] [data-symbol="chevron.up.chevron.down"] {opacity:.75}
+  /* The primary action has a tinted rim. A white rim and the clear-glass
+     highlight made the whole button look washed out against the map. */
+  html[data-device=pgmaps][data-appearance=light]:has([data-testid=indoor-title])
+    [aria-label=Directions] [data-testid=glass][data-ios-tinted=true] {
+    background-image:
+      radial-gradient(ellipse 95px 68px at var(--ios-x,50%) var(--ios-y,50%),rgb(255 255 255 / var(--ios-glow)),transparent),
+      linear-gradient(140deg,rgb(255 255 255 / 4%),transparent 22%),
+      linear-gradient(rgb(0 53 130 / 8%),rgb(0 53 130 / 8%)) !important;
+    box-shadow:
+      inset 0 1px 1px rgb(141 196 255 / 50%),
+      inset 0 -1px 1px rgb(93 157 239 / 36%),
+      0 0 0 .5px rgb(8 90 195 / 86%),
+      0 2px 6px rgb(15 42 91 / 6%) !important;
+  }
+}
 /* Symbol point sizes describe an alignment box. Match the ink within
    each box while leaving the original 48 pt touch targets untouched. */
 html[data-device=pgmaps] [data-testid=glass] img:is([data-symbol=map],
@@ -154,6 +176,15 @@ html[data-device=pgmaps][data-status-style=light]:has([data-testid=story-mode]) 
   pointer-events:auto;
 }
 .ap-tabs[hidden]{display:none!important}
+/* Swift leaves 96 pt of scroll space after the last row. Keep the canvas
+   and its hit coordinates full-size, but stop rows at the home safe area.
+   Editors and pickers hide these tabs and manage their own insets. */
+html[data-device=tcger] #app:has(~ .ap-tabs:not([hidden])) {
+  clip-path:inset(0 0 var(--ap-bottom));
+}
+html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden])) {
+  background:#000;
+}
 .ap-tab-track {position:relative;display:flex;height:100%;touch-action:none;cursor:pointer}
 .ap-tab-lens {
   position:absolute;
@@ -323,9 +354,15 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
    and the lift's text-only control retain their original frames. */
 button[data-ride-thumb] > img,
 button[data-ride-thumb] > img + span {translate:0 -2px}
-button[data-ride-thumb] > img[data-symbol="arrow.triangle.2.circlepath"] {rotate:30deg;scale:1.15}
+/* Account for the artwork slot rounding down by one pixel at 3×. */
+@media (min-resolution: 3dppx) {
+  button[data-ride-thumb] > img:is([data-symbol="wind"],[data-symbol="arrow.triangle.2.circlepath"]) {
+    translate:0 -2.3333px
+  }
+}
+/* Let the circular arrows extend beyond the 22 pt caption icon slot. */
+button[data-ride-thumb] > img[data-symbol="arrow.triangle.2.circlepath"] {scale:calc(28 / 22)}
 button[data-ride-thumb] > img[data-symbol="bolt.fill"] {scale:1.05 1.1}
-button[data-testid=ski-retry] > img[data-symbol="arrow.clockwise"] {rotate:-45deg;translate:-1.5px 0;scale:.96}
 
 /* Keep RN's progressbar semantics, accent colour and live state. Use the
    20 pt iPhone activity indicator inside the real RideScreen only. */

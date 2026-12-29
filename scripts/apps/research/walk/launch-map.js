@@ -54,6 +54,55 @@ import {pgState} from './pg-state.js';
     if(control.closest(block))throw Error('Use this control manually');
     control.click();
   }
+  // Match the start of the recorded walk. Explorer can show its own
+  // sheet and handle before the requested project has replaced it.
+  function projectStart({page,chapter,actions:[first,next]}){
+    if(page==='project-example-prague'&&chapter==='4')
+      return '#[data-testid="story-tab-3"]:is([aria-selected=true],[aria-pressed=true])';
+    if(page==='project-flight-paths')return 'Flat map';
+    if(page==='project-iea-data-centres')return '413 hub records · 62 markets';
+    if(first.action!=='expand'&&first.target!=='#.pg-handle')return first.target;
+    return {
+      'project-ecolens':'All regions',
+      'project-heat-shade-priority':'@edit-model',
+      'project-nechako-watershed-research-portal':'Show timeline',
+      'project-msp':'All fiscal years',
+      'project-wait-times':'ER wait times',
+      'project-bcts-operating-areas-lidar':next?.target==='!Map view'?'All business areas':'@area-table',
+      'project-transit-equity-project':'Transit gap score',
+    }[page];
+  }
+  function startingView(recipe,marker){
+    const first=recipe.actions[0];
+    const landmark=locate(marker);
+    if(!landmark||landmark.closest('[inert],[disabled],[aria-disabled=true]'))return false;
+    // ProjectViewer presents Flight paths in a sliding RN Web Modal.
+    // Its content has layout before the dialog becomes active. Scrolling
+    // Flat map into view during that slide moves the whole flight form.
+    if(recipe.page==='project-flight-paths'&&first.target==='Flat map'){
+      const button=landmark.closest('[aria-label="Projection"] button');
+      if(!button?.closest('[aria-modal="true"][role="dialog"]:not(.pg-sheet)'))return false;
+      const r=button.getBoundingClientRect();
+      if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||
+         !button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))return false;
+    }
+    // IndoorDOM stays mounted when the floor drawing is hidden. Its
+    // presence alone does not mean the floor and angle buttons work.
+    if(recipe.page==='open-unbc'&&(!document.querySelector('iframe[data-widget="IndoorDOM"]')||
+       /Opening (UNBC|floor)/.test(document.body.innerText)))return false;
+    const target=first.action==='expand'?last('[data-detent]'):
+      first.target===marker?landmark:locate(first.target);
+    if(!target||target.closest(block))return false;
+    if(first.action==='expand'&&target.dataset.detent!=='large'){
+      const handle=target.querySelector('.pg-handle');
+      if(!handle||handle.closest(block))return false;
+    }
+    return !Array.from(document.querySelectorAll('[role="progressbar"]')).some(el=>{
+      if(!visible(el))return false;
+      const r=el.getBoundingClientRect();
+      return r.width>=innerWidth/2&&r.height>45&&r.bottom>0&&r.top<innerHeight;
+    });
+  }
   window.launchMap=async (recipe,destination,maps=[])=>{
     if(!recipe || recipe.page!==(destination.shortcut||destination.route)||!recipe.actions?.length)return false;
     if((recipe.chapter??null)!==(destination.chapter??null))return false;
@@ -62,11 +111,20 @@ import {pgState} from './pg-state.js';
     // once the preceding action has actually completed.
     const start=performance.now();
     const indoor=destination.shortcut?.startsWith('unbc-');
-    const dense=recipe.page==='mode-wars'||recipe.page==='mode-network';
-    let end=start+(indoor||dense?265000:195000);
+    const dense=recipe.page==='mode-wars'||recipe.page==='mode-network'||recipe.page==='mode-crime';
+    const basemap=recipe.page==='download'&&recipe.actions[0].target==='@basemap-area';
+    const table=recipe.page==='results'&&recipe.actions[0].target==='Table'&&
+      recipe.actions.some(step=>step.target==='@table-source');
+    const comparison=recipe.page==='project-example-prague'&&recipe.chapter==='4'&&
+      recipe.actions[0].target==='@story-mode'&&recipe.actions[1]?.target==='@comparison-divider';
+    const cold=table||basemap||recipe.page==='open-unbc'||recipe.page.startsWith('project-');
+    const parcelDates=recipe.page==='mode-assessment'&&recipe.actions.some(s=>s.action==='tap'&&s.target==='@parcel-dates');
+    const parcelCompare=parcelDates&&recipe.actions.some(s=>s.action==='tap'&&s.target==='@parcel-run-comparison');
+    const deadline=start+(indoor||dense||cold||parcelCompare?405000:345000);
+    let end=cold?deadline:start+(indoor||dense?265000:195000);
     // Extend only for real progress through a known sequence. Polling for
     // a missing control cannot keep a launch alive indefinitely.
-    const progress=()=>{end=Math.min(start+(indoor||dense?405000:345000),Math.max(end,performance.now()+95000))};
+    const progress=(budget=95000)=>{end=Math.min(deadline,Math.max(end,performance.now()+budget))};
     let phase='initial view';
     const input=new AbortController();
     const cancel=event=>{if(event.isTrusted)input.abort()};
@@ -91,14 +149,33 @@ import {pgState} from './pg-state.js';
     };
     // The legend and its first coverage row can mount in separate,
     // expensive renders of the network data.
-    const find=target=>wait(()=>locate(target),target,
-      target==='@open-legend'||target.includes('[aria-label*="loading"')?150000:
-        recipe.page==='mode-network'&&target==='@coverage-5G'?95000:50000);
+    function waitLimit(target){
+      if(target==='@open-legend'||target.includes('[aria-label*="loading"'))return 150000;
+      if(recipe.page==='mode-network'&&target==='@coverage-5G')return 95000;
+      if(recipe.page==='mode-food'&&target==='@wheel-winner')return 85000;
+      // ProjectComparison measures the full-screen surface before its
+      // 45 s read of both maps. The divider appears only after both load.
+      if(comparison&&target==='@comparison-divider')return 95000;
+      // Match Field's separate archive index and layer reads. The two
+      // menus and Compare all depend on the same validated date list.
+      if(parcelDates&&['@parcel-from','@parcel-to','@parcel-run-comparison'].includes(target))return 65000;
+      if(parcelCompare&&target==='#[aria-label^="Parcel boundaries · "]')return 155000;
+      if(basemap&&target==='@area-counts')return 150000;
+      return 50000;
+    }
+    const find=target=>wait(()=>locate(target),target,waitLimit(target));
     async function mapGesture({action,x,y,toX,toY}){
       const parcel=action==='point'&&recipe.page==='mode-parcelmap';
+      const polygon=action==='point'&&basemap;
       const node=await wait(()=>{
         const hit=document.elementFromPoint(x,y);
         if(!hit?.matches('canvas.maplibregl-canvas'))return;
+        // The Explorer canvas is also present before the drawing toolbar
+        // opens. Only send vertices to a stationary map in Use area mode.
+        if(polygon){
+          if(!locate('Use area'))return;
+          for(const {map} of maps)if(map.getCanvas()===hit&&map.isMoving())return;
+        }
         if(!parcel)return hit;
         // The base map accepts taps while the parcel layer is still
         // downloading. Check the actual location after the camera stops.
@@ -109,7 +186,7 @@ import {pgState} from './pg-state.js';
           const features=map.queryRenderedFeatures([x-left,y-top]);
           if(features.some(f=>!['openmaptiles','ne2_shaded'].includes(f.source)))return hit;
         }
-      },parcel?'parcel boundaries':'map canvas',parcel?95000:5500);
+      },parcel?'parcel boundaries':polygon?'polygon drawing tools':'map canvas',parcel?95000:polygon?50000:5500);
       ensure();
       const send=(type,x,y,buttons)=>node.dispatchEvent(new MouseEvent(type,{
         view:window,bubbles:true,cancelable:true,buttons,button:0,clientX:x,clientY:y
@@ -133,6 +210,23 @@ import {pgState} from './pg-state.js';
           &&document.documentElement.dataset.shortcut,'starting screen',indoor?250000:170000);
         if(result!=='ready')throw Error('Could not open '+destination.shortcut);
         progress();
+      }
+      // Separate the first data load from subsequent control lookups.
+      // Keep the ordinary per-action limits and a hard whole-walk cap.
+      if(cold){
+        // prepareMap waits for the initial Explorer records before opening
+        // the basemap panel. Never act on an underlying Explorer control.
+        const marker=table?'@result-0':basemap?'@basemap-area':recipe.page==='open-unbc'?'@indoor-legend':projectStart(recipe);
+        if(!marker)throw Error('Missing project landmark');
+        // Match the recorded Results → Table journey. Field omits the
+        // viewport filter if Table opens before MapLibre reports bounds.
+        await wait(()=>{
+          if(table&&![...maps].some(({map,idle})=>idle&&map.getCanvas()?.isConnected&&
+            !map.isMoving()&&map.isStyleLoaded()&&map.areTilesLoaded()))return false;
+          return startingView(recipe,marker);
+        },table?'Results and map extent':marker,250000);
+        end=Math.min(deadline,performance.now()+195000);
+        ensure();
       }
       for(const step of recipe.actions){
         const {action,target,value}=step;
@@ -165,6 +259,9 @@ import {pgState} from './pg-state.js';
               await pause(125);
             }
             tap(el);
+            // Match the recorded chapter walk. Wait for Full map to
+            // become Story before looking for the new comparison surface.
+            if(comparison&&target==='@story-mode')await find('!Story');
             // IndoorDOM stays mounted on both renderers. Its floor picker
             // alone does not establish that the drawing was switched on.
             if(target==='@indoor-renderer'&&recipe.page==='unbc-info'){
@@ -178,7 +275,9 @@ import {pgState} from './pg-state.js';
           }
           default:return false;
         }
-        if(action!=='wait')progress();
+        if(action==='tap'&&(parcelCompare&&target==='@parcel-run-comparison'||
+           basemap&&target==='@preview-download'))progress(160000);
+        else if(action!=='wait')progress();
         await pause(action==='fill'?510:action==='point'?180:365);
       }
       phase='final view';

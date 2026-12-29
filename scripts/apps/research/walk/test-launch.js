@@ -11,6 +11,8 @@ import {tapSwift} from '../../test-binder.js';
 import source from './launches.cjs';
 import {pgState} from './pg-state.js';
 import {sheetFrame} from './tcger-sheet.js';
+import {swiftLabels} from './launch-swift.js';
+import scanMatch from './scan-match.cjs';
 import money from './tcger-prices.cjs';
 import {checkControls,checkPosition,counterpart} from './uikit-state.js';
 
@@ -40,6 +42,8 @@ if(args.includes('--resume')&&existsSync(root+'/results.json')){
   const old=JSON.parse(readFileSync(root+'/results.json','utf8'));
   assert.equal(report.engine,old.engine,'Use a separate result folder for each browser');
   for(const entry of old.items){
+    // Old label-only passes cannot be carried forward by a targeted retry.
+    if(entry.passed&&!scanMatch.currentMatchCapture(entry,root))continue;
     if(!requested.has(entry.id)){
       // A targeted retry must not discard successful cases in the same
       // folder. A changed recipe still invalidates its own evidence.
@@ -197,8 +201,7 @@ async function checkSwift(frame,id,item){
  item.keyboard=state.keyboard;
  const aliases=money.prices(id,[...desired.expected,...desired.absent]);
  if(aliases)item.prices=state.text.filter(t=>Object.hasOwn(aliases,t)||Object.values(aliases).includes(t));
- item.missing=desired.expected.filter(t=>!money.shown(state.text,t,aliases));
- item.unexpected=desired.absent.filter(t=>money.shown(state.text,t,aliases));
+ Object.assign(item,swiftLabels(id,state.text,desired.expected,desired.absent,aliases));
  item.icons=state.missing;
  const sheet=await frame.evaluate(sheetFrame);
  if(sheet){
@@ -261,8 +264,33 @@ async function checkExample(frame,example,item){
    assert(item.stable,'The isolated Swift view did not settle');
    assert.doesNotMatch(state.labels.join(' '),/Sample unavailable|Not authenticated/);
  }
+ // The asymmetric Close and Save history buttons used to hide the inline
+ // title. Verify the drawn text in the bar, not just its presence in Swift.
+ if(example.id==='isolated-pack-review'){
+   const labels=['Close','Save simulation','Save history'];
+   const bar=await frame.evaluate(names=>{
+     const host=window.__scHost;
+     const ops=host.renderer?._backdropList?.ops||host.list.ops;
+     const lines=ops.flatMap(op=>op.op==='text'?op.lines.map(line=>({
+       label:line.s,x:op.x+line.x,y:op.y+line.y,width:line.w,
+     })):[]);
+     return names.map(name=>lines.find(line=>line.label===name));
+   },labels);
+   assert(bar.every(line=>line&&line.width>0),'Missing toolbar label on the simulated opening');
+   const [close,title,save]=bar;
+   item.titleGaps=[title.x-close.x-close.width,save.x-title.x-title.width];
+   assert(item.titleGaps.every(gap=>gap>=8),'The simulated opening title overlaps a button');
+   assert(bar.every(line=>Math.abs(line.y-title.y)<5),'Expected an inline title');
+ }
  if(example.id==='card-preview-strip')assert(state.images.includes('symbol:plus'),'Missing card slot');
  assert(!state.labels.includes('Dashboard'),'The app opened its normal dashboard');
+ if(example.id==='isolated-scan-match'){
+   const png=await page.screenshot({scale:'css',timeout:16000});
+   item.matchCards=scanMatch.checkMatchCards(png,item.build,state.labels);
+   const path=root+'/'+item.id+'.png';
+   writeFileSync(path+'.next',png,{mode:0o600});
+   renameSync(path+'.next',path);
+ }
 }
 
 try{
@@ -347,7 +375,8 @@ try{
    }
    if(!browser.isConnected())throw Error('Browser closed. Resume this run with --resume.');
    item.ms=Math.round(performance.now()-start);
-   if(!item.passed || example || args.includes('--capture')&&!item.returned)
+   const capture=example || args.includes('--capture')&&!item.returned;
+   if(!item.passed || (capture&&!item.matchCards))
      await page?.screenshot({path:root+'/'+id+'.png',scale:'css',timeout:16000}).catch(()=>{});
    if(!item.passed){
      await page?.close().catch(()=>{});

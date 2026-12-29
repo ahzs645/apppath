@@ -125,9 +125,10 @@ async function read(page,id,title,folder) {
     await row.tap();
     await dismiss.last().waitFor({state:'detached'});
   }
+  let tabTap;
   for(let i=0;i<names.length;i++){
     if(i){
-      if(layout==='tabs')await byId('tab-'+i).tap();
+      if(layout==='tabs')await byId('tab-'+i).tap(tabTap);
       else if(layout==='article')await choose(i-1,i);
       else await next.tap();
     }
@@ -166,7 +167,7 @@ async function read(page,id,title,folder) {
     else if(i===names.length-1||layout==='article')
       await trace.capture(key,menu,'chapters','Chapters and sharing');
     else if(layout==='tabs')
-      await trace.capture(key,byId('tab-'+(i+1)),'tab-'+(i+2),'Chapter '+(i+2));
+      tabTap=await trace.capture(key,byId('tab-'+(i+1)),'tab-'+(i+2),'Chapter '+(i+2));
     else await trace.capture(key,next,'next','Next chapter');
     report.chapters.push({key:'chapter-'+(i+1),label:names[i],...metrics,...rendering});
     audit('progress');

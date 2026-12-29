@@ -16,7 +16,9 @@ The [renderer lab](https://projects.ahmadjalil.com/apppath/lab/) also compares R
 
 [Open the UNBC floor menu](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker) over the campus map. Choose a level, tap a room, or follow [an example route](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-follow). [Map information](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-info) contains display settings and source information.
 
-The [MapLibre guide](scripts/apps/MAPLIBRE.md) lists direct links, supported gestures, map credits, terrain data and checks against the iPhone app.
+Follow the [outdoor paths](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-paths) or open [Northern Sport Centre](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-sport-centre) on its main floor. The [MapLibre guide](scripts/apps/MAPLIBRE.md) lists supported gestures, map credits, terrain data and checks against the iPhone app.
+
+In Ski Hills, [start The Last Spike](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike) at Revelstoke or open [Ride options](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-options) to change equipment, camera and light. The [ride guide](scripts/apps/pgmaps/RIDE.md) explains the 3D renderer and controls.
 
 ## Compare recorded journeys
 

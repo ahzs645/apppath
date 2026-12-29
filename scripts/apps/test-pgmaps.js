@@ -14,6 +14,15 @@ mkdirSync(out, { recursive: true });
 const root = new URL('lab/pgmaps-uikit/', process.env.PAGES_URL || 'http://127.0.0.1:4677/');
 const auditScale=Number(process.env.PGMAPS_TEST_SCALE||1);
 assert(Number.isFinite(auditScale)&&auditScale>=1&&auditScale<=6);
+// "Now" in Ski Hills derives light and snow colour from the sun. To compare
+// a capture, match the camera's UTC timestamp while leaving animation frames,
+// network delays and the deployed app's clock untouched.
+const captureTime = process.env.PGMAPS_CAPTURE_TIME;
+if (captureTime) {
+  assert(process.env.PGMAPS_CAPTURE_DIR, 'A reference time is only for screenshot comparisons');
+  assert(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(captureTime) &&
+    Number.isFinite(Date.parse(captureTime)), 'Provide the capture time in UTC, including seconds');
+}
 const browser = await chromium.launch({
   executablePath: chromePath(),
   args: ['--enable-unsafe-swiftshader','--mute-audio'],
@@ -36,6 +45,7 @@ const errors = [];
 async function newPage(){
 await p?.close().catch(()=>{});
 p=await context.newPage();
+if (captureTime) await p.clock.setFixedTime(new Date(captureTime));
 visits=0;
 await observeMaps(p);
 p.on('pageerror', (e) => {
@@ -245,15 +255,25 @@ async function visit(id, title, route) {
         const frame = document.querySelector('iframe[data-widget=SkiRide]');
         const doc = frame?.contentDocument;
         const canvas = doc?.querySelector('canvas.ride-canvas');
+        const timer = doc?.querySelector('.hud-timer-value');
+        const family = timer && doc.defaultView.getComputedStyle(timer).fontFamily.split(',')[0].replaceAll('"','');
         return {
           scripts: frame?.sandbox.contains('allow-scripts'),
           width: canvas?.clientWidth, height: canvas?.clientHeight,
           pixels: canvas?.width * canvas?.height,
+          face: document.documentElement.dataset.appFont, family,
+          registered: !!doc && [...doc.fonts].some((face) =>
+            face.family.replaceAll('"','') === family && face.status === 'loaded'),
           gear: doc?.querySelector('.hud-gear-value')?.textContent,
           saved: localStorage.getItem('hart-ski-gear'),
         };
       });
       assert(rendered.scripts && rendered.pixels > 0 && rendered.width > 260 && rendered.height > 380);
+      const expectedFace = { inter: 'AppPath Inter', 'sf-pro': 'AppPath SF Pro' }[rendered.face];
+      if (expectedFace) {
+        assert.equal(rendered.family, expectedFace, 'Ride timer used a different font from its app');
+        assert(rendered.registered, 'The ride frame did not load its own copy of the app font');
+      }
       assert.equal(rendered.saved, null, 'A preview wrote a gear preference in a fresh profile');
       assert.equal(rendered.gear, 'Skis');
       if (id === 'ski-last-spike-paused') await testId('ride-resume').waitFor();

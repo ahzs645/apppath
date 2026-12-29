@@ -6,16 +6,43 @@ import { attachKeyboard } from './keyboard.js';
 export { tabBar };
 window.AppPathFont = typography;
 
+// Swift's generated loader checks the module's realm with instanceof.
+// A direct link, cross-origin embedding or an engine unable to clone
+// WebAssembly modules uses the ordinary loader.
+export async function swiftOptions(app) {
+  const source = window.frameElement?.appPathSwift;
+  if (source?.app !== app) return;
+  try {
+    const module = structuredClone(await source.program);
+    if (module instanceof WebAssembly.Module) return { module };
+  } catch {
+    // Older engines can clone other types but reject WebAssembly modules.
+  }
+}
+
 function statusBar(time,listing=false) {
   const status = document.createElement('div');
   status.className='ap-status';
   status.setAttribute('aria-hidden','true');
-  status.innerHTML='<div class="ap-clock"></div><span class="ap-island"></span><div class="ap-battery">'+
-    '<svg viewBox="0 0 86 16" fill="currentColor"><g opacity=".25">'+
+  // Field's status area uses two rows of cellular marks. Keep the normal
+  // dynamic clock and the unnumbered battery in both colour schemes.
+  const field=!listing && document.documentElement.dataset.device==='pgmaps';
+  const indicators=field?
+    [5,4,2.67,1.33].map((y,i)=>{
+      const x=5.75+i*16/3;
+      return '<rect x="'+x+'" y="'+y+'" width="3.33" height="'+(9.67-y)+'" rx="1.6"/>'+
+        '<rect x="'+x+'" y="11.33" width="3.33" height="3.67" rx="1.6"/>';
+    }).join('')+
+    '<path d="M32.9 6.05a11.42 11.42 0 0 1 15.55 0M36.15 9.39a6.9 6.9 0 0 1 9.05 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+    '<path d="M38.32 12.07Q40.66 10.46 43.05 12.07Q43.76 12.6 43.06 13.24L41.55 14.61Q40.69 15.4 39.82 14.61L38.28 13.24Q37.64 12.61 38.32 12.07Z"/>'+
+    '<rect x="56.75" y="1.67" width="25" height="13.66" rx="4.25"/><path opacity=".3" d="M82.61 6.1a2.53 2.53 0 0 1 0 4.8Z"/>':
+    '<g opacity=".25">'+
     (listing?[6,9,12,15].map((h,i)=>'<rect x="'+(i*5.55)+'" y="'+(15-h)+'" width="4.2" height="'+h+'" rx="1.2"/>').join(''):
     [2,8,14,20].map(x=>'<circle cx="'+x+'" cy="13.5" r="1.8"/>').join(''))+
     '</g><path d="M30 5.2a12.5 12.5 0 0 1 17 0m-14.1 3.3a8.5 8.5 0 0 1 11.2 0m-8.2 3.1a4 4 0 0 1 5.2 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
-    '<path d="M35 11.8q3.5-3 7 0l-3.5 3.4Z"/><rect x="56.5" y="1" width="26.5" height="13.8" rx="4"/><path d="M84 5.5a2.8 2.8 0 0 1 0 4.9Z"/></svg></div>';
+    '<path d="M35 11.8q3.5-3 7 0l-3.5 3.4Z"/><rect x="56.5" y="1" width="26.5" height="13.8" rx="4"/><path d="M84 5.5a2.8 2.8 0 0 1 0 4.9Z"/>';
+  status.innerHTML='<div class="ap-clock"></div><span class="ap-island"></span><div class="ap-battery">'+
+    '<svg viewBox="0 0 86 16" fill="currentColor">'+indicators+'</svg></div>';
   const clock=status.firstElementChild;
   if(listing)status.querySelector('svg g').removeAttribute('opacity');
   const tick=()=>{

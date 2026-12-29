@@ -69,7 +69,8 @@ async function verify(row,item){
  if(await page.locator('#live').getAttribute('aria-pressed')!=='true')await page.locator('#live').click();
  await page.waitForFunction(id=>location.hash.slice(1).replace(/^live=/,'')===id&&
    document.querySelector('#mount iframe')?.dataset.key===id&&
-   ['manual','ready'].includes(document.querySelector('#mount').dataset.state),id,{timeout:310000});
+   ['manual','ready'].includes(document.querySelector('#mount').dataset.state),id,
+   {timeout:id.startsWith('ski-last-spike')?475000:310000,polling:250});
  const frame=page.frameLocator('#mount iframe').locator('#left .surface iframe');
  assert.equal(await page.frameLocator('#mount iframe').locator('.surface iframe').count(),1);
  const phone=await (await frame.elementHandle()).contentFrame();
@@ -138,6 +139,17 @@ async function verify(row,item){
    else output.landmark=Array.from(document.querySelectorAll('[aria-label]')).some(e=>
      e.ariaLabel?.startsWith(title+'. ')&&!/loading/i.test(e.ariaLabel));
    output.failure||=/The source took too long|The campus map took too long|Could not load terrain/.test(body);
+   if(id.startsWith('ski-last-spike')){
+     const widget=document.querySelector('iframe[data-widget=SkiRide]');
+     const canvas=widget?.contentDocument?.querySelector('canvas.ride-canvas');
+     output.widget=widget?.dataset.widget;
+     output.widgetVisible=!!(widget?.sandbox.contains('allow-scripts')&&canvas?.width&&canvas.height&&
+       canvas.clientWidth&&canvas.clientHeight);
+     const panel=document.querySelector('.pg-sheet[aria-label="Ride options"]');
+     output.landmark&&=output.widgetVisible&&(id==='ski-last-spike'?
+       !!document.querySelector('[aria-label="Pause ride"]'):id.endsWith('-paused')?
+       !!byId('ride-resume'):panel?.dataset.detent===(id.endsWith('-expanded')?'large':'medium'));
+   }
    if(id==='open-cloudburst'||(via||id)==='open-unbc'){
      const cloud=id==='open-cloudburst';
      const widget=document.querySelector('iframe[data-widget='+(cloud?'TerrainDOM':'IndoorDOM')+']');
@@ -159,6 +171,15 @@ async function verify(row,item){
    (!s.maps.length||s.maps.every(m=>m.ready&&m.quiet>400)&&s.maps.some(m=>m.features));
  const start=Date.now();
  let state=await screen();
+ // The outer watchdog can fire during the last expensive map paint. Only
+ // accept a later ready signal for the same live screen and frame.
+ if(item.status==='manual'&&good(state)){
+   item.status=await page.evaluate(id=>{
+     const mount=document.querySelector('#mount');
+     const key=location.hash.slice(1).replace(/^live=/,'');
+     return key===id&&mount.querySelector('iframe')?.dataset.key===id?mount.dataset.state:'changed';
+   },id);
+ }
  while(item.status==='ready'&&!good(state)&&Date.now()-start<31000){
    await page.waitForTimeout(500);
    state=await screen();

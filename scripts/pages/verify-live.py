@@ -79,7 +79,7 @@ def main():
     if missing:
         raise ValueError("Missing expected public files " + ", ".join(sorted(missing)))
     if not args.all:
-        files = {k: v for k, v in files.items() if k in CORE or k.startswith(("lab/views/", "lab/support/"))}
+        files = {k: v for k, v in files.items() if k in CORE or k.startswith(("lab/views/", "lab/support/", "lab/pgmaps/"))}
     count = len(files)
     print("Checking", count, "canonical URLs against", revision, flush=True)
     failures = {}

@@ -127,7 +127,12 @@ dialog.ap-choice-host{
    app's accent on the active map and restore it on dismissal. */
 @media (forced-colors:none) and (prefers-contrast:no-preference){
   html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
-    .pg-tabs[data-control=UITabBar] button[aria-selected=true]{color:#8e8e93}
+    .pg-tabs[data-control=UITabBar][data-appearance=light]{
+      --ink:rgb(0 0 0 / 77%);
+      --dimmed-tab:rgb(0 0 0 / 45%);
+    }
+  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
+    .pg-tabs[data-control=UITabBar] button[aria-selected=true]{color:var(--dimmed-tab,#8e8e93)}
 }
 dialog.ap-choice-host:has([data-ios-surface=floor])::backdrop{background:transparent}
 .ap-popover[data-ios-surface=floor]{

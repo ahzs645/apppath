@@ -1,7 +1,7 @@
 import React from 'react';
 
-// Original template artwork for the PGMaps controls. Both the DOM tab bar and
-// the Expo image adapter use the same geometry. Holes are transparent, so a
+// Original template artwork for the PGMaps controls. The DOM tab bar and
+// Expo adapter share the templates. Holes are transparent, so a
 // selected icon still shows the tint and moving content of the glass behind it.
 const stroke = (d, width = 2.2) => ({ d, width });
 const fill = (d) => ({ d });
@@ -37,8 +37,6 @@ function compassTicks(solid) {
   return d;
 }
 
-const mapOutline =
-  'M2 7Q2 5.9 3 5.5L9 3.05Q9.95 2.68 11 3.1L17.1 5.7Q18 6.1 18.95 5.7L24.05 3.6Q26 2.8 26 4.9V21Q26 22.1 25 22.5L19 24.95Q18.05 25.32 17 24.9L10.9 22.3Q10 21.9 9.05 22.3L3.95 24.4Q2 25.2 2 23.1Z';
 const squares = [
   [7.85, 7.85],
   [20.15, 7.85],
@@ -88,6 +86,18 @@ const glyphs = new Map(
       fill(circle(14, 14, 12.8) + compassTicks(true) + 'M7.1 20.9L11 11L20.9 7.1L17 17Z'),
       fill('M9.65 18.35L12.15 12.26L15.74 15.85Z'),
     ],
+    // The tab bar uses a solid compass face and a lighter grid. The
+    // Explorer catalogue still uses the graduated compass above.
+    'tab.safari.fill': [
+      fill(
+        circle(13.7, 14.15, 12.5) +
+          'M7.43 19.62L10.82 12.22Q11.18 11.48 11.97 11.08L19.31 7.79Q20.73 7.16 20.13 8.58L16.7 16.02Q16.42 16.66 15.56 17.06L8.21 20.44Q6.79 21.01 7.43 19.62Z',
+      ),
+      dot(13.7, 14.15, 1.62),
+    ],
+    'tab.square.grid.2x2': [
+      stroke(squares.map(([x, y]) => rect(x - 4.15, y - 4.4, 8.5, 8.5, 1.35)).join(''), 1.82),
+    ],
     'square.grid.2x2': [stroke(grid(8.56, 2.3), 2.12)],
     'square.grid.2x2.fill': [fill(grid(10.5, 3.06))],
     bookmark: [
@@ -101,7 +111,13 @@ const glyphs = new Map(
         'M4.77 24.5V5.5Q4.77 1.9 8.45 1.9H19.55Q23.23 1.9 23.23 5.5V24.5C23.23 26.3 21.97 26.91 20.48 25.79L14 21.13L7.52 25.79C6.03 26.91 4.77 26.3 4.77 24.5Z',
       ),
     ],
-    map: [stroke(mapOutline, 2.17), stroke('M10 3V22M18 6V25', 2.07)],
+    map: [
+      stroke(
+        'M2.68 8Q2.68 7.28 3.34 6.92L9.55 3.32Q10.21 2.93 10.99 3.34L17.97 7.2L24.85 3.45Q25.85 2.91 25.85 4.04V20.16Q25.85 20.98 25.09 21.4L18.95 24.86Q18.08 25.32 17.25 24.85L10.3 21.01L3.65 24.67Q2.68 25.24 2.68 24.15Z',
+        1.97,
+      ),
+      stroke('M10.3 3.25V21.01M18.04 7.2V24.96', 1.98),
+    ],
     'map.fill': [
       fill(
         'M1.05 7Q1.05 5.18 2.65 4.57L9.1 1.94V22.78L3.88 25.02Q1.05 26.32 1.05 23.3Z' +
@@ -203,7 +219,7 @@ const glyphs = new Map(
         2.16,
       ),
     ],
-    'chevron.up.chevron.down': [stroke('M7.8 9.7L14 3.5L20.2 9.7M7.8 18.3L14 24.5L20.2 18.3', 2.55)],
+    'chevron.up.chevron.down': [stroke('M7.2 10.09L14.2 3.44L21.22 10.09M7.2 17.97L14.2 24.61L21.22 17.97', 2.16)],
     'rectangle.split.2x1': [stroke(rect(2.1, 4.37, 23.8, 19.26, 3.62) + 'M14 4.37V23.63', 2.06)],
     'rectangle.split.1x2': [stroke(rect(2.1, 4.37, 23.8, 19.26, 3.62) + 'M2.1 14H25.9', 2.06)],
     'text.alignleft': [stroke('M3.1 5H24.9M3.1 11H18.3M3.1 17H24.9M3.1 23H18.3', 2.2)],
@@ -666,6 +682,51 @@ const glyphs = new Map(
     'cloud.drizzle.fill': [fill(shower), stroke(spray(20.67, 23.7), 2.06)],
     'cloud.heavyrain.fill': [fill(shower), stroke(heavy, 1.95)],
     'play.fill': [fill('M5.8 5.3Q5.8 1.2 9.6 3.4L24.35 12Q27.77 14 24.35 16L9.6 24.6Q5.8 26.8 5.8 22.7Z')],
+    // MapChrome requests medium weight. The symbol frames remain unchanged.
+    'medium.map': [
+      stroke(
+        'M2.4 8Q2.4 7.28 3.11 6.84L9.14 3.5Q10 3.02 10.86 3.5L17.94 7.25L24.49 3.82Q25.6 3.21 25.6 4.49V20.1Q25.6 20.85 24.86 21.3L18.78 24.57Q17.94 25.02 17.13 24.57L10.05 20.93L3.43 24.36Q2.4 24.92 2.4 23.78Z',
+        2.28,
+      ),
+      stroke('M10.05 3.35V20.93M17.94 7.25V24.62', 2.28),
+    ],
+    'medium.magnifyingglass': [
+      stroke(circle(11.72, 11.72, 8.77), 2.7),
+      stroke('M18.22 18.22L24.79 24.79', 3.45),
+    ],
+    'medium.info.circle': [
+      stroke(circle(14.22, 14.22, 11.25), 2.46),
+      dot(14.2, 8.55, 1.64),
+      stroke('M12.15 13H14.55V19.85M11.65 19.85H17.3', 2.02),
+    ],
+    'medium.location.fill': [
+      fill('M1.64 11.69L22.85 1.9C24.76 1.08 26.17 2.51 25.24 4.5L15.6 25.4C14.71 27.38 11.98 26.75 11.98 24.61V15.1H2.39C.32 15.1-.21 12.57 1.64 11.69Z'),
+    ],
+    'medium.point.topleft.down.to.point.bottomright.curvepath': [
+      stroke(
+        circle(8.3, 5.96, 2.58) + circle(20.22, 22.24, 2.58) +
+          'M8.3 8.6C8.3 16.2 20.22 11.72 20.22 19.68',
+        2.03,
+      ),
+    ],
+    'medium.chevron.down': [stroke('M4.34 9.68L14.06 19.15L23.64 9.68', 2.59)],
+    // The iOS RideButton uses larger, heavier artwork than the surrounding map.
+    'ride.pause.fill': [fill(rect(6.35, 3.75, 6.1, 20.5, 1.5) + rect(15.5, 3.75, 6.1, 20.5, 1.5))],
+    'ride.arrow.clockwise': [
+      stroke('M23.2 15.7A9.4 9.4 0 1 1 13.8 6.3H18.3M13.4 1.4L18.4 6.3L13.4 11.4', 2.32),
+    ],
+    'ride.map': [
+      stroke('M2.65 8Q2.65 7.1 3.55 6.65L9.1 3.75Q10 3.2 11 3.75L16.9 6.9Q17.7 7.35 18.55 6.9L24 4Q25.35 3.25 25.35 4.9V20.2Q25.35 21 24.4 21.5L18.7 24.55Q17.8 25 16.8 24.55L11 21.3Q10.1 20.75 9.1 21.3L3.9 24.15Q2.65 24.85 2.65 23.4Z', 2.18),
+      stroke('M10.1 3.7V21M17.75 7.2V24.45', 2.15),
+    ],
+    'ride.ellipsis': [fill(circle(4.75, 14, 2.4) + circle(13.55, 14, 2.4) + circle(22.35, 14, 2.4))],
+    'ride.arrow.triangle.2.circlepath': [
+      stroke('M6.94 8.15A9.38 9.38 0 0 1 22.93 14.8M20.16 21.47A9.38 9.38 0 0 1 4.17 14.8', 2.05),
+      fill('M1.8 16.1Q1 16.1 1.5 15.25L3.8 12Q4.25 11.4 4.7 12L7 15.25Q7.6 16.1 6.7 16.1ZM20.3 13.35Q19.5 13.35 20 14.2L22.3 17.45Q22.75 18 23.2 17.45L25.5 14.2Q26.1 13.35 25.2 13.35Z'),
+    ],
+    'ride.wind': [
+      stroke('M1.4 9.45Q6.4 7.9 12.2 9.2C19 10.75 17.4 2 12.6 3.95Q11.75 4.3 11.4 5.6M1.4 14.45Q8.3 13 15.8 15.1C29.8 19.3 27.8 6.2 21.2 9Q19.6 9.6 19.2 11M1.4 19.6Q8 18.1 14.15 19.7C20.1 21.65 13.3 29 11.1 22.8', 1.83),
+    ],
     'pause.fill': [fill(rect(5.58, 3.9, 6.3, 20.2, 1.61) + rect(16.12, 3.9, 6.3, 20.2, 1.61))],
     'person.fill': [
       dot(14, 7.31, 5.42),
@@ -699,7 +760,7 @@ export function glyphSource(systemName) {
 export function Glyph({ name, active }) {
   const selected = active ? name + '.fill' : name;
   const key = glyphs.has(selected) ? selected : name;
-  const geometry = glyphs.get(key);
+  const geometry = glyphs.get('tab.' + key) || glyphs.get(key);
   if (!geometry) return null;
   return (
     <svg

@@ -35,6 +35,8 @@ Follow the [outdoor paths](https://projects.ahmadjalil.com/apppath/AppPath-Views
 
 [The Last Spike](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike) opens the upper start. Use [Pause](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-paused) to see run information, or compare [Ride options](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-options) with the [expanded panel](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike-expanded). Each link starts a new session. A saved equipment preference takes priority over the initial choice of skis. The scene uses the simulator’s actual terrain, clock and weather. Computers without GPU acceleration can take longer to draw the first frame. [Ride details and checks](scripts/apps/pgmaps/RIDE.md).
 
+On supported browsers, **Prefer SmartImposter** appears above The Last Spike. On a narrow screen the button reads **GPU**. Confirm **Restart ride** to try WebGPU for this run. This resets the ride and may download up to 34 MB of graphics files from PGMaps. Open **Ride options** and scroll to **Renderer** to check which engine is drawing the hill. Reloading or sharing the link starts the default Three.js ride again.
+
 ### Try a card combination
 
 Select **TCGer** and **Card picker**, or open [Twilight then Flame](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-pick-1-8). The app creates a temporary **Weekend trades** binder. Compare it with [Flame then Twilight](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-pick-8-1). Both show the same two cards in the order you chose. [Two copies of Twilight](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#uikit-pick-1-1) shows one row with quantity 2. Try the plus or minus buttons, then open Home to see the totals change. [How the picker is tested](scripts/apps/research/walk/uikit-search.md#card-picker).
@@ -48,6 +50,8 @@ Open [Deprived and far from jobs](https://projects.ahmadjalil.com/apppath/AppPat
 The [IEA Data Centre Map](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#project-iea-data-centres) needs a local PGMaps hub snapshot for its pins. Use **Choose snapshot** with a matching `hubs.json` or `hubs.json.gz`. The reader validates up to 10,000 records and 2 MiB of expanded JSON. It keeps the file in the current reader's memory. The guide image shows the starting prompt. The underlying basemap still uses public map services.
 
 ### Iterate programmatically
+
+When you switch views, the gallery starts a fresh Swift instance. Browsers that can clone WebAssembly modules reuse the compiled program for each app while this tab stays open. That saves a download and compilation on subsequent visits. Each instance gets its own memory, navigation and sample edits. Site preferences such as equipment can persist across rides. A direct app link can start without the gallery.
 
 [Download the public JSON](https://projects.ahmadjalil.com/apppath/lab/views/catalogue.json). Each entry has an `id`, `app`, `group`, `title` and a `url` relative to the **site root**. Chapter numbers start at 1. Use `parent` to group the chapter and map entries for one story.
 
@@ -101,10 +105,15 @@ npm run check:site
 npm run test:support
 npm run test:device-fonts
 npm run test:views
+npm run test:view-programs
+npm run test:view-header
+npm run test:view-ride
 npm run test:views -- uikit-search-card project-example-sidecar-slideshow--chapter-1
 npm run test:views -- uikit-pick-1 uikit-pick-1-1 uikit-pick-1-8 uikit-pick-8-1
 npm run test:views -- project-score-preset-deprived-far-from-jobs project-score-preset-far-from-care-after-snow project-iea-data-centres
 ```
+
+`test:view-programs` checks fresh Swift state and counts module downloads across five visits. `test:view-header` tests the narrow header and confirmation dialog with empty phone frames. `test:view-ride` uses a simulated GPU adapter and blocks the graphics manifest to exercise the real Three.js fallback. Use the [separate online check](scripts/apps/pgmaps/RIDE.md) to test a real WebGPU frame.
 
 `test:views` uses Chromium by default. Add `-- --webkit` for a compatible Playwright WebKit installation. It opens the public HTML, checks the selected frame, verifies the direct link and inspects the narrow layout, filtering and playback controls. Use `PAGES_URL` with a trailing slash to test the deployed build. Use [the page test](scripts/apps/test-pgmaps.js), [reader checks](scripts/apps/test-chapters.js) and [control checks](scripts/apps/test-controls.js) for deeper assertions.
 

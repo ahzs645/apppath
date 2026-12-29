@@ -62,7 +62,11 @@ The larger set includes all 23 original cases. It is separate from the 19 Swift 
 
 The scanner match picker has two inputs per build, one for a matching card and one for a removed scan. Four project cases come from [inline presentations](inline-cases.py) in the model installer, catalogue installer, deck picker and scanner printing picker. The audit checks each owner's file and the linked presentation body. Opening a parent view cannot count as opening its sheet.
 
+The project deck and printing sheets use the two Lightning Bolt printings from `Services/LocalSampleCatalog.swift`. The submission calls the second printing **Double Masters**. The later project calls it **Double Masters 2022** and keeps the same card ID. The generator checks that project's names and IDs before compiling. The app also checks the order of both printings at launch. If the sample data changes, recheck the pinned catalogue before updating the expected labels.
+
 The [offline cases](offline-cases.py), [library and trade cases](library-cases.py), [pack and ledger cases](pack-cases.py) and [detail cases](detail-cases.py) use local sample values. Private copies remove side effects such as submitting forms, requesting a model or starting a transaction. They show the initial layout. A successful capture does not establish that a camera, server or account operation ran.
+
+The release preview is 440 points wide. The project preview is 402 points wide. In the project preview the heading **Recent Debug Captures** ends with an ellipsis. The [detail generator](detail-cases.py) checks the full title in Swift and the exact displayed text at each width. For the pack review sheet the [browser check](test-launch.js) also measures the space between **Close**, **Save simulation** and **Save history**.
 
 ### Reproduce the expanded check
 

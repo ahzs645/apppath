@@ -142,6 +142,11 @@ const noExtraMarks = []`,
   edit('id="campus-roads"', `id="campus-roads" layout={{ visibility: ground ? 'none' : 'visible' }}`);
   edit("'fill-opacity': 0.8,", "'fill-opacity': ground ? 1 : 0.8,");
   edit('  visible: boolean', '  paths: boolean\n  visible: boolean');
+  // The native source press bubbles to FieldMap. GL JS dispatches once.
+  // Leave the building fill in place, but let FieldMap pass taps through
+  // to PGMaps' floor hit tester while its WebGL drawing covers the fill.
+  const outdoorPress = 'onPress={({ nativeEvent: { features, lngLat } }) => {';
+  edit(outdoorPress, outdoorPress.replace('onPress={', 'onPress={mesh ? undefined : '));
   edit('          if (floor) return', '          if (floor || !overlay.paths) return');
   edit('visibility: !floor && !trip ?', 'visibility: overlay.paths && !floor && !trip ?');
   edit(

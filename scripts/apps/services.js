@@ -1,8 +1,10 @@
+import { files } from './memory-files.js';
+
 // Per-frame, in-memory services. This comparison must never write to a device or a real account.
 const dbs = new Map(),
-  files = new Map(),
   directories = new Set();
 let ready, engine;
+
 export function prepareSQLite() {
   // The tracking journal reads its current session synchronously on mount.
   // Share the same SQL.js instance and database names with asynchronous opens.

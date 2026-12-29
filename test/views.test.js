@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { runInNewContext } from 'node:vm';
 import { buildViews, catalogue } from '../scripts/apps/views/build.js';
 import { checkpoints, selectViews } from '../scripts/apps/views/batch.js';
 import { isVisible } from '../scripts/apps/views/ready.js';
@@ -257,7 +258,9 @@ test('Ski destinations wait for the in-ride canvas and the selected control or d
     doc.querySelector = (selector) => {
       if (selector === 'iframe[data-widget="SkiRide"]') return {
         sandbox: { contains: (token) => !blocked && token === 'allow-scripts' },
-        contentDocument: { querySelector: (key) => !minimapOnly || key === 'canvas' ? canvas : null },
+        contentDocument: {
+          querySelector: (key) => key === (minimapOnly ? 'canvas' : 'canvas.ride-canvas') ? canvas : null,
+        },
       };
       if (selector === '[aria-label="Pause ride"]') return playing;
       if (selector === '[data-testid="ride-resume"]') return paused;
@@ -274,6 +277,57 @@ test('Ski destinations wait for the in-ride canvas and the selected control or d
   assert.equal(check('-options', { menu: 'medium' }), 'ready');
   assert.equal(check('-expanded', { menu: 'medium' }), undefined);
   assert.equal(check('-expanded', { menu: 'large' }), 'ready');
+});
+
+test('A graphics failure pauses playback even if the ski shortcut has yet to finish', () => {
+  const row = catalogue().find(r => r.id === 'ski-last-spike');
+  const doc = mapDocument('Revelstoke Mountain Resort');
+  doc.querySelector = (selector) => selector === '[data-testid="ride-graphics-error"]';
+  assert.equal(isVisible(doc, row), 'manual');
+  doc.documentElement.dataset.shortcut = 'ready';
+  assert.equal(isVisible(doc, row), 'manual');
+});
+
+test('The renderer preference belongs to one confirmed start and does not travel in a link', () => {
+  const source = readFileSync(new URL('../scripts/apps/views/open-panel.js', import.meta.url), 'utf8');
+  const frame = {};
+  function visit(id, page = 'open-ski-hills') {
+    const window = { frameElement: frame };
+    const location = { href: 'https://example.test/?page=' + page + '&ap-view=' + id + '&preferSmartImposter=true' };
+    const document = { documentElement: { dataset: {} } };
+    const panels = { 'ski-last-spike': 'open-ski-hills', 'ski-last-spike-options': 'open-ski-hills' };
+    runInNewContext(source, { window, document, URL, location, panels });
+    return window.previewDestination.preferSmartImposter;
+  }
+  assert.equal(visit('ski-last-spike'), false);
+  frame.appPathRidePreference = 'smartimposter';
+  assert.equal(visit('ski-last-spike'), true);
+  assert.equal(visit('ski-last-spike'), false);
+  frame.appPathRidePreference = 'smartimposter';
+  assert.equal(visit('ski-last-spike-options'), false);
+  assert.equal(visit('ski-last-spike'), false);
+  frame.appPathRidePreference = 'smartimposter';
+  assert.equal(visit('ski-last-spike', 'open-unbc'), undefined);
+  assert.equal(visit('ski-last-spike'), false);
+});
+
+test('An unpainted WebGPU surface cannot borrow readiness from the original ski canvas', () => {
+  const row = catalogue().find(r => r.id === 'ski-last-spike');
+  const doc = mapDocument('Revelstoke Mountain Resort');
+  doc.documentElement.dataset.shortcut = 'ready';
+  const standby = { width: 402, height: 874, clientWidth: 402, clientHeight: 874 };
+  const active = { ...standby, width: 0 };
+  const widget = {
+    sandbox: { contains: token => token === 'allow-scripts' },
+    contentDocument: {
+      querySelector: key => key === '[data-engine="smartimposter"]' ? { querySelector: () => active } : standby,
+    },
+  };
+  doc.querySelector = key => key === 'iframe[data-widget="SkiRide"]' ? widget : key === '[aria-label="Pause ride"]';
+  assert.equal(isVisible(doc, row), undefined);
+  active.width = 201;
+  active.height = 437;
+  assert.equal(isVisible(doc, row), 'ready');
 });
 
 test('Campus waits for its map controls and permits the maneuver card in place of the legend', () => {

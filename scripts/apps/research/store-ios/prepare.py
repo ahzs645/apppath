@@ -10,7 +10,8 @@ import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from swiftanywhere import body, preview_factories, preview_root, replace, scanner_session, search_drawer
+from swiftanywhere import (append_preview_factory, body, preview_factories, preview_root,
+                           replace, scanner_session, search_drawer)
 
 
 def isolate_sheets(text):
@@ -188,7 +189,7 @@ def prepare(project, dest):
     patch("TCGerApp.swift", lambda t: preview_root(t, "release"))
     patch("Views/CardScannerView.swift", scanner_session)
     for path, factory in preview_factories("release").items():
-        patch(path, lambda s: s + factory)
+        patch(path, lambda s: append_preview_factory(path, s, factory))
     # Use the available Core Image overload. There is no Apple Core ML runtime
     # in WASI, so propagate the same modelUnavailable state as an unbundled
     # model on the device. No synthetic predictions or camera frames.

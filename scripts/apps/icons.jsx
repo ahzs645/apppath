@@ -18,10 +18,12 @@ function rasterize(uri) {
   }
   return cache.get(uri);
 }
-function Icon({ name, systemName, size = 20, color = '#14161a' }) {
+function Icon({ name, systemName, variant, size = 20, color = '#14161a' }) {
   const [png, set] = useState();
   const fill = typeof color === 'string' && CSS.supports('color', color) ? color : '#14161a';
-  const src = 'data:image/svg+xml,' + encodeURIComponent((glyphSource(systemName) || ICON_DATA[name]).replaceAll('currentColor', fill));
+  const custom = variant && glyphSource(variant + '.' + systemName);
+  const drawing = custom || glyphSource(systemName) || ICON_DATA[name];
+  const src = 'data:image/svg+xml,' + encodeURIComponent(drawing.replaceAll('currentColor', fill));
   useEffect(() => {
     if (PEACH) {
       let live = true;
@@ -44,8 +46,16 @@ function Icon({ name, systemName, size = 20, color = '#14161a' }) {
 export const lucide = Object.fromEntries(
   Object.keys(ICON_DATA).map((name) => [name, (props) => <Icon {...props} name={name} />]),
 );
-export function SymbolView({ name, tintColor, size = 19 }) {
+export function SymbolView({ name, tintColor, variant, weight, size = 19 }) {
   const key = (name?.ios ?? name ?? '').replace?.(/\.fill$/, '');
   const symbol = symbols[name?.ios ?? name] || symbols[key] || 'Circle';
-  return <Icon systemName={name?.ios ?? name} name={symbol} size={size} color={tintColor || '#136ee9'} />;
+  return (
+    <Icon
+      systemName={name?.ios ?? name}
+      name={symbol}
+      variant={variant ?? (weight === 'medium' ? 'medium' : undefined)}
+      size={size}
+      color={tintColor || '#136ee9'}
+    />
+  );
 }

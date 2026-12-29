@@ -6,7 +6,7 @@ try {
   const classic=new URLSearchParams(location.search).get('controls')==='classic';
   await AppPathDevice.initialize(classic?'classic':kind,{route:new URLSearchParams(location.search).get('page')});
   const { init } = await import('./uikit/index.js');
-  await init();
+  await init(kind === 'pgmaps' ? await AppPathDevice.swiftOptions?.('PGMaps') : undefined);
   if (window.appPathUIKit?.name !== 'UIKitWeb') throw Error('UIKitWeb failed to initialize');
   await import('./uikit.js');
   await import(new URL('bundle.js', window.mobileBase));
