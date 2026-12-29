@@ -1,4 +1,4 @@
-const panels = {"map-credits":"explore","appearance":"layers","forecast":"layers","imagery":"layers","regional":"layers","trip-place":"trip","trip-library":"trip","blocks":"forestry","road":"forestry","favourite":"detail","downloadInfo":"data","unbc-search":"open-unbc","unbc-info":"open-unbc","unbc-sources":"open-unbc","unbc-credits":"open-unbc","unbc-floor-picker":"open-unbc","unbc-floor-2":"open-unbc","unbc-flat":"open-unbc","unbc-outdoors":"open-unbc","unbc-directions":"open-unbc","unbc-from":"open-unbc","unbc-to":"open-unbc","unbc-entrances":"open-unbc","unbc-route":"open-unbc","unbc-steps":"open-unbc","unbc-follow":"open-unbc","ski-hills":"open-ski-hills","ski-runs":"open-ski-hills","ski-details":"open-ski-hills","ski-options":"open-ski-hills","ski-route":"open-ski-hills","ski-forecast":"open-ski-hills","maps-filter":"maps","options":"maps","query":"search","columns":"table","summary":"table"};
+const panels = {"map-credits":"explore","appearance":"layers","forecast":"layers","imagery":"layers","regional":"layers","trip-place":"trip","trip-library":"trip","blocks":"forestry","road":"forestry","favourite":"detail","downloadInfo":"data","unbc-search":"open-unbc","unbc-info":"open-unbc","unbc-sources":"open-unbc","unbc-credits":"open-unbc","unbc-floor-picker":"open-unbc","unbc-floor-2":"open-unbc","unbc-flat":"open-unbc","unbc-outdoors":"open-unbc","unbc-paths":"open-unbc","unbc-sport-centre":"open-unbc","unbc-directions":"open-unbc","unbc-from":"open-unbc","unbc-to":"open-unbc","unbc-entrances":"open-unbc","unbc-route":"open-unbc","unbc-steps":"open-unbc","unbc-follow":"open-unbc","ski-hills":"open-ski-hills","ski-runs":"open-ski-hills","ski-details":"open-ski-hills","ski-last-spike":"open-ski-hills","ski-last-spike-paused":"open-ski-hills","ski-last-spike-options":"open-ski-hills","ski-last-spike-expanded":"open-ski-hills","ski-options":"open-ski-hills","ski-route":"open-ski-hills","ski-forecast":"open-ski-hills","maps-filter":"maps","options":"maps","query":"search","columns":"table","summary":"table"};
 // A name in the query string must match a fixed panel on this exact route.
 // Set these only after PGMaps initialized its own routing.
 const params = new URL(location.href).searchParams;
@@ -44,7 +44,8 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
   // Cold WebAssembly, the first map and the indoor viewer can all be
   // loading before the first control exists. Keep the deadline inside
   // the parent frame's timeout. A real gesture still stops this walk.
-  const end=performance.now()+(id.startsWith('unbc-')?238000:165000);
+  const ride=id.startsWith('ski-last-spike');
+  const end=performance.now()+(ride?385000:id.startsWith('unbc-')?238000:165000);
   const listeners=new AbortController();
   let stopped=false;
   const cancel=()=>{stopped=true};
@@ -85,7 +86,7 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
     await wait(()=>document.querySelector('iframe[data-widget="IndoorDOM"]'));
     await see('indoor-legend');
     await wait(()=>!(/Opening (UNBC|floor)/).test(document.body.innerText));
-    if(['unbc-floor-picker','unbc-floor-2','unbc-outdoors'].includes(id)){
+    if(['unbc-floor-picker','unbc-floor-2','unbc-outdoors','unbc-paths','unbc-sport-centre'].includes(id)){
       const campus=id!=='unbc-floor-2';
       const row=byTest(campus?'indoor-floor-campus':'indoor-floor-2');
       // A closed dialog mounts its contents at zero size. UIKitWeb
@@ -106,6 +107,18 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
         // The reference shows the menu reopened on Campus outdoors.
         await press('indoor-floor');
         await wait(()=>readyRow()?.getAttribute('aria-pressed')==='true');
+      }else if(id==='unbc-paths'){
+        await label('Map information');
+        const toggle=await see('indoor-paths');
+        if(toggle.getAttribute('aria-checked')!=='true')await press('indoor-paths');
+        await wait(()=>byTest('indoor-paths')()?.getAttribute('aria-checked')==='true');
+        await tap(()=>dialog()?.querySelector('[aria-label="Close"]'));
+        await wait(()=>!byTest('indoor-paths')());
+      }else if(id==='unbc-sport-centre'){
+        // A narrow viewport can omit the name plate to avoid collisions.
+        await tap(()=>last('[data-map-marker="campus-14"][role=button]') || last('[data-map-marker="campus-name-14"]'));
+        await wait(byLabel('Floor, Main'));
+        await wait(()=>!(/Opening (UNBC|floor)/).test(document.body.innerText));
       }
       return;
     }
@@ -139,7 +152,32 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
   };
   const ski=async()=>{
     await show('Revelstoke Mountain Resort');
-    if(id==='ski-hills'){
+    if(ride){
+      // Choose the named run before pressing the same button used for
+      // Free ride. The scene posts ready separately from the map and HUD.
+      await label('Find runs and lifts');
+      await press('ski-the-last-spike');
+      await wait(()=>!byTest('ski-the-last-spike')());
+      await wait(()=>byTest('ski-ride')()?.getAttribute('aria-label')==='Ride this run');
+      await press('ski-ride');
+      await wait(()=>{
+        const loader=byLabel('Back to trail map')()?.parentElement;
+        if(loader?.querySelector('[aria-label="Try online"],[aria-label="Try again"]'))throw new Error('Ride unavailable');
+        return byLabel('Pause ride')() && last('iframe[data-widget="SkiRide"]');
+      });
+      if(id==='ski-last-spike')return;
+      if(id==='ski-last-spike-paused'){
+        await label('Pause ride');await see('ride-resume');return;
+      }
+      await label('Ride options and map credits');
+      const sheet=()=>last('.pg-sheet[aria-label="Ride options"]');
+      await wait(sheet);
+      const expanded=id==='ski-last-spike-expanded';
+      if((sheet().dataset.detent==='large')!==expanded){
+        await tap(()=>sheet()?.querySelector('[aria-label="Change panel height"]'));
+      }
+      await wait(()=>sheet()?.dataset.detent===(expanded?'large':'medium'));
+    }else if(id==='ski-hills'){
       await choose('Revelstoke Mountain Resort');await see('ski-hill-hart');
     }else if(id==='ski-runs'||id==='ski-details'){
       await label('Find runs and lifts'); await show('Runs and lifts');

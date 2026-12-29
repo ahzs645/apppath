@@ -671,6 +671,14 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
   color: var(--catalogue-detail) !important;
 }
 
+/* Align the artwork and caption above the meter. The button, the meter
+   and the lift's text-only control retain their original frames. */
+button[data-ride-thumb] > img,
+button[data-ride-thumb] > img + span {translate:0 -2px}
+button[data-ride-thumb] > img[data-symbol="arrow.triangle.2.circlepath"] {rotate:30deg;scale:1.15}
+button[data-ride-thumb] > img[data-symbol="bolt.fill"] {scale:1.05 1.1}
+button[data-testid=ski-retry] > img[data-symbol="arrow.clockwise"] {rotate:-45deg;translate:-1.5px 0;scale:.96}
+
 /* Keep RN's progressbar semantics, accent colour and live state. Use the
    20 pt iPhone activity indicator inside the real RideScreen only. */
 html[data-device=pgmaps] [data-testid=ride-progress] + [dir] {

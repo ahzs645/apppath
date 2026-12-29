@@ -185,7 +185,7 @@ function open(row) {
   }
   wait = setInterval(() => {
     if (!iframe.isConnected) return;
-    if (Date.now() - started > 300000) return fail();
+    if (Date.now() - started > (row.id.startsWith('ski-last-spike') ? 420000 : 300000)) return fail();
     const doc = iframe.contentDocument;
     // The browser may have committed a navigation before parsing its root.
     if (!doc?.documentElement || doc.URL === 'about:blank') return;
