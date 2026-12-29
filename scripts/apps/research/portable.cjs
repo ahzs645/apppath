@@ -144,7 +144,9 @@ const name=localReference?'TCGer-SF.html':'TCGer-local.html';
 const companion=require('./companion-bundle.cjs')(name,'dist/'+name);
 const logic=companion+'\n'+read(__dirname+'/native.js')+'\n'+read(__dirname+'/lab.js');
 const boot = read(__dirname+'/player.js');
-let template=read(__dirname+'/comparison.html').replaceAll('TCGer-local.html',name);
+let template=read(__dirname+'/comparison.html')
+  .replace('__PG_PROJECTS__', String(require('../pgmaps/inventory.cjs').project))
+  .replaceAll('TCGer-local.html',name);
 template=require('./private-files.cjs').reviewType(template);
 if(localReference)template=template.replace('<!-- glass -->',
   '<p class="note"><a target="_blank" rel="noopener" href="AppPath-Glass.html">Compare with the two Reference samples</a> or read the <a href="AppPath-results.html">renderer checks</a>.</p>');

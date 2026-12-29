@@ -24,6 +24,15 @@ for (const [publicFile, original] of [
   ['AppPath-Views.html', 'index.html'],
   ['lab/views/views.css', 'views.css'],
   ['lab/views/views.js', 'views.js'],
+  ...[
+    'index.html',
+    'support.js',
+    'projects.json',
+    'probes.json',
+    'wasm.json',
+    'linux.json',
+    'additional.json',
+  ].map((file) => ['lab/support/' + file, '../../lab/support/' + file]),
   ...['catalogue', 'pages', 'projects'].map((file) => [
     'lab/pgmaps-pages/' + file + '.json',
     '../pgmaps/' + file + '.json',
@@ -80,8 +89,11 @@ function check(folder = '') {
       const text = bytes.toString();
       for (const match of text.matchAll(/d09GMg[A-Za-z0-9+/=]{64,}/g)) {
         const face = createHash('sha256').update(Buffer.from(match[0], 'base64')).digest('hex');
-        assert.equal(face, '62e40f6e14e5bbb97132b4513a4d97319ab6aaa46996cf46c7a9f357edadb662',
-          'Unreviewed embedded font in ' + file);
+        assert.equal(
+          face,
+          '62e40f6e14e5bbb97132b4513a4d97319ab6aaa46996cf46c7a9f357edadb662',
+          'Unreviewed embedded font in ' + file,
+        );
       }
       assert(
         !/APPPATH_PRIVATE_REFERENCE|bytes\('d09GMg|(?:graded|boot|variant)\.woff2|AppPath-views\.jsonl|\/dist\/new\/reference/.test(

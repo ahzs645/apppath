@@ -1,0 +1,182 @@
+{
+  "targets": {
+    "SwiftAnywhere": {
+      "project": "swiftanywhere",
+      "checks": {
+        "root": "ok",
+        "manual": "ok",
+        "label": "ok",
+        "button": "ok",
+        "action": "ok",
+        "layout": "ok",
+        "stack": "ok",
+        "text": "ok",
+        "editing": "ok",
+        "nav": "ok",
+        "table": "ok",
+        "collection": "ok",
+        "alert": "ok",
+        "story": "ok",
+        "glass": "ok"
+      }
+    },
+    "OpenUIKit": {
+      "project": "openkit",
+      "checks": {
+        "root": "ok",
+        "manual": "ok",
+        "label": "ok",
+        "button": "ok",
+        "action": "ok",
+        "layout": "ok",
+        "stack": "ok",
+        "text": "ok",
+        "editing": "ok",
+        "nav": "ok",
+        "table": "ok",
+        "collection": "ok",
+        "alert": "ok",
+        "story": "ok",
+        "glass": "ok"
+      }
+    },
+    "QuillUI": {
+      "project": "quill",
+      "checks": {
+        "root": "ok",
+        "manual": "ok",
+        "label": "ok",
+        "button": "ok",
+        "action": "ok",
+        "layout": "ok",
+        "stack": "ok",
+        "text": "ok",
+        "editing": "ok",
+        "nav": "ok",
+        "table": "ok",
+        "collection": "ok",
+        "alert": "ok",
+        "story": "ok",
+        "glass": "ok"
+      }
+    },
+    "Rune preview": {
+      "project": "rune",
+      "checks": {
+        "root": "'AppDelegate' is annotated with '@main' and must provide a main static function of type () -> Void, () throws -> Void, () async -> Void, or () async throws -> Void",
+        "manual": "incorrect argument label in call (have 'frame:', expected 'from:')",
+        "label": "cannot find 'UILabel' in scope",
+        "button": "cannot find 'UIButton' in scope",
+        "action": "cannot find 'UIButton' in scope",
+        "layout": "incorrect argument label in call (have 'frame:', expected 'from:')",
+        "stack": "cannot find 'UIStackView' in scope",
+        "text": "cannot find 'UITextField' in scope",
+        "editing": "cannot find 'UITextField' in scope",
+        "nav": "cannot find 'UINavigationController' in scope",
+        "table": "cannot find 'UITableView' in scope",
+        "collection": "cannot find 'UICollectionView' in scope",
+        "alert": "cannot find 'UIAlertController' in scope",
+        "story": "cannot find 'UIStoryboard' in scope",
+        "glass": "cannot find 'UIGlassEffect' in scope"
+      }
+    },
+    "isim · iOS 17": {
+      "project": "isim",
+      "checks": {
+        "root": "ok",
+        "manual": "ok",
+        "label": "ok",
+        "button": "ok",
+        "action": "ok",
+        "layout": "ok",
+        "stack": "ok",
+        "text": "ok",
+        "editing": "ok",
+        "nav": "ok",
+        "table": "ok",
+        "collection": "ok",
+        "alert": "ok",
+        "story": "ok",
+        "glass": "'UIGlassEffect' is only available in iOS 26.0 or newer"
+      }
+    },
+    "isim · iOS 26": {
+      "project": "isim",
+      "checks": {
+        "root": "ok",
+        "manual": "ok",
+        "label": "ok",
+        "button": "ok",
+        "action": "ok",
+        "layout": "ok",
+        "stack": "ok",
+        "text": "ok",
+        "editing": "ok",
+        "nav": "ok",
+        "table": "ok",
+        "collection": "ok",
+        "alert": "ok",
+        "story": "ok",
+        "glass": "ok"
+      }
+    }
+  },
+  "actions": [
+    {
+      "project": "canvas",
+      "buttonCalls": 2,
+      "onEditingEvent": 1,
+      "navigation": 1,
+      "onWrite": 0,
+      "frame": [
+        12,
+        18,
+        120,
+        44
+      ],
+      "tabMethods": "ok"
+    },
+    {
+      "project": "openkit",
+      "buttonCalls": 0,
+      "onEditingEvent": 1,
+      "navigation": 1,
+      "onWrite": 0,
+      "frame": [
+        12,
+        18,
+        120,
+        44
+      ],
+      "tabMethods": "ok"
+    },
+    {
+      "project": "quill",
+      "buttonCalls": 2,
+      "onEditingEvent": 1,
+      "navigation": 1,
+      "onWrite": 0,
+      "frame": [
+        12,
+        18,
+        120,
+        44
+      ],
+      "tabMethods": "cannot find type 'UITabBarDelegate' in scope"
+    },
+    {
+      "project": "isim",
+      "buttonCalls": 2,
+      "onEditingEvent": 1,
+      "navigation": 1,
+      "onWrite": 0,
+      "frame": [
+        12,
+        18,
+        120,
+        44
+      ],
+      "tabMethods": "ok"
+    }
+  ]
+}

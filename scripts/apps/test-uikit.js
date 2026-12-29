@@ -86,7 +86,8 @@ try {
   console.log('OK mobile layout and renderer selection');
   await page.goto(new URL('lab/support/', base).href);
   await page.locator('tbody tr').nth(14).waitFor();
-  assert.equal(await page.locator('article').count(), 10);
+  const projectsCompared = JSON.parse(readFileSync('scripts/lab/support/projects.json', 'utf8'));
+  assert.equal(await page.locator('article').count(), projectsCompared.length);
   await page.getByText('Present an alert with an action').click();
   await page
     .locator('#detail pre')
