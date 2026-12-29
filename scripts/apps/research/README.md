@@ -12,7 +12,7 @@ python3 preview.py --port 4832
 
 On Windows use `py preview.py --port 4832`. Open [the comparison](http://127.0.0.1:4832/) and choose **Browse screens** below the phones, or open [the screen browser](http://127.0.0.1:4832/AppPath-Views.html) directly. Press Ctrl+C to stop the server. If that port is busy, choose another available port and open the address printed by Python. Reuse the same browser profile, host and port to keep your bookmarks and viewing history. Without `--port`, the server picks a port at startup.
 
-### Choose a TCGer build
+## Choose a TCGer build
 
 In **Apps**, choose **TCGer** on a narrow display to reveal the build menu. In the screen browser, choose **TCGer** and open **All builds**. Use the list icon or **Browse** to reveal the filters on a phone.
 

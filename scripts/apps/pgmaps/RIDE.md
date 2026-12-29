@@ -34,16 +34,18 @@ PGMAPS_CAPTURE_TIME=2026-01-15T18:00:00Z PGMAPS_CAPTURE_DIR=dist/ride-noon \
   npm run test:pgmaps -- ski-last-spike
 ```
 
-This only fixes the test browser's date. It leaves animation frames running. Compare the same run, gear, camera, weather and renderer. The Three.js and SmartImposter sky and snow colours can differ even at the same time of day. The live app uses the current time.
+This only fixes the test browser's date. It leaves animation frames running. Compare the same run, gear, camera, weather and renderer. The live app uses the current time.
+
+[PGMaps documents two skies](https://github.com/ahzs645/PGMaps/blob/125fe8ab9d2ff4c1beb94cf38fb18b33f5cfea97/docs/ski-hills.md#L926-L944) at the same sun angle. Three.js blends pink and gold into its morning sky, while SmartImposter draws a blue dome. [Field on iOS prefers SmartImposter](https://github.com/ahzs645/PGMaps/blob/125fe8ab9d2ff4c1beb94cf38fb18b33f5cfea97/apps/mobile/src/ski/rideEngine.ts#L7-L18) when online with usable WebGPU. The preview starts with Three.js on both hardware and software adapters. Check **Ride options and map credits → Renderer** for the active renderer or a fallback reason.
 
 ## Optional WebGPU renderer
 
-The UIKitWeb preview starts with Three.js. To try SmartImposter, use a secure page with WebGPU, module workers and transferable canvases.
+To try SmartImposter, use a secure page with WebGPU, module workers and transferable canvases.
 
 - In [The Last Spike](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#ski-last-spike), choose **Prefer SmartImposter** (**GPU** on narrow screens) and confirm **Restart ride**. This starts a fresh phone and resets progress. Reload, playback and shared links start with Three.js.
 - On the trail map, open **Map options and credits** and enable **Prefer SmartImposter** before choosing a run. The choice lasts for the current trail map.
 
-During the ride, check **Ride options and map credits → Renderer** for the active renderer or a fallback reason. The app can keep a standby canvas while SmartImposter loads. The viewer checks the selected canvas and the app’s ready event. The browser test also checks pixels on the slope.
+The app can keep a standby canvas while SmartImposter loads. The viewer checks the selected canvas and the app’s ready event. The browser test also checks pixels on the slope.
 
 [The loader](ride-engine.js) checks the SHA-256 of PGMaps’ [release manifest](https://pgmaps.ahmadjalil.com/engines/smartimposter/engine-manifest.json) before trusting any file. The [Field overlay](https://github.com/ahzs645/PGMaps/tree/125fe8ab9d2ff4c1beb94cf38fb18b33f5cfea97) pins [SmartImposter f1c4c7e8](https://github.com/ahzs645/SmartImposter-WebGPU/tree/f1c4c7e87987ba19bfae69e112506def66709875). Each local module includes the verified [MIT notice](https://pgmaps.ahmadjalil.com/engines/smartimposter/LICENSE-SMARTIMPOSTER). WebAssembly, the model index and forest packs are also checked before use. The online files are requested from PGMaps without credentials or referrers, including in the private preview. A cold start can read up to 34 MB of graphics files. GPU memory and decoded textures are additional.
 

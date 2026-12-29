@@ -108,6 +108,13 @@ export function isVisible(doc, row) {
     if (!doc.querySelector('iframe[data-widget="IndoorDOM"]')) return;
     const control = id === 'unbc-follow' ? 'indoor-maneuver' : 'indoor-legend';
     if (!doc.querySelector('[data-testid="' + control + '"]')) return;
+    if (id === 'unbc-library-desk') {
+      const body = doc.body.innerText;
+      if (!body.includes('05-136') || !body.includes('Floor 1 · Library Services Desk')) return;
+      if (doc.querySelector('[data-testid="indoor-search"]')) return;
+      for (const label of ['Floor, Floor 1', 'Start here', 'Clear place'])
+        if (!doc.querySelector('[aria-label="' + label + '"]')) return;
+    }
   } else if (id.startsWith('online-')) {
     if (!doc.querySelector('iframe[title="PGMaps online workspace"]')) return;
   }

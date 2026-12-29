@@ -3,26 +3,28 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
 const source=path.join(__dirname,'../pgmaps');
-const dir=process.env.PGMAPS_CAPTURE_DIR||'dist/new/verified';
+const {dir,stories,reader,chapterFolder}=require('./guide-inputs.cjs');
 const read=file=>fs.readFileSync(path.join(source,file),'utf8');
 const inventory=require('../pgmaps/inventory.cjs');
-const projects=JSON.parse(read('projects.json'));
-const stories=process.env.STORIES_OUT||'dist/new/stories';
-const reader=process.env.READER_OUT||'dist/new/reader';
+const groups=require('../pgmaps/pages.json');
+const catalogue=require('../pgmaps/catalogue.json');
+const projects=require('../pgmaps/projects.json');
+const mapStories=projects['Map stories'];
 const images={},extra={};
-function picture(root,id) {
+function picture(root,id,expected) {
   assert(/^[\w-]+$/.test(id));
   const png=fs.readFileSync(path.join(root,id+'.png'));
+  if(expected)assert.equal(createHash('sha256').update(png).digest('hex'),expected,path.join(root,id));
   assert.equal(png.toString('ascii',1,4),'PNG',id);
   assert.equal(png.readUInt32BE(16),402,id);
   assert.equal(png.readUInt32BE(20),874,id);
   return 'data:image/png;base64,'+png.toString('base64');
 }
-const chapters=process.env.CHAPTERS_OUT||'dist/new/chapters';
 const draft=!!process.env.DRAFT_GUIDE;
 let mapCount=0,chapterCount=0,readerCount=0;
-for (const [id] of projects['Map stories']){
+for (const [id] of mapStories){
   const audit=path.join(stories,id+'.json');
   if(draft && !fs.existsSync(audit))continue;
   const record=JSON.parse(fs.readFileSync(audit,'utf8'));
@@ -35,7 +37,7 @@ for (const [id] of projects['Map stories']){
     continue;
   }
   mapCount++;
-  const folder=path.join(chapters,id);
+  const folder=chapterFolder(id);
   const index=path.join(folder,'summary.json');
   if(draft && !fs.existsSync(index))continue;
   const story=JSON.parse(fs.readFileSync(index,'utf8'));
@@ -45,25 +47,30 @@ for (const [id] of projects['Map stories']){
   for(const [i,item] of story.chapters.entries()){
     assert(item.visible && !item.loading && item.key==='chapter-'+(i+1),id+' '+item.key);
     assert(!item.review && !item.fallback?.length && item.maps.every(map=>map.ready),id+' '+item.key);
-    scenes.push({key:item.key,label:item.label,heading:item.heading,src:picture(folder,item.key)});
+    const expected=story.trace?.images[item.key];
+    if(story.trace)assert(expected,id+' missing trace for '+item.key);
+    scenes.push({key:item.key,label:item.label,heading:item.heading,src:picture(folder,item.key,expected)});
   }
   chapterCount+=story.count;
   readerCount++;
 }
 const tour=JSON.parse(fs.readFileSync(path.join(reader,'audit.json'),'utf8'));
+const tourChapters=tour.records.filter(s=>/^chapter-\d+$/.test(s.id));
+assert(tourChapters.some(s=>s.id==='chapter-4'),tour.book+' has no comparison chapter');
 const book=extra[tour.book]??=[];
 if(draft && !book.some(row=>row.key==='chapter-1')){
-  for(const item of tour.records.filter(s=>/^chapter-/.test(s.id))){
+  for(const item of tourChapters){
     book.push({key:item.id,label:item.selection,src:picture(reader,item.id)});
     chapterCount++;
   }
 }
-assert.equal(book.filter(row=>row.key.startsWith('chapter-')).length,7);
+assert.deepEqual(book.filter(row=>row.key.startsWith('chapter-')).map(row=>row.key),tourChapters.map(s=>s.id));
 book.push({key:'comparison',label:'Chapter 4 · Historical comparison',src:picture(reader,'divider')});
 if(!draft){
-  assert.equal(mapCount,62);
-  assert.equal(readerCount,62);
-  assert.equal(Object.keys(extra).length,63);
+  // Flight paths has a flat projection instead of a chapter reader.
+  assert.equal(mapCount,mapStories.length-1);
+  assert.equal(readerCount,mapCount);
+  assert.equal(Object.keys(extra).length,mapStories.length);
 }
 for(const [id] of inventory.all){
   assert(/^[\w-]+$/.test(id) && !Object.hasOwn(images,id),id);
@@ -86,8 +93,10 @@ replace(/<a class="launch" href="\.\.\/\.\.\/#pgmaps">Launch PGMaps ↗<\/a>/,
 replace(/Captured at 402 × 874 from PGMaps’ iOS layout in Chromium\./,
   'Local UIKitWeb build at 402 × 874 in Chromium. The published site may differ. Map data © OpenStreetMap contributors and OpenMapTiles. Map services include OpenFreeMap.');
 replace(/const screenshot = .*?;/,'const screenshot = (item) => images[item.key];');
-replace(/a.href = '\.\.\/\.\.\/\?page='.*?;/,"a.href = 'AppPath-lab.html?view=' + encodeURIComponent(item.key);");
-replace(/a.textContent = item.route.*?;/,"a.textContent = 'Open in lab ↗';");
+// The public URL splits a shortcut into page and ap-view. The lab resolves
+// the original screen key itself, including the campus and ride subviews.
+replace(/const params = new URLSearchParams\(\{ page: item\.route \}\);[\s\S]*?a\.textContent = 'Open live ↗';/,
+  "a.href = 'AppPath-lab.html?view=' + encodeURIComponent(item.key);\n        a.textContent = 'Open in lab';");
 replace(/history.replaceState\(null, '', url\);/,"if (/^https?:$/.test(url.protocol)) history.replaceState(null, '', url);");
 replace(/\$\('input'\).oninput = filter;/,
   "for(const a of document.querySelectorAll('.jump a')) a.onclick=e=>{e.preventDefault(); $('input').value=''; $('select').value=new URLSearchParams(a.getAttribute('href')).get('section');filter()};\n      $('input').oninput = filter;");

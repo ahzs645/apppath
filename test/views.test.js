@@ -349,6 +349,26 @@ test('Campus waits for its map controls and permits the maneuver card in place o
   assert.equal(check('unbc-follow', [widget, maneuver]), 'ready');
 });
 
+test('The UNBC desk requires a selected directory destination after the search closes', () => {
+  const row = catalogue().find((entry) => entry.id === 'unbc-library-desk');
+  assert.equal(row.url, 'lab/pgmaps-uikit/?page=open-unbc&ap-view=unbc-library-desk');
+  const controls = ['iframe[data-widget="IndoorDOM"]', '[data-testid="indoor-legend"]',
+    '[aria-label="Floor, Floor 1"]', '[aria-label="Start here"]', '[aria-label="Clear place"]'];
+  const card = '05-136\nFloor 1 · Library Services Desk';
+  const check = (body, selectors = controls, shortcut = 'ready') => {
+    const doc = mapDocument(body, selectors);
+    doc.documentElement.dataset.shortcut = shortcut;
+    return isVisible(doc, row);
+  };
+  assert.equal(check(card, controls, 'opening'), undefined);
+  assert.equal(check(card, [...controls, '[data-testid="indoor-search"]']), undefined);
+  assert.equal(check('05-136\nMap location only. Directions unavailable.'), undefined);
+  assert.equal(check('Floor 1 · Library Services Desk'), undefined);
+  for (const missing of controls)
+    assert.equal(check(card, controls.filter((control) => control !== missing)), undefined, missing);
+  assert.equal(check(card), 'ready');
+});
+
 test('Map views wait for the requested map or tab and recognize a failed data load', () => {
   const rows = catalogue();
   const canvas = '.maplibregl-canvas';

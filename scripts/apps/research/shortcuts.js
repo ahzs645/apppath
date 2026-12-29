@@ -119,8 +119,25 @@
       }
     }else if(id==='unbc-flat'){
       await label('Show in 2D');await wait(byLabel('Show in 3D'));
-    }else if(id==='unbc-search'){
+    }else if(id==='unbc-search'||id==='unbc-library-desk'){
       await label('Find a place'); await show('Suggested places');
+      if(id==='unbc-search')return;
+      // The hyphen is significant to the visitor directory. A number
+      // alone can also belong to an unlisted, map-only location.
+      const number='05-136', detail='Floor 1 · Library Services Desk';
+      const input=await see('indoor-search');
+      const sheet=input.closest('[role=dialog],dialog');
+      if(!sheet||input.value||input.readOnly||input.placeholder!=='Room, name or path')throw Error('Check campus search');
+      await fill('Room, name or path',number);
+      await tap(()=>{
+        if(input.value!==number||!byText('Matches',()=>sheet)())return;
+        const row=byText(number,()=>sheet)()?.closest('button,[role=button]');
+        if(row&&!row.closest('[inert],[aria-disabled=true],[disabled]')&&byText(detail,()=>row)())return row;
+      });
+      // The result row and selected-place card have the same two labels.
+      // Only a directory destination offers Start here outside the sheet.
+      await wait(()=>!visible(sheet)&&!byTest('indoor-search')()&&byLabel('Floor, Floor 1')()&&
+        byLabel('Clear place')()&&byLabel('Start here')()&&byText(number)()&&byText(detail)());
     }else{
       await label('Directions'); await see('indoor-example-0');
       if(id==='unbc-directions')return;

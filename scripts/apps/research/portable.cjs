@@ -34,9 +34,10 @@ copy('stateui.css',su+'sample/stateui-web.css');
 copy('stateui.json',su+'sample/stateui.json');
 notices.push(su+'LICENSE',su+'NOTICE',su+'THIRD-PARTY-NOTICES');
 includeNotices();
+const reader=path.resolve(require('./guide-inputs.cjs').reader);
 const shots={
-  'story-before':'settled/project-example-prague','story-fixed':'reader/intro',
-  'story-map':'reader/full-map','story-then':'reader/chapter-4',
+  'story-before':'settled/project-example-prague','story-fixed':path.join(reader,'intro'),
+  'story-map':path.join(reader,'full-map'),'story-then':path.join(reader,'chapter-4'),
   'swift-home':'fromswift/TCGer','swift-cards':'fromswift3/TCGer','swift-trade':'fromswift4/TCGer',
   'swift-change':'fromswift5/TCGer','swift-colors':'swift-views/BinderColors',
   'swift-no':'swift-views/NoBinders','swift-setup':'swift-views/InitialSetup',
@@ -132,7 +133,7 @@ function compressPng(png){
   return Buffer.concat([png.subarray(0,begin),idat,png.subarray(end)]);
 }
 for(const [key,file] of Object.entries(shots)) {
-  const png=fs.readFileSync(trial+file+'.png');
+  const png=fs.readFileSync(path.resolve(trial,file+'.png'));
   pack[key]=(key.startsWith('open-')?compressPng(png):png).toString('base64');
 }
 const frames=(name)=>Array.from(read(trial+name).matchAll(/^== (.+?) ==\n([\s\S]*?)(?=^== |(?![\s\S]))/gm),m=>[m[1],m[2].trim()]);
@@ -141,11 +142,15 @@ const report=require('./review.cjs')(trial);
 for(const key of ['probes','behavior','research'])data(key,report[key]);
 const localReference=process.env.APPPATH_PRIVATE_REFERENCE==='1';
 const name=localReference?'TCGer-SF.html':'TCGer-local.html';
-const companion=require('./companion-bundle.cjs')(name,'dist/'+name);
+const sibling=path.join(path.dirname(target),name);
+const companion=require('./companion-bundle.cjs')(name,fs.existsSync(sibling)?sibling:'dist/'+name);
 const logic=companion+'\n'+read(__dirname+'/native.js')+'\n'+read(__dirname+'/lab.js');
 const boot = read(__dirname+'/player.js');
+const inventory=require('../pgmaps/inventory.cjs');
 let template=read(__dirname+'/comparison.html')
-  .replace('__PG_PROJECTS__', String(require('../pgmaps/inventory.cjs').project))
+  .replace('__PG_APP__',String(inventory.app))
+  .replace('__PG_MAPS__',String(inventory.maps))
+  .replace('__PG_PROJECTS__',String(inventory.project))
   .replaceAll('TCGer-local.html',name);
 template=require('./private-files.cjs').reviewType(template);
 if(localReference)template=template.replace('<!-- glass -->',

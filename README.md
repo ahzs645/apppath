@@ -14,6 +14,8 @@ The [renderer lab](https://projects.ahmadjalil.com/apppath/lab/) also compares R
 
 ## Explore PGMaps
 
+[Find the UNBC Library Services Desk](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-library-desk) on Floor 1. The map opens with room **05-136** selected. Choose **Directions** to set a starting point or **Clear place** to explore the floor.
+
 [Open the UNBC floor menu](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker) over the campus map. Choose a level, tap a room, or follow [an example route](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-follow). [Map information](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-info) contains display settings and source information.
 
 Follow the [outdoor paths](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-paths) or open [Northern Sport Centre](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-sport-centre) on its main floor. The [MapLibre guide](scripts/apps/MAPLIBRE.md) lists supported gestures, map credits, terrain data and checks against the iPhone app.
