@@ -6,6 +6,19 @@ the syntax inventory. Do not count the container view as a separate visit.
 from textwrap import dedent, indent
 import re
 
+# This catalog changed between the submission and the later project.
+# The IDs stayed the same. The project names the 2022 printing explicitly.
+PRINTS = (("sample-magic-lightning-bolt-m10", "Magic 2010"),
+          ("sample-magic-lightning-bolt-2xm", "Double Masters 2022"))
+
+
+def check_prints(catalog, require):
+    for identifier, edition in PRINTS:
+        block = re.search(r'\bid:\s*"' + re.escape(identifier) + r'",(.*?)^\s*\)\s*$', catalog, re.S | re.M)
+        require(block and 'name: "Lightning Bolt"' in block[1] and
+                f'setName: "{edition}"' in block[1], "Check the project sample printing " + identifier)
+
+
 # Source owner, compiled study body, display title, required visible markers.
 INLINE = {
     "inline-asset-details": ("ScannerAssetInstallRow", "AssetInformation", "Scanner model details",
@@ -15,7 +28,7 @@ INLINE = {
     "inline-deck-card-selection": ("DeckCardPicker", "DeckSelection", "Choose quantity and zone",
                                    ["Add to Deck", "Lightning Bolt", "Quantity: 1", "Zone"]),
     "inline-scanner-printing": ("ScannerPrintingPicker", "PrintingChoices", "Choose a printing",
-                                ["Choose Printing", "Magic 2010", "Double Masters"]),
+                                ["Choose Printing", *(edition for _, edition in PRINTS)]),
 }
 
 
@@ -52,10 +65,11 @@ def build(name, original, require):
             expr = "CatalogInstallRow(game: .pokemon, catalogStore: CatalogStore.shared).isolatedInformation"
             requirements.append("Read only the sample app's existing offline catalog information.")
     else:
-        setup.append('let prints = LocalStore.shared.getCardPrints(tcg: "magic", cardId: "sample-magic-lightning-bolt-m10")')
-        guards += ["prints.count == 2", 'prints.first?.id == "sample-magic-lightning-bolt-m10"',
-                   'prints.first?.name == "Lightning Bolt"', 'prints.first?.setName == "Magic 2010"',
-                   'prints.last?.id == "sample-magic-lightning-bolt-2xm"', 'prints.last?.setName == "Double Masters"']
+        setup.append(f'let prints = LocalStore.shared.getCardPrints(tcg: "magic", cardId: "{PRINTS[0][0]}")')
+        guards.append(f"prints.count == {len(PRINTS)}")
+        for index, (identifier, edition) in enumerate(PRINTS):
+            guards += [f'prints[{index}].id == "{identifier}"', f'prints[{index}].name == "Lightning Bolt"',
+                       f'prints[{index}].setName == "{edition}"']
         requirements.append("Two specific Lightning Bolt printings in the app's sample catalog.")
         if name == "inline-deck-card-selection":
             opening = ".sheet(item: $selectedCard) { card in\n"

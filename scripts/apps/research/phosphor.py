@@ -110,6 +110,8 @@ choices = {
     'chart.bar.doc.horizontal': 'chart-bar-horizontal',
     'point.3.connected.trianglepath.dotted': 'graph',
     'arrow.clockwise.circle': 'arrow-clockwise',
+    'circle.dashed': 'circle-dashed',
+    'arrow.up.right.square': 'arrow-square-out',
     'arrow.down.right.and.arrow.up.left': 'arrows-in-simple',
     'coloncurrencysign.arrow.trianglehead.2.clockwise.rotate.90': 'arrows-clockwise',
     'crop': 'crop',

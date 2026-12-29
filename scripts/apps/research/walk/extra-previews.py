@@ -314,6 +314,8 @@ def generate(build, inventory, sources, *, folder=None, check=False):
     details = {r[2] for r in DETAIL["rows"](build)} if expanded else set()
     if library:
         nested["IsolatedLibrary"] = LIBRARY["SAMPLE"]
+    if expanded and build == "project":
+        OVERLAYS["check_prints"](sources["Services/LocalSampleCatalog.swift"], require)
     for key, title, name, constructor, markers in case_table(build, expanded):
         key = "isolated-" + key
         inline = OVERLAYS["INLINE"].get(name)
