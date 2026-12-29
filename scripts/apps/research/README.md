@@ -72,11 +72,13 @@ A complete run has a finite scope. Free text, arbitrary selections, time, map po
 
 ## Reproduce the development checks
 
+The model suite runs without a browser. To include the saved-gallery checks, point `WALK_OUT` at a directory containing the matching `index.json` and capture reports. To include the popup placement and gesture ownership checks, set `TCGER_SWIFTSHOT` to the SwiftShot 0.1.0 installation containing `repo` and `toolchain`. With both inputs and the full local navigation data, the extended run passed 155 tests with no skips. The available test count changes with the supplied fixtures.
+
 Commands below run from the repository root. Use the pinned sources and the Linux prerequisites in [the mobile lab guide](../README.md). Install the root and mobile dependencies with `npm ci` and `npm ci --prefix scripts/apps`. Use Chromium with the matching Playwright Core, Python 3 and the Swift tools listed in the linked scripts. Set `CHROME_PATH` if needed. WebKit checks require a Playwright-compatible WebKit executable. Software rendering can take a long time.
 
 ### Local reference and raw app
 
-The visual comparison uses two owner's ZIP archives. [reference.py](reference.py) reads the known font and demo responses by digest. Never copy the original recordings into the build. Keep private inputs, test stores, screenshots and generated HTML outside `dist/pages`.
+The [font and glass measurements](appearance.md) compare two supplied sample images and ten separate release examples. [reference.py](reference.py) reads the known font and demo responses by digest from the two supplied ZIP archives. Never copy the original recordings into the build. Keep private inputs, test stores, screenshots and generated HTML outside `dist/pages`.
 
 ```sh
 export APPPATH_PRIVATE_REFERENCE=1
