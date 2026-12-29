@@ -6,6 +6,8 @@ Run two independent 402 × 874 previews on Linux. Open **SwiftUI** to compare th
 
 ## What the comparison measures
 
+See [fonts and glass](scripts/apps/research/appearance.md) for the measured differences between the public fallback and the supplied SF Pro examples, including the backdrop behind the tab bar.
+
 | Mode | Code running in Chromium | Interpretation |
 | --- | --- | --- |
 | [Mobile UIKitWeb](https://github.com/iamcgn/swiftui-web/tree/987c6bd89042acd31d147f297898a1fbb6a173c6) | Swift UIApplicationDelegate and UIHostingController for TCGer, hosted UIView, UILabel and UIButton trees for RN | Selected iOS views with a local session. RN uses web layout and MapLibre. |
