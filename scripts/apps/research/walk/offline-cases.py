@@ -7,6 +7,7 @@ import re
 from textwrap import indent
 
 STARTUP = {
+    "DeleteServerAccountView",
     "InitialSetupView", "SignupView", "LoginView", "ServerVerificationView", "BiometricLockScreen",
 }
 
@@ -36,6 +37,8 @@ def rows(build):
          ["We couldn't reach your server.", "Change URL", "Retry"]),
         ("lock", "Locked library", "BiometricLockScreen", "BiometricLockScreen(onUnlock: {})",
          ["TCGer is Locked", "Unlock with " + label]),
+        ("account-warning", "Account removal warning", "DeleteServerAccountView",
+         "DeleteServerAccountView()", ["Delete Account", "Delete Server Account", "Current Password"]),
         ("page-review", "Review a scanned binder page", "BinderPageReviewView",
          "Self.isolatedPageReview(sample)", ["Binder Page Review", "Binder page 1"]),
         ("detected", "Inspect a card match", "BinderCardDetectionDetailView",
@@ -68,6 +71,21 @@ def rows(build):
 def startup(build, name, body, require):
     """Remove access to credentials and device authentication from the private copies."""
     changes = ["Use inactive callbacks. No setup, reset or authentication is performed."]
+    if name == "DeleteServerAccountView":
+        # This is a screenshot study. Keep only the initial text and an
+        # empty, immutable field, with no modal, task, credential or store.
+        require(body.count('.alert("Delete this account permanently?"') == 1, name)
+        body = "private " + body.split('            .alert("Delete this account permanently?"')[0]
+        body = body.replace("    @EnvironmentObject private var environmentStore: EnvironmentStore\n", "")
+        body = body.replace('    @State private var password = ""\n', "")
+        body = body.replace('    @State private var showingConfirmation = false\n', "")
+        body = body.replace("text: $password", 'text: .constant("")')
+        body = body.replace("showingConfirmation = true", "")
+        body = body.replace("password.isEmpty || isDeleting", "true")
+        body = body.rstrip() + "\n            .disabled(true)\n        }\n    }\n}"
+        require(".disabled(true)" in body and '.constant("")' in body and
+                not re.search(r"environmentStore|deleteAccount|showingConfirmation|\$password|\bTask\b", body), name)
+        changes.append("Remove the submission code and alert. Disable the entire form with a blank constant field.")
     if name == "LoginView":
         body = "private " + body.replace("    @EnvironmentObject private var environmentStore: EnvironmentStore\n", "")
         for field in ("username", "password"):

@@ -93,7 +93,11 @@ def preview_factories(build):
     for path, item in bundle.get('factories', {}).items():
         # The isolated match picker seeds a fresh model through a same-file
         # extension. Its sessionResults setter stays private in both apps.
-        allowed = path == 'CardScanner/CardScannerViewModel.swift' or re.fullmatch(r'Views/[A-Za-z]+\.swift', path)
+        allowed = path in {
+            'CardScanner/CardScannerViewModel.swift',
+            'Views/Components/CatalogInstallRow.swift',
+            'Views/Components/ScannerAssetInstallRow.swift',
+        } or re.fullmatch(r'Views/[A-Za-z]+\.swift', path)
         if not allowed or item['source'] != f'{build}/factories/{path}.txt':
             raise ValueError('Unexpected isolated source ' + path)
         data = (root / item['source']).read_bytes()

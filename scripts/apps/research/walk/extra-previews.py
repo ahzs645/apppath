@@ -20,6 +20,10 @@ from textwrap import dedent, indent
 HERE = Path(__file__).resolve().parent
 PREVIEW = runpy.run_path(str(HERE / "preview-sources.py"))
 OFFLINE = runpy.run_path(str(HERE / "offline-cases.py"))
+OVERLAYS = runpy.run_path(str(HERE / "inline-cases.py"))
+LIBRARY = runpy.run_path(str(HERE / "library-cases.py"))
+PACKS = runpy.run_path(str(HERE / "pack-cases.py"))
+DETAIL = runpy.run_path(str(HERE / "detail-cases.py"))
 AUDIT = PREVIEW["AUDIT"]
 save, sha, location, require = (PREVIEW[k] for k in ("save", "sha", "location", "require"))
 WALK = AUDIT["ROOT"] / "dist/new/walk"
@@ -110,7 +114,10 @@ ADDITIONS = {
 def case_table(build, expanded=False):
     rows = COMMON + {"release": RELEASE, "project": PROJECT}[build]
     if expanded:
-        rows += ADDITIONS[build] + OFFLINE["rows"](build)
+        rows += ADDITIONS[build] + OFFLINE["rows"](build) + OVERLAYS["rows"](build)
+        rows += PACKS["rows"](build) + DETAIL["rows"](build)
+        if build == "project":
+            rows += LIBRARY["ROWS"]
     require(len({r[0] for r in rows}) == len(rows), build + " duplicate case")
     grouped = {}
     for key, _, component, *_ in rows:
@@ -301,23 +308,74 @@ def generate(build, inventory, sources, *, folder=None, check=False):
     dest = (EXPANDED if expanded else OUT) / build
     additions = {r[2] for r in ADDITIONS[build]}
     scratch = {r[2] for r in OFFLINE["rows"](build)}
-    nested, cases, rows, factories = {}, [], [], {}
+    nested, cases, rows, factories, extensions = {}, [], [], {}, {}
+    library = {r[2] for r in LIBRARY["ROWS"]} if expanded and build == "project" else set()
+    packs = {r[2] for r in PACKS["rows"](build)} if expanded else set()
+    details = {r[2] for r in DETAIL["rows"](build)} if expanded else set()
+    if library:
+        nested["IsolatedLibrary"] = LIBRARY["SAMPLE"]
     for key, title, name, constructor, markers in case_table(build, expanded):
         key = "isolated-" + key
-        data = declarations[name]
-        require(data["classification"] == "destinationCandidate", name)
+        inline = OVERLAYS["INLINE"].get(name)
+        owner = inline[0] if inline else name
+        data = declarations[owner]
+        require(inline or data["classification"] == "destinationCandidate", name)
         path = data["file"]
         text = sources[path]
-        original = declaration(text, name)
+        original = declaration(text, owner)
         start, end = original.span()
         loc = location(text, start, end)
         require(loc["line"] == data["line"], path)
+        if inline:
+            source = next(d for d in inventory["destinationCandidates"] if d["id"] == name)
+            site, = source["origins"]
+            require(site["site"].startswith(path + ":"), name)
+            line = int(site["site"].rsplit(":", 2)[1])
+            require(("." + site["role"] + "(") in text.splitlines()[line - 1], name)
+            item = OVERLAYS["build"](name, original[0], require)
+            if item["extension"]:
+                extensions[path] = item["extension"]
+            expr = "expressions/" + key + ".swift.txt"
+            block = location(text, start + item["start"], start + item["end"])
+            save_generated(dest / expr, original[0][item["start"]:item["end"]], check)
+            nested[constructor] = item["body"]
+            cases.append('        case "' + key + '":')
+            cases.extend(indent(step, "            ") for step in item["setup"])
+            if item["guards"]:
+                cases.append("            guard " + ",\n                  ".join(item["guards"]) + " else { return missing }")
+            cases.append("            return AnyView(" + constructor + "(" + item["arguments"] + "))")
+            rows.append({
+                "id": key, "title": title, "declaredName": None, "component": name, "rootExpression": constructor,
+                "inlineBody": constructor, "owner": owner, "presentation": site, "file": path, "declaration": loc,
+                "expression": block, "expressionFile": expr, "privateTypes": [],
+                "inheritedEnvironment": True, "changes": item["changes"], "requirements": item["requirements"],
+                "wrapper": "AppPathExtraPreviews", "markers": markers, "captureOnly": True,
+            })
+            continue
         body = re.search(r"^    var body: some View \{\n(.*?)^    \}", original[0], re.M | re.S)
         require(body is not None, name)
         block = location(text, start + body.start(1), start + body.end(1))
         expr = "expressions/" + key + ".swift.txt"
         save_generated(dest / expr, body[1], check)
-        if name in OFFLINE["STARTUP"]:
+        privacy = []
+        if name in packs:
+            rendering, changes, requirements, guards, setup, helpers = PACKS["prepare"](
+                name, original[0], sources, declaration, require)
+            for src, symbol, helper, body_text in helpers:
+                require(symbol not in nested, "duplicate helper " + symbol)
+                nested[symbol] = body_text
+                privacy.append({"type": symbol, "file": src, **location(sources[src], *helper.span())})
+        elif name in details:
+            rendering, changes, requirements, guards, setup, helpers = DETAIL["fixture"](
+                name, original[0], sources, require)
+            for helper, adapt in helpers.items():
+                item = declaration(text, helper)
+                require(helper not in nested, helper + " duplicate helper")
+                nested[helper] = adapt(item[0])
+                privacy.append({"type": helper, **location(text, *item.span())})
+        elif name in library:
+            rendering, changes, requirements, guards, setup = LIBRARY["fixture"](name, original[0], require)
+        elif name in OFFLINE["STARTUP"]:
             rendering, changes, requirements, guards, setup = OFFLINE["startup"](build, name, original[0], require)
         elif name in scratch:
             factory, changes, requirements, guards, setup = OFFLINE["scanner"](build, name, constructor, require)
@@ -329,13 +387,14 @@ def generate(build, inventory, sources, *, folder=None, check=False):
         else:
             rendering, changes, requirements, guards = fixture(name, original[0], text)
             setup = []
-        privacy = []
         if rendering.startswith("private "):
             changes.append("Nest the destination in the isolated host to preserve file privacy.")
-            if name in LOCAL_TYPES:
-                helper = LOCAL_TYPES[name]
+            helpers = LIBRARY["HELPERS"].get(name, ()) if name in library else ()
+            for helper in ((LOCAL_TYPES[name],) if name in LOCAL_TYPES else helpers):
                 item = declaration(text, helper)
-                nested[helper] = item[0]
+                helper_body = LIBRARY["helper"](helper, item[0], require) if name in library else item[0]
+                require(helper not in nested or nested[helper] == helper_body, helper + " duplicate helper")
+                nested[helper] = helper_body
                 privacy.append({"type": helper, **location(text, *item.span())})
             nested[name] = rendering
             privacy.append({"type": name, **loc})
@@ -343,7 +402,7 @@ def generate(build, inventory, sources, *, folder=None, check=False):
         cases.extend(indent(step, "            ") for step in setup)
         if guards:
             cases.append("            guard " + ",\n                  ".join(guards) + " else { return missing }")
-        if name in scratch:
+        if name in scratch or name in library:
             constructor += ".disabled(true)"
         cases.append("            return AnyView(" + constructor + ")")
         rows.append({
@@ -359,10 +418,13 @@ def generate(build, inventory, sources, *, folder=None, check=False):
     if expanded:
         model = OFFLINE["MODEL"]
         factories[model] = [OFFLINE["picker_model"](build, sources[model], require)]
-    for path, methods in sorted(factories.items()):
+    for path in sorted(factories.keys() | extensions.keys()):
+        methods = factories.get(path, [])
         owner = "CardScannerViewModel" if path == OFFLINE["MODEL"] else "AppPathExtraPreviews"
-        text = ("\n#if os(WASI)\nextension " + owner + " {\n"
-                + "\n\n".join(methods) + "\n}\n#endif\n")
+        text = "\n#if os(WASI)\n"
+        if methods:
+            text += "extension " + owner + " {\n" + "\n\n".join(methods) + "\n}\n"
+        text += extensions.get(path, "") + "#endif\n"
         require(not re.search(r"https?://|\b(Task|await|APIService|authToken|ProcessInfo)\b|\.task\b", text), path)
         rel = "factories/" + path + ".txt"
         save_generated(dest / rel, text, check)
@@ -463,8 +525,15 @@ def review(build, inventory, bundle, evidence, screens, sources):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expanded", action="store_true", help="Include startup, scanner and other local views")
-    parser.add_argument("--check", action="store_true", help="Verify the saved Swift, expressions and manifest only")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Verify the saved Swift, expressions and manifest only")
+    mode.add_argument("--ids", action="store_true", help="Print launch IDs without opening any private inputs")
     args = parser.parse_args()
+    if args.ids:
+        for build in ("release", "project"):
+            for key, *_ in case_table(build, args.expanded):
+                print(f"{build}-example-isolated-{key}")
+        return
     out = EXPANDED if args.expanded else OUT
     inventory = json.loads((WALK / "static/swift.json").read_bytes())
     require({b: v["commit"] for b, v in inventory["builds"].items()} == AUDIT["PINS"], "Swift audit pins")
