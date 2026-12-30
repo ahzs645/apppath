@@ -50,7 +50,7 @@ test('A link holds only settings that differ, and ignores unknown values', () =>
   assert.equal(address.search, '?page=maps&ap-renderer=skia&ap-scheme=dark&ap-offline=1');
   // The phone and the viewer agree on what is usual. How the phone is held
   // stays with the viewer.
-  const { turn, hinge, ...inside } = usual;
+  const { turn, hinge, look, ...inside } = usual;
   assert.deepEqual(clean({ scheme: 'pink', text: '__proto__', motion: 1, offline: 'yes' }), inside);
   assert.deepEqual(
     clean({ location: '91,0', zone: 'Mars', filter: 'constructor', device: 'toString', tint: 101 }),
@@ -61,6 +61,7 @@ test('A link holds only settings that differ, and ignores unknown values', () =>
   assert(!phoneAddress(row, { ...duo, hinge: 20 }, 'page', 'https://site.example/').includes('hinge'));
   const other = readSettings(new URLSearchParams('device=se&locale=ar&clock=test'));
   assert.deepEqual([other.device, other.locale, other.clock], ['se', 'ar', 'test']);
+  assert.equal(readSettings(new URLSearchParams('look=3d')).look, '3d');
   assert.equal(readSettings(new URLSearchParams('device=ipad&locale=xx')).device, usual.device);
 });
 

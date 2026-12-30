@@ -183,6 +183,17 @@ const parts = {
       await first.locator('a').getAttribute('href'),
       /^https:\/\/github\.com\/ahzs645\/PGMaps\/blob\/[0-9a-f]{40}\/apps\/mobile\/src\/features\/map\/MapCatalogue\.tsx#L\d+$/,
     );
+    // The same place as text for a coding agent.
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (text) => void (window.copied = text);
+    });
+    await page.fill('#ask', 'Make this bolder');
+    await page.click('#hand-over button');
+    const copied = await page.waitForFunction(() => window.copied).then((text) => text.jsonValue());
+    assert.match(copied, /^Make this bolder\n/);
+    assert.match(copied, /Picked: "[^"]*Food Safety/);
+    assert.match(copied, /- \S*MapCatalogue\.tsx:\d+ https:\/\/github\.com\//);
+    assert.match(copied, /See it: http.*AppPath-Views\.html/);
     // Picking does not press what is under it.
     assert(await phoneOf(page).getByText('Around town').first().isVisible());
   },

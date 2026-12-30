@@ -1,9 +1,17 @@
 // The instant preview's page and the Swift source it draws.
 import { build } from 'esbuild';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 export const swiftSource = resolve(
@@ -28,13 +36,26 @@ export const swiftFiles = () => [
     .filter(pageName)
     .sort(),
 ];
-export const packSource = (level = 9) =>
-  gzipSync(
-    JSON.stringify(
-      Object.fromEntries(swiftFiles().map((path) => [pageName(path), readFileSync(path, 'utf8')])),
-    ),
-    { level },
-  );
+const texts = (paths) =>
+  Object.fromEntries(paths.map((path) => [pageName(path), readFileSync(path, 'utf8')]));
+// For the hot reload server: the files as they are on this computer.
+export const localSource = () => JSON.stringify({ sources: texts(swiftFiles()) });
+// For the site: where to read TCGer, and AppPath's own samples. TCGer has no
+// licence for others to publish it, so none of its source is on the site.
+export function sourceList() {
+  const git = (...args) => execFileSync('git', ['-C', swiftSource, ...args], { encoding: 'utf8' }).trim();
+  const commit = git('rev-parse', 'HEAD');
+  const path = git('rev-parse', '--show-prefix').replace(/\/$/, '');
+  return JSON.stringify({
+    repo: 'ahzs645/TCGer',
+    path,
+    commit,
+    files: swiftFiles()
+      .filter((file) => file !== samples)
+      .map((file) => pageName(file).slice('TCGer/'.length)),
+    own: texts([samples]),
+  });
+}
 // The names of the sample screens, in the order of the file.
 export const sampleScreens = () =>
   [...readFileSync(samples, 'utf8').matchAll(/^#Preview\("([^"]+)"\)/gm)].map((match) => match[1]);
@@ -54,7 +75,8 @@ export async function buildInstant(site) {
   mkdirSync(out, { recursive: true });
   await build({ ...pageBundle, outfile: join(out, 'phone.js') });
   copyFileSync(join(here, 'page/index.html'), join(out, 'index.html'));
-  writeFileSync(join(out, 'source.json.gz'), packSource());
+  rmSync(join(out, 'source.json.gz'), { force: true });
+  writeFileSync(join(out, 'source.json'), sourceList());
   console.log('Instant Swift preview', sampleScreens().length, 'screens');
 }
 if (process.argv[1] === fileURLToPath(import.meta.url))

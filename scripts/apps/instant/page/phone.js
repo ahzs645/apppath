@@ -1,6 +1,7 @@
 // A phone that draws SwiftUI from source, for a quick look at an edit. It is an
 // estimate. The compiled app on the other TCGer screens is the closer match.
 import { createEngine } from './engine.js';
+import { versions } from './source.js';
 import { createSettings } from '../../controls/settings.js';
 import { addRailStyle, ring } from '../../controls/rail.js';
 import { deviceOf, languageOf, rightToLeft, screenOf } from '../../views/devices.js';
@@ -22,7 +23,7 @@ const unpack = async (path) => {
   return response.body.pipeThrough(new DecompressionStream('gzip'));
 };
 
-let engine, sources, size;
+let engine, sources, size, version;
 
 // Settings
 const textSizes = {
@@ -341,6 +342,8 @@ window.appPathInstant = {
       lines: [...new Set(lines)].filter((line) => !line.startsWith(samples)),
     };
   },
+  // Which TCGer this is, and where to read it.
+  version: () => ({ name: version.name, url: version.url, ref: version.ref }),
   // What could not be drawn, for an honest label.
   missing: () => [
     ...new Set(
@@ -379,23 +382,41 @@ try {
     );
   // The viewer compiles the engine once for all its phones.
   const shared = window.frameElement?.appPathSwift;
-  const read = async () => new Response(await unpack('./source.json.gz')).json();
-  const [module, files] = await Promise.all([
-    (shared?.app === 'Instant' && (await shared.program)) || compile(),
-    read(),
-  ]);
-  sources = files;
-  engine = await createEngine(module, sources);
+  const program = (shared?.app === 'Instant' && shared.program) || compile();
   // A sample screen by name, or any preview or view of a file.
   const file = query.get('file');
   const view = query.get('view');
-  const answer = engine.call(
-    'open_preview',
-    file
-      ? { path: '/project/TCGer/' + file, root: '/project', ...(view && { view }) }
-      : { path: '/project/' + samples, root: '/project', preview: view || 'TCGer' },
-  );
-  if (answer.error) throw Error(answer.summary);
+  let failure;
+  for await (version of versions()) {
+    failure = undefined;
+    try {
+      sources = version.files;
+      engine = await createEngine((await program) || (await compile()), sources);
+      const answer = engine.call(
+        'open_preview',
+        file
+          ? { path: '/project/TCGer/' + file, root: '/project', ...(view && { view }) }
+          : { path: '/project/' + samples, root: '/project', preview: view || 'TCGer' },
+      );
+      if (answer.error) throw Error(answer.summary);
+      if (!engine.draw(1)) throw Error('Nothing was drawn');
+      // The engine draws what it can. A release that it cannot read, or that
+      // lacks something this screen needs, gives way to the tested version.
+      if (version.release) {
+        const lost = problems({}).find(
+          ({ category, severity, code }) =>
+            (category === 'syntax' && severity === 'error') || code === 'runtime.unknown-symbol',
+        );
+        if (lost) throw Error(lost.message);
+      }
+      break;
+    } catch (error) {
+      failure = error;
+      console.warn(version.name + ' could not be drawn', error);
+    }
+  }
+  if (failure) throw failure;
+  page.dataset.version = version.name;
   settings.subscribe(applySettings);
   dark.addEventListener('change', applySettings);
   addEventListener('resize', applySettings);

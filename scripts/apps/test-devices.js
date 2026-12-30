@@ -137,6 +137,123 @@ const checks = {
     assert.equal(await page.locator('.fold-body,.fold-shade').count(), 0);
     await page.close();
   },
+  // At rest the app lies on the bent half, and a touch there reaches what is
+  // drawn under it. The same goes for the phone in 3D.
+  async bent() {
+    await Promise.all(
+      [
+        ['', 'flat'],
+        ['&look=3d', '3D'],
+      ].map(async ([query, name]) => {
+        const page = await open('AppPath-Views.html?device=duo&hinge=120' + query + '#maps');
+        await page.locator('.fold-touch').waitFor({ timeout: 20000 });
+        const at = await page.evaluate(async () => {
+          const { appPoint } = await import('./lab/views/bend.js');
+          const { foldShape } = await import('./lab/views/fold.js');
+          const { devices } = await import('./lab/views/devices.js');
+          const frame = document.querySelector('#phone iframe');
+          const tile = [...frame.contentDocument.querySelectorAll('[role=button]')].find((el) =>
+            /^Food Safety/.test(el.getAttribute('aria-label') || el.innerText),
+          );
+          const box = tile.getBoundingClientRect();
+          const wanted = [box.x + box.width / 2, box.y + box.height / 2];
+          const touch = document.querySelector('.fold-touch').getBoundingClientRect();
+          // Look for the point that shows the middle of the tile, as an eye does.
+          const { lie } = window.appPathBent || foldShape(devices.duo, 120);
+          const glass = document.querySelector('#phone').getBoundingClientRect();
+          const scale = Number(
+            getComputedStyle(document.querySelector('#stage')).getPropertyValue('--scale'),
+          );
+          let best = [Infinity];
+          for (let x = touch.left + 1; x < touch.right; x += 3)
+            for (let y = touch.top + 1; y < touch.bottom; y += 3) {
+              const p = lie.toApp ? lie.toApp(x, y) : [(x - glass.left) / scale, (y - glass.top) / scale];
+              const q = appPoint(lie, ...p);
+              const away = Math.hypot(q[0] - wanted[0], q[1] - wanted[1]);
+              if (away < best[0]) best = [away, x, y, Math.hypot(p[0] - wanted[0], p[1] - wanted[1])];
+            }
+          return best;
+        });
+        assert(at[0] < 8, name + ': the tile is not on the bent half ' + at);
+        assert(at[3] > 15, name + ': the picture did not move ' + at);
+        await page.mouse.click(at[1], at[2]);
+        await phoneOf(page)
+          .getByText(/Inspection|food safety/i)
+          .first()
+          .waitFor();
+        assert.match(await page.locator('#phone iframe').evaluate((el) => el.style.filter), /fold-bend/);
+        await page.close();
+      }),
+    );
+  },
+  async solid() {
+    const page = await open('AppPath-Views.html?device=duo#uikit-home');
+    await page.click('#open-tools');
+    await page.click('#look [value="3d"]');
+    await page.locator('.solid-body').waitFor({ state: 'attached' });
+    assert.match(page.url(), /look=3d/);
+    const matrix = () => page.locator('.device').evaluate((el) => el.style.transform);
+    const settled = async () => {
+      let last;
+      for (let now = await matrix(); now !== last; now = await matrix()) {
+        last = now;
+        await page.waitForTimeout(250);
+      }
+      return last;
+    };
+    const first = await settled();
+    // Dragging beside the phone turns it.
+    const stage = await page.locator('#stage').boundingBox();
+    await page.mouse.move(stage.x + 12, stage.y + stage.height - 14);
+    await page.mouse.down();
+    await page.mouse.move(stage.x + 90, stage.y + stage.height - 14, { steps: 5 });
+    await page.mouse.up();
+    assert.notEqual(await settled(), first);
+    // From behind there is no screen to see or touch.
+    await page.click('#sides [value=back]');
+    await settled();
+    assert.equal(await page.locator('.device').evaluate((el) => el.style.visibility), 'hidden');
+    await page.click('#sides [value=front]');
+    await settled();
+    // The app on it is still the live one, on either screen.
+    await page.click('#posture [value=closed]');
+    await page.waitForFunction(() => document.querySelector('#hinge').value === '0');
+    await settled();
+    assert.equal(await page.locator('#phone iframe').evaluate((el) => el.contentWindow.innerWidth), 466);
+    await phoneOf(page).getByRole('tab', { name: 'Collections' }).click({ timeout: 8000 });
+    await phoneOf(page).locator('[role=tab][aria-label=Collections][aria-selected=true]').waitFor();
+    // An iPhone that does not fold, and back to the flat drawing.
+    await page.selectOption('#model', '17-pro');
+    await settled();
+    assert.equal(await page.locator('#phone iframe').evaluate((el) => el.contentWindow.innerWidth), 402);
+    await page.click('#look [value=flat]');
+    assert.equal(await page.locator('.solid-body').count(), 0);
+    assert.equal(await matrix(), '');
+    await page.close();
+  },
+  // Pressing Open moves the phone there, also when it was opened from a link.
+  async hinge() {
+    const page = await open('AppPath-Views.html?device=duo&hinge=0#uikit-home');
+    const angles = await page.evaluate(
+      () =>
+        new Promise((done) => {
+          const seen = new Set();
+          document.querySelector('#posture [value=open]').click();
+          const look = () => {
+            const at = Number(document.querySelector('#hinge').value);
+            seen.add(at);
+            if (at === 180) done([...seen]);
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+    assert(
+      angles.some((at) => at > 0 && at < 180),
+      'It jumped: ' + angles,
+    );
+    await page.close();
+  },
   async options() {
     const page = await open(
       'AppPath-Views.html?device=17-pro&contrast=more&transparency=reduce&zone=Asia/Tokyo&filter=grey&borders=1#maps',
@@ -204,6 +321,20 @@ const checks = {
     await page.fill('#spot-text', '49.5, -120.25');
     await page.click('#spot button');
     assert.deepEqual(await where(), [49.5, -120.25]);
+    // The map sets it too, and the running app hears of it.
+    await page.locator('#place-map .maplibregl-marker').waitFor();
+    await page.locator('#place-map').scrollIntoViewIfNeeded();
+    const map = await page.locator('#place-map').boundingBox();
+    await page.mouse.click(map.x + 60, map.y + 120);
+    await page.waitForFunction(() => document.querySelector('#spot-text').value !== '49.5, -120.25');
+    const [latitude, longitude] = await where();
+    assert(Math.abs(latitude - 49.5) < 0.2 && longitude < -120.25, latitude + ',' + longitude);
+    const pin = await page.locator('#place-map .maplibregl-marker').boundingBox();
+    await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(pin.x + 90, pin.y + pin.height / 2, { steps: 6 });
+    await page.mouse.up();
+    assert((await where())[1] > longitude, 'The pin was not dragged');
     await page.selectOption('#place', 'off');
     await page.locator('#state[data-phase=ready]').waitFor({ timeout: 40000 });
     assert.equal(await where(), 1, 'Not allowed');

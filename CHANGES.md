@@ -1,5 +1,19 @@
 # Changes
 
+## A phone in 3D, a location map and TCGer from its own repository
+
+Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+
+| Feature              | What it does                                                                                             | Guide                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Phone in 3D          | Any iPhone as a solid that you turn by dragging, with the live app on it. The Duo folds in it.           | [In 3D](scripts/apps/TOOLS.md#in-3d)           |
+| Folding as on iOS 27 | The screens change over in the dark, the moving half is out of focus, and the app then lies on the bend. | [iPhone Duo](scripts/apps/TOOLS.md#iphone-duo) |
+| Location map         | Tap a map or drag a pin to move the phone while the app runs.                                            | [Send](scripts/apps/TOOLS.md#send)             |
+| TCGer's own source   | The instant preview reads TCGer's latest release from GitHub, else the commit that was tested.           | [Instant](scripts/apps/INSTANT.md)             |
+| Copy for your agent  | Pick something on the phone and copy it, with its code and your note, for a coding agent.                | [Code](scripts/apps/TOOLS.md#code)             |
+
+Pressing Open or Closed on a Duo that was opened from a link now moves it. It used to jump. An edit in the instant preview no longer empties the screens. All of this was tested in desktop Chromium on Linux with software rendering.
+
 ## iPhone Duo, more iPhones and more settings
 
 Added on December 30, 2026, after everything below. The public site shows it after its next publication.

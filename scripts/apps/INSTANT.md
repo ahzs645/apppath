@@ -10,7 +10,16 @@ TCGer's Swift screens drawn from their source, without compiling them. Open **TC
 
 [TCGer.swift](instant/previews/TCGer.swift) has the 27 sample screens. Each is a normal `#Preview` that loads TCGer's own sample data. Add one there and it appears in the list after the next build. A page can also open any view of any file: `lab/instant/?file=Views/SettingsView.swift`.
 
-Two small [patches](instant/patches) go on top of SwiftPeek. One lets it run in a page. The other fixes a price that showed as "(Function)" and a five-tab bar that was wider than the phone.
+Four small [patches](instant/patches) go on top of SwiftPeek. They let it run in a page, add the iPhone Duo and let a screen load its data again if an edit lost it. The last one fixes a price that showed as "(Function)" and a five-tab bar that was wider than the phone.
+
+## Where the Swift comes from
+
+The page [reads TCGer's files](instant/page/source.js) from [its own repository](https://github.com/ahzs645/TCGer) on GitHub. This site has only the list of files and AppPath's sample screens.
+
+1. It asks for TCGer's latest release. Publish one on GitHub, and the preview shows it within about ten minutes, without a new build of this site. A draft or a pre-release doesn't count.
+2. If there is no release, the release can't be read, or it lacks something that the screen needs, the page uses the commit in `source.json`. That is the one this site was built and tested with.
+
+TCGer has no release yet, so today it is always the tested commit. The first visit reads 229 files, which took about 5 seconds here. The browser keeps them for the next visit. Without a connection on the first visit, the page says that it could not load the source. Hot reload uses the files on your computer and doesn't ask GitHub.
 
 ## What it does not do
 
@@ -36,4 +45,4 @@ export PAGES_URL=http://127.0.0.1:4677/
 npm run test:instant
 ```
 
-The site holds a packed copy of TCGer's Swift source in `lab/instant/source.json.gz`, because the page draws from it. Without the engine, the build leaves these screens out of the list.
+Without the engine, the build leaves these screens out of the list.

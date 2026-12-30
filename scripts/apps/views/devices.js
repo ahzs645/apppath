@@ -211,3 +211,10 @@ export const places = {
   vancouver: ['Vancouver', -123.1207, 49.2827],
   london: ['London', -0.1276, 51.5072],
 };
+// Nothing means the place that the browser gives, and null that it is not allowed.
+export function placeOf(choice) {
+  if (choice === 'browser') return undefined;
+  if (choice === 'off') return null;
+  const [, longitude, latitude] = places[choice] || [choice, ...choice.split(',').map(Number).reverse()];
+  return { latitude, longitude };
+}

@@ -37,6 +37,7 @@ export const usual = {
   clock: 'real',
   zone: 'auto',
   hinge: 180,
+  look: 'flat',
   contrast: 'auto',
   transparency: 'auto',
   glass: 'clear',
@@ -48,12 +49,13 @@ export const usual = {
   location: 'browser',
 };
 // These are about how you hold the phone. The app only sees its screen's size.
-const held = ['turn', 'hinge'];
+const held = ['turn', 'hinge', 'look'];
 const choices = {
   scheme: ['light', 'dark'],
   text: textSizes.map(([id]) => id),
   motion: ['reduce'],
   turn: ['landscape'],
+  look: ['3d'],
   device: Object.keys(devices),
   locale: Object.keys(locales),
   clock: ['test'],
@@ -119,6 +121,7 @@ export const describeSettings = (settings) =>
     settings.text !== 'L' && 'Text ' + settings.text,
     settings.motion === 'reduce' && 'Reduce Motion',
     settings.turn === 'landscape' && 'Landscape',
+    settings.look === '3d' && 'In 3D',
     settings.locale !== 'auto' && locales[settings.locale],
     settings.clock === 'test' && '9:41',
     settings.zone !== 'auto' && timeZones[settings.zone],

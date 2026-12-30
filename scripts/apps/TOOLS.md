@@ -23,6 +23,14 @@ These show what the setting is for, but are estimates:
 - **Increase Contrast** and **Reduce Transparency** answer the app's media queries and change AppPath's own bars and glass. An iPhone also changes the system colours that TCGer uses. The compiled screens don't.
 - **Colour filters** use the published figures of [Machado, Oliveira and Fernandes](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html) to show what a person with that colour vision sees. The filters of iOS do the reverse: they shift colours to help that person.
 
+### In 3D
+
+**3D** shows any of the phones as a solid. Drag beside it to turn it, or press **Front**, **Angle**, **Side** or **Back**. The Duo folds with the same buttons as in the flat view. The app on it is the live one, so you can tap, scroll and type at any angle.
+
+- [solid.js](views/solid.js) draws the body with [three.js](https://threejs.org) (MIT), from the phone's own sizes. The app lies behind an opening in that drawing, on the same plane.
+- The body is AppPath's own shape. Apple's 3D model isn't used, because Apple owns it. The thickness of the Duo, 28 points for each half, is an estimate.
+- The drawing code is a separate file of 0.6 MB that loads when you first choose 3D.
+
 ### iPhone Duo
 
 **Hinge** opens and closes the phone. The app keeps running and moves between the cover screen, 466 × 678 points, and the inside screen, 951 × 669. **Play folding** repeats the movement. **Lay it flat** shows a partly open phone from straight ahead with the area of the fold marked.
@@ -30,7 +38,9 @@ These show what the setting is for, but are estimates:
 - The sizes, the camera, the status area and the tab bar at the side are measured from a recording of iOS 27.1 and from [Apple's design guidelines](https://developer.apple.com/design/human-interface-guidelines/). The area kept clear at the top of the inside screen when it is held upright is assumed. The screens change over at 90°. In the recording the inside screen lit up at about 97°.
 - TCGer's tab bar is the system's, so it stands at the side. PGMaps builds its own, which stays at the bottom, as Apple describes for custom bars.
 - On a real Duo, toolbar buttons move to the side too. Here they stay on top.
-- The phone is [drawn as a flat picture](views/fold.js) with the app live inside it. The idea of blurring and shading the half that moves is from [iphone-duo](https://github.com/chuspeeism/iphone-duo) (MIT). None of its code, model or pictures are used.
+- The movement follows a recording of iOS 27.1. The screen in use goes black, and the other wakes dim. The half that moves is out of focus and dark towards its outer edge, while the picture stays flat like a view through a window. At rest it clears from the hinge outward and [lies on the tilted panel](views/bend.js). Touches on that half reach what you see there. Reduce Motion shows only the end of the movement.
+- The bent picture needs a browser built on Chromium. Safari and Firefox keep it flat.
+- [fold.js](views/fold.js) draws the flat view. The idea of blurring and shading the half that moves is from [iphone-duo](https://github.com/chuspeeism/iphone-duo) (MIT). None of its code is used. It has no phone model of its own: it downloads Apple's.
 
 ## Side by side
 
@@ -61,13 +71,15 @@ These show what the setting is for, but are estimates:
 
 **Pick on the phone** shows the code behind what you click, with the elements around it, and links to the exact line on GitHub. While [hot reload](HOT-RELOAD.md) runs, the link opens your editor.
 
+Then write what should change and press **Copy for your agent**. The text holds your note, the thing you picked with its size and place, the lines of code, the phone's settings and a link to the view. Paste it into Claude Code or another coding agent. Nothing is sent from the page. For the compiled TCGer screens the lines are guesses from the words on the screen, and the text says so.
+
 - PGMaps' elements carry the place they come from, added [when the app is built](source-lines.js).
 - Swift keeps no such record. For TCGer the panel looks up the words of the control in [an index of the Swift sources](views/swift-index.js) and lists the best matches. Run `npm run build:swift-words` after changing the pinned app.
 - The code is loaded from GitHub only when you open a result.
 
 ## Send
 
-- **Location** tells the app it is at UNBC, at one of the other places or at a point you type, or that it may not know. PGMaps asks for it. TCGer doesn't.
+- **Location** tells the app it is at UNBC, at one of the other places or at a point you choose, or that it may not know. Tap the map or drag the pin, and the running app hears of the new place at once. You can also type the numbers. The map is from [OpenFreeMap](https://openfreemap.org/) with OpenStreetMap data. PGMaps asks for it. TCGer doesn't.
 - **Open link** hands the app a link as iOS does. PGMaps opens `pgmaps-field://map/transit` and its other maps. TCGer has no code that opens links.
 - **Push notification** draws a banner as iOS would. Tap it to open its link. Neither app sends notifications yet, so this is only a picture of one.
 

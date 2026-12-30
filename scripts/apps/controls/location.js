@@ -1,13 +1,7 @@
 // Where the phone says it is. The app asks through the browser's geolocation or
 // through Expo's, which AppPath answers with the same place.
-import { places } from '../views/devices.js';
+import { placeOf } from '../views/devices.js';
 
-export function placeOf(choice) {
-  if (choice === 'browser') return undefined;
-  if (choice === 'off') return null;
-  const [, longitude, latitude] = places[choice] || [choice, ...choice.split(',').map(Number).reverse()];
-  return { latitude, longitude };
-}
 const position = ({ latitude, longitude }) => ({
   coords: {
     latitude,

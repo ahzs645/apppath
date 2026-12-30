@@ -2,7 +2,8 @@
 // screen, and what the app asks of other servers.
 import { cleanSteps, createRecorder, packSteps, replay, sayStep, unpackSteps } from './recorder.js';
 import { maestroFlow, playwrightTest } from './export-test.js';
-import { describePlace, readLines, sourceAt } from './source.js';
+import { createPlaceMap } from './place-map.js';
+import { describePlace, handOver, readLines, sourceAt } from './source.js';
 import { readAloud } from './accessibility.js';
 import { checkScreen, kinds } from './checks.js';
 import {
@@ -16,7 +17,7 @@ import {
   timeZones,
 } from './devices.js';
 import { postureOf, postures } from './fold.js';
-import { phoneSize, textSizes, usual, writeSettings } from './settings.js';
+import { describeSettings, phoneSize, textSizes, usual, writeSettings } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -25,7 +26,7 @@ const make = (tag, props = {}, ...children) => {
   return el;
 };
 
-export function createTools({ settings, hinge, fit, change, restart, tell, remember }) {
+export function createTools({ settings, hinge, turnTo, fit, change, restart, tell, remember }) {
   const panel = $('tools');
   const tabs = [...panel.querySelectorAll('[role=tab]')];
   let frame, row, phoneReady;
@@ -68,7 +69,8 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
   }
 
   // Device
-  const groups = ['scheme', 'turn', 'glass'];
+  const placeMap = createPlaceMap($('place-map'), $('map-note'), (location) => set({ location }));
+  const groups = ['scheme', 'turn', 'glass', 'look'];
   const switches = {
     motion: 'reduce',
     transparency: 'reduce',
@@ -116,6 +118,8 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
     $('model').value = settings.device;
     const folds = !!deviceOf(settings.device).screens;
     $('fold').hidden = !folds;
+    $('turns').hidden = settings.look !== '3d';
+    $('flat-row').hidden = settings.look === '3d';
     showHinge(folds ? (hinge.angle ?? settings.hinge) : 180);
     // Opened, it is wider than it is high before you turn it.
     const [upright, turned] = $('turn').children;
@@ -124,6 +128,7 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
     $('zone').value = settings.zone;
     $('filter').value = settings.filter;
     const spot = isSpot(settings.location);
+    placeMap.set(settings.location);
     $('place').value = spot ? 'spot' : settings.location;
     $('spot').hidden = !spot;
     if (spot) $('spot-text').value = settings.location.replace(',', ', ');
@@ -182,6 +187,7 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
     folded(hinge.angle, hinge.playing);
   };
   $('flat').onchange = fit;
+  $('sides').onclick = ({ target }) => target.value && turnTo(target.value);
   function folded(angle, playing) {
     if ($('fold').hidden) return;
     showHinge(angle);
@@ -228,6 +234,7 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
     checkTimer;
   function showChecks(on) {
     checking = on;
+    fit();
     $('marks').hidden = !on;
     if (on) runChecks();
   }
@@ -438,10 +445,30 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
     const { left, top, width, height } = found.box;
     outline.style.inset = `${(100 * top) / h}% ${100 - (100 * (left + width)) / w}% ${100 - (100 * (top + height)) / h}% ${(100 * left) / w}%`;
   };
+  // What a coding agent needs to know about the thing that was picked.
+  let picked;
+  $('hand-over').onsubmit = async (event) => {
+    event.preventDefault();
+    const text = handOver(picked, {
+      note: $('ask').value,
+      link: location.href,
+      settings: [
+        ...new Set([deviceOf(settings.device).name, ...describeSettings(settings).split(', ')]),
+      ].join(', '),
+      size: phoneSize({ ...settings, hinge: hinge.angle ?? settings.hinge }),
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      tell('Copied. Paste it into your coding agent.');
+    } catch {
+      tell('The browser did not allow copying.');
+    }
+  };
   $('picker').onclick = async (event) => {
     const found = look(event);
     if (!found) {
       $('code-note').textContent = 'Nothing here has a known source.';
+      $('hand-over').hidden = true;
       return $('places').replaceChildren();
     }
     const places = await found.places();
@@ -451,7 +478,9 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
       : found.exact
         ? `“${found.label}” and what contains it, nearest first.`
         : `Best matches for the words in “${found.label}”. Swift does not record the exact line.`;
-    const rows = await Promise.all(places.map((place) => describePlace(place, app)));
+    const rows = await Promise.all(places.map((place) => describePlace(place, app, found.version)));
+    picked = { label: found.label, exact: found.exact, box: found.box, app, title: row.title, rows };
+    $('hand-over').hidden = false;
     $('places').replaceChildren(
       ...rows.map((place, i) => {
         const code = make('pre', { tabIndex: 0 });
@@ -542,6 +571,10 @@ export function createTools({ settings, hinge, fit, change, restart, tell, remem
     toggle,
     show,
     folded,
+    draw: drawSettings,
+    get marking() {
+      return checking;
+    },
     get flat() {
       return $('flat').checked;
     },
