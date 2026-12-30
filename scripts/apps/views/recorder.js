@@ -3,6 +3,7 @@
 // Everything else is a place on the screen in hundredths of its size.
 import { find, inside, readScreen } from '../atlas/screen.js';
 import { readAloud } from './accessibility.js';
+import { still } from './still.js';
 
 const mostSteps = 200;
 const scrolls = (el) => {
@@ -416,14 +417,20 @@ export async function replay(
   steps,
   { signal, onstep = () => {}, quick = false, around = (step, act) => act() } = {},
 ) {
+  let since;
   for (const [i, step] of steps.entries()) {
-    await pause(quick ? 250 : Math.max(350, Math.min(step.wait || 0, 2500)));
+    // A named control is looked for, so the next step can come as soon as the
+    // screen is at rest. A place on the screen needs the full wait.
+    if (!quick) await pause(Math.max(350, Math.min(step.wait || 0, 2500)));
+    else if (step.name || step.do === 'see') await still(frame, { quiet: 80, most: 250, since });
+    else await pause(250);
     if (signal?.aborted || !frame.isConnected) return { done: false, stopped: true, at: i };
     onstep(i, step);
+    if (step.do !== 'see') since = performance.now();
     const problem = await around(step, () => perform(frame, step, { fingers: !quick }));
     if (problem) return { done: false, problem, at: i };
   }
-  return { done: true };
+  return { done: true, since };
 }
 
 // Steps can come from a link that someone else made. Keep only what a

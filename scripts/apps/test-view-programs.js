@@ -40,7 +40,12 @@ try {
       engine: window.appPathUIKit?.name,
     }));
     assert.equal(state.previous, undefined, 'The gallery kept a previous phone');
-    await frame.evaluate(() => { window.previousPhone = true; });
+    // Someone uses the phone. One that nobody touched can come back as it was,
+    // which test-shelf.js checks.
+    await frame.evaluate(() => {
+      window.previousPhone = true;
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    });
     if (id === 'uikit-search-card') assert.equal(state.query, 'twi');
     else if (id === 'uikit-home') assert.equal(state.tab, 'Home');
     else assert.equal(state.engine, 'UIKitWeb');
