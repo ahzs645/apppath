@@ -27,12 +27,22 @@ import { flowRows, ownFlows, readFlows } from '../board/flows.js';
 import { createInspector } from '../board/inspect.js';
 import { joinLinks, readLinks, savedLinks } from '../board/links.js';
 import { replay } from './recorder.js';
+import { createShelf, restOf, roomFor } from './shelf.js';
+import { restingFor, still } from './still.js';
 import { describe, find, signature, similarity } from '../atlas/screen.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
 const phone = $('phone');
 const prepareSwift = galleryPrograms();
+const shelf = createShelf({
+  stage: $('stage'),
+  phone,
+  prepare: (iframe, row) => prepareSwift(iframe, programOf(row.view || row)),
+  addressOf: (row) => phoneAddress(row, settings, renderer),
+  sizeOf: () => phoneSize(settings),
+  room: () => roomFor({ memory: navigator.deviceMemory, phone: small.matches }),
+});
 const setCreditFrame = createMapCredits($('stage'));
 const rideDialog = $('ride-dialog');
 const prepareRide = galleryRide({
@@ -271,6 +281,7 @@ tools = createTools({
   },
   // The app takes new settings while it runs. The address keeps them.
   change(changed, before) {
+    shelf.clear();
     const url = new URL(location.href);
     writeSettings(url.searchParams, settings);
     history.replaceState(null, '', url);
@@ -728,14 +739,14 @@ function takePhone(row) {
   if (deviceOf(settings.device).screens) hinge.set(settings.hinge, true);
   board.refresh();
 }
-function open(row, preference) {
+function open(row, preference, fresh = true) {
   clearInterval(wait);
   clearTimeout(advance);
   tell('');
   phase('loading', 'Opening…');
   takePhone(row);
   nameView(row);
-  const iframe = document.createElement('iframe');
+  const iframe = (!fresh && shelf.take(row)) || document.createElement('iframe');
   prepareSwift(iframe, programOf(row.view || row));
   prepareRide(iframe, row, preference);
   feedback.clear();
@@ -743,15 +754,16 @@ function open(row, preference) {
   // The hot reload server has new code, which can be a new Swift program.
   iframe.appPathReload = () => {
     prepareSwift.forget(programOf(row.view || row));
+    shelf.clear();
     tools.resume(row);
   };
-  iframe.src = phoneAddress(row, settings, renderer);
+  if (!shelf.from(iframe)) iframe.src = phoneAddress(row, settings, renderer);
   iframe.title = row.app + ' · ' + row.title;
   $('open-app').href = iframe.src;
   setCreditFrame(row.app === 'PGMaps' ? iframe : null);
   // The fold keeps its shades in here too.
-  phone.querySelector('iframe')?.remove();
-  phone.prepend(iframe);
+  shelf.leave(phone.querySelector('iframe'), row);
+  shelf.show(iframe);
   fit();
   tools.opened(iframe, row);
   versionPanel.opened(row.view || row);
@@ -760,10 +772,7 @@ function open(row, preference) {
   board.select(row);
   inspector.opened(row);
   const started = Date.now();
-  let listening,
-    zoomed,
-    watched,
-    first = 0;
+  let watched;
   function fail(problem) {
     clearInterval(wait);
     phase('manual', 'Check view');
@@ -784,25 +793,26 @@ function open(row, preference) {
   live = { row, iframe, touched: false };
   const mine = live;
   async function arrive() {
-    if (row.steps?.length) {
-      const { done, problem } = await replay(iframe, row.steps, { quick: true });
+    if (row.steps?.length && !shelf.from(iframe)) {
+      const { done, problem, since } = await replay(iframe, row.steps, { quick: true });
       if (live !== mine || !iframe.isConnected) return;
       if (!done) return fail(problem);
-      await new Promise((next) => setTimeout(next, 450));
+      await still(iframe, { since });
       if (live !== mine) return;
     }
+    shelf.settled(mine, !mine.touched);
     mine.touched = false;
     settled(row);
     tools.ready();
   }
-  wait = setInterval(() => {
+  const look = () => {
     if (!iframe.isConnected) return;
     if (Date.now() - started > (row.id.startsWith('ski-last-spike') ? 420000 : 300000)) return fail();
     const doc = iframe.contentDocument;
     // The browser may have committed a navigation before parsing its root.
     if (!doc?.documentElement || doc.URL === 'about:blank') return;
-    if (doc !== listening) {
-      listening = doc;
+    if (doc !== iframe.heard) {
+      iframe.heard = doc;
       for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel']) {
         doc.addEventListener(
           type,
@@ -816,24 +826,27 @@ function open(row, preference) {
           { passive: true, capture: true },
         );
       }
-    }
-    if (doc !== zoomed) {
-      zoomed = doc;
       doc.addEventListener('wheel', (event) => pinch(event, iframe), { passive: false, capture: true });
       doc.addEventListener('keydown', (event) => event.key === 'Escape' && board.on && board.overview());
     }
     if (watched !== doc && tools.documentSeen()) watched = doc;
-    const progress = isVisible(doc, row.view || row);
+    const waited = shelf.from(iframe) && (shelf.progress(iframe) || 'opening');
+    if (waited === 'again') return open(row);
+    const progress = waited || isVisible(doc, row.view || row);
     if (progress === 'manual') return fail();
     if (progress !== 'ready') {
       first = 0;
       return;
     }
     first ||= Date.now();
-    if (Date.now() - first < (row.app === 'PGMaps' ? 1250 : 320)) return;
+    const { quiet, most } = restOf(row);
+    if (!waited && restingFor(iframe) < quiet && Date.now() - first < most) return;
     clearInterval(wait);
     arrive();
-  }, 250);
+  };
+  let first = 0;
+  wait = setInterval(look, 50);
+  if (shelf.from(iframe)) look();
 }
 
 const settled = (row) => {
@@ -841,6 +854,7 @@ const settled = (row) => {
   poster.hidden = true;
   inspector.settled();
   schedule();
+  if (playing || !board.on) shelf.expect(filtered[currentIndex + 1], playing);
 };
 function nameView(row) {
   document.title = row.title + ' · ' + row.app + ' · AppPath';
@@ -862,10 +876,10 @@ async function goOn(row, link) {
   flowPanel.opened(row);
   board.select(row);
   inspector.opened(row);
-  const { done } = await replay(mine.iframe, link.steps, { quick: true });
+  const { done, since } = await replay(mine.iframe, link.steps, { quick: true });
   if (live !== mine || mine.row !== row) return;
   if (!done) return open(row);
-  await new Promise((next) => setTimeout(next, 450));
+  await still(mine.iframe, { since });
   if (live === mine && mine.row === row) settled(row);
 }
 // Someone pressed the control that an arrow starts from, so the phone is about
@@ -949,7 +963,7 @@ async function tryLink({ from, to, steps }) {
 }
 // Until the view is there, or something else opened.
 function opened(row) {
-  open(row);
+  open(row, undefined, false);
   const mine = live;
   return new Promise((done) => {
     const look = setInterval(() => {
@@ -973,6 +987,12 @@ function followHash() {
         : 'This link does not match a public view. Showing PGMaps Explore.',
     );
 }
+const pointed = (event) => {
+  const link = event.target.closest('a[data-id],#prev,#next');
+  const step = { prev: -1, next: 1 }[link?.id];
+  shelf.hint(step ? filtered[currentIndex + step] : filtered.find(({ id }) => id === link?.dataset.id));
+};
+for (const el of [menu, $('prev'), $('next')]) el.addEventListener('pointerover', pointed);
 menu.onclick = (event) => {
   const link = event.target.closest('a');
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

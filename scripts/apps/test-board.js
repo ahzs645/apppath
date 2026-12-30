@@ -78,6 +78,8 @@ const checks = {
     await at(page, 'flow-tcger-find-a-card-search');
     await page.frameLocator('#phone iframe').getByText('Trade binder').first().waitFor();
     assert.equal(await started(), first);
+    // The board still moves to the screen, and draws its arrows again after that.
+    await rest(page);
     await page.locator('.arrow-label', { hasText: 'zzz' }).click();
     await at(page, 'flow-tcger-find-a-card-no-results');
     assert.equal(await started(), first);

@@ -59,6 +59,19 @@ The [IEA Data Centre Map](https://projects.ahmadjalil.com/apppath/AppPath-Views.
 
 When you switch views, the gallery starts a fresh Swift instance. Browsers that can clone WebAssembly modules reuse the compiled program for each app while this tab stays open. That saves a download and compilation on subsequent visits. Each instance gets its own memory, navigation and sample edits. Site preferences such as equipment can persist across rides. A direct app link can start without the gallery.
 
+### Views that are ready before you ask
+
+Starting an app takes from half a second to several seconds, so the gallery keeps a few phones ready out of sight. The [shelf](scripts/apps/views/shelf.js) holds two kinds:
+
+- **Phones that you looked at and did not touch.** Going back to one is instant. A phone that got a press, a key, a scroll or a step of a recording is thrown away, and the view starts again.
+- **The view that probably comes next.** It starts when the pointer rests on it in the list, and for TCGer also the next one in the list. PGMaps takes more time and memory, so its next view only starts while you go through the list or play it. The steps of a workflow screen are done in advance too.
+
+New settings, **Reload** and new code empty the shelf or start the view again. All waiting phones together take at most 500 MB on a computer that reports 8 GB of memory or more, half of that with 4 GB, and 80 MB on a phone with 8 GB. Other phones and Safari, which cannot move a running page yet, start each view when you open it. After a minute in the background the shelf is emptied.
+
+The gallery does not wait a fixed time either. It asks [whether the screen is at rest](scripts/apps/views/still.js): no change to the page, no new picture, no animation and no open request.
+
+An app's own state is not written to disk. Its memory refers to page elements, functions and timers that a browser cannot store, and Compose keeps its objects where no script can read them.
+
 [Download the public JSON](https://projects.ahmadjalil.com/apppath/lab/views/catalogue.json). Each entry has an `id`, `app`, `group`, `title` and a `url` relative to the **site root**. Chapter numbers start at 1. Use `parent` to group the chapter and map entries for one story.
 
 ```sh
@@ -124,6 +137,7 @@ npm run test:support
 npm run test:device-fonts
 npm run test:views
 npm run test:view-programs
+npm run test:shelf
 npm run test:view-header
 npm run test:view-ride
 npm run test:effects
@@ -134,7 +148,7 @@ npm run test:views -- uikit-pick-1 uikit-pick-1-1 uikit-pick-1-8 uikit-pick-8-1
 npm run test:views -- project-score-preset-deprived-far-from-jobs project-score-preset-far-from-care-after-snow project-iea-data-centres
 ```
 
-`test:view-programs` checks fresh Swift state and counts module downloads across five visits. `test:view-header` tests the narrow header and confirmation dialog with empty phone frames. `test:view-ride` uses a simulated GPU adapter and blocks the graphics manifest to exercise the real Three.js fallback. Use the [separate online check](scripts/apps/pgmaps/RIDE.md) to test a real WebGPU frame.
+`test:view-programs` checks fresh Swift state and counts module downloads across five visits. `test:shelf` checks that untouched views come back at once and that used ones start again. `test:view-header` tests the narrow header and confirmation dialog with empty phone frames. `test:view-ride` uses a simulated GPU adapter and blocks the graphics manifest to exercise the real Three.js fallback. Use the [separate online check](scripts/apps/pgmaps/RIDE.md) to test a real WebGPU frame.
 
 `test:effects` covers both renderers, the tab bar, edge bounce and haptics. `test:playground` edits the sample code and checks that state survives. `test:atlas` opens mapped screens live. All three need a site built with the current Swift modules.
 
