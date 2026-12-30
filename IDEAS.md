@@ -61,6 +61,24 @@ These run more of the real thing than AppPath does. None suits the public site a
 | [Carryseed](https://github.com/everettjf/carryseed)     | Runs iOS on an Apple Silicon Mac                                    | The better check against real iOS. Needs macOS 27 and about 40 GB. Not tried.                                                                                                                                                                                                                                                   |
 | [msf](https://github.com/toprakdeviren/msf)             | Reads and type-checks Swift                                         | Has no SwiftUI, so it draws nothing. It could show type errors in the instant preview.                                                                                                                                                                                                                                          |
 
+## Reviewed for the board and recording
+
+| Project                                                  | What it is                                                                                  | Brought in                                                                                                     | Left                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [stebe](https://github.com/joshp123/stebe)               | A language and board for app screens, with a [demo](https://stebe-demo.jjpcodes.com/). MIT. | The tree of screens, pointing at one to trace its arrows, Redline, Components and the lists of ways in and out | Its compiler, which needs a Mac and its own language       |
+| [Revyl](https://revyl.com)                               | Records and runs tests of phone apps. Proprietary, so ideas only.                           | The recording bar, checks, single steps and naming by an agent                                                 | Its cloud phones                                           |
+| [nativeview](https://github.com/nativeview/nativeview)   | A user interface engine in Rust. MIT.                                                       | Nothing yet                                                                                                    | Its glass and haptics, which are not measured on an iPhone |
+| [Darwin Maps](https://github.com/krishnassh/darwin-maps) | A map app for Android that looks like Apple Maps. GPL, so ideas only.                       | Nothing yet                                                                                                    | Its map data, which it takes from Apple's service          |
+
+Next from these:
+
+- PGMaps' sheet changes shape while it is dragged, from a small floating bar to a full panel, as in Darwin Maps and Apple Maps.
+- Hold a menu button, drag to an item and let go, as on an iPhone.
+- Animations that run slowly, pause and go one step at a time.
+- Redline for large text, dark mode and small phones, not only the usual phone.
+- An agent tool that waits until an edit is on the phone.
+- Sheets and alerts that many screens share in a group of their own on the app tree.
+
 ## Still open from before
 
 - A location that moves along a route, for PGMaps' field screens.

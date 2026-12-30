@@ -1,6 +1,7 @@
 // Looks over the screen for what Apple's design guide warns about. It measures
 // what is on show, so it says nothing about rows that are scrolled away.
 import { readScreen } from '../atlas/screen.js';
+import { alignment } from './alignment.js';
 import { deviceOf, safeArea } from './devices.js';
 import { postureOf } from './fold.js';
 
@@ -12,6 +13,8 @@ export const kinds = {
   safe: 'Outside the safe area',
   offscreen: 'Runs off the screen',
   fold: 'On the fold',
+  edge: 'Out of line',
+  spacing: 'Uneven spacing',
 };
 const most = 25;
 const target = 44;
@@ -113,6 +116,7 @@ export function checkScreen(view, settings) {
   const add = (kind, el, text, box = el.getBoundingClientRect()) =>
     items.push({ kind, text, box: boxOf(box), el });
   const swift = !!doc.querySelector('#app canvas');
+  const android = !!view.tcgerAndroid;
   const area = safeArea(deviceOf(settings.device), w, h);
   // Partly open, the middle of iPhone Duo's inside screen is bent.
   const bent =
@@ -140,7 +144,7 @@ export function checkScreen(view, settings) {
     const passive = view.getComputedStyle(el).pointerEvents === 'none' || kind === 'tab';
     const [wide, high] = passive ? [box.width, box.height] : reach(doc, el, box);
     // A field takes touches along its whole row.
-    if (kind !== 'field' && Math.min(wide, high) < target - 0.5)
+    if (kind !== 'field' && !android && Math.min(wide, high) < target - 0.5)
       add(
         'touch',
         el,
@@ -203,6 +207,7 @@ export function checkScreen(view, settings) {
     }
 
   // Text
+  const lined = [];
   let unread = 0;
   const seen = new Set();
   const walker = doc.createTreeWalker(doc.body, view.NodeFilter.SHOW_TEXT);
@@ -229,6 +234,18 @@ export function checkScreen(view, settings) {
     if (el.clientWidth && (clipped || lines))
       add('cut', el, `${quote(clean(el.innerText))} does not fit and is cut off.`, box);
 
+    // The box of the letters. That of their element can be wider.
+    const letters = doc.createRange();
+    letters.selectNodeContents(node);
+    const { x: left, y: top, width, height } = letters.getBoundingClientRect();
+    if (width > 1 && !swift && style.textAlign !== 'center')
+      lined.push({
+        kind: 'text',
+        name: text,
+        el,
+        box: [left, top, width, height],
+        within: scroller(el, 'y') || el.closest('[role=dialog],dialog') || doc,
+      });
     if (el.closest('[aria-disabled=true],:disabled')) continue;
     let alpha = 1;
     for (let at = el; at; at = at.parentElement) alpha *= Number(view.getComputedStyle(at).opacity);
@@ -252,6 +269,22 @@ export function checkScreen(view, settings) {
         box,
       );
   }
+  for (const { el, name, kind, box } of controls)
+    lined.push({
+      kind,
+      name: name || kind,
+      el,
+      box: [box.left, box.top, box.width, box.height],
+      within: scroller(el, 'y') || doc,
+    });
+  for (const { kind, item, text } of alignment(lined, w)) {
+    const [left, top, width, height] = item.box;
+    add(kind, item.el, `${quote(item.name)} ${text}`, { left, top, width, height });
+  }
+  if (android)
+    notes.push(
+      'Compose gives a small button more room for touches than it says, so touch targets were not checked.',
+    );
   if (swift)
     notes.push(
       'This app draws its text into one picture, so contrast and cut-off text were not checked. The same screen under Instant Swift preview has both.',

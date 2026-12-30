@@ -139,6 +139,90 @@ const checks = {
     assert.equal(await over(), before);
     await page.context().close();
   },
+  // The other sides of the list, for both apps.
+  async sides() {
+    for (const [id, part] of [
+      ['maps', /^MapEntry$/],
+      ['instant-home', /^StatsSection$/],
+    ]) {
+      const page = await open(id);
+      const side = (name) => page.locator('#lens button', { hasText: name }).click();
+      await side('Redline');
+      await page.locator('.lens-findings button').first().click();
+      const found = await page.locator('.lens-findings li').count();
+      assert.equal(await page.locator('#lens-marks .lens-mark').count(), found);
+      assert.equal(await page.locator('#lens-marks [data-on]').count(), 1);
+      // The measurements of the other screens.
+      await page.locator('.lens-note', { hasText: /measured screens, on the usual phone/ }).waitFor();
+      await page.locator('.lens-group').first().locator('> summary').click();
+      await page.getByRole('button', { name: 'Copy for your agent' }).click();
+      await page.waitForFunction(() =>
+        navigator.clipboard.readText().then((text) => /^Look at these findings/.test(text)),
+      );
+      await side('Components');
+      await page.locator('.lens-part b', { hasText: part }).click();
+      assert((await page.locator('#lens-marks .lens-mark').count()) > 0);
+      assert.match(await page.locator('.lens-code').getAttribute('href'), /^https:\/\/github\.com\/.+#L\d+$/);
+      await page.waitForFunction(() => document.querySelector('.lens-open .lens-crop').style.backgroundImage);
+      await page.getByLabel('Search components').fill('zzz');
+      await page.getByText('No component matches.').waitFor();
+      await side('Screens');
+      assert.equal(await page.locator('#lens-marks .lens-mark').count(), 0);
+      await page.context().close();
+    }
+  },
+  // A link between two screens: by hand, by drawing, as text, and tried out.
+  async links() {
+    for (const [first, second, control, title] of [
+      ['uikit-home', 'uikit-collections', 'Tap “Collections”', 'Collections'],
+      ['explore', 'saved', 'Tap “Saved”', 'Saved'],
+    ]) {
+      const page = await open(first);
+      await page.locator('#lens button', { hasText: 'Links' }).click();
+      await page.getByLabel('To', { exact: true }).selectOption(second);
+      await page.getByLabel('What leads there').selectOption({ label: control });
+      await page.getByRole('button', { name: 'Add the link' }).click();
+      const mine = page.locator('.lens-links li', { hasText: '→ ' + title });
+      await mine.waitFor();
+      await mine.getByRole('button', { name: 'Try ' + control }).click();
+      await mine.locator('em', { hasText: 'It works.' }).waitFor({ timeout: 40000 });
+      // The arrow is on the board after a reload too, and the phone goes along it.
+      await page.goto(new URL('AppPath-Views.html?board=1&again#' + first, page.url()).href);
+      await at(page, first);
+      await page.locator('.arrow-label[data-drawn]', { hasText: control }).first().waitFor();
+      await page.context().close();
+    }
+    const page = await open('flow-tcger-app-map-home', { query: 'board=1' });
+    await page.locator('#board-tree').click();
+    await page.locator('#lens button', { hasText: 'Links' }).click();
+    await rest(page);
+    const [handle, target] = [
+      await frame(page, 'flow-tcger-app-map-settings').locator('.link-handle').boundingBox(),
+      await frame(page, 'flow-tcger-app-map-add-card').boundingBox(),
+    ];
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 });
+    await page.locator('.frame[data-target]').waitFor();
+    await page.mouse.up();
+    assert.equal(await page.getByLabel('From', { exact: true }).inputValue(), 'flow-tcger-app-map-settings');
+    assert.equal(await page.getByLabel('To', { exact: true }).inputValue(), 'flow-tcger-app-map-add-card');
+    await page.getByLabel('What leads there').selectOption({ label: 'Nothing to press' });
+    await page.getByPlaceholder(/^What happens/).fill('After a card is shared');
+    await page.getByRole('button', { name: 'Add the link' }).click();
+    await page.locator('.arrows .drawn.note').first().waitFor();
+    // As text.
+    await page.getByText('All links as text', { exact: true }).click();
+    const text = page.getByLabel('All links as text');
+    assert.match(await text.inputValue(), /note "After a card is shared"/);
+    await text.fill('=== Links\nuikit-home -> nowhere: tap "A"');
+    await page.getByRole('button', { name: 'Save the text' }).click();
+    await page.locator('#message', { hasText: 'There is no view “nowhere”.' }).waitFor();
+    await text.fill('=== Links\n');
+    await page.getByRole('button', { name: 'Save the text' }).click();
+    await page.getByText('None yet.').waitFor();
+    await page.context().close();
+  },
   // Record with a check, change the steps, and film it.
   async records() {
     const page = await open('uikit-home', { query: 'clock=test', acceptDownloads: true });

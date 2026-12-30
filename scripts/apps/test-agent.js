@@ -128,6 +128,23 @@ Home -> Settings: tap "Settings"
   } finally {
     rmSync(flowFile, { force: true });
   }
+
+  // A link is tried before it is added.
+  const linkFile = new URL('../../.flows/links.txt', import.meta.url);
+  const kept = existsSync(linkFile) && readFileSync(linkFile);
+  try {
+    const link = { from: 'uikit-home', to: 'uikit-settings' };
+    assert.equal((await use('add_link', { ...link, steps: 'tap "Nowhere"' })).failed, true);
+    const { text } = await use('add_link', { ...link, steps: 'tap "Settings"' });
+    assert.match(text, /The steps work[\s\S]*Show pricing/);
+    await use('add_link', { from: 'explore', to: 'saved', note: 'After a place is saved' });
+    const saved = readFileSync(linkFile, 'utf8');
+    assert.match(saved, /^uikit-home -> uikit-settings: tap "Settings"$/m);
+    assert.match(saved, /^explore -> saved: note "After a place is saved"$/m);
+  } finally {
+    if (kept) writeFileSync(linkFile, kept);
+    else rmSync(linkFile, { force: true });
+  }
   console.log('OK agent,', names.length, 'tools');
 } finally {
   child.stdin.end();

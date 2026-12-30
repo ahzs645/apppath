@@ -61,6 +61,7 @@ export function createArrows(sheet, { startsOf }) {
     const tidy = name === 'under' && to.row.parentId === link.from && to.x > from.x + size[0];
     const path = tidy ? tidyPath(from, to, size) : arrowPath(from, to, size, startsOf(from.row)?.[link.to]);
     const el = document.createElementNS(svg, 'g');
+    if (link.drawn) el.setAttribute('class', link.note ? 'drawn note' : 'drawn');
     const curve = document.createElementNS(svg, 'path');
     curve.setAttribute('d', path.d);
     curve.setAttribute('marker-end', `url(#arrow-${name})`);
@@ -91,7 +92,7 @@ export function createArrows(sheet, { startsOf }) {
           // On a large map only the shortest ways are always there.
           const shortest = places.get(link.to)?.row.parentId === link.from;
           if (link.from === current?.id || (pointed && link.to === pointed.id)) front.push([link, true]);
-          else if (small || shortest) base.push([link, small]);
+          else if (small || shortest || link.drawn) base.push([link, small || link.drawn]);
           else hidden++;
         }
       }
@@ -112,6 +113,7 @@ export function createArrows(sheet, { startsOf }) {
           button.textContent = link.label;
           button.dataset.to = link.to;
           button.dataset.from = link.from;
+          if (link.drawn) button.dataset.drawn = '';
           if (link.from === current?.id || (pointed && link.to === pointed.id)) button.dataset.on = '';
           // The names of the live screen's arrows are beside the phone, so that
           // each is in reach. The others are where their arrow ends. Those that

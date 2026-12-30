@@ -24,8 +24,10 @@ import { createVersionPanel } from '../board/panel.js';
 import { versionRows } from '../board/versions.js';
 import { createFlowPanel } from '../board/flow-panel.js';
 import { flowRows, ownFlows, readFlows } from '../board/flows.js';
+import { createInspector } from '../board/inspect.js';
+import { joinLinks, readLinks, savedLinks } from '../board/links.js';
 import { replay } from './recorder.js';
-import { find } from '../atlas/screen.js';
+import { describe, find, signature, similarity } from '../atlas/screen.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
@@ -309,13 +311,33 @@ const notes = createNotes({
   changed: () => board.on && filtered.forEach(board.repaint),
   open: (id) => navigate(catalogue.find((row) => row.id === id)),
 });
+const inspector = createInspector({
+  board: () => board,
+  rows: () => catalogue,
+  pictures,
+  settings,
+  tell,
+  link,
+  size: () => phoneSize(settings),
+  usualSize: (row) => phoneSize({ ...settings, device: usualFor(row), turn: 'portrait' }),
+  view: () => live.iframe?.contentWindow,
+  folder: () => document.documentElement.dataset.versions && '.flows',
+  navigate(row) {
+    pause();
+    navigate(row);
+  },
+  linksChanged: () => rowsChanged(),
+  tryLink,
+});
 board = createBoard({
   stage: $('stage'),
   pictures,
   settings,
   still: () => stillness.matches || settings.motion === 'reduce',
   sizeOf: () => phoneSize(settings),
-  pins: notes.pins,
+  pins: (row) => [...notes.pins(row), ...inspector.marks(row)],
+  startsOf: (row) => ({ ...pictures.starts(row), ...inspector.starts(row) }),
+  linked: inspector.linked,
   // An arrow also says which screen it comes from.
   async play(row, from) {
     pause();
@@ -405,6 +427,21 @@ function showBoard(on) {
 }
 $('open-board').onclick = () => showBoard(!board.on);
 $('board-overview').onclick = board.overview;
+const treeName = 'Workflow: App map';
+const treeRows = () => catalogue.filter((row) => row.app === selected?.app && row.group === treeName);
+function showTreeButton() {
+  $('board-tree').hidden = !treeRows().length;
+  $('board-tree').setAttribute('aria-pressed', String(group.value === treeName));
+}
+$('board-tree').onclick = () => {
+  const rows = treeRows();
+  pause();
+  search.value = '';
+  group.value = group.value === treeName ? '' : treeName;
+  filter();
+  if (group.value && !rows.includes(selected)) navigate(rows[0]);
+  board.overview();
+};
 $('board-in').onclick = () => board.zoomBy(1.4);
 $('board-out').onclick = () => board.zoomBy(1 / 1.4);
 function pinch(event, frame) {
@@ -483,7 +520,8 @@ const addKey = (row) =>
   (row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' ')));
 // An agent's versions and workflows are more views of the list, for as long as
 // they are kept.
-let siteFlows = [];
+let siteFlows = [],
+  siteLinks = [];
 function allRows() {
   const rows = [
     ...shipped,
@@ -492,6 +530,7 @@ function allRows() {
     ...flowRows(ownFlows(), shipped, true),
   ];
   for (const row of rows) row.key ||= addKey(row);
+  joinLinks(rows, [...siteLinks, ...savedLinks()]);
   return rows;
 }
 function rowsChanged(isNew) {
@@ -538,7 +577,14 @@ addEventListener('apppath-versions', ({ detail }) => {
       flowsChanged(detail.flows),
     );
   } else if (detail.flows?.length) flowsChanged(detail.flows);
-  else versionsChanged(detail.added);
+  else if (detail.links?.length) {
+    rowsChanged();
+    tell(
+      detail.links.length === 1
+        ? 'Your agent added a link.'
+        : `Your agent added ${detail.links.length} links.`,
+    );
+  } else versionsChanged(detail.added);
   if (detail.problems?.length) tell(detail.problems.join(' '), 9000);
 });
 
@@ -595,6 +641,7 @@ function filter(scroll = false) {
   );
   $('count').textContent = filtered.length + (filtered.length === 1 ? ' view' : ' views');
   $('nothing').hidden = !!filtered.length;
+  showTreeButton();
   board?.list(filtered);
   menu.hidden = !filtered.length;
   const list = document.createDocumentFragment();
@@ -711,6 +758,7 @@ function open(row, preference) {
   flowPanel.opened(row);
   showPoster(row);
   board.select(row);
+  inspector.opened(row);
   const started = Date.now();
   let listening,
     zoomed,
@@ -759,7 +807,10 @@ function open(row, preference) {
         doc.addEventListener(
           type,
           (e) => {
-            if (e.isTrusted) pause();
+            if (e.isTrusted) {
+              pause();
+              inspector.changed();
+            }
             if (e.isTrusted && !(e.type === 'pointerdown' && watchArrow(e))) live.touched = true;
           },
           { passive: true, capture: true },
@@ -788,6 +839,7 @@ function open(row, preference) {
 const settled = (row) => {
   phase('ready', (row.view || row).id.startsWith('instant-') ? 'Estimate' : 'Live');
   poster.hidden = true;
+  inspector.settled();
   schedule();
 };
 function nameView(row) {
@@ -809,6 +861,7 @@ async function goOn(row, link) {
   tools.moved(row);
   flowPanel.opened(row);
   board.select(row);
+  inspector.opened(row);
   const { done } = await replay(mine.iframe, link.steps, { quick: true });
   if (live !== mine || mine.row !== row) return;
   if (!done) return open(row);
@@ -844,6 +897,8 @@ function watchArrow({ clientX: x, clientY: y, target }) {
         tools.moved(next);
         flowPanel.opened(next);
         board.select(next);
+        inspector.opened(next);
+        inspector.changed();
       }, 500);
     },
     { capture: true, once: true },
@@ -868,7 +923,29 @@ function navigate(row, mode = 'push') {
     filter(true);
   } else highlight(true);
   if (mode && location.hash.split('?')[0] !== '#' + row.id) history[mode + 'State'](null, '', '#' + row.id);
-  return link ? goOn(row, link) : opened(row);
+  return link?.steps?.length ? goOn(row, link) : opened(row);
+}
+// Does the link lead where it says? The phone goes there both ways.
+async function tryLink({ from, to, steps }) {
+  const [first, last] = [from, to].map((id) => catalogue.find((row) => row.id === id));
+  pause();
+  if (selected === first) await opened(first);
+  else await navigate(first);
+  const mine = live;
+  if (mine.row !== first || state.dataset.phase !== 'ready') return 'The first screen did not open.';
+  const { done, problem } = await replay(mine.iframe, steps, { quick: true });
+  if (live !== mine) return 'Stopped.';
+  mine.touched = true;
+  if (!done) return problem;
+  await new Promise((next) => setTimeout(next, 900));
+  if (live !== mine) return 'Stopped.';
+  const there = signature(describe(mine.iframe.contentDocument));
+  await navigate(last);
+  if (live.row !== last || state.dataset.phase !== 'ready') return `“${last.title}” did not open.`;
+  const alike = similarity(there, signature(describe(live.iframe.contentDocument)));
+  return alike > 0.55
+    ? 'It works.'
+    : `The steps work, but they end on another screen, ${Math.round(alike * 100)}% like “${last.title}”.`;
 }
 // Until the view is there, or something else opened.
 function opened(row) {
@@ -979,10 +1056,10 @@ try {
   if (!res.ok) throw Error('Catalogue unavailable');
   shipped = await res.json();
   // A site without workflows still has its views.
-  siteFlows = await fetch('./lab/board/flows.txt')
+  const text = await fetch('./lab/board/flows.txt')
     .then((response) => (response.ok ? response.text() : ''))
-    .then((text) => (text ? readFlows(text).flows : []))
-    .catch(() => []);
+    .catch(() => '');
+  if (text) [siteFlows, siteLinks] = [readFlows(text).flows, readLinks(text).links];
   catalogue = allRows();
   for (const row of catalogue) {
     if (

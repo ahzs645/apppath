@@ -1,6 +1,7 @@
 // The part of the Record panel for workflows: ask an agent for them, paste its
 // answer, or save a recording as one.
-import { addFlows, flowOfRecording, removeFlow, requestFlows, savedFlows } from './flows.js';
+import { addWork } from './links.js';
+import { flowOfRecording, removeFlow, requestFlows, savedFlows } from './flows.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -59,10 +60,10 @@ export function createFlowPanel({ rows, link, changed, open, tell, folder, recor
     }
   };
   const add = (text) => {
-    const { added, problems } = addFlows(text);
-    if (added.length) changed(added);
+    const { added, links, problems } = addWork(text);
+    if (added.length || links.length) changed(added);
     draw(problems);
-    return added.length;
+    return added.length || links.length;
   };
   $('flow-text').onsubmit = (event) => {
     event.preventDefault();

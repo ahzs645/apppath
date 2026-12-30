@@ -2,7 +2,7 @@
 // you play is the viewer's own phone, standing in its place on the sheet, so
 // that every tool still works on it.
 import { createArrows } from './arrows.js';
-import { layoutBoard } from './layout.js';
+import { gap, layoutBoard } from './layout.js';
 
 const smallest = 0.02,
   largest = 1.6;
@@ -14,13 +14,25 @@ const make = (tag, className, text) => {
   return el;
 };
 
-export function createBoard({ stage, pictures, still, sizeOf, settings, play, moved, marked, pins }) {
+export function createBoard({
+  stage,
+  pictures,
+  still,
+  sizeOf,
+  settings,
+  play,
+  moved,
+  marked,
+  pins,
+  startsOf,
+  linked,
+}) {
   const $ = (id) => document.getElementById(id);
   const sheet = make('div');
   sheet.id = 'sheet';
   sheet.hidden = true;
   stage.prepend(sheet);
-  const arrows = createArrows(sheet, { startsOf: (row) => pictures.starts(row) });
+  const arrows = createArrows(sheet, { startsOf });
   let on = false,
     rows = [],
     plan = layoutBoard([], [402, 874]),
@@ -43,7 +55,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
   function point(row) {
     if (row === pointed) return;
     pointed = row;
-    const near = new Set(row && [row.id, ...row.links.map(({ to }) => to)]);
+    const near = new Set(row && [row.id, ...(row.links || []).map(({ to }) => to)]);
     for (const [id, node] of nodes) {
       const other = places.get(id).row;
       const linked = near.has(id) || other.links?.some(({ to }) => to === row?.id);
@@ -54,7 +66,11 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
   stage.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch' || event.buttons) return;
     const node = event.target.closest('.frame');
-    if (node) return point(places.get(node.dataset.id)?.row.links && places.get(node.dataset.id).row);
+    const row = node && places.get(node.dataset.id)?.row;
+    const isLinked =
+      row &&
+      (row.links || [...places.values()].some((other) => other.row.links?.some(({ to }) => to === row.id)));
+    if (node) return point(isLinked ? row : undefined);
     if (!event.target.closest('.arrow-label')) point(undefined);
   });
   stage.addEventListener('pointerleave', () => point(undefined));
@@ -70,7 +86,12 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
     }
     plan = layoutBoard(groups, size, [stage.clientWidth, stage.clientHeight]);
     places.clear();
-    for (const frame of plan.frames) places.set(frame.row.id, frame);
+    // A name can go on over the gap beside its screen.
+    const taken = new Set(plan.frames.map(({ x, y }) => x + ' ' + y));
+    for (const frame of plan.frames) {
+      frame.roomy = !taken.has(frame.x + size[0] + gap[0] + ' ' + frame.y);
+      places.set(frame.row.id, frame);
+    }
     nodes.clear();
     sheet.replaceChildren(
       ...plan.titles.map(({ title, x, y, width, count }) => {
@@ -82,14 +103,16 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
     );
     drawArrows();
   }
-  function build({ row, x, y }) {
+  function build({ row, x, y, roomy }) {
     const node = make('button', 'frame');
+    node.toggleAttribute('data-roomy', roomy);
     node.dataset.id = row.id;
     node.title = row.title;
     node.setAttribute('aria-label', 'Play ' + row.title);
     node.style.cssText = `left:${x}px;top:${y}px;width:${size[0]}px;height:${size[1]}px`;
     node.append(make('span', 'frame-name', row.title));
     node.toggleAttribute('data-chosen', chosen.has(row.id));
+    node.append(make('span', 'link-handle', '+'));
     drawPins(node, row);
     draw(node, row);
     return node;
@@ -113,7 +136,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
   // Far out, a small copy of each picture is enough, and takes far less memory.
   const isSmall = () => camera.z * size[0] * devicePixelRatio < 150;
   function drawPins(node, row) {
-    for (const pin of node.querySelectorAll('.pin')) pin.remove();
+    for (const pin of node.querySelectorAll('.pin,.lens-mark')) pin.remove();
     node.append(...pins(row));
   }
   // Only what is near the window has an element. What is on it stays while the
@@ -156,7 +179,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
     if (!on) return;
     sheet.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${camera.z})`;
     sheet.style.setProperty('--z', camera.z);
-    sheet.toggleAttribute('data-far', camera.z * size[0] < 62);
+    sheet.toggleAttribute('data-far', camera.z * size[0] < 46);
     sheet.toggleAttribute('data-tight', camera.z < 0.24);
     sheet.toggleAttribute('data-tiny', camera.z < 0.2);
     fill();
@@ -267,6 +290,49 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
     if (frame && sight && !flight && !inSight(frame)) fly(middleOf(box(frame), Math.min(camera.z, full())));
   }
 
+  // A line drawn from the + of one screen to another screen.
+  let pulling;
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  line.id = 'pull';
+  line.innerHTML = '<path/>';
+  sheet.addEventListener('pointerdown', (event) => {
+    const handle = event.target.closest('.link-handle');
+    if (!handle) return;
+    event.stopPropagation();
+    event.preventDefault();
+    pulling = { row: places.get(handle.parentElement.dataset.id).row, from: at(event) };
+    handle.setPointerCapture(event.pointerId);
+    stage.append(line);
+    stage.dataset.pulling = '';
+  });
+  const under = ({ clientX, clientY }) => {
+    const [el] = document
+      .elementsFromPoint(clientX, clientY)
+      .filter((one) => one.closest('.frame,.device') && !one.matches('.link-handle'));
+    if (el?.closest('.device')) return current;
+    return places.get(el?.closest('.frame').dataset.id)?.row;
+  };
+  sheet.addEventListener('pointermove', (event) => {
+    if (!pulling) return;
+    const [x, y] = at(event);
+    line.firstChild.setAttribute('d', `M${pulling.from.join(' ')}L${x} ${y}`);
+    const to = under(event);
+    for (const [id, node] of nodes) node.toggleAttribute('data-target', id === to?.id && to !== pulling.row);
+  });
+  for (const type of ['pointerup', 'pointercancel'])
+    sheet.addEventListener(type, (event) => {
+      if (!pulling) return;
+      const { row } = pulling;
+      const to = type === 'pointerup' && under(event);
+      pulling = undefined;
+      line.firstChild.removeAttribute('d');
+      line.remove();
+      delete stage.dataset.pulling;
+      for (const node of nodes.values()) node.removeAttribute('data-target');
+      dragged = true;
+      if (to && to !== row) linked(row, to);
+    });
+
   // Hands
   const fingers = new Map();
   let dragged = false;
@@ -316,7 +382,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
       return;
     }
     const node = event.target.closest('.frame');
-    if (!node) return;
+    if (!node || event.target.closest('.link-handle')) return;
     // The pointer can have come up over another screen after a drag.
     if (dragged && event.detail) return;
     const { row } = places.get(node.dataset.id);
@@ -450,12 +516,29 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
         drawPins(node, row);
       }
     },
+    // Other marks on the pictures.
+    repin() {
+      for (const [id, node] of nodes) drawPins(node, places.get(id).row);
+    },
     clear() {
       chosen.clear();
       for (const node of nodes.values()) node.removeAttribute('data-chosen');
       marked([]);
     },
     overview: () => fly(whole()),
+    // As near as these screens allow together.
+    frame(ids) {
+      const frames = ids.map((id) => places.get(id)).filter(Boolean);
+      if (!on || !frames.length) return;
+      const [left, top] = ['x', 'y'].map((side) => Math.min(...frames.map((one) => one[side])));
+      const width = Math.max(...frames.map(({ x }) => x)) + size[0] - left;
+      const height = Math.max(...frames.map(({ y }) => y)) + size[1] - top;
+      const z = Math.min(
+        (stage.clientWidth - 60) / width,
+        (stage.clientHeight - above - below - 12) / height,
+      );
+      fly(middleOf({ x: left, y: top, width, height }, clamp(z, whole().z, Math.min(0.5, full()))));
+    },
     goTo,
     zoomBy: (times) => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, times),
     // A pinch over the live phone reaches its own page.

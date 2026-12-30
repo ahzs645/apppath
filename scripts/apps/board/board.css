@@ -17,6 +17,7 @@
 #sheet[data-far] .frame-problem{display:none}
 /* Names keep their size while the sheet grows. */
 .frame-name{position:absolute;left:0;bottom:100%;width:calc(100%*var(--z));transform-origin:0 100%;transform:scale(calc(1/var(--z)));padding:0 2px 7px;text-align:start;font-size:12px;font-weight:560;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frame[data-roomy] .frame-name{width:calc(190%*var(--z))}
 .board-title{position:absolute;transform-origin:0 0;transform:scale(calc(1/var(--z))) translateY(calc(-100% - 27px));white-space:nowrap;font-size:14px;font-weight:660;line-height:1.3}
 .board-title small{font-size:12px;font-weight:500;color:var(--muted)}
 #sheet[data-far] :is(.frame-name,.board-title){display:none}
@@ -25,15 +26,15 @@
 /* The arrows of a workflow. */
 .frame{transition:opacity .15s}
 .frame[data-aside]{opacity:.28}
-#board-arrows{color:#5b6f6a;font-size:12px;white-space:nowrap}
+#board-arrows{color:#5b6f6a;font-size:12px;white-space:nowrap;padding:0 10px 0 6px}
 #board-arrows:empty{display:none}
 @media(max-width:750px){#board-arrows{display:none}}
 #message button{margin-left:8px;min-height:30px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:var(--ink);font-weight:650}
 .arrows{position:absolute;left:0;top:0;width:1px!important;height:1px!important;overflow:visible;pointer-events:none}
 .arrows path{fill:none;stroke:#7f9a94;stroke-width:calc(1.6px/var(--z));stroke-linecap:round}
-.arrows marker path{fill:#7f9a94;stroke:none}
+.arrows marker path{fill:#7f9a94;fill:context-stroke;stroke:none}
 .arrows.over path{stroke:#0a6cdf;stroke-width:calc(2.2px/var(--z))}
-.arrows.over marker path{fill:#0a6cdf;stroke:none}
+.arrows.over marker path{fill:#0a6cdf;fill:context-stroke;stroke:none}
 .arrows.over circle{fill:#0a6cdf;stroke:#fff;stroke-width:calc(1.5px/var(--z));r:calc(5px/var(--z))}
 .arrow-label{position:absolute;transform-origin:0 0;transform:scale(calc(1/var(--z))) translate(-50%,calc(-50% + 27px*var(--n,0)));max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 9px;border-radius:12px;border:1px solid #cbd8d4;background:#fff;color:var(--ink);font-size:11.5px;font-weight:570}
 .arrow-label[data-side=right]{transform:scale(calc(1/var(--z))) translate(0,calc(-50% + 27px*var(--n,0)))}
@@ -77,3 +78,75 @@
 .kept button:last-child{min-width:40px;text-align:center;font-size:17px;color:var(--muted)}
 .kept b{display:block;font-weight:620}
 @media(max-width:750px){#flows textarea,#answer,#panel-code textarea,.board-row input{font-size:16px!important}.board-row button{padding:0 9px}}
+/* The sides of the list: screens, redline, components and links. */
+#lens{display:grid;grid-template-columns:auto auto auto auto;gap:2px;border-bottom:1px solid var(--line)}
+#lens button{min-height:38px;padding:0 4px;font-size:13px;font-weight:570;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+#lens button[aria-pressed=true]{color:var(--ink);border-color:var(--teal)}
+body:is([data-lens=redline],[data-lens=components],[data-lens=links]) :is(.filters>.search,#group,#items,#nothing){display:none!important}
+#lens-panel{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 16px 20px;display:grid;align-content:start;gap:8px}
+#lens-panel h3,#facts h3{padding:10px 4px 0;font-size:12.5px;font-weight:650}
+#facts h3 small{margin-left:5px;font-weight:500;color:var(--muted)}
+.lens-note{padding:0 4px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.lens-button{justify-self:start;min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:570}
+.lens-button:hover:enabled{background:#eff4f2}
+.lens-button.main,.lens-button.main:hover:enabled{background:var(--ink);border-color:var(--ink);color:#fff}
+.lens-screen{display:block;width:100%;min-height:40px;padding:7px 12px;border-radius:10px;text-align:start;font-size:13px;overflow-wrap:anywhere}
+.lens-screen:hover{background:#eff4f2}
+.lens-screen small{display:block;font-size:12px;color:var(--muted)}
+.lens-findings,.lens-links{list-style:none;margin:0;padding:0;display:grid;gap:4px;counter-reset:finding}
+.lens-findings button{position:relative;width:100%;min-height:44px;padding:8px 10px 8px 40px;border-radius:10px;text-align:start;font-size:12.5px;overflow-wrap:anywhere}
+.lens-findings button::before{counter-increment:finding;content:counter(finding);position:absolute;left:8px;top:9px;min-width:22px;height:22px;border-radius:11px;background:#c92a2a;color:#fff;font:650 11.5px/22px system-ui;text-align:center}
+.lens-findings b{display:block;font-weight:620}
+.lens-findings button:hover,.lens-findings [aria-pressed=true]{background:#fdeeee}
+.lens-group{border:1px solid var(--line);border-radius:12px;padding:0 4px}
+.lens-group[open]{padding-bottom:4px}
+.lens-group summary{min-height:42px;padding:9px 10px;cursor:pointer;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.lens-group summary small{margin-left:7px;font-weight:500;color:var(--muted)}
+.lens-group details summary{font-weight:480}
+.lens-group details{margin-left:8px;border-left:2px solid var(--line)}
+.lens-part{display:grid;justify-items:start;gap:3px;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;text-align:start}
+.lens-part:hover{border-color:#a9bdb7}
+.lens-part b{margin-top:5px;font-size:13.5px;font-weight:620;overflow-wrap:anywhere}
+.lens-part small{font-size:12px;color:var(--muted)}
+.lens-crop{display:block;max-width:100%;border-radius:6px;background-color:#e2eae7;background-repeat:no-repeat;box-shadow:0 0 0 1px #14282414}
+.lens-open{display:grid;gap:4px;border-radius:12px;box-shadow:0 0 0 2px #0a6cdf}
+.lens-open .lens-part{border-color:transparent}
+.lens-open>:not(.lens-part){margin-inline:8px}
+.lens-open>:last-child{margin-bottom:8px}
+.lens-code{font:500 12px ui-monospace,Menlo,monospace;color:var(--teal);padding:4px;overflow-wrap:anywhere}
+.lens-form{display:grid;gap:8px}
+.lens-form label{display:grid;gap:4px;font-size:12.5px;font-weight:570}
+.lens-form input,.lens-text input,.lens-text textarea{width:100%;height:auto;min-height:41px;border:1px solid #d7dfdc;border-radius:11px;padding:9px 11px;font-size:13px}
+.lens-text{display:grid;gap:8px}
+.lens-text[open]>*+*{margin-top:8px}
+.lens-text summary{min-height:38px;padding:9px 4px;font-size:13px;font-weight:600;color:var(--teal);cursor:pointer}
+.lens-text textarea{font:12px/1.5 ui-monospace,Menlo,monospace;color:inherit;resize:vertical;white-space:pre;overflow-x:auto}
+.lens-links li{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px}
+.lens-links button{min-width:44px;min-height:44px;padding:7px 11px;font-size:12.5px;font-weight:530;border-radius:9px}
+.lens-links button:first-child{flex:1;min-width:0;text-align:start;overflow-wrap:anywhere}
+.lens-links button:hover{background:#eff4f2}
+.lens-links b{display:block;font-weight:620}
+.lens-links em{display:block;font-style:normal;color:#0a4fa8}
+#facts{flex:none;max-height:36%;overflow:auto;scrollbar-width:thin;padding:0 13px 10px;border-top:1px solid var(--line)}
+/* What they mark on the pictures and on the phone. */
+#lens-marks{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;border-radius:inherit}
+.lens-mark{position:absolute;pointer-events:none;border-radius:5px;box-shadow:0 0 0 calc(1.5px/var(--mark,1)) #e03131;background:#e031311a}
+.frame .lens-mark{--mark:var(--z);z-index:1}
+.lens-mark[data-n]::after{content:attr(data-n);position:absolute;left:0;top:0;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c92a2a;color:#fff;font:650 11px/18px system-ui;text-align:center;transform-origin:0 0;transform:scale(calc(1/var(--mark,1))) translate(-88%,-12%)}
+.lens-mark[data-on]{box-shadow:0 0 0 calc(3px/var(--mark,1)) #c92a2a;background:#e0313138}
+#sheet[data-tight] .lens-mark::after{display:none}
+[data-lens=components] .lens-mark{box-shadow:0 0 0 calc(2px/var(--mark,1)) #0a6cdf;background:#0a6cdf26}
+[data-lens=components][data-part] .frame:not(:has(.lens-mark)):not([aria-current]){opacity:.28}
+/* A link that someone drew. */
+.arrows .drawn path{stroke:#8a3ffc}
+.arrows .drawn.note path{stroke-dasharray:calc(7px/var(--z)) calc(5px/var(--z))}
+.arrows .drawn circle{fill:#8a3ffc}
+.arrow-label[data-drawn]{border-color:#8a3ffc;color:#6326c4}
+.link-handle{display:none;position:absolute;left:100%;top:50%;width:26px;height:26px;border-radius:50%;background:#8a3ffc;color:#fff;font:500 19px/24px system-ui;text-align:center;cursor:crosshair;touch-action:none;transform-origin:0 50%;transform:translateY(-50%) scale(calc(1/var(--z)))}
+#stage[data-linking] .link-handle{display:block}
+#stage[data-linking] #sheet[data-far] .link-handle{display:none}
+.frame[data-target]{box-shadow:0 0 0 calc(4px/var(--z))#8a3ffc}
+#pull{position:absolute;inset:0;z-index:5;width:100%!important;height:100%!important;pointer-events:none}
+#pull path{stroke:#8a3ffc;stroke-width:2.5px}
+.board-row [aria-pressed=true]{background:var(--wash);color:var(--teal)}
+@media(max-width:750px){.lens-form :is(input,select),.lens-text :is(input,textarea),#lens-panel .search input{font-size:16px}#lens button{min-height:44px}}

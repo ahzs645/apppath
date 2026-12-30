@@ -103,7 +103,15 @@ const pictured = ['light', 'dark'].flatMap((scheme) =>
     return pictureFile(id, scheme);
   }),
 );
-assert.deepEqual(readdirSync(join(site, 'lab/pictures')).sort(), [...pictured, 'list.json'].sort());
+assert.deepEqual(
+  readdirSync(join(site, 'lab/pictures')).sort(),
+  [...pictured, 'list.json', 'inspections.json'].sort(),
+);
+const measured = load('lab/pictures/inspections.json');
+assert(
+  Object.keys(measured.screens).every((id) => viewed.has(id)),
+  'Measurements of no public view',
+);
 
 let files = 0;
 function check(folder = '') {
