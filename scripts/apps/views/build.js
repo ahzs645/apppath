@@ -139,6 +139,8 @@ export const viewerFiles = [
   'feedback.js',
   'film.js',
   'settings.js',
+  'shelf.js',
+  'still.js',
   'tools.js',
   'recorder.js',
   'export-test.js',
