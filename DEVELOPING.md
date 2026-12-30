@@ -55,17 +55,17 @@ The viewer is plain JavaScript modules without a build step. A new file must be 
 
 `npm test` needs no browser. The others need the built site, with `CHROME_PATH` and `PAGES_URL=http://127.0.0.1:4677/`.
 
-| Changed               | Run                                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| Anything              | `npm test`, `npm run check:site`                                                                     |
-| Viewer                | `npm run test:view-header`, `npm run test:views -- uikit-home explore`                               |
-| Phone tools           | `npm run test:tools`, `npm run test:devices`                                                         |
-| Map                   | `npm run test:board`. Add names to run a part, such as `-- links notes`                              |
-| Runs, agent tools     | `npm run test:runs`, `npm run test:agent`                                                            |
-| Comparison            | `npm run test:compare`                                                                               |
-| Hot reload, workspace | `npm run test:hot`, `npm run test:workspace`                                                         |
-| PGMaps, controls      | `npm run test:pgmaps`, `npm run test:controls`, `npm run test:maplibre`, `npm run test:navigation`   |
-| TCGer                 | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android` |
+| Changed               | Run                                                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything              | `npm test`, `npm run check:site`                                                                                                                                           |
+| Viewer                | `npm run test:view-header`, `npm run test:views -- uikit-home explore`                                                                                                     |
+| Phone tools           | `npm run test:tools`, `npm run test:devices`                                                                                                                               |
+| Map                   | `npm run test:board`. Add names to run a part, such as `-- links notes`                                                                                                    |
+| Runs, agent tools     | `npm run test:runs`, `npm run test:agent`                                                                                                                                  |
+| Comparison            | `npm run test:compare`                                                                                                                                                     |
+| Hot reload, workspace | `npm run test:hot`, `npm run test:workspace`                                                                                                                               |
+| PGMaps, controls      | The browser tests in the [motion guide](scripts/apps/MOTION.md#checks), `npm run test:pgmaps`, `npm run test:controls`, `npm run test:maplibre`, `npm run test:navigation` |
+| TCGer                 | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android`                                                                       |
 
 Each guide names the tests of its part. [Before publishing](VIEWS.md#verify-and-publish), run the whole list there. GitHub runs only the check of the finished site, so run the tests yourself.
 

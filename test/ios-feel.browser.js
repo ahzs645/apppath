@@ -122,8 +122,10 @@ test('the raised tab lens stays under the finger, stretches and recovers', async
   await page.waitForTimeout(350);
   const still = (await lens.boundingBox()).width;
   let widest = 0;
-  for (let i = 1; i <= 14; i++) {
-    await page.mouse.move(middle(boxes[2]) - i * 11, boxes[2].y + 20);
+  // To the middle tab, however wide the bar is.
+  const step = (middle(boxes[2]) - middle(boxes[1])) / 10;
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(middle(boxes[2]) - i * step, boxes[2].y + 20);
     await page.waitForTimeout(16);
     widest = Math.max(widest, (await lens.boundingBox()).width);
   }

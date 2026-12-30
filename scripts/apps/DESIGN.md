@@ -37,6 +37,7 @@ It holds CSS animations, transitions and Web Animations. It cannot hold TCGer's 
 
 - **Drags and springs:** the browser tests in the [motion guide](MOTION.md#checks) move a real pointer and measure on the way. Copy the nearest one.
 - **Compiled Swift:** `npm run test:effects`.
+- **In a test, measure places from the screen.** A fixed distance goes wrong when a bar changes its width.
 - **Real speed:** no test here measures it. Record a [video](TOOLS.md#record) in Chrome on a computer, or try a phone.
 
 For a still screen, use `npm run pictures`, the agent's `take_screenshot`, or [compare two versions](COMPARE.md) of TCGer.
@@ -90,7 +91,7 @@ Change what AppPath draws, never the source of TCGer or PGMaps. If the app itsel
 - [ ] Keyboard only, and the largest text on the phone
 - [ ] Interrupted halfway: press again, press back, drag the other way
 - [ ] `npm test`, and the tests for the part from the [developer guide](../../DEVELOPING.md#check)
-- [ ] For the phone: `npm run test:ios-motion`, and with `-- --webkit` if you have it
+- [ ] For the phone: all the tests in the [motion guide](MOTION.md#checks), also `npm run test:ios-motion`, and with `-- --webkit` if you have it
 - [ ] The guides say what changed, its source, and what was not tested
 
 ## What was improved so far
