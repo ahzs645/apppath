@@ -74,6 +74,7 @@ export const list = {
   },
   borders: onOff('Outline each part of the screen'),
   slow: onOff('A slow connection: each request waits 1.5 seconds more'),
+  slowmo: onOff('Slow Animations: the app moves at a tenth of its speed, from the first touch on'),
   location: {
     usual: 'browser',
     values: ['browser', 'off', ...Object.keys(places)],
@@ -193,6 +194,7 @@ export const describeSettings = (settings) =>
       settings.location !== 'browser' &&
       (places[settings.location]?.[0] || settings.location),
     settings.slow && 'Slow connection',
+    settings.slowmo && 'Slow Animations',
     settings.offline && 'Offline',
   ]
     .filter(Boolean)

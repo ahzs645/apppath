@@ -42,8 +42,7 @@ async function pressControl(page, name, kind = 'button') {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 async function record(page) {
-  if (await page.locator('#tools').isHidden()) await page.click('#open-tools');
-  await page.click('#tab-record');
+  if (await page.locator('#panel-record').isHidden()) await page.click('#tab-record');
   await page.click('#record');
   await page.locator('#record[data-state=recording]').waitFor({ timeout: 45000 });
 }
@@ -73,7 +72,7 @@ const parts = {
         });
     const first = await look();
     assert.deepEqual([first.dark, first.still, first.wide, first.appearance], [true, false, true, 'dark']);
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#scheme [value=light]');
     await page.click('#turn [value=portrait]');
     await page.locator('#motion').check();
@@ -99,7 +98,7 @@ const parts = {
         .getByRole('button', { name: /BINDERS/ })
         .evaluate((el) => el.getBoundingClientRect().height);
     const large = await height();
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#usual');
     await page.waitForTimeout(900);
     assert(large > (await height()) + 10, 'TCGer kept its text size');
@@ -174,7 +173,7 @@ const parts = {
   async code() {
     const page = await open('AppPath-Views.html#maps');
     await ready(page);
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#tab-code');
     await page.click('#pick');
     const box = await phoneOf(page).getByText('Food Safety').first().boundingBox();
@@ -203,7 +202,7 @@ const parts = {
   async network() {
     const page = await open('AppPath-Views.html#explore');
     await ready(page);
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#tab-network');
     await page.locator('#requests details').first().waitFor();
     const hosts = await page.locator('#requests small').allInnerTexts();
@@ -216,8 +215,30 @@ const parts = {
       sources.some((source) => source.startsWith('worker')),
       'The worker’s requests are missing',
     );
+    // An opened request says what was asked and answered, with its keys hidden.
+    await phoneOf(page)
+      .locator('html')
+      .evaluate(() =>
+        fetch('https://tiles.openfreemap.org/planet?token=abc', {
+          headers: { Accept: 'application/json', Authorization: 'Bearer abcdefgh' },
+        }).catch(() => {}),
+      );
+    await page.locator('#network-filter').fill('token -fonts');
+    const one = page.locator('#requests details');
+    await page.waitForFunction(() => document.querySelectorAll('#requests details').length === 1);
+    assert.match(await page.locator('#network-count').innerText(), /^1 of \d+ requests/);
+    await one.locator('summary').click();
+    await one.getByText('Request headers').waitFor();
+    assert.match(await one.innerText(), /authorization\s+\[hidden\]/);
+    assert(!(await one.innerText()).includes('abcdefgh'));
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await one.getByRole('button', { name: 'Copy as cURL' }).click();
+    const curl = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(curl, /^curl 'https:\/\/tiles\.openfreemap\.org\/planet\?token=\[hidden\]'/);
+    await page.locator('#network-filter').fill('');
     await page.locator('#offline').check();
     await page.click('#clear-network');
+    await page.locator('#network-errors').check();
     let reached = 0;
     page.on(
       'request',

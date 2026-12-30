@@ -6,7 +6,7 @@ import { deviceOf, isAndroid } from './devices.js';
 
 const $ = (id) => document.getElementById(id);
 
-export function createPhoneBar({ settings, shot, home, frame, openRecord, dark, tell }) {
+export function createPhoneBar({ settings, shot, draw, home, frame, openRecord, dark, tell }) {
   const bar = $('phone-bar');
   const press = (group, value) => $(group).querySelector(`[value="${value}"]`).click();
   // The arrow in an Android screen's corner. Compose names it for screen readers.
@@ -33,6 +33,7 @@ export function createPhoneBar({ settings, shot, home, frame, openRecord, dark, 
         );
     },
     shot: () => shot.take(),
+    draw: () => draw.open(),
     record() {
       const on = $('record').dataset.state === 'recording';
       $('record').click();

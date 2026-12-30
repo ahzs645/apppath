@@ -184,7 +184,7 @@ async function viewer() {
   await ready();
   await app.getByText('Back to sign in').waitFor();
   // The code opens in the editor on this computer.
-  await page.click('#open-tools');
+  await page.click('#tab-device');
   await page.click('#tab-code');
   await page.click('#pick');
   const text = await app.getByText('Open a collection').boundingBox();

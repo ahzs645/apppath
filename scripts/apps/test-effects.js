@@ -152,7 +152,9 @@ async function haptics() {
     before,
   );
   assert.equal(await layer.getAttribute('data-last-haptic'), 'success');
-  await page.locator('#touches').click();
+  await page.locator('#open-settings').click();
+  await page.locator('#touches').uncheck();
+  await page.getByRole('button', { name: 'Close settings' }).click();
   await frame.locator('body').evaluate(() => window.appPathHaptic('heavy', 1));
   assert.equal(await count(), before + 5, 'A hidden haptic was drawn');
   await finish(page);
@@ -163,6 +165,7 @@ async function renderers() {
   const root = page.frameLocator('#phone iframe').locator('html');
   await page.frameLocator('#phone iframe').locator('.ap-tabs').waitFor({ state: 'attached' });
   assert.equal(await root.getAttribute('data-renderer'), null);
+  await page.locator('#tab-device').click();
   await page.locator('#renderer [data-renderer="skia"]').click();
   await page
     .frameLocator('#phone iframe')

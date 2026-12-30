@@ -5,14 +5,57 @@
 Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppath/). Select an app, narrow the section or type part of a title. Select a result to start a fresh interactive session. On a phone, use the list button at the top left.
 
 - Use **Play** to step through the filtered list. It waits for the current screen to open. A tap, keypress or scroll in the phone pauses playback. **Check view** means the viewer could not confirm readiness. Inspect the phone and use Reload to retry.
-- Use the arrows to step manually. Outside the embedded app, `/` focuses search, Enter opens the first result, and Escape closes the mobile list.
+- Use the arrows to step manually. Outside the embedded app, `/` focuses search, Enter opens the first result, and Escape closes the mobile list. There are [more keys](#settings-and-keys).
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
 - The strip at the left edge changes what the list shows: the **Screens**, what the design checks found ([Redline](scripts/apps/BOARD.md#redline)), the [components](scripts/apps/BOARD.md#components), your own [links](scripts/apps/BOARD.md#your-own-links), or the [history](scripts/apps/BOARD.md#history) of each screen.
 - **Map** shows [all views of the list on one sheet](scripts/apps/BOARD.md), with the live phone and the details of its screen beside it. **Phone** shows only the phone. Without a view in the address, the map comes first.
 - On your own computer, [`apppath open`](scripts/apps/LOCAL.md) shows the app of your checkout here.
-- **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, design and VoiceOver checks, record and replay, code and network. Its choices and recordings can be shared as links.
+- The strip at the right edge has the tabs of [the panel](#the-panel).
+- **Settings**, at the bottom left, has [what belongs to AppPath itself](#settings-and-keys).
 - **Runs** keep each replay and everything that your agent does. [See below](#runs).
 - To compare renderers side by side, use the [renderer lab](https://projects.ahmadjalil.com/apppath/lab/). The [PGMaps guide](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) also includes captured starting screens.
+
+## The panel
+
+One panel stands on the right. The strip at the edge chooses what it shows, and a second press on the open tab closes it. On a phone the strip is a row below the panel.
+
+| Tab                                      | What it has                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| [Screen](scripts/apps/BOARD.md#details)  | The open screen: how to get there, where it leads, its findings and code  |
+| [Device](scripts/apps/TOOLS.md#device)   | The phone and its settings. They stay in the address and in a copied link |
+| [Checks](scripts/apps/TOOLS.md#checks)   | Design and VoiceOver                                                      |
+| [Record](scripts/apps/TOOLS.md#record)   | Record and play what you do, and the workflows                            |
+| [Send](scripts/apps/TOOLS.md#send)       | Location, links and notifications. iPhone only                            |
+| [Code](scripts/apps/TOOLS.md#code)       | Pick something to see its code, notes, and versions of a screen           |
+| [Network](scripts/apps/TOOLS.md#network) | What the app asks other servers for. iPhone only                          |
+| [Agent](scripts/apps/AGENT.md#watch-it)  | What your coding agent does, and what it asks you                         |
+
+## Settings and keys
+
+**Settings** has what belongs to AppPath and not to one phone: light or dark, what comes first, taps and haptics, the notes and other things that are kept in this browser, and your agent. They stay in this browser.
+
+| Key       | What it does            |
+| --------- | ----------------------- |
+| `J` `→`   | Next view               |
+| `K` `←`   | Previous view           |
+| `/`       | Search                  |
+| `L`       | Reload the view         |
+| `M`       | Map or phone            |
+| `F` `Esc` | Show the whole map      |
+| `+` `=`   | Zoom in                 |
+| `-`       | Zoom out                |
+| `P`       | Take a picture          |
+| `N`       | Draw on the screen      |
+| `R`       | Record, or stop         |
+| `T`       | Turn the phone          |
+| `D`       | Dark appearance         |
+| `H`       | First screen of the app |
+| `I`       | Show or hide the panel  |
+| `1–8`     | A tab of the panel      |
+| `,`       | Settings                |
+| `?`       | These keys              |
+
+[keys.js](scripts/apps/views/keys.js) has the one list that the page, the buttons' names, Settings and this table follow. The keys rest while you type or have a window open.
 
 ## What the catalogue counts
 
@@ -121,7 +164,7 @@ npm run test:public-reader -- --all --resume
 
 ## Runs
 
-Press **Play** in **Tools**, **Record**, and then **See what happened**. The [page for runs](https://projects.ahmadjalil.com/apppath/lab/run/) shows each step with the screen before and after it, the place that was pressed, and the requests, console messages and stored data that belong to it. It opens at the first step that did not work. You can save a run as one file, copy it for your coding agent or turn it into the text of a GitHub issue. Nothing is sent by itself. Passwords and keys that are known as such are hidden, but the pictures are as they were, so look through a run before you share it.
+Press **Play** in the **Record** tab, and then **See what happened**. The [page for runs](https://projects.ahmadjalil.com/apppath/lab/run/) shows each step with the screen before and after it, the place that was pressed, and the requests, console messages and stored data that belong to it. It opens at the first step that did not work. You can save a run as one file, copy it for your coding agent or turn it into the text of a GitHub issue. Nothing is sent by itself. Passwords and keys that are known as such are hidden, but the pictures are as they were, so look through a run before you share it.
 
 The runs of a replay stay in your browser. Those of the [agent tools](scripts/apps/AGENT.md#runs) are in a folder on your computer. [Runs](scripts/apps/RUNS.md) has the details and the form of the files.
 

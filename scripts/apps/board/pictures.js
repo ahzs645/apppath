@@ -195,6 +195,18 @@ export function createPictures({ changed = () => {} } = {}) {
       problems.set(nameOf(row, lookOf(row, settings, night.matches)), problem);
       changed(row);
     },
+    // What was taken here, for Settings.
+    async taken() {
+      await ready;
+      let bytes = 0;
+      for (const url of taken)
+        for (const each of [url, url + tiny]) bytes += (await (await cache?.match(each))?.blob())?.size || 0;
+      return { count: taken.size, bytes };
+    },
+    clear() {
+      for (const url of [...taken]) forget(url);
+      changed();
+    },
     starts: (row) => (row.own ? starts : list.starts)?.[row.id],
     async keep(row, settings, blob, from) {
       await ready;

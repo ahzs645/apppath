@@ -283,7 +283,7 @@ export function placeFold(shape, width, height) {
 }
 
 // Moves the hinge as a hand would, and tells `step` each angle on the way.
-export function createHinge(step, reduced) {
+export function createHinge(step, reduced, pace = () => 1) {
   let at,
     frame,
     calm,
@@ -313,10 +313,11 @@ export function createHinge(step, reduced) {
   };
   function move(to, done, ms = 350 + 1000 * Math.sqrt(Math.abs(to - at) / 180)) {
     const from = at,
+      length = ms / pace(),
       started = performance.now();
     cancelAnimationFrame(frame);
     const next = (now) => {
-      const part = clamp((now - started) / ms);
+      const part = clamp((now - started) / length);
       show(from + (to - from) * (0.5 - Math.cos(Math.PI * part) / 2));
       if (part < 1) frame = requestAnimationFrame(next);
       else done?.();

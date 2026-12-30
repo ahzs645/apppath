@@ -167,10 +167,13 @@ export function createShot({ settings, hinge, frame, tell }) {
     dialog.toggleAttribute('data-waiting', !on);
     for (const id of ['shot-frame', 'shot-copy', 'shot-save']) $(id).disabled = !on;
   };
-  $('shot-frame').onchange = () => {
+  const keepFrame = () => {
     try {
       localStorage.setItem(saved, $('shot-frame').checked ? 'yes' : 'no');
     } catch {}
+  };
+  $('shot-frame').onchange = () => {
+    keepFrame();
     draw();
   };
   $('shot-copy').onclick = async () => {
@@ -198,6 +201,15 @@ export function createShot({ settings, hinge, frame, tell }) {
   // A press beside the window closes it.
   dialog.addEventListener('click', ({ target }) => target === dialog && dialog.close());
   return {
+    frame: {
+      get on() {
+        return $('shot-frame').checked;
+      },
+      set on(on) {
+        $('shot-frame').checked = on;
+        keepFrame();
+      },
+    },
     async take() {
       now = { ...settings, time: new Date() };
       $('shot-kind').hidden = !deviceOf(now.device).screens;

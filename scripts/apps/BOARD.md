@@ -24,13 +24,13 @@ The wheel over the live app scrolls the app. Far out, below 42%, a click on the 
 
 ## Details
 
-The panel on the right is about the open screen. The button at the end of the toolbar opens and closes it.
+The panel on the right is about the open screen. The button at the end of the toolbar opens and closes it, as `I` does.
 
 - **How to get here** has the shortest way from the start of the app, or from another screen that you choose. **Show me the way** goes there on the live phone and marks the way on the map.
 - **Goes to** and **Comes from** name the screens after and before it, with the control to press.
 - **Details** has its findings, components, links and source.
 
-The panel makes room for **Tools** while those are open. On a phone it covers the lower part of the page.
+These are the **Screen** tab of [the panel](../../VIEWS.md#the-panel). The other tabs keep the phone above them, a little smaller. On a phone the panel takes the lower part of the page.
 
 ## Pictures
 
@@ -42,7 +42,7 @@ A picture taken in the browser is a copy of the page drawn into an image ([captu
 
 ## Workflows
 
-A workflow is a set of screens with an arrow for each step between them. Choose one in the section menu, such as **Workflow: Add a binder**, or in **Tools**, **Record**.
+A workflow is a set of screens with an arrow for each step between them. Choose one in the section menu, such as **Workflow: Add a binder**, or in the **Record** tab.
 
 - Press the name on a line, or the next screen. The live phone does that step without starting again.
 - Press the control in the app itself, and the board goes along with it.
@@ -56,7 +56,7 @@ The site has three workflows that a coding agent recorded by using the apps. **W
 
 ### Get workflows from your agent
 
-1. In **Tools**, **Record**, open **Ask your agent for workflows**. Say what they should cover, or leave it empty.
+1. In the **Record** tab, open **Ask your agent for workflows**. Say what they should cover, or leave it empty.
 2. Press **Copy the request** and give it to your agent.
 3. Paste the answer and press **Show the workflows**.
 
@@ -114,13 +114,15 @@ The steps are those of [workflows](#get-workflows-from-your-agent). With the [ag
 
 ## Notes
 
-In **Tools**, **Code**, pick something on the phone, write what should change and press **Keep as a note**. The note gets a numbered pin on the board and stays in this browser. **Copy all** gives your coding agent every note with its place in the code. The site has no AI key and sends nothing.
+To mark several places at once, [draw on the screen](TOOLS.md#draw-on-a-screen).
+
+In the **Code** tab, pick something on the phone, write what should change and press **Keep as a note**. The note gets a numbered pin on the board and stays in this browser. **Copy all** gives your coding agent every note with its place in the code. The site has no AI key and sends nothing.
 
 ## Versions of a screen
 
 Your own agent can write two or three versions of a TCGer screen, and the board shows them beside the code as it is now.
 
-1. Open a view of the **Instant Swift preview**, then **Tools**, **Code**.
+1. Open a view of the **Instant Swift preview**, then the **Code** tab.
 2. Write the idea, choose two or three, and press **Copy the request**. It has the screen, its files and the form of the answer.
 3. Give it to your agent, paste its answer and press **Show the versions**.
 

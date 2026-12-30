@@ -4,31 +4,39 @@ import { galleryPrograms, programOf } from './programs.js';
 import { galleryRide } from './ride.js';
 import { createFeedback } from './feedback.js';
 import {
+  describeSettings,
   fitsApp,
   phoneAddress,
   phoneSize,
   readSettings,
   startsAgain,
+  usual,
   usualFor,
   writeSettings,
 } from './settings.js';
 import { createFold, createHinge, foldShape, placeFold, postureOf } from './fold.js';
 import { deviceOf, isAndroid } from './devices.js';
+import { createPanel } from './panel.js';
 import { createTools } from './tools.js';
 import { handOverScreens } from './source.js';
 import { createBoard } from '../board/board.js';
+import { nameKeys, pressKey } from './keys.js';
+import { createAgentPanel } from './agent-panel.js';
+import { createDraw } from './draw.js';
+import { createPreferences } from './preferences.js';
 import { createPhoneBar } from './phone-bar.js';
 import { createShot } from './shot.js';
 import { createPictures } from '../board/pictures.js';
 import { createCamera } from '../board/camera.js';
 import { createNotes } from '../board/notes.js';
 import { createVersionPanel } from '../board/panel.js';
-import { versionRows } from '../board/versions.js';
+import { removeVersions, savedVersions, versionRows } from '../board/versions.js';
+import { listRuns, removeRun } from '../run/store.js';
 import { createFlowPanel } from '../board/flow-panel.js';
-import { flowRows, ownFlows, readFlows } from '../board/flows.js';
+import { flowRows, ownFlows, readFlows, removeFlow } from '../board/flows.js';
 import { createInspector } from '../board/inspect.js';
 import { createDetails } from '../board/details.js';
-import { joinLinks, readLinks, savedLinks } from '../board/links.js';
+import { joinLinks, readLinks, savedLinks, saveLinks } from '../board/links.js';
 import { replay } from './recorder.js';
 import { createShelf, restOf, roomFor } from './shelf.js';
 import { restingFor, still } from './still.js';
@@ -90,24 +98,22 @@ $('renderer').onclick = (event) => {
   pause();
   if (selected) open(selected);
 };
-function showTouches(shown) {
-  feedback.enabled = shown;
-  $('touches').setAttribute('aria-pressed', String(shown));
-}
-$('touches').onclick = () => {
-  showTouches(!feedback.enabled);
-  saved('touches', feedback.enabled ? 'show' : 'hide');
-};
 // Each control has its place in the toolbar, in the list or in the details,
 // where there is room for it.
 const options = document.querySelector('.screen-options');
 const narrow = matchMedia('(max-width: 960px)');
 const steppers = document.querySelector('.buttons');
-// Until someone chooses, the details are open where the window is wide.
-let wantsDetails = saved('details');
-const detailsShown = () => !$('details').hidden;
-// The phone is in the details while the map is open beside it.
-const docked = () => !!board?.on && detailsShown() && !small.matches;
+const panel = createPanel({
+  small,
+  saved,
+  changed(tab) {
+    // The first time is before there are tools.
+    tools?.show(tab);
+    if (tools) relay();
+  },
+});
+// The phone is in the panel while the map is open beside it.
+const docked = () => !!board?.on && panel.open && !small.matches;
 function arrange() {
   if (narrow.matches) {
     document.querySelector('.filters').append(document.querySelector('.search'), options);
@@ -121,17 +127,14 @@ function arrange() {
     $('reload').after($('copy'), $('open-app'));
     document.querySelector('.search').after($('mode'));
   }
-  const shown = (wantsDetails ? wantsDetails === 'show' : innerWidth > 1180) && $('tools').hidden;
-  $('details').hidden = !shown;
-  $('open-details').setAttribute('aria-expanded', String(shown));
-  document.querySelector('main').toggleAttribute('data-details', shown);
+  panel.draw();
   if (small.matches) {
     document.querySelector('.transport').append(state, steppers, document.querySelector('.position'));
   } else {
     $('legend').before(steppers);
     $('status-home').append(state, document.querySelector('.position'));
   }
-  if (shown && !small.matches) $('details-nav').append($('prev'), $('next'));
+  if (panel.open && !small.matches) $('details-nav').append($('prev'), $('next'));
   else {
     steppers.prepend($('prev'));
     steppers.append($('next'));
@@ -139,12 +142,6 @@ function arrange() {
   $('stage').toggleAttribute('data-docked', docked());
   if (docked()) $('details-phone').after($('phone-bar'));
   else $('live-bar').before($('phone-bar'));
-}
-function showDetails(on) {
-  wantsDetails = on ? 'show' : 'hide';
-  if (!small.matches) saved('details', wantsDetails);
-  if (on && !$('tools').hidden) tools.toggle(false);
-  relay();
 }
 // The room for the board and the phone changed.
 function relay() {
@@ -155,11 +152,14 @@ function relay() {
   if (was && board.on && !docked() && selected) board.goTo(selected.id);
   fit();
 }
-// How wide the stage is beside the details.
+// The part of the stage that the panel leaves: how wide it is beside it, and on
+// a phone how high it is above it.
 const beside = () =>
-  $('stage').clientWidth - (detailsShown() && !small.matches ? $('details').offsetWidth : 0);
+  $('stage').clientWidth -
+  (small.matches ? 0 : $('panel-tabs').offsetWidth + (panel.open ? $('details').offsetWidth : 0));
+const above = () => $('stage').clientHeight - (small.matches && panel.open ? $('details').offsetHeight : 0);
 showRenderer();
-showTouches(saved('touches') !== 'hide');
+feedback.enabled = saved('touches') !== 'hide';
 const menu = $('items');
 const group = $('group');
 const search = $('search');
@@ -183,6 +183,13 @@ const normalized = (s) =>
 let tools;
 let board;
 const settings = readSettings(new URLSearchParams(location.search));
+// A link that says nothing about the phone can open the one that you had last.
+if (
+  saved('phone-start') === 'last' &&
+  !Object.keys(usual).some((key) => new URLSearchParams(location.search).has(key))
+)
+  Object.assign(settings, readSettings(new URLSearchParams(saved('phone-last') || '')));
+
 const fold = createFold(device, phone);
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 // The hinge goes to its setting as if by hand, and the phone is drawn on the way.
@@ -192,6 +199,7 @@ const hinge = createHinge(
     tools?.folded(angle, hinge.playing);
   },
   () => stillness.matches || settings.motion === 'reduce',
+  () => (settings.slowmo ? 0.1 : 1),
 );
 // The solid phone and its drawing code load when they are first asked for.
 let solid, solidLoading;
@@ -251,7 +259,9 @@ function fit() {
     device.style.transform = '';
     device.removeAttribute('data-away');
     const wide = $('details').clientWidth - 40;
-    const tall = Math.min((wide * height) / width, stage.clientHeight * 0.6);
+    // The tools need more room below the phone than the details do.
+    const part = panel.tab === 'details' ? 0.6 : 0.42;
+    const tall = Math.min((wide * height) / width, stage.clientHeight * part);
     $('details-phone').style.height = tall + 'px';
   }
   const slot = inDetails && $('details-phone').getBoundingClientRect();
@@ -259,7 +269,9 @@ function fit() {
   const [left, top] = slot ? [slot.left - edge.left, slot.top - edge.top] : [0, 0];
   // The buttons are below the phone.
   const below = $('phone-bar').clientHeight + 18;
-  const whole = slot ? [slot.width, slot.height] : [beside(), stage.clientHeight - below];
+  stage.style.setProperty('--below', below + 'px');
+  stage.style.setProperty('--under', stage.clientHeight - above() + 'px');
+  const whole = slot ? [slot.width, slot.height] : [beside(), above() - below];
   const room = slot ? [slot.width - 8, slot.height - 8] : [whole[0] - 36, whole[1] - 40];
   let scale = Math.max(0.1, Math.min(1, room[0] / width, room[1] / height)),
     x = 0,
@@ -294,12 +306,12 @@ function fit() {
 window.addEventListener('resize', fit);
 new ResizeObserver(relay).observe($('stage'));
 for (const query of [narrow, small]) query.addEventListener('change', relay);
-new MutationObserver(relay).observe($('tools'), { attributeFilter: ['hidden'] });
-$('open-details').onclick = () => showDetails(!detailsShown());
-$('close-details').onclick = () => (showDetails(false), $('open-details').focus());
+$('open-details').onclick = panel.toggle;
+$('close-details').onclick = () => (panel.close(), $('open-details').focus());
 // What is done in the details is not done to the board or the 3D phone.
 for (const type of ['pointerdown', 'pointermove', 'pointerover', 'wheel'])
-  $('details').addEventListener(type, (event) => event.stopPropagation(), { passive: true });
+  for (const id of ['details', 'panel-tabs'])
+    $(id).addEventListener(type, (event) => event.stopPropagation(), { passive: true });
 arrange();
 fit();
 
@@ -325,7 +337,10 @@ const versionPanel = createVersionPanel({
   folder: () => document.documentElement.dataset.versions,
   around: () => tools.around(),
 });
-addEventListener('apppath-agent', ({ detail }) => tools.watchAgent(detail));
+addEventListener('apppath-agent', ({ detail }) => {
+  agentPanel.heard(detail);
+  if (detail.view && !detail.old) tools.watchAgent(detail);
+});
 const flowPanel = createFlowPanel({
   rows: () => catalogue,
   link,
@@ -335,10 +350,32 @@ const flowPanel = createFlowPanel({
   folder: () => document.documentElement.dataset.flows,
   recording: () => tools.recording(),
 });
+function keepPhone() {
+  const query = new URLSearchParams();
+  writeSettings(query, settings);
+  saved('phone-last', query.toString());
+}
 const shot = createShot({ settings, hinge, frame: () => phone.querySelector('iframe'), tell });
+// AppPath runs on this computer, so an agent here can get what a person sends.
+const local = !!document.querySelector('script[src^="/lab/hot/"]');
+const draw = createDraw({
+  tell,
+  local,
+  frame: () => phone.querySelector('iframe'),
+  row: () => selected,
+  phone() {
+    const { name } = deviceOf(settings.device);
+    const words = describeSettings(settings);
+    if (words === 'Usual settings') return name;
+    return words.startsWith(name) ? words : name + ', ' + words;
+  },
+  link: () => location.href,
+  keepNote: (note) => notes.add(note),
+});
 const phoneBar = createPhoneBar({
   settings,
   shot,
+  draw,
   tell,
   frame: () => phone.querySelector('iframe'),
   dark: () =>
@@ -349,8 +386,7 @@ const phoneBar = createPhoneBar({
     navigate(shipped.find(({ app }) => app === selected?.app));
   },
   openRecord() {
-    tools.show('record');
-    tools.toggle(true);
+    panel.show('record');
   },
 });
 tools = createTools({
@@ -363,7 +399,9 @@ tools = createTools({
   turnTo: (side) => solid?.look(side),
   fit,
   tell,
-  remember: (name) => saved('tools', name),
+  fits: panel.fits,
+  openTab: panel.show,
+  followAgent: () => saved('follow') || 'ask',
   restart: (row) => navigate(row, 'replace'),
   goTo(id) {
     const row = shipped.find((item) => item.id === id);
@@ -380,6 +418,7 @@ tools = createTools({
     const url = new URL(location.href);
     writeSettings(url.searchParams, settings);
     history.replaceState(null, '', url);
+    keepPhone();
     if (settings.look === '3d' && board.on) showBoard(false);
     board.refresh();
     if (selected) showPoster(selected, false);
@@ -403,10 +442,7 @@ tools = createTools({
 });
 // The first press has to know where the hinge is to move from there.
 if (deviceOf(settings.device).screens) hinge.set(settings.hinge, true);
-if (saved('tools') && !small.matches) {
-  tools.show(saved('tools'));
-  tools.toggle(true);
-}
+tools.show(panel.tab);
 
 // The board
 const poster = $('poster');
@@ -759,8 +795,8 @@ function closeMenu() {
 $('browse').onclick = () => showMenu(true);
 $('close').onclick = $('scrim').onclick = closeMenu;
 small.addEventListener('change', closeMenu);
-// On a phone the button is in the list, which would cover the panel.
-for (const id of ['open-tools', 'open-board', 'open-phone'])
+// On a phone these are in the list, which would cover what they show.
+for (const id of ['open-board', 'open-phone'])
   $(id).addEventListener('click', () => small.matches && closeMenu());
 
 function updateControls() {
@@ -1206,10 +1242,72 @@ $('copy').onclick = async () => {
   }
 };
 document.addEventListener('visibilitychange', schedule);
+const preferences = createPreferences({
+  saved,
+  pictures,
+  touches: {
+    get on() {
+      return feedback.enabled;
+    },
+    set on(on) {
+      feedback.enabled = on;
+      saved('touches', on ? 'show' : 'hide');
+    },
+  },
+  frame: shot.frame,
+  changed: (name) => name === 'phone-start' && keepPhone(),
+  kept: [
+    { name: 'Notes', count: async () => notes.count, remove: () => notes.clear() },
+    {
+      name: 'Links between screens',
+      count: async () => savedLinks().length,
+      remove() {
+        saveLinks([]);
+        rowsChanged();
+      },
+    },
+    {
+      name: 'Workflows',
+      count: async () => ownFlows().length,
+      remove() {
+        for (const { name } of ownFlows()) removeFlow(name);
+        rowsChanged();
+      },
+    },
+    {
+      name: 'Versions of screens',
+      count: async () => savedVersions().length,
+      remove() {
+        removeVersions(() => true);
+        rowsChanged();
+      },
+    },
+    {
+      name: 'Runs',
+      count: async () => (await listRuns()).length,
+      remove: async () => Promise.all((await listRuns()).map(({ id }) => removeRun(id))),
+    },
+  ],
+});
+const agentPanel = createAgentPanel({
+  local,
+  tell,
+  tab: $('tab-agent'),
+  openTab: panel.show,
+  openSettings: preferences.open,
+  watch: () => tools.watchNow(),
+  watching: () => tools.watching,
+});
+$('open-settings').onclick = () => {
+  closeMenu();
+  preferences.open();
+};
+nameKeys();
 document.addEventListener('keydown', (e) => {
-  if (rideDialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'Escape' && document.body.classList.contains('menu')) return closeMenu();
-  if (e.target.closest('input,select,textarea,[contenteditable=true]')) {
+  if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const inMenu = document.body.classList.contains('menu');
+  if (e.key === 'Escape' && inMenu) return closeMenu();
+  if (e.target.closest('input:not([type=checkbox]),select,textarea,[contenteditable=true]')) {
     if (e.key === 'Enter' && e.target === search && filtered.length) {
       e.preventDefault();
       navigate(filtered[0]);
@@ -1217,17 +1315,21 @@ document.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (e.key === '/') {
-    e.preventDefault();
-    showMenu(true);
-    search.focus();
-  } else if (!document.body.classList.contains('menu')) {
-    if (e.key === 'ArrowLeft' || e.key === 'k') $('prev').click();
-    if (e.key === 'ArrowRight' || e.key === 'j') $('next').click();
-    if (board.on && e.key === 'f') board.overview();
-    if (board.on && e.key === 'Escape') board.overview();
-    if (board.on && /^[-+=]$/.test(e.key)) board.zoomBy(e.key === '-' ? 1 / 1.4 : 1.4);
-  }
+  if (inMenu && e.key !== '/') return;
+  const known = pressKey(e.key, {
+    map: board.on,
+    acts: {
+      search() {
+        showMenu(true);
+        search.focus();
+      },
+      map: () => showBoard(!board.on),
+      tab: (key) => panel.pick(Number(key)),
+      keys: () => preferences.open('keys'),
+    },
+  });
+  // Otherwise Firefox opens its own search for a slash.
+  if (known && e.key === '/') e.preventDefault();
 });
 try {
   const res = await fetch('./lab/views/catalogue.json');
@@ -1254,7 +1356,10 @@ try {
   // Without a view in the address, the app's map is the first thing to see.
   const wanted = new URLSearchParams(location.search).get('board');
   if (wanted === '1') showBoard(true);
-  else if (wanted !== '0' && !asked && !small.matches && treeRows().length) $('board-tree').click();
+  else if (wanted !== '0' && !asked && !small.matches && preferences.choice('front') !== 'phone') {
+    if (preferences.choice('front') === 'tree' && treeRows().length) $('board-tree').click();
+    else showBoard(true);
+  }
   // What is known about each screen comes once the first one is open.
   setTimeout(() => inspector.ready().then(details.draw), 1500);
   addEventListener('hashchange', followHash);

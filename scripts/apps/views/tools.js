@@ -31,6 +31,7 @@ import {
   places as spots,
   timeZones,
 } from './devices.js';
+import { createNetworkPanel } from './network-panel.js';
 import { postureOf, postures } from './fold.js';
 import { describeSettings, phoneSize, textSizes, usual, usualFor, writeSettings } from './settings.js';
 
@@ -50,52 +51,21 @@ export function createTools({
   restart,
   goTo,
   tell,
-  remember,
   link,
   picks = () => {},
   keepNote,
   drawn = () => {},
+  fits = () => {},
+  openTab,
+  followAgent = () => 'ask',
 }) {
-  const panel = $('tools');
-  const tabs = [...panel.querySelectorAll('[role=tab]')];
   let frame, row, phoneReady;
 
-  // Panels
-  function show(name, focus) {
-    for (const tab of tabs) {
-      const chosen = tab.dataset.panel === name;
-      tab.setAttribute('aria-selected', String(chosen));
-      tab.tabIndex = chosen ? 0 : -1;
-      $('panel-' + tab.dataset.panel).hidden = !chosen;
-      if (chosen && focus) tab.focus();
-    }
+  // Another tab of the panel is open, or none.
+  function show(name) {
     if (name !== 'code' && picking === 'code') pick(false);
-    showChecks(name === 'checks');
-    remember(name);
-  }
-  function toggle(open) {
-    panel.hidden = !open;
-    $('open-tools').setAttribute('aria-expanded', String(open));
-    if (!open) {
-      pick(false);
-      showChecks(false);
-      remember('');
-    } else show(tabs.find((tab) => tab.ariaSelected === 'true')?.dataset.panel || 'device');
-  }
-  $('open-tools').onclick = () => toggle(panel.hidden);
-  $('close-tools').onclick = () => {
-    toggle(false);
-    $('open-tools').focus();
-  };
-  for (const tab of tabs) {
-    tab.onclick = () => show(tab.dataset.panel);
-    tab.onkeydown = (event) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!step) return;
-      event.stopPropagation();
-      const shown = tabs.filter((item) => item.getClientRects().length);
-      show(shown.at((shown.indexOf(tab) + step) % shown.length).dataset.panel, true);
-    };
+    if (!name && picking) pick(false);
+    if (checking !== (name === 'checks')) showChecks(name === 'checks');
   }
 
   // Device
@@ -109,6 +79,7 @@ export function createTools({
     borders: true,
     offline: true,
     slow: true,
+    slowmo: true,
   };
   const size = $('text-size');
   size.max = textSizes.length - 1;
@@ -129,8 +100,7 @@ export function createTools({
     $('model').replaceChildren(...(android ? androidPhones() : iPhones()));
     $('model-kind').textContent = android ? 'Phone' : 'iPhone';
     if (android) {
-      if (tabs.some((tab) => tab.ariaSelected === 'true' && tab.classList.contains('ios-only')))
-        show('device');
+      fits();
       $('check-kind').querySelector('[value=speech]').click();
     }
   }
@@ -532,6 +502,9 @@ export function createTools({
     if (agent?.id !== news.id) agent = { id: news.id, on: agent?.on && state === 'watching' };
     agent.news = news;
     // It never takes the phone from a person who did not ask.
+    const follow = followAgent();
+    if (follow === 'never') return;
+    if (follow === 'always' && !agent.asked) agent.asked = agent.on = true;
     if (!agent.on && !agent.asked) {
       const mine = agent;
       mine.asked = true;
@@ -786,59 +759,36 @@ export function createTools({
 
   // Network
   let unlisten = () => {};
-  const open = new Set();
-  function drawNetwork(rows) {
-    const failed = rows.filter((request) => request.failed || request.status >= 400).length;
-    $('network-count').textContent =
-      rows.length +
-      (rows.length === 1 ? ' request' : ' requests') +
-      (failed ? ', ' + failed + ' failed' : '');
-    $('network-empty').hidden = !!rows.length;
-    $('requests').replaceChildren(
-      ...rows
-        .slice(-150)
-        .reverse()
-        .map((request) => {
-          const { id, url, method, type, status, failed, ms, size: bytes, source } = request;
-          const { hostname, pathname } = new URL(url);
-          const facts = [
-            failed || status || 'waiting',
-            ms !== undefined && ms + ' ms',
-            bytes && Math.max(1, Math.round(bytes / 1024)) + ' KB',
-          ].filter(Boolean);
-          const details = make(
-            'details',
-            {},
-            make(
-              'summary',
-              {},
-              make('b', { textContent: pathname.split('/').filter(Boolean).at(-1) || '/' }),
-              make('small', { textContent: hostname }),
-              make('i', { textContent: facts.join(' · ') }),
-            ),
-            make('p', { textContent: method + ' ' + url }),
-            make('p', { textContent: `Asked with ${type} by the ${source}` }),
-          );
-          if (failed || status >= 400) details.dataset.failed = '';
-          details.open = open.has(id);
-          details.ontoggle = () => (details.open ? open.add(id) : open.delete(id));
-          return details;
-        }),
-    );
-  }
+  const network = createNetworkPanel({
+    list: $('requests'),
+    filter: $('network-filter'),
+    errors: $('network-errors'),
+    count: $('network-count'),
+    empty: $('network-empty'),
+    copy: (text, done) =>
+      navigator.clipboard.writeText(text).then(
+        () => tell(done),
+        () => tell('Copying is not allowed here'),
+      ),
+    make,
+  });
   $('clear-network').onclick = () => frame?.contentWindow?.AppPathDevice?.settings.network.clear();
-  drawNetwork([]);
   drawSettings();
   pick(false);
 
   return {
-    toggle,
     show,
     folded,
     draw: drawSettings,
     sayPhone,
     around,
     watchAgent,
+    // From the Agent tab. It begins where the agent began.
+    watchNow() {
+      if (!agent) return;
+      agent.asked = agent.on = true;
+      watchAgent(agent.news);
+    },
     recording: () => ({ row: recordedOn, steps: recording }),
     // The same phone is at another screen of its workflow.
     moved(nextRow) {
@@ -861,7 +811,7 @@ export function createTools({
     // The view has a new phone. Its document arrives a little later.
     opened(nextFrame, nextRow) {
       unlisten();
-      drawNetwork([]);
+      network.clear();
       if (state === 'replaying') stopReplay.abort();
       if (state === 'watching' && !phoneReady) stopWatching();
       if (state === 'recording' || (nextRow !== recordedOn && state === 'opening')) {
@@ -895,10 +845,10 @@ export function createTools({
         listen(frame.contentWindow, (item) => heard.length < 500 && heard.push(item))
       )
         heard = [];
-      const network = frame.contentWindow.AppPathDevice?.settings?.network;
-      if (!network) return false;
-      unlisten = network.subscribe(drawNetwork);
-      drawNetwork(network.rows());
+      const asked = frame.contentWindow.AppPathDevice?.settings?.network;
+      if (!asked) return false;
+      unlisten = asked.subscribe(network.draw);
+      network.draw(asked.rows());
       return true;
     },
     ready() {
@@ -932,8 +882,7 @@ export function createTools({
       recording = steps;
       recordedOn = forRow;
       state = 'idle';
-      toggle(true);
-      show('record');
+      openTab('record');
       note('This link has a recording. Check the steps, then press Play.');
       drawSteps();
     },

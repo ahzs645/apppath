@@ -23,6 +23,9 @@ import {
 } from '../scripts/apps/views/settings.js';
 import { installTimeZone } from '../scripts/apps/controls/locale.js';
 import { androids, deviceOf, devices, families, safeArea, screenOf } from '../scripts/apps/views/devices.js';
+import { placeOf, sayMark } from '../scripts/apps/views/draw.js';
+import { curlOf, matches } from '../scripts/apps/views/network-panel.js';
+import { findKey, keys, keysTable } from '../scripts/apps/views/keys.js';
 import { filmAt, filmTime } from '../scripts/apps/views/fold-picture.js';
 import { foldShape, placeFold, postureOf } from '../scripts/apps/views/fold.js';
 import { findWords } from '../scripts/apps/views/source.js';
@@ -315,6 +318,68 @@ test('The deployment can check the site without npm packages', () => {
   };
   read(new URL('../scripts/apps/views/check-site.js', import.meta.url));
   assert(seen.size > 4);
+});
+
+test('A mark says where it is, what it is about and what should change', () => {
+  const box = {
+    kind: 'box',
+    path: [
+      [60, 90],
+      [10, 40],
+    ],
+    said: 'Larger',
+    label: 'Title',
+    exact: true,
+    places: ['a.tsx:3'],
+  };
+  assert.deepEqual(placeOf(box), { spot: [35, 65], box: [10, 40, 50, 50] });
+  assert.equal(sayMark(box), 'Box at 10, 40, 50 × 50 pt, on “Title”: Larger\n   Code: a.tsx:3');
+  // An arrow is about its tip.
+  const arrow = {
+    kind: 'arrow',
+    path: [
+      [0, 0],
+      [100, 200],
+    ],
+  };
+  assert.deepEqual(placeOf(arrow).spot, [100, 200]);
+  assert.equal(sayMark(arrow), 'Arrow to 100, 200 pt: Look at this.');
+});
+
+test('A request is found by its words and copied for a terminal', () => {
+  const request = {
+    method: 'POST',
+    url: 'https://example.com/a/b?key=1234&q=x',
+    status: 404,
+    asked: { 'content-type': 'text/plain' },
+    sent: "it's",
+  };
+  assert(matches(request, 'example 404', true));
+  assert(matches(request, 'post -fonts'));
+  assert(!matches(request, 'post -example'));
+  assert(!matches({ ...request, status: 200 }, '', true));
+  assert.equal(
+    curlOf(request),
+    [
+      "curl -X POST 'https://example.com/a/b?key=[hidden]&q=x' \\",
+      "  -H 'content-type: text/plain' \\",
+      "  --data-raw 'it'\\''s'",
+    ].join('\n'),
+  );
+});
+
+test('The guide has every key of the one list, and no key does two things', () => {
+  const cells = (row) =>
+    row
+      .split('|')
+      .map((cell) => cell.trim())
+      .join('|');
+  const guide = readFileSync('VIEWS.md', 'utf8').split('\n').map(cells);
+  for (const row of keysTable()) assert(guide.includes(cells(row)), `VIEWS.md needs: ${row}`);
+  const all = keys.flatMap((item) => item.keys);
+  assert.equal(new Set(all).size, all.length);
+  assert.equal(findKey('3').act, 'tab');
+  assert.equal(findKey('f', false), undefined);
 });
 
 test('The film of the fold goes from open to closed and back, and rests at each end', () => {

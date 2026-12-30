@@ -1,5 +1,7 @@
 // Lists what the app asks other servers for, and can cut it off. The app's own
 // files stand for an installed app, so they are neither listed nor blocked.
+import { maskHeaders, maskText } from '../run/mask.js';
+
 const limit = 500;
 
 // Also runs inside the app's workers as text. Keep it free of outside names.
@@ -7,7 +9,57 @@ function watchRequests(scope, { site, offline, slow }, report) {
   const state = { offline, slow };
   // A weak signal, where each answer takes this much longer.
   const wait = 1500;
+  // Enough of a text to see what it says.
+  const most = 20000;
+  // Taken now, because slow animations change the app's own clock.
+  const { setTimeout, clearTimeout, Date } = scope;
+  const now = Date.now;
   let last = 0;
+  const listOf = (headers) => {
+    try {
+      return Object.fromEntries(new scope.Headers(headers || {}));
+    } catch {
+      return {};
+    }
+  };
+  const isText = (type) => /^text\/|json|xml|javascript|x-www-form-urlencoded/i.test(type || '');
+  // What the app sends, when that is text.
+  const sent = (body) => {
+    if (body === null || body === undefined) return {};
+    const text =
+      typeof body === 'string' ? body : body instanceof scope.URLSearchParams ? String(body) : undefined;
+    return text === undefined ? { sentOther: true } : { sent: text.slice(0, most), sentLength: text.length };
+  };
+  const linesOf = (text) =>
+    Object.fromEntries(
+      String(text || '')
+        .split(/\r?\n/)
+        .filter((line) => line.includes(':'))
+        .map((line) => [
+          line.slice(0, line.indexOf(':')).toLowerCase(),
+          line.slice(line.indexOf(':') + 1).trim(),
+        ]),
+    );
+  // Reads the start of a copy, so that the app gets its answer as before.
+  async function readStart(response) {
+    const reader = response.clone().body.getReader();
+    const decoder = new TextDecoder();
+    let text = '',
+      whole = false;
+    try {
+      while (text.length < most) {
+        const { done, value } = await reader.read();
+        if (done) {
+          whole = true;
+          break;
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+    } finally {
+      reader.cancel().catch(() => {});
+    }
+    return { body: text.slice(0, most), cut: !whole || text.length > most };
+  }
   const outside = (value) => {
     try {
       const url = new URL(value, scope.document?.baseURI ?? scope.location.href);
@@ -16,23 +68,29 @@ function watchRequests(scope, { site, offline, slow }, report) {
       return false;
     }
   };
-  const begin = (url, method, type) => {
+  const begin = (url, method, type, more) => {
     const id = ++last,
-      started = Date.now();
-    report({ id, url, method, type, started });
+      started = now.call(Date);
+    report({ id, url, method, type, started, ...more });
     let done = false;
-    return (result) => {
+    const end = (result) => {
       if (done) return;
       done = true;
-      report({ id, ms: Date.now() - started, ...result });
+      report({ id, ms: now.call(Date) - started, ...result });
     };
+    // What comes after the answer: its text, and when that was all here.
+    end.later = (result) => report({ id, whole: now.call(Date) - started, ...result });
+    return end;
   };
   const fetch = scope.fetch;
   if (fetch)
     scope.fetch = function (input, init) {
       const url = outside(typeof input === 'object' && 'url' in input ? input.url : input);
       if (!url) return fetch.call(scope, input, init);
-      const end = begin(url, (init?.method || input.method || 'GET').toUpperCase(), 'fetch');
+      const end = begin(url, (init?.method || input.method || 'GET').toUpperCase(), 'fetch', {
+        asked: listOf(init?.headers || input.headers),
+        ...sent(init?.body),
+      });
       if (state.offline) {
         end({ failed: 'offline' });
         return Promise.reject(new TypeError('Failed to fetch'));
@@ -43,7 +101,9 @@ function watchRequests(scope, { site, offline, slow }, report) {
       return answer.then(
         (response) => {
           const size = Number(response.headers.get('content-length'));
-          end({ status: response.status, ...(size && { size }) });
+          end({ status: response.status, ...(size && { size }), answered: listOf(response.headers) });
+          if (response.body && isText(response.headers.get('content-type')))
+            readStart(response).then(end.later, () => {});
           return response;
         },
         (error) => {
@@ -54,8 +114,9 @@ function watchRequests(scope, { site, offline, slow }, report) {
     };
   const Request = scope.XMLHttpRequest;
   if (Request) {
-    const { open, send, abort } = Request.prototype;
-    const opened = new WeakMap(),
+    const { open, send, abort, setRequestHeader } = Request.prototype;
+    const asked = new WeakMap(),
+      opened = new WeakMap(),
       waiting = new WeakMap();
     Request.prototype.abort = function () {
       clearTimeout(waiting.get(this));
@@ -63,12 +124,18 @@ function watchRequests(scope, { site, offline, slow }, report) {
     };
     Request.prototype.open = function (method, url, ...rest) {
       opened.set(this, [outside(url), String(method).toUpperCase()]);
+      asked.set(this, {});
       return open.call(this, method, url, ...rest);
+    };
+    Request.prototype.setRequestHeader = function (name, value) {
+      setRequestHeader.call(this, name, value);
+      const all = asked.get(this);
+      if (all) all[String(name).toLowerCase()] = String(value);
     };
     Request.prototype.send = function (body) {
       const [url, method] = opened.get(this) || [];
       if (!url) return send.call(this, body);
-      const end = begin(url, method, 'xhr');
+      const end = begin(url, method, 'xhr', { asked: { ...asked.get(this) }, ...sent(body) });
       if (state.offline) {
         end({ failed: 'offline' });
         setTimeout(() => {
@@ -76,7 +143,16 @@ function watchRequests(scope, { site, offline, slow }, report) {
         });
         return;
       }
-      this.addEventListener('load', () => end({ status: this.status }));
+      this.addEventListener('load', () => {
+        const answered = linesOf(this.getAllResponseHeaders());
+        const size = Number(answered['content-length']);
+        end({ status: this.status, ...(size && { size }), answered });
+        if (!isText(answered['content-type'])) return;
+        let text;
+        if (this.responseType === '' || this.responseType === 'text') text = this.responseText;
+        else if (this.responseType === 'json') text = JSON.stringify(this.response);
+        if (text !== undefined) end.later({ body: text.slice(0, most), cut: text.length > most });
+      });
       this.addEventListener('error', () => end({ failed: 'no answer' }));
       this.addEventListener('abort', () => end({ failed: 'cancelled' }));
       this.addEventListener('timeout', () => end({ failed: 'timed out' }));
@@ -144,7 +220,16 @@ export function installNetwork(view, { offline = false, slow = false } = {}) {
       for (const listener of [...listeners]) listener(rows);
     }, 100);
   };
+  // Keys and passwords are taken out before anything is kept.
+  const safe = (event) => {
+    const next = { ...event };
+    for (const name of ['asked', 'answered']) if (next[name]) next[name] = maskHeaders(next[name]);
+    for (const name of ['sent', 'body']) if (next[name]) next[name] = maskText(next[name]);
+    return next;
+  };
+  const { setTimeout } = view;
   const reporter = (source) => (event) => {
+    event = safe(event);
     const key = source + ' ' + event.id;
     if (event.url) {
       const row = { ...event, id: key, source };

@@ -83,7 +83,7 @@
 .kept button{min-height:36px;padding:7px 11px;text-align:start;font-size:12.5px;overflow-wrap:anywhere;border-radius:9px}
 .kept button:hover,.lens-links button:hover{background:var(--fill)}
 .kept button:first-child{flex:1;min-width:0}
-.kept button:last-child{min-width:36px;text-align:center;font-size:17px;color:var(--muted)}
+.kept button:last-child:not(:first-child){min-width:36px;text-align:center;font-size:17px;color:var(--muted)}
 .kept b{display:block;font-weight:600}
 @media(max-width:750px){#board-arrows{display:none}#board-row{overflow:auto}}
 /* The other sides of the list: redline, components and links. */
