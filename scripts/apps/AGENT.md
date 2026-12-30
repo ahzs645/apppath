@@ -8,21 +8,22 @@ claude mcp add apppath -- node /path/to/apppath/scripts/apps/agent/server.js
 
 It opens the built site in `dist/pages`. To see edits as they are saved, run `npm run hot` and point the server at it with `APPPATH_URL=http://127.0.0.1:4690/`. Set `CHROME_PATH` if Chrome is not installed in its usual place, and `APPPATH_SHOW=1` to watch.
 
-| Tool              | What it does                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `list_views`      | Finds a screen by its words                                                                                        |
-| `open_view`       | Opens a screen on a fresh phone, with any device setting                                                           |
-| `set_phone`       | Changes the iPhone, its hinge and any other device setting                                                         |
-| `read_screen`     | Lists what is on the screen, as VoiceOver would say it, with its place                                             |
-| `take_screenshot` | Returns a picture of the phone                                                                                     |
-| `tap`             | Presses a control by name, or a place                                                                              |
-| `type_text`       | Fills in a field                                                                                                   |
-| `scroll`, `drag`  | Moves a list, a sheet or a map                                                                                     |
-| `check_design`    | Runs the [design checks](TOOLS.md#checks)                                                                          |
-| `check_voiceover` | Lists controls without a usable name                                                                               |
-| `find_source`     | Names the lines of code behind a place                                                                             |
-| `show_versions`   | Draws [versions of a screen](BOARD.md#versions-of-a-screen) from code that the agent wrote, with a picture of each |
-| `read_network`    | Lists what the app asked of other servers                                                                          |
+| Tool              | What it does                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `list_views`      | Finds a screen by its words                                                                                            |
+| `open_view`       | Opens a screen on a fresh phone, with any device setting                                                               |
+| `set_phone`       | Changes the iPhone, its hinge and any other device setting                                                             |
+| `read_screen`     | Lists what is on the screen, as VoiceOver would say it, with its place                                                 |
+| `take_screenshot` | Returns a picture of the phone                                                                                         |
+| `tap`             | Presses a control by name, or a place                                                                                  |
+| `type_text`       | Fills in a field                                                                                                       |
+| `scroll`, `drag`  | Moves a list, a sheet or a map                                                                                         |
+| `check_design`    | Runs the [design checks](TOOLS.md#checks)                                                                              |
+| `check_voiceover` | Lists controls without a usable name                                                                                   |
+| `find_source`     | Names the lines of code behind a place                                                                                 |
+| `show_versions`   | Draws [versions of a screen](BOARD.md#versions-of-a-screen) from code that the agent wrote, with a picture of each     |
+| `mark_screen`     | Records a [workflow](BOARD.md#workflows): each call draws an arrow from the last marked screen, with the steps between |
+| `read_network`    | Lists what the app asked of other servers                                                                              |
 
 Every action answers with the new screen, so the agent does not have to guess what happened. There is one phone at a time.
 

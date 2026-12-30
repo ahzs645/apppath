@@ -1,0 +1,8 @@
+=== Flow: Browse a binder
+=== Start: android-home
+Home -> Binders: tap "Binders"
+Binders -> First editions: tap "First editions 5 unique · 8 copies"
+First editions -> Card: tap "Flame"
+First editions -> Edit binder: tap "Edit Binder"
+First editions -> Binders: tap "Back"
+Binders -> New binder: tap "New Binder"

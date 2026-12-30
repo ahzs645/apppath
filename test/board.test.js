@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { layoutBoard } from '../scripts/apps/board/layout.js';
+import {
+  flowOfRecording,
+  flowRows,
+  format as flowFormat,
+  readFlows,
+  writeFlow,
+} from '../scripts/apps/board/flows.js';
 import { applyVersion, format, readVersions, requestVersions } from '../scripts/apps/board/versions.js';
 import { handOverScreens } from '../scripts/apps/views/source.js';
 
@@ -97,4 +104,83 @@ test('Screens on the board do not overlap', () => {
   for (const { x, y } of frames) assert(x >= 0 && y > 0 && x + 402 <= width && y + 874 <= height);
   // It is about as wide as the window it is for.
   assert(width / height > 0.8 && width / height < 3, String(width / height));
+});
+
+const flow = `=== Flow: Add a binder
+=== Start: uikit-home
+1. Home -> Binders: tap "Collections"
+- Binders → New binder: tap "New Binder" #2, then scroll down 200
+New binder -> Named: type "Name" = "A, then \\"B\\"", then press Return
+New binder -> Binders: tap "Cancel"
+Binders -> Map: tap at 50% 25.5%
+Map -> Moved: do {"do":"drag","at":[10,10],"path":[[50,50,100]]}
+`;
+test('A workflow is read, can be written again and gives the way to each screen', () => {
+  const { flows, problems } = readFlows(flow);
+  assert.deepEqual(problems, []);
+  const [{ screens, links, start }] = flows;
+  assert.equal(start, 'uikit-home');
+  assert.deepEqual(
+    screens.map(({ name, depth, parent }) => [name, depth, parent]),
+    [
+      ['Home', 0, undefined],
+      ['Binders', 1, 'Home'],
+      ['New binder', 2, 'Binders'],
+      ['Map', 2, 'Binders'],
+      ['Named', 3, 'New binder'],
+      ['Moved', 3, 'Map'],
+    ],
+  );
+  assert.deepEqual(screens[4].steps, [
+    { do: 'tap', name: 'Collections' },
+    { do: 'tap', name: 'New Binder', nth: 1 },
+    { do: 'scroll', at: [50, 55], by: [0, 200] },
+    { do: 'type', name: 'Name', text: 'A, then "B"' },
+    { do: 'key', key: 'Enter' },
+  ]);
+  assert.equal(links.length, 6);
+  assert.deepEqual(readFlows(writeFlow(flows[0])).flows[0], flows[0]);
+});
+test('A workflow with faults says what they are', () => {
+  const says = (text, pattern) => assert.match(readFlows(text).problems.join(' '), pattern);
+  says('Hello', /No workflow was found/);
+  says('=== Flow: A\nX -> Y: tap "B"', /does not say which view/);
+  says('=== Flow: A\n=== Start: maps\nX -> Y: fetch("https://x")', /not in a form/);
+  says('=== Flow: A\n=== Start: maps\nX -> Y: tap "B"\nZ -> Q: tap "C"', /nothing leads to “Z”/);
+  assert.deepEqual(readFlows(flowFormat('maps')).problems, []);
+});
+test('The screens of a workflow become views with arrows', () => {
+  const views = [{ id: 'uikit-home', app: 'TCGer', url: 'lab/tcger-ios/?ap-view=uikit-home' }];
+  const rows = flowRows(readFlows(flow).flows, views);
+  assert.equal(rows[0].id, 'flow-tcger-add-a-binder-home');
+  assert.equal(new Set(rows.map(({ id }) => id)).size, 6);
+  assert.equal(rows[2].parentId, rows[1].id);
+  assert.equal(rows[2].links[1].label, 'Tap “Cancel”');
+  const { frames } = layoutBoard([{ title: 'F', rows }], [402, 874], [1200, 800]);
+  const at = new Map(frames.map(({ row, x, y }) => [row.id, { x, y }]));
+  for (const row of rows.slice(1)) assert(at.get(row.id).x > at.get(row.parentId).x);
+});
+test('A recording becomes a workflow', () => {
+  const text = flowOfRecording(
+    [
+      { do: 'scroll', at: [50, 50], by: [0, 300], wait: 1 },
+      { do: 'tap', kind: 'button', name: 'Open: it', at: [1, 1], wait: 5 },
+      { do: 'type', name: 'Password', secret: true },
+      { do: 'type', name: 'Name', text: 'Tide' },
+    ],
+    { name: 'Mine', start: 'maps', first: 'Maps' },
+  );
+  const { flows, problems } = readFlows(text);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(
+    flows[0].screens.map(({ name }) => name),
+    ['Maps', 'Open it', 'Typed'],
+  );
+  assert.doesNotMatch(text, /Password/);
+});
+test('The workflows of the site can be read', async () => {
+  const { flowText } = await import('../scripts/apps/board/pack.js');
+  const { flows, problems } = readFlows(flowText());
+  assert.deepEqual(problems, []);
+  assert(flows.length >= 3);
 });

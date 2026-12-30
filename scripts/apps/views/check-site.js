@@ -13,7 +13,7 @@ import {
   variantFiles,
   viewerFiles,
 } from './build.js';
-import { pictureFile } from '../board/pack.js';
+import { flowText, pictureFile, siteFlowRows } from '../board/pack.js';
 import inventory from '../pgmaps/inventory.cjs';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
@@ -88,12 +88,11 @@ assert.deepEqual(
 
 // The board's pictures: each one is of a public view and is what its code says.
 const pictures = load('lab/pictures/list.json');
+assert.equal(read('lab/board/flows.txt').toString(), flowText(), 'Rebuild the workflows');
+const viewed = new Set([...expected, ...siteFlowRows(expected)].map(({ id }) => id));
 const pictured = ['light', 'dark'].flatMap((scheme) =>
   Object.entries(pictures[scheme] || {}).map(([id, code]) => {
-    assert(
-      expected.some((row) => row.id === id),
-      'A picture of no public view ' + id,
-    );
+    assert(viewed.has(id), 'A picture of no public view ' + id);
     const bytes = read('lab/pictures/' + pictureFile(id, scheme));
     assert.equal(bytes.toString('latin1', 8, 12), 'WEBP');
     assert.equal(

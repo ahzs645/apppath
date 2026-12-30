@@ -51,7 +51,22 @@ const steady = (name) => name.replace(/[\d.,]+/g, '#');
 
 // A name can hold a count which changes between visits.
 export function find(doc, step) {
-  const items = readScreen(doc).filter((x) => x.kind === step.kind);
+  const all = readScreen(doc);
+  // A person or an agent who writes a step knows the name, but not the kind.
+  if (!step.kind) {
+    const wanted = steady(step.name.toLowerCase());
+    const ways = [
+      (name) => name === step.name,
+      (name) => steady(name.toLowerCase()) === wanted,
+      (name) => steady(name.toLowerCase()).includes(wanted),
+    ];
+    for (const fits of ways) {
+      const items = all.filter(({ name }) => fits(name));
+      if (items.length) return items[step.nth || 0];
+    }
+    return undefined;
+  }
+  const items = all.filter((x) => x.kind === step.kind);
   return (
     items.find((x) => x.name === step.name && x.nth === step.nth) ||
     items.filter((x) => steady(x.name) === steady(step.name))[step.nth]

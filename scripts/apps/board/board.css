@@ -22,6 +22,25 @@
 #sheet[data-far] :is(.frame-name,.board-title){display:none}
 .pin{position:absolute;width:24px;height:24px;margin:-24px 0 0;border-radius:50% 50% 50% 0;background:#d9480f;color:#fff;font:650 12px/24px system-ui;text-align:center;box-shadow:0 2px 6px #0004;transform-origin:0 100%;transform:scale(calc(1/var(--z)));z-index:1}
 #sheet[data-far] .pin{width:10px;height:10px;margin-top:-10px;font-size:0}
+/* The arrows of a workflow. */
+.arrows{position:absolute;left:0;top:0;width:1px!important;height:1px!important;overflow:visible;pointer-events:none}
+.arrows path{fill:none;stroke:#7f9a94;stroke-width:calc(1.6px/var(--z));stroke-linecap:round}
+.arrows marker path{fill:#7f9a94;stroke:none}
+.arrows.over path{stroke:#0a6cdf;stroke-width:calc(2.2px/var(--z))}
+.arrows.over marker path{fill:#0a6cdf;stroke:none}
+.arrows.over circle{fill:#0a6cdf;stroke:#fff;stroke-width:calc(1.5px/var(--z));r:calc(5px/var(--z))}
+.arrow-label{position:absolute;transform-origin:0 0;transform:scale(calc(1/var(--z))) translate(-50%,calc(-50% + 27px*var(--n,0)));max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 9px;border-radius:12px;border:1px solid #cbd8d4;background:#fff;color:var(--ink);font-size:11.5px;font-weight:570}
+.arrow-label[data-side=right]{transform:scale(calc(1/var(--z))) translate(0,calc(-50% + 27px*var(--n,0)))}
+.arrow-label[data-side=left]{transform:scale(calc(1/var(--z))) translate(-100%,calc(-50% + 27px*var(--n,0)))}
+.arrow-label:hover{border-color:var(--teal)}
+.arrow-label[data-on]{border-color:#0a6cdf;color:#0a4fa8}
+#sheet[data-far] .arrow-labels,#sheet[data-tiny] .arrow-labels,#sheet[data-tight] .arrow-label:not([data-on]){display:none}
+#flows,#flow-ask,#flow-text{display:grid;gap:10px;min-width:0}
+#flows{border-top:1px solid var(--line);padding-top:12px}
+#flows textarea{width:100%;min-width:0;border:1px solid #d7dfdc;border-radius:10px;padding:9px 11px;font:inherit;font-size:13.5px;color:inherit;background:#fff;resize:vertical}
+#flows summary{min-height:36px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--teal);cursor:pointer}
+#flows details>form+form{margin-top:12px}
+#flow-answer{font-family:ui-monospace,Menlo,monospace!important;font-size:12px!important}
 #stage[data-board] .device{position:absolute;transform-origin:50% 50%;cursor:auto}
 #stage[data-board] .device:not([data-fold]){box-shadow:0 0 0 calc(.6px + 4px*var(--scale))#101718,0 0 0 calc(3px + 4px*var(--scale))#14a171,0 12px 34px #132e2b40}
 /* Far out, a click goes to the screen instead of pressing something on it. */
@@ -51,4 +70,4 @@
 .kept button:first-child{flex:1;min-width:0}
 .kept button:last-child{min-width:40px;text-align:center;font-size:17px;color:var(--muted)}
 .kept b{display:block;font-weight:620}
-@media(max-width:750px){#answer,#panel-code textarea,.board-row input{font-size:16px!important}.board-row button{padding:0 9px}}
+@media(max-width:750px){#flows textarea,#answer,#panel-code textarea,.board-row input{font-size:16px!important}.board-row button{padding:0 9px}}

@@ -22,6 +22,7 @@ try {
     if (url.origin === 'https://gallery.test') {
       if (path === '/') return route.fulfill({ path: 'scripts/apps/views/index.html' });
       if (path === '/lab/views/catalogue.json') return route.fulfill({ json: rows });
+      if (path === '/lab/board/flows.txt') return route.fulfill({ body: '' });
       if (path === '/lab/mobile/Inter.woff2')
         return route.fulfill({
           path: 'scripts/apps/node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2',

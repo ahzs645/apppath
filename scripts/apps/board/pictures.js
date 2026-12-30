@@ -41,6 +41,11 @@ export function createPictures({ changed = () => {} } = {}) {
   const taken = new Set();
   // Why a view could not be drawn, for as long as the page is open.
   const problems = new Map();
+  // Where the arrows of a workflow start on its screens.
+  let starts = {};
+  try {
+    starts = JSON.parse(localStorage.getItem('apppath-starts')) || {};
+  } catch {}
   const nameOf = (row, { scheme, rest }) =>
     new URL(
       `taken/${row.id}?${new URLSearchParams({ for: row.stamp || list.build || '', scheme })}&${rest}`,
@@ -65,7 +70,7 @@ export function createPictures({ changed = () => {} } = {}) {
       const mine = url.startsWith(folder.href + 'taken/');
       // A code version has a stamp of its own.
       const old = mine
-        ? new URL(url).searchParams.get('for') !== (list.build || '') && !/\/instant-v-/.test(url)
+        ? new URL(url).searchParams.get('for') !== (list.build || '') && !/\/(?:instant-v|flow-my)-/.test(url)
         : !wanted.has(url);
       if (old) cache.delete(request);
       else if (mine && !small) taken.add(url);
@@ -186,8 +191,15 @@ export function createPictures({ changed = () => {} } = {}) {
       problems.set(nameOf(row, lookOf(row, settings, night.matches)), problem);
       changed(row);
     },
-    async keep(row, settings, blob) {
+    starts: (row) => (row.own ? starts : list.starts)?.[row.id],
+    async keep(row, settings, blob, from) {
       await ready;
+      if (from && row.own) {
+        starts[row.id] = from;
+        try {
+          localStorage.setItem('apppath-starts', JSON.stringify(starts));
+        } catch {}
+      }
       const url = nameOf(row, lookOf(row, settings, night.matches));
       const old = await shown.get(url);
       if (old) URL.revokeObjectURL(old);

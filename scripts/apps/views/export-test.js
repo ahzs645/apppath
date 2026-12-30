@@ -82,7 +82,11 @@ test(${quote(row.app + ': ' + row.title)}, async ({ page }) => {
 `;
 }
 
-const bundles = { PGMaps: 'com.ahmadjalil.pgmaps', TCGer: 'firstform.TCGer', Android: 'com.ahmadjalil.tcger' };
+const bundles = {
+  PGMaps: 'com.ahmadjalil.pgmaps',
+  TCGer: 'firstform.TCGer',
+  Android: 'com.ahmadjalil.tcger',
+};
 export function maestroFlow({ row, steps }) {
   const percent = ([x, y]) => `"${Math.round(x)}%,${Math.round(y)}%"`;
   // UIKitWeb joins the texts of one control with spaces. An iPhone uses commas.

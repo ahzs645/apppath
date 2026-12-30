@@ -100,6 +100,34 @@ try {
     else rmSync(versionFile, { force: true });
   }
   assert.equal((await use('show_versions', { screen: 'maps', versions: 'x' })).failed, true);
+
+  // A workflow is recorded while the app is used, with a branch.
+  const flowFile = new URL('../../.flows/test-agent.txt', import.meta.url);
+  const mark = (screen) => use('mark_screen', { flow: 'Test agent', screen });
+  try {
+    await use('open_view', { id: 'uikit-home' });
+    await mark('Home');
+    assert.equal((await mark('Again')).failed, true, 'Nothing was done since the last mark');
+    await use('tap', { name: 'Search Cards' });
+    await mark('Search');
+    await use('type_text', { field: 'Search cards or binders', text: 'flame' });
+    await mark('Results');
+    await use('open_view', { id: 'uikit-home' });
+    await mark('Home');
+    await use('tap', { name: 'Settings' });
+    await mark('Settings');
+    assert.equal(
+      readFileSync(flowFile, 'utf8'),
+      `=== Flow: Test agent
+=== Start: uikit-home
+Home -> Search: tap "Search Cards"
+Search -> Results: type "Search cards or binders" = "flame"
+Home -> Settings: tap "Settings"
+`,
+    );
+  } finally {
+    rmSync(flowFile, { force: true });
+  }
   console.log('OK agent,', names.length, 'tools');
 } finally {
   child.stdin.end();

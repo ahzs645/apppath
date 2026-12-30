@@ -9,4 +9,5 @@ captures/
 
 .sources/
 .versions/
+.flows/
 __pycache__/

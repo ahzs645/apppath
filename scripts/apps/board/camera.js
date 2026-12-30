@@ -2,7 +2,9 @@
 // settings that the site has no pictures of.
 import { isVisible } from '../views/ready.js';
 import { phoneAddress, phoneSize } from '../views/settings.js';
+import { replay } from '../views/recorder.js';
 import { takePicture } from './capture.js';
+import { startsOf } from './flows.js';
 
 const together = 2;
 
@@ -32,7 +34,7 @@ export function createCamera({ stage, pictures, settings, prepare, told }) {
         await new Promise((next) => setTimeout(next, 120));
         const doc = frame.contentDocument;
         if (!doc?.documentElement || doc.URL === 'about:blank') continue;
-        const state = isVisible(doc, row);
+        const state = isVisible(doc, row.view || row);
         if (state === 'manual') {
           const wrong = row.version && doc.querySelector('#status[data-error]')?.textContent;
           if (wrong && run === mine) pictures.fail(row, now, wrong);
@@ -44,8 +46,15 @@ export function createCamera({ stage, pictures, settings, prepare, told }) {
         }
         first ||= Date.now();
         if (Date.now() - first < (row.app === 'PGMaps' ? 1500 : 450)) continue;
+        if (row.steps?.length) {
+          const { problem } = await replay(frame, row.steps, { quick: true });
+          if (problem && run === mine) pictures.fail(row, now, problem);
+          if (problem) return;
+          await new Promise((next) => setTimeout(next, row.app === 'PGMaps' ? 1500 : 700));
+        }
+        const from = row.links && startsOf(frame.contentWindow, row.links);
         const picture = await takePicture(frame);
-        if (run === mine) await pictures.keep(row, now, picture);
+        if (run === mine) await pictures.keep(row, now, picture, from);
         return;
       }
     } catch (error) {
