@@ -39,8 +39,8 @@ const entries = { ...fixture, 'engine-manifest.json': manifest };
 // into an in-memory copy of the loader to exercise the full verification path.
 const testSource = source
   .replace('./ride-support.js', new URL('../scripts/apps/pgmaps/ride-support.js', import.meta.url).href)
-  .replace('8089948d2ab1d70b8ce268846cab2ee00f129929363c54a136ab6a5d3853d5f4', sha(manifest))
-  .replace('const manifestBytes = 25470;', 'const manifestBytes = ' + Buffer.byteLength(manifest) + ';');
+  .replace('882f2ce1cb52f8d151366b169c6594e7156ccfcc1cacc027d8d4249eeb9b6ae8', sha(manifest))
+  .replace('const manifestBytes = 25494;', 'const manifestBytes = ' + Buffer.byteLength(manifest) + ';');
 const { verifiedRideEntry: load } = await import(
   'data:text/javascript;base64,' + Buffer.from(testSource).toString('base64')
 );
@@ -290,11 +290,25 @@ test(
       historical = bridge(false);
     const map = current('SkiMap'),
       ride = current('SkiRide');
-    assert.match(map, /\[preferEngine, setPreferEngine\] = useState\(false\)/);
-    assert.match(map, /nativeThumbs && canOfferRideEngine\(\)/);
-    assert.match(map, /testID="ski-engine" accessibilityHint="Your next ride downloads SmartImposter and forest models from PGMaps\."/);
-    assert.match(ride, /await verifiedRideEntry\(\s*fieldRidePlan\(latest.current.preferEngine/);
-    assert.match(ride, /if \(stop.signal.aborted\) return\s*const renderer = engineRideRenderer/);
+    // Off until the person turns it on, and never offered without support.
+    assert.match(map, /nativeThumbs && canOfferRideEngine\(\) && choices\.engine === true/);
+    assert.match(map, /\{nativeThumbs && canOfferRideEngine\(\) && \(/);
+    assert.doesNotMatch(map, /preferRideEngine/);
+    assert.match(
+      map,
+      /testID="ski-engine" accessibilityHint="Your next ride downloads SmartImposter and forest models from PGMaps\."/,
+    );
+    assert.match(ride, /planWithAdapter\(\s*fieldRidePlan\(latest\.current\.preferEngine/);
+    // No worker starts from an address that the verified loader has not made.
+    assert.match(
+      ride,
+      /const plan = await verifiedRideEntry\(chosen, stop\.signal\)\s*if \(stop\.signal\.aborted\) return plan\s*if \(plan\.engine\) release = warmEngineWorker/,
+    );
+    assert.doesNotMatch(ride, /localWorkerEntry/);
+    assert.match(
+      ride,
+      /if \(stop\.signal\.aborted\) return\s[\s\S]{0,240}?const renderer = engineRideRenderer\(plan,/,
+    );
     assert.match(ride, /isolateWidget\(SkiRide, "SkiRide", "[^"]*--ride-font:var\(--app-font\)/);
     assert.equal(historical('SkiMap'), undefined);
     assert.match(historical('SkiRide'), /localWorkerEntry\(/);
@@ -393,7 +407,7 @@ test(
     assert.match(current('SkiRide'), /return send\('graphics-failed', next.reason\)/);
     assert.match(screen, /setGraphicsFailed\(status === 'graphics-failed'\)/);
     assert.match(screen, /testID=\{graphicsFailed \? 'ride-graphics-error' : undefined\}/);
-    assert.match(screen, /!!error && !graphicsFailed && \([\s\S]*?Try online/);
+    assert.match(screen, /!!error && !graphicsFailed && \([\s\S]*?Try again/);
     assert.match(screen, /label="Back to trail map" onPress=\{close\}/);
     assert.equal(historical('engineRide'), undefined);
     assert.equal(historical('RideScreen'), undefined);

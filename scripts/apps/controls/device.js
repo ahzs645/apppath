@@ -36,7 +36,7 @@ function statusBar(time,listing=false) {
   status.className='ap-status';
   status.setAttribute('aria-hidden','true');
   // Field's status area uses two rows of cellular marks. Keep the normal
-  // dynamic clock and the unnumbered battery in both colour schemes.
+  // dynamic clock and a numbered battery in both colour schemes.
   const field=!listing && document.documentElement.dataset.device==='pgmaps';
   const indicators=field?
     [5,4,2.67,1.33].map((y,i)=>{
@@ -46,7 +46,11 @@ function statusBar(time,listing=false) {
     }).join('')+
     '<path d="M32.9 6.05a11.42 11.42 0 0 1 15.55 0M36.15 9.39a6.9 6.9 0 0 1 9.05 0" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
     '<path d="M38.32 12.07Q40.66 10.46 43.05 12.07Q43.76 12.6 43.06 13.24L41.55 14.61Q40.69 15.4 39.82 14.61L38.28 13.24Q37.64 12.61 38.32 12.07Z"/>'+
-    '<rect x="56.75" y="1.67" width="25" height="13.66" rx="4.25"/><path opacity=".3" d="M82.61 6.1a2.53 2.53 0 0 1 0 4.8Z"/>':
+    '<clipPath id="ap-charge"><path d="M56 0H77.2V16H56Z"/></clipPath>'+
+    '<rect opacity=".4" x="56.75" y="1.67" width="25" height="13.66" rx="4.25"/>'+
+    '<rect clip-path="url(#ap-charge)" x="56.75" y="1.67" width="25" height="13.66" rx="4.25"/>'+
+    '<text class="ap-charge" x="69.1" y="12.6" text-anchor="middle">82</text>'+
+    '<path opacity=".4" d="M82.61 6.1a2.53 2.53 0 0 1 0 4.8Z"/>':
     '<g opacity=".25">'+
     (listing?[6,9,12,15].map((h,i)=>'<rect x="'+(i*5.55)+'" y="'+(15-h)+'" width="4.2" height="'+h+'" rx="1.2"/>').join(''):
     [2,8,14,20].map(x=>'<circle cx="'+x+'" cy="13.5" r="1.8"/>').join(''))+

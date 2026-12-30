@@ -20,7 +20,6 @@ import { watchStyleFailures } from './pgmaps/style-failure.js';
 import { createStaticMapImage } from './pgmaps/static-image.js';
 import { cameraOptions, initialCamera, mapBounds as bounds, applyGestures } from './pgmaps/camera.js';
 import { registerTerrainMap } from './pgmaps/terrain.js';
-import { roadLabelAnchor } from './pgmaps/campus-ground-data.js';
 import { normalizePolygons } from './pgmaps/polygons.js';
 import { trackCredits, readCredits, MapInformation } from './controls/attribution.jsx';
 // The native SDK installs PMTiles itself. Web MapLibre needs its protocol once per frame.
@@ -174,8 +173,7 @@ const Field = forwardRef((props, ref) => {
     map.on('style.load', () => {
       markPending();
       const style = prev.current;
-      const roadLabel = roadLabelAnchor(map.getStyle());
-      update((v) => ({ style, generation: v.generation + 1, roadLabel }));
+      update((v) => ({ style, generation: v.generation + 1 }));
       latest.current.onDidFinishLoadingStyle?.();
     });
     const stopStyleFailures = watchStyleFailures(map, () => latest.current.onDidFailLoadingMap?.());
@@ -270,7 +268,7 @@ const Field = forwardRef((props, ref) => {
       ) : (
         <div ref={container} inert={hidden} style={{ position: 'absolute', inset: 0 }} />
       )}
-      <Context.Provider value={{ holder, epoch, roadLabel: epoch ? loaded.roadLabel : undefined }}>
+      <Context.Provider value={{ holder, epoch }}>
         {props.children}
       </Context.Provider>
       {!PEACH && information && <MapInformation container={information} onClose={() => setInformation(null)} />}
@@ -485,14 +483,16 @@ function Images({ images, onImageMissing }) {
     const map = holder.map;
     if (!map || !epoch) return;
     let active = true;
-    for (const [id, source] of Object.entries(images || {})) {
+    for (const [id, entry] of Object.entries(images || {})) {
+      // An entry is a picture, or a picture with how to draw it.
+      const source = entry?.source ?? entry;
       const url = typeof source === 'string' ? source : source?.uri;
       if (!url || map.hasImage(id)) continue;
       map
         .loadImage(url)
         .then(({ data }) => {
           if (!active || map.hasImage(id)) return;
-          map.addImage(id, data);
+          map.addImage(id, data, { pixelRatio: source.scale ?? 1, sdf: !!entry.sdf });
           registered.current.add(id);
         })
         .catch((error) => console.warn('Map image', id, error.message));
@@ -506,7 +506,6 @@ function Images({ images, onImageMissing }) {
 
 export const maps = {
   Map: Field,
-  useRoadLabelAnchor: () => useContext(Context)?.roadLabel,
   Camera,
   Layer,
   GeoJSONSource: source('geojson'),

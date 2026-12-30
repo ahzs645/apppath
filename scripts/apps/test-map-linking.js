@@ -55,7 +55,9 @@ try {
       )
         name = 'Google Maps';
       else if (url === 'https://mapterhorn.com/attribution') name = 'Terrain © Mapterhorn';
-      else if (url === 'https://openfreemap.org/') name = 'Fonts from OpenFreeMap';
+      else if (url === 'https://www.openstreetmap.org/copyright') name = '© OpenStreetMap contributors';
+      else if (url === 'https://openmaptiles.org/') name = '© OpenMapTiles';
+      else if (url === 'https://openfreemap.org/') name = 'OpenFreeMap';
       const safe =
         tab === '_blank' && features === 'noopener,noreferrer' && navigator.userActivation.isActive;
       window.openAttempts.push(safe && name ? name : 'unexpected open');
@@ -94,7 +96,12 @@ try {
   await page.getByTestId('ski-plan').waitFor();
   await check([]);
   const credits = [];
-  for (const title of ['Terrain © Mapterhorn', 'Fonts from OpenFreeMap']) {
+  for (const title of [
+    'Terrain © Mapterhorn',
+    '© OpenStreetMap contributors',
+    '© OpenMapTiles',
+    'OpenFreeMap',
+  ]) {
     const row = page.getByText(title, { exact: true }).last();
     await row.scrollIntoViewIfNeeded();
     await row.tap();
@@ -102,7 +109,7 @@ try {
     await check(credits);
   }
   console.log(
-    'OK directions, cancellation, rejection alert and two ski map credits. All link opens intercepted.',
+    'OK directions, cancellation, rejection alert and four ski map credits. All link opens intercepted.',
   );
 } finally {
   await browser.close();

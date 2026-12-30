@@ -27,7 +27,7 @@ test('Sample loops waits for the planner and its actual map before announcing a 
   assert.equal(row.url, 'lab/pgmaps-uikit/?page=sample-loop');
   const text = 'Sample loops\nLoop 1\nLoop 2\n2.77 km · 41 min';
   const map = '.maplibregl-canvas';
-  const planner = '.pg-sheet[aria-label="Plan a loop"]';
+  const planner = '.pg-sheet[aria-label="Plan a walk"]';
   const pending = '.maplibregl-map[data-map-drawing="pending"]';
   assert.equal(isVisible(mapDocument(text, [map]), row), undefined);
   assert.equal(isVisible(mapDocument(text, [planner]), row), undefined);
@@ -369,7 +369,7 @@ test('The UNBC desk requires a selected directory destination after the search c
   assert.equal(row.url, 'lab/pgmaps-uikit/?page=open-unbc&ap-view=unbc-library-desk');
   const controls = ['iframe[data-widget="IndoorDOM"]', '[data-testid="indoor-legend"]',
     '[aria-label="Floor, Floor 1"]', '[aria-label="Start here"]', '[aria-label="Clear place"]'];
-  const card = '05-136\nFloor 1 · Library Services Desk';
+  const card = 'Library desk · 05-136\nLibrary and archives · 05-136 · Floor 1';
   const check = (body, selectors = controls, shortcut = 'ready') => {
     const doc = mapDocument(body, selectors);
     doc.documentElement.dataset.shortcut = shortcut;

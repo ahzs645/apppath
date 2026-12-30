@@ -1,6 +1,7 @@
 import { installLocalMiniMaps, localMiniSource } from './pgmaps/mini-loader.js';
 import { installMiniWorker } from './pgmaps/mini-worker-loader.js';
-import { campusAliases, installCampus, mapControlType } from './pgmaps/campus-loader.js';
+import { installCampus } from './pgmaps/campus-loader.js';
+import { installPhoneType, mapControlType } from './pgmaps/phone-type.js';
 import { widgets, rideScreenErrors } from './pgmaps/widget-loader.js';
 import { installLabExport } from './pgmaps/lab-export-loader.js';
 import { installParcelReads } from './pgmaps/parcel-loader.js';
@@ -8,11 +9,11 @@ import { installTableBounds } from './pgmaps/table-loader.js';
 import { installStoryMap } from './pgmaps/story-loader.js';
 import { installWheel } from './pgmaps/wheel-loader.js';
 import { installWinterRange } from './pgmaps/winter-range-loader.js';
-import { installRideSchool } from './pgmaps/ride-school-loader.js';
+import { installRide } from './pgmaps/ride-loader.js';
 // The esbuild settings that turn each upstream app into a web bundle. The
 // published build and the hot reload server share them.
 import { resolve, dirname, join } from 'node:path';
-import { readFileSync as read } from 'node:fs';
+import { existsSync, readFileSync as read } from 'node:fs';
 const host = resolve('scripts/apps');
 
 export function appBundle(id, { snapshot = false } = {}) {
@@ -23,7 +24,6 @@ export function appBundle(id, { snapshot = false } = {}) {
       : resolve(process.env.MOBILE_SOURCES || '.sources/mobile', app),
     root = join(repo, 'apps/mobile');
   const packages = resolve(repo, 'packages');
-  const fieldReader = resolve(process.env.PGMAPS_FIELD_READER || '.sources/field-update');
   const paths = pg ? JSON.parse(read(root + '/tsconfig.json')).compilerOptions.paths : {};
   const remap = Object.fromEntries(
     Object.entries(paths)
@@ -33,20 +33,16 @@ export function appBundle(id, { snapshot = false } = {}) {
   const alias = pg
     ? {
         ...remap,
-        ...(!snapshot
-          ? {
-              '@/maps/project-explorer/adapters/ieaHubs':
-                fieldReader + '/src/maps/project-explorer/adapters/ieaHubs.ts',
-            }
-          : {}),
         ...(snapshot
           ? { '@pgmaps/geo-toolkit/terrain': packages + '/geo-toolkit/src/terrain/index.ts' }
           : {}),
         'apppath-pgmaps-launch': host + '/pgmaps/launch.js',
-        ...(!snapshot ? campusAliases(host, fieldReader) : {}),
+        'apppath-campus-location': host + '/pgmaps/locate.js',
         'apppath-pgmaps-hubs': host + '/pgmaps/hubs.js',
         'apppath-pgmaps-store': host + '/pgmaps/store-view.js',
         '@': repo + '/src',
+        // PGMaps draws its campus badges from single files of its own Lucide version.
+        'lucide-react/dist': host + '/node_modules/lucide-react-field/dist',
         'bc-climate': repo + '/vendor/bcdatamapper/datascrapers/climate/climatedata-ca/bc-climate',
       }
     : {
@@ -70,6 +66,8 @@ export function appBundle(id, { snapshot = false } = {}) {
     metafile: true,
     logLevel: 'silent',
     minify: true,
+    // The host gives the app its native modules. A browser cannot import them.
+    supported: { 'dynamic-import': false },
     nodePaths: [host + '/node_modules'],
     resolveExtensions: [
       '.ios.tsx',
@@ -116,36 +114,62 @@ export function appBundle(id, { snapshot = false } = {}) {
             contents: 'export default "";',
             loader: 'js',
           }));
+          // Metro picks `name@3x.png` for `name.png` and tells React Native its scale.
+          b.onResolve({ filter: /^\.\.?\/.*\.png$/ }, ({ path, resolveDir }) => {
+            const file = resolve(resolveDir, path);
+            const large = file.replace(/\.png$/, '@3x.png');
+            if (!existsSync(file) && existsSync(large)) return { path: large, namespace: 'scaled' };
+          });
+          b.onLoad({ filter: /.*/, namespace: 'scaled' }, ({ path }) => ({
+            contents: JSON.stringify({
+              uri: 'data:image/png;base64,' + read(path, 'base64'),
+              scale: 3,
+            }),
+            loader: 'json',
+            watchFiles: [path],
+          }));
           if (pg) {
-            // Use the IEA-capable PGMaps Field modules in the guide. Resolving
-            // their relative imports from the original project keeps all other
-            // adapters on the same revision. The 1.0 submission stays separate.
+            // The app carries its map lettering for use with no network. A page has the same
+            // Noto Sans from the map's own server, which is also the app's fallback.
             if (!snapshot)
-              b.onLoad(
-                {
-                  filter:
-                    /\/(?:apps\/mobile\/src\/projects\/(?:book|explorerData)|src\/maps\/project-explorer\/adapters\/researchMap)\.ts$/,
-                },
-                ({ path }) => {
-                  if (!path.startsWith(repo + '/')) return;
-                  let contents = read(fieldReader + path.slice(repo.length), 'utf8');
-                  if (path.endsWith('/explorerData.ts')) {
-                    const anchor = 'const input = await r.json(path).catch(';
-                    const missing =
-                      "throw Error('Open the IEA project in PGMaps on the web and select your local snapshot.')";
-                    if (contents.split(anchor).length !== 2 || contents.split(missing).length !== 2)
-                      throw Error('Check the PGMaps snapshot reader');
-                    contents =
-                      "import { localHubs, hubPrompt } from 'apppath-pgmaps-hubs'\n" +
-                      contents
-                        .replace(anchor, 'const input = localHubs(w) ?? await r.json(path).catch(')
-                        .replace(missing, 'throw Error(hubPrompt)');
-                  }
-                  return { contents, loader: 'ts', resolveDir: dirname(path) };
-                },
-              );
-            if (!snapshot) installCampus(b, fieldReader);
-            if (!snapshot) installRideSchool(b, repo, fieldReader);
+              b.onLoad({ filter: /\/apps\/mobile\/src\/maps\/bundledGlyphs\.ts$/ }, ({ path }) => {
+                const source = read(path, 'utf8');
+                for (const name of [
+                  'bundledGlyphs(): string | undefined',
+                  'prepareGlyphs(): Promise<string>',
+                ])
+                  if (source.split('export function ' + name).length !== 2)
+                    throw Error('Check PGMaps map lettering');
+                return {
+                  contents:
+                    "import { ONLINE_GLYPHS } from '../ski/style'\n" +
+                    'export const bundledGlyphs = () => ONLINE_GLYPHS\n' +
+                    'export const prepareGlyphs = async () => ONLINE_GLYPHS\n',
+                  loader: 'ts',
+                };
+              });
+            // The project reader's IEA records are not in the public build. Let
+            // the reader take a local file in their place.
+            if (!snapshot)
+              b.onLoad({ filter: /\/apps\/mobile\/src\/projects\/explorerData\.ts$/ }, ({ path }) => {
+                const source = read(path, 'utf8');
+                const anchor = 'const input = await r.json(path).catch(';
+                const missing =
+                  "throw Error('Open the IEA project in PGMaps on the web and select your local snapshot.')";
+                if (source.split(anchor).length !== 2 || source.split(missing).length !== 2)
+                  throw Error('Check the PGMaps snapshot reader');
+                return {
+                  contents:
+                    "import { localHubs, hubPrompt } from 'apppath-pgmaps-hubs'\n" +
+                    source
+                      .replace(anchor, 'const input = localHubs(w) ?? await r.json(path).catch(')
+                      .replace(missing, 'throw Error(hubPrompt)'),
+                  loader: 'ts',
+                };
+              });
+            if (!snapshot) installCampus(b);
+            if (!snapshot) installPhoneType(b);
+            if (!snapshot) installRide(b, repo);
             // PGMaps' own public, fictional loop demonstration. Keep the
             // rest of the app's zip imports as URLs, including offline packs.
             b.onResolve({ filter: /^apppath-store-loop$/ }, () => ({
@@ -170,12 +194,12 @@ export function appBundle(id, { snapshot = false } = {}) {
             if (!snapshot)
               b.onLoad({ filter: /\/apps\/mobile\/src\/maps\/attachTerrain\.ts$/ }, ({ path }) => {
                 const source = read(path, 'utf8');
-                const deadline = 'const deadline = setTimeout(() => finish(false), 5000)';
+                const deadline = 'const deadline = setTimeout(() => finish(false), patience)';
                 if (source.split(deadline).length !== 2) throw Error('Check PGMaps elevation timeout');
                 return {
                   contents: source.replace(
                     deadline,
-                    deadline.replace('5000', 'waitForGround ? bridge.groundTimeout(tag) : 5000'),
+                    deadline.replace('patience', 'waitForGround ? bridge.groundTimeout(tag) : patience'),
                   ),
                   loader: 'ts',
                 };
@@ -206,6 +230,25 @@ export function appBundle(id, { snapshot = false } = {}) {
               const code = read(path, 'utf8');
               const anchor = '  const pages = useMapPages(';
               if (code.split(anchor).length !== 2) throw Error('Check PGMaps launch hook');
+              // The phone shows its location button once it has a position. A
+              // browser only gives one after a press, so offer the same single,
+              // confirmed request as the campus map until then.
+              const button = '          {fix ? (\n            followable ? (';
+              if (!snapshot && code.split(button).length !== 2) throw Error('Check PGMaps location button');
+              const locate =
+                '  const askPlace=followable && !location.fix && globalThis.window?.AppPathDevice?.settings?.place()===undefined\n' +
+                '  const locate=useCampusLocation(askPlace,0,(lon,lat)=>map.current?.centre(lon,lat),Alert.alert)\n';
+              const follow = '  const heading = useDeviceHeading({';
+              if (!snapshot && code.split(follow).length !== 2) throw Error('Check PGMaps follow state');
+              const screen = snapshot
+                ? code
+                : code
+                    .replace(follow, locate + follow)
+                    .replace(
+                      button,
+                      '          {askPlace ? <RoundButton symbol="centre" label="Centre on me" onPress={locate} /> : null}\n' +
+                        button,
+                    );
               const launch =
                 (snapshot
                   ? ''
@@ -213,9 +256,11 @@ export function appBundle(id, { snapshot = false } = {}) {
                 '  useStoreView(!!state,workspace,tools,map)\n';
               return {
                 contents:
-                  (snapshot ? '' : "import {usePreviewRoute} from 'apppath-pgmaps-launch'\n") +
+                  (snapshot
+                    ? ''
+                    : "import {usePreviewRoute} from 'apppath-pgmaps-launch'\nimport {useCampusLocation} from 'apppath-campus-location'\n") +
                   "import {useStoreView} from 'apppath-pgmaps-store'\n" +
-                  code.replace(anchor, launch + anchor),
+                  screen.replace(anchor, launch + anchor),
                 loader: 'tsx',
               };
             });
@@ -450,5 +495,5 @@ export function appBundle(id, { snapshot = false } = {}) {
       },
     ],
   };
-  return { id, app, repo, root, fieldReader, options };
+  return { id, app, repo, root, options };
 }

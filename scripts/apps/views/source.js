@@ -132,9 +132,6 @@ export async function describePlace(place, app, version) {
     root = 'apppath';
     from = pins.apppath;
     file = path.slice(8);
-  } else if (path.startsWith('newer/')) {
-    file = path.slice(6);
-    from = { ...from, sha: pins.newer.find(({ match }) => new RegExp(match).test(file)).sha };
   }
   if (version && root === 'tcger') from = { ...from, sha: version };
   const nested = pins.nested.find(({ folder }) => root === 'pgmaps' && file.startsWith(folder));
@@ -144,8 +141,7 @@ export async function describePlace(place, app, version) {
   }
   const local = pins.local?.roots[root];
   // The computer that runs the hot reload server has the file itself.
-  const live =
-    local && (root === 'apppath' || pins.local.live.includes(id)) && !path.startsWith('newer/') && !nested;
+  const live = local && (root === 'apppath' || pins.local.live.includes(id)) && !nested;
   return {
     name: file,
     line: Number(line),

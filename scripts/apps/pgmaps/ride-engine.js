@@ -1,12 +1,12 @@
 import { canOfferRideEngine, requestRideAdapter } from './ride-support.js';
 export { canOfferRideEngine };
 
-// PGMaps 125fe8ab9d2ff4c1beb94cf38fb18b33f5cfea97 pins SmartImposter
-// f1c4c7e87987ba19bfae69e112506def66709875. Verify that release's
+// PGMaps 3e16038e0cd08efbf9a606e65b53349031cad7f9 pins SmartImposter
+// a9ecba9cd1fc8ccb413a6f0ebf91f4097f7205ca. Verify that release's
 // engine-manifest.json before trusting any of its per-file hashes.
 const base = 'https://pgmaps.ahmadjalil.com/engines/smartimposter/';
-const manifestHash = '8089948d2ab1d70b8ce268846cab2ee00f129929363c54a136ab6a5d3853d5f4';
-const manifestBytes = 25470;
+const manifestHash = '882f2ce1cb52f8d151366b169c6594e7156ccfcc1cacc027d8d4249eeb9b6ae8';
+const manifestBytes = 25494;
 const entry = 'pgmaps-engine.js';
 const modules = ['live.mjs', 'scene.mjs', 'pipelines.mjs', 'pkg/si_web_harness.js', entry];
 

@@ -57,9 +57,9 @@ export default function places(flow){
   indoor('search',async c=>{
     await c.tap('!Find a place','Open Find a place.');
     c.startFrom('unbc-search');
-    await c.fill('?Room, name or path','library','Enter library.');
-    await c.blur('?Room, name or path');
-    await c.capture('campus-results','Room and path matches','Matches',{wait:1300});
+    await c.fill('?Room, office, person or locker','library','Enter library.');
+    await c.blur('?Room, office, person or locker');
+    await c.capture('campus-results','Room and path matches','Rooms and paths',{wait:1300});
   });
   indoor('route',async c=>{
     await c.tap('!Directions','Open Directions.');
@@ -132,10 +132,10 @@ export default function places(flow){
     await c.tap('@ski-ride','Tap Free ride.');
     // The packaged terrain, embedded renderer and native controls become
     // ready separately. The pause button appears after the first frame.
-    const error=c.p.getByText('Try online',{exact:true});
+    const error=c.p.getByText('Try again',{exact:true});
     const controls=c.loc('!Pause ride');
     await c.see(controls.or(error).first(),320000);
-    assert(!await error.isVisible(),'Free ride could not load bundled terrain');
+    assert(!await error.isVisible(),'Free ride could not load its terrain');
     const scene=c.p.frameLocator('iframe[data-widget=SkiRide]');
     // Read the canvas in its own document. A cross-frame boundingBox
     // requires another compositor pass for each ancestor while riding.

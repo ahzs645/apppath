@@ -87,7 +87,6 @@ export async function observeMaps(page, includeFrames = false) {
       if(!map?.getSource('campus-grounds'))return null;
       const layers=map.getStyle().layers.filter(l=>l.source==='campus-grounds').map(l=>l.id);
       return {
-        roads: map.getLayoutProperty('campus-roads','visibility'),
         paths: map.getLayoutProperty('campus-paths','visibility'),
         targets: map.getLayoutProperty('campus-path-targets','visibility'),
         groundLayers: layers.length,
