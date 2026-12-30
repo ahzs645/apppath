@@ -4,6 +4,8 @@ See [scrolling in a web phone](SCROLLING.md) for the differences between PeachSi
 
 [Browse the live catalogue](https://projects.ahmadjalil.com/apppath/AppPath-Views.html) or use the [view browser guide](../../VIEWS.md) for filters, direct links, JSON output and deployment. The [public build](views/build.js) opens a fresh app frame for each destination.
 
+The view browser can draw each phone with page elements or with [one Skia canvas](CANVAS.md). It also shows touches and haptics on the phone. See [motion](MOTION.md) for the animation, bounce and tab bar behaviour. The [playground](PLAYGROUND.md) edits a React Native app beside the phone, and the [app map](ATLAS.md) shows every screen a crawler reached and the taps between them.
+
 The homepage and lab start with **UIKitWeb**. The iOS and RN targets are separate builds.
 
 The [screen browser and test guide](research/README.md) covers the private local builds, chapter navigation, Swift source inventory, isolated component previews and live replay. Keep these files separate from GitHub Pages. The hosted lab has its own build and uses public assets.
