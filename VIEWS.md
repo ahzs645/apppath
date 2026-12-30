@@ -15,14 +15,14 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 | Public target            | Destinations | How they are reached                                                             |
 | ------------------------ | -----------: | -------------------------------------------------------------------------------- |
 | PGMaps app and catalogue |          105 | 75 app destinations including 44 views opened from a parent, plus 30 map choices |
-| PGMaps projects          |          159 | 63 stories, 10 research packs, 1 climate map and 85 Index Lab presets            |
+| PGMaps projects          |          161 | 63 stories, 10 research packs, 1 climate map and 87 Index Lab presets            |
 | PGMaps story modes       |           63 | 62 full maps and one flat flight map                                             |
 | PGMaps chapters          |          329 | Numbered destinations across the 62 chapter readers                              |
 | TCGer iOS preview        |           80 | 36 sample screens, 15 navigation paths and 29 additional search cases            |
 | TCGer card picker        |           72 | 8 first choices and 64 ordered pairs, including 8 repeated choices               |
 | TCGer instant preview    |           27 | [Sample screens](scripts/apps/INSTANT.md) drawn from the Swift source            |
 | TCGer for Android        |           14 | [Its own Compose screens](scripts/apps/ANDROID.md) with sample cards             |
-| **Total**                |      **849** | **656 PGMaps, 179 TCGer and 14 TCGer for Android**                               |
+| **Total**                |      **851** | **658 PGMaps, 179 TCGer and 14 TCGer for Android**                               |
 
 A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 

@@ -188,16 +188,16 @@ async function visit(id, title, route) {
       await p.waitForFunction(() => window.previewFloor()?.rooms > 0, null, { polling: 350 });
     }
   } else if (id === 'open-unbc') {
-    // The basemap can reach idle before the separate floor geometry
-    // arrives. Floor 1 must show its rooms and labels in the guide.
+    // The basemap can reach idle before the campus drawing arrives.
     await testId('indoor-legend').waitFor();
+    await label('Floor, Campus').waitFor();
     await p.waitForFunction(() => {
       if (/Opening (UNBC|floor)/.test(document.body.innerText)) return false;
-      const floor = window.previewFloor();
-      return floor?.volumes === 'visible' && floor.rooms > 0 && floor.labels > 0;
+      const campus = window.previewCampus();
+      return campus?.painted > 0;
     }, null, { polling: 350, timeout: 60000 * auditScale });
   } else if (id.startsWith('unbc-')) {
-    // The first "Floor 1" label can arrive while the campus controls are
+    // The first floor label can arrive while the campus controls are
     // switching rows to make room for the indoor renderer and its legend.
     await p.locator('iframe[data-widget="IndoorDOM"]').first().waitFor();
     await testId('indoor-legend').waitFor();
@@ -215,6 +215,10 @@ async function visit(id, title, route) {
         }
       }
     } else if (id === 'unbc-flat') {
+      await testId('indoor-floor').click();
+      await testId('indoor-floor-1').click();
+      await label('Floor, Floor 1').waitFor();
+      await p.waitForFunction(() => !/Opening (UNBC|floor)/.test(document.body.innerText));
       await label('Show in 2D').click();
       await label('Show in 3D').waitFor();
     } else if (['unbc-floor-picker', 'unbc-outdoors', 'unbc-floor-2'].includes(id)) {
@@ -224,6 +228,12 @@ async function visit(id, title, route) {
       await testId(campus ? 'indoor-floor-campus' : 'indoor-floor-2').click();
       await label(campus ? 'Floor, Campus' : 'Floor, Floor 2').waitFor();
       await p.waitForFunction(() => !/Opening (UNBC|floor)/.test(document.body.innerText));
+      // A floor must show its rooms and labels, not only its name.
+      if (!campus)
+        await p.waitForFunction(() => {
+          const floor = window.previewFloor();
+          return floor?.volumes === 'visible' && floor.rooms > 0 && floor.labels > 0;
+        }, null, { polling: 350, timeout: 60000 * auditScale });
       if (id === 'unbc-floor-picker') {
         await testId('indoor-floor-campus').waitFor({state:'hidden'});
         await testId('indoor-floor').click();
@@ -295,7 +305,8 @@ async function visit(id, title, route) {
       await text('Runs and lifts').waitFor();
       if (id === 'ski-details') {
         await inside().locator('[data-testid^="ski-"]').first().click();
-        await testId('ski-details').click();
+        // The camera flies over the 3D hill first. A software renderer needs time for that.
+        await testId('ski-details').click({ timeout: 45000 });
         await inside().waitFor();
       }
     } else {
@@ -425,7 +436,7 @@ async function visit(id, title, route) {
   await p.screenshot({ path: out + '/' + id + '.png' });
   if (id === 'unbc-library-desk') await clearLibraryDesk(p);
   if (id === 'sample-loop') {
-    const planner = p.getByRole('dialog', { name: 'Plan a loop', exact: true });
+    const planner = p.getByRole('dialog', { name: 'Plan a walk', exact: true });
     assert(await planner.isVisible());
     assert(await p.locator('.ap-island').isHidden());
     assert(await p.locator('.ap-home').isHidden());

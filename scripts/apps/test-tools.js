@@ -135,7 +135,7 @@ const parts = {
     await page.mouse.wheel(0, 260);
     await page.waitForTimeout(500);
     await pressControl(page, 'Saved', 'tab');
-    const field = phoneOf(page).getByPlaceholder('Search favourites and downloads');
+    const field = phoneOf(page).getByPlaceholder('Search everything saved here');
     await field.click();
     await field.pressSequentially('river');
     await page.waitForTimeout(400);
@@ -157,7 +157,7 @@ const parts = {
     await ready(other);
     // Someone else's link waits for a person to press Play.
     assert(await phoneOf(other).getByText('Around town').first().isVisible());
-    const theirs = phoneOf(other).getByPlaceholder('Search favourites and downloads');
+    const theirs = phoneOf(other).getByPlaceholder('Search everything saved here');
     assert.equal(await theirs.inputValue(), '');
     assert.deepEqual(await other.locator('#steps li').allInnerTexts(), steps);
     await other.click('#replay');
@@ -259,7 +259,7 @@ const parts = {
     const box = await frames.nth(0).contentFrame().getByRole('tab', { name: 'Saved' }).boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     for (let i = 0; i < 3; i++)
-      await frames.nth(i).contentFrame().getByPlaceholder('Search favourites and downloads').waitFor();
+      await frames.nth(i).contentFrame().getByPlaceholder('Search everything saved here').waitFor();
     if (process.env.SCREENSHOTS) await page.screenshot({ path: process.env.SCREENSHOTS + '/variants.png' });
     assert.equal(await phones.count(), 3);
   },

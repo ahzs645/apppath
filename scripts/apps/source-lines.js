@@ -27,7 +27,7 @@ export function originalLine(original, changed, line) {
 
 const place = /\{\s*fileName:\s*"((?:[^"\\]|\\.)+)",\s*lineNumber:\s*(\d+),\s*columnNumber:\s*\d+\s*\}/g;
 
-export function traceSources({ options, repo, fieldReader }) {
+export function traceSources({ options, repo }) {
   const changed = new Map();
   options.jsxDev = true;
   options.external = [...options.external, 'react/jsx-dev-runtime'];
@@ -55,8 +55,7 @@ export function traceSources({ options, repo, fieldReader }) {
     }
     for (const [prefix, root] of [
       ['', repo],
-      // Newer files staged beside the pinned checkout, and AppPath's own.
-      ['newer/', fieldReader],
+      // AppPath's own files.
       ['apppath/', process.cwd()],
     ]) {
       const local = relative(root, path);

@@ -6,7 +6,7 @@ const {gunzipSync}=require('node:zlib');
 const url='https://pgmaps.ahmadjalil.com/data/projects/iea-data-centres/hubs.json.gz';
 function snapshot(){
   if(process.env.APPPATH_PRIVATE_REFERENCE!=='1')return;
-  const file=path.join(process.env.PGMAPS_FIELD_READER||'.sources/field-update',
+  const file=path.join(process.env.MOBILE_SOURCES||'.sources/mobile','pgmaps',
     'public/data/projects/iea-data-centres/hubs.json.gz');
   if(!fs.existsSync(file))return;
   const {hubs}=JSON.parse(gunzipSync(fs.readFileSync(file),{maxOutputLength:2*1024*1024}));

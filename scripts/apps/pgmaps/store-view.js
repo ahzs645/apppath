@@ -149,8 +149,11 @@ export function useStoreLoop(app, planner, openLoop, styleRevision, toggleLabels
       phase.current = 'locating';
       toggleLabels?.(false);
       openLoop();
-      planner.chooseStart('centre');
-    } else if (phase.current === 'locating' && planner.open && planner.start === 'centre') {
+      // Field starts a walk from a chosen place. The listing's release had
+      // the middle of the map as a choice.
+      if (planner.startAt) planner.startAt({ point: app.switchedFrom.center, name: 'Map centre' });
+      else planner.chooseStart('centre');
+    } else if (phase.current === 'locating' && planner.open && (planner.from || planner.start === 'centre')) {
       phase.current = 'done';
       planner.plan();
     }

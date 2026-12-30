@@ -299,6 +299,12 @@ try {
   await page.locator('iframe[data-widget="IndoorDOM"]').first().waitFor();
   await by('indoor-legend').waitFor();
   await page.waitForFunction(() => !/Opening (UNBC|floor)/.test(document.body.innerText));
+  // The campus opens outdoors.
+  await button('Floor, Campus').waitFor();
+  await by('indoor-floor').tap();
+  await by('indoor-floor-1').tap();
+  await button('Floor, Floor 1').waitFor();
+  await page.waitForFunction(() => !/Opening (UNBC|floor)/.test(document.body.innerText));
   await checkMap('open-unbc', 'indoor');
   await checkInfo('campus-info');
   await checkAngle(42);

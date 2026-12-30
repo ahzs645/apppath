@@ -169,7 +169,31 @@ html[data-device=pgmaps][data-status-style=light] .ap-status {
   background:linear-gradient(to bottom,rgb(14 16 18 / .57),rgb(14 16 18 / .28) 60%,transparent);
   text-shadow:0 0 3px #0006;
 }
+/* Only the text of a list scrolls under the status bar. The phone draws
+   nothing behind it over a map. */
+html[data-device=pgmaps]:not([data-store-view],:has([data-testid=current-maps],[data-testid=current-saved])) .ap-status {
+  background:transparent !important;
+  text-shadow:none !important;
+}
+html[data-device=pgmaps][data-cutout=island] .ap-status {padding-top:3px}
 html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
+.ap-charge {
+  fill:#fff;
+  font-size:11.6px;
+  font-weight:700;
+  letter-spacing:-.2px;
+}
+html[data-appearance=dark]:not([data-status-style=dark]) .ap-charge,
+html[data-status-style=light] .ap-charge {fill:#000}
+/* The arrow that iOS puts after the time while an app follows your place. */
+html[data-locating] .ap-status .ap-clock::after {
+  content:"";
+  width:12.5px;
+  height:12.5px;
+  margin-left:4px;
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M2.63 11.72L23.54 2.2C25.14 1.47 26.58 2.87 25.82 4.54L16.31 25.31C15.5 27.07 13.65 26.6 13.55 24.88L13.08 14.97L3.14 14.48C1.36 14.36.92 12.5 2.63 11.72Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
 /* Captured iOS views reserve the safe area but omit the physical cutout
    and transient home indicator. The clock continues to use local time. */
 html[data-device=pgmaps] .ap-island {visibility:hidden}

@@ -65,7 +65,8 @@ function near(actual, expected) {
 }
 page.on('response', response => {
   const url = new URL(response.url());
-  if (url.origin === base.origin && url.pathname.endsWith('/hills/revelstoke/terrain.bin') && response.ok())
+  // Field reads each hill's files from PGMaps.
+  if (/\/data\/ski-hills\/revelstoke\/[0-9a-f]+-terrain\.bin$/.test(url.pathname) && response.ok())
     checks.terrain = true;
 });
 page.on('pageerror', () => checks.errors++);
@@ -218,9 +219,9 @@ try {
   const altitude = await resume.getByText(/Altitude .+ m · Drop .+ m/).textContent();
   checks.altitude = Number(altitude.match(/Altitude (\d+) m/)[1]);
   await shot('paused');
-  // runs.geojson puts Free ride on the longest easy segment at 1,693 m
-  // and the named run on its uppermost segment at 2,224 m.
-  assert(Math.abs(checks.altitude - (named ? 2224 : 1693)) < 5, 'Unexpected Revelstoke start altitude');
+  // Hart's firstRun.ts puts Free ride on Greenhorn, the longest easy run that
+  // starts on a slope, at 2,061 m. The named run's uppermost segment is at 2,224 m.
+  assert(Math.abs(checks.altitude - (named ? 2224 : 2061)) < 5, 'Unexpected Revelstoke start altitude');
   await resume.tap();
   await resume.waitFor({ state: 'hidden' });
   await pause.waitFor();

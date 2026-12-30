@@ -17,7 +17,7 @@ export const iconData = Object.fromEntries(
 import { readFileSync as read } from 'node:fs';
 import { resolve } from 'node:path';
 
-export function hostBundle(mode, skiAssets, { development = false } = {}) {
+export function hostBundle(mode, { development = false } = {}) {
   const op = mode === 'peach',
     kit = mode === 'uikit';
   return {
@@ -29,7 +29,6 @@ export function hostBundle(mode, skiAssets, { development = false } = {}) {
     define: {
       global: 'globalThis',
       ICON_DATA: JSON.stringify(iconData),
-      SKI_ASSETS: JSON.stringify(skiAssets),
       PEACH: String(op),
       'process.env.NODE_ENV': development ? '"development"' : '"production"',
     },

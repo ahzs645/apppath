@@ -1,5 +1,19 @@
 # Changes
 
+## PGMaps of late December, drawn as on a phone
+
+Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+
+| Feature       | What it does                                                                                                                     | Guide                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Newer PGMaps  | Coloured rings on groups of places, paler parks, a legend that unfolds in place, walks to a place, and the full campus map.      | [Map](scripts/apps/MAPLIBRE.md)                               |
+| Results table | The sheet floats on the phone with a grey header and round buttons. Its text is one step larger, as on the phone we compared.    | [View list](VIEWS.md)                                         |
+| Status bar    | The battery shows its percentage. An arrow stands beside the time while an app uses a simulated place. No white fade over a map. | [Device](scripts/apps/TOOLS.md#device)                        |
+| Centre on me  | On the main map too. It asks first and uses the browser's location once.                                                         | [Location](scripts/apps/MAPLIBRE.md#privacy-and-connectivity) |
+| Ski hills     | They come from the PGMaps site, as in the app. A ride needs a connection the first time.                                         | [Ride](scripts/apps/pgmaps/RIDE.md)                           |
+
+Compared with two iPhone screenshots in desktop Chromium on Linux. Inter stands in for San Francisco, and the glass bends the map less than on a phone.
+
 ## TCGer for Android, a phone in 3D and a location map
 
 Added on December 30, 2026, after everything below. The public site shows it after its next publication.

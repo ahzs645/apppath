@@ -237,6 +237,7 @@ test(
       stdin: {
         contents:
           "export * from './apps/mobile/src/ski/terrain.ts';" +
+          "export {hillOptions} from './apps/mobile/src/ski/choices.ts';" +
           "export {loadPackage} from './vendor/hart-ski-hill/src/hill/package.fixture.ts';" +
           "export {decode} from 'fast-png';",
         resolveDir: root,
