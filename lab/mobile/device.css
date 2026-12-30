@@ -87,7 +87,7 @@
     inset 0 -1px 1px rgb(255 255 255 / 27%),
     0 0 0 0.5px var(--ios-ring),
     var(--ios-shadow) !important;
-  transition: scale 290ms cubic-bezier(0.22, 1.4, 0.5, 1);
+  transition: scale var(--ap-press-time,290ms) var(--ap-press-spring,cubic-bezier(0.22,1.4,0.5,1));
 }
 :is([data-ios-material], [data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs']):not(
   [data-ios-tinted='true']
@@ -214,7 +214,7 @@ html[data-device] .pg-tab-host:has([data-testid='current-maps'], [data-testid='c
   width: var(--slot);
   transform: translate(var(--offset), var(--rise));
   scale: 1;
-  transition: transform 330ms cubic-bezier(0.2, 0.85, 0.32, 1.16);
+  transition: transform var(--ap-lens-time,330ms) var(--ap-lens-spring,cubic-bezier(0.2,0.85,0.32,1.16));
 }
 .pg-tabs[data-held='true'] .pg-selector {
   scale: 1;
@@ -234,7 +234,7 @@ html[data-device] .pg-tab-host:has([data-testid='current-maps'], [data-testid='c
   pointer-events: none;
 }
 .pg-tabs button svg {
-  transition: scale 220ms cubic-bezier(0.18, 0.9, 0.4, 1.24);
+  transition: scale var(--ap-press-time,220ms) var(--ap-press-spring,cubic-bezier(0.18,0.9,0.4,1.24));
 }
 /* Open the platter under a raised lens so it sees the live map. Separate
    sibling layers preserve the raw backdrop and keep every icon sharp. */
@@ -276,6 +276,11 @@ html[data-device] .pg-tab-host:has([data-testid='current-maps'], [data-testid='c
 /* Keep the sample behind the control's own labels and interactive views. */
 :is([data-ios-material],[data-testid='glass'],[data-testid='glass-clear']):has(> .ap-frost) {isolation:isolate}
 .ap-frost canvas {display:block;width:100%;height:100%}
+/* An unsampled WebKit surface needs a solid backing until the map has
+   drawn its first frame. Avoid showing sharp labels underneath the form. */
+.pg-sheet[data-ios-material=sheet]:has(> .ap-frost[hidden]) {
+  background-color:var(--ios-solid) !important;
+}
 .pg-tabs[data-held='true'] .pg-platter,
 [data-ios-aperture='true'] > .ap-frost,
 [data-ios-aperture='true']::before {
@@ -624,7 +629,10 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 .ap-tab-track [data-tab=contacts] b{left:calc(50% + 7.5px);width:16.75px;height:16.75px}
 @media (prefers-reduced-motion:no-preference) {
  .ap-tab-track button {transition:color .16s}
- .ap-tabs .ap-tab-lens {transition:transform .36s cubic-bezier(.18,.92,.24,1.12),scale .22s,background-color .18s}
+ .ap-tabs .ap-tab-lens {
+   transition:transform var(--ap-lens-time,360ms) var(--ap-lens-spring,cubic-bezier(.18,.92,.24,1.12)),
+     scale var(--ap-press-time,220ms) var(--ap-press-spring,ease-out),background-color .18s;
+ }
  .ap-tabs .ap-tab-lens[data-held=true] {transition-duration:.075s,.18s,.15s;scale:1.08 1.14}
 }
 @media (max-height:570px) and (orientation:landscape) {
@@ -773,6 +781,9 @@ html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role
 
 /* 402-point keyboard geometry. Live text stays in an ordinary editor. */
 .ap-keyboard {
+  --ios-frost:22px;
+  --ios-saturation:158%;
+  --kb-solid:#dcdee3;
   --key: white;
   --kb-line:#cacbd0;
   --kb-canvas:rgb(220 222 227 / 89%);
@@ -798,6 +809,7 @@ html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role
   overscroll-behavior:none;
 }
 html[data-appearance=dark] .ap-keyboard {
+  --kb-solid:#26272b;
   --key: #55575c;
   --kb-canvas:rgb(38 39 43 / 91%);
   --kb-line:#55585d;
@@ -806,6 +818,12 @@ html[data-appearance=dark] .ap-keyboard {
   --kb-pop:#76777e;
 }
 .ap-keyboard[hidden]{display:none!important}
+.ap-keyboard:has(> .ap-frost) {
+  background:var(--kb-solid);
+  isolation:isolate;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
 .ap-keyboard .ap-key-preview[hidden]{display:none}
 .ap-keyboard .ap-key-preview {
   --ios-tint: color-mix(in srgb,var(--kb-pop) 90%,transparent);
@@ -909,14 +927,34 @@ html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{paddin
 .ap-keyboard .ap-key-foot button:disabled svg{width:calc(31 * var(--kb-size));height:calc(31 * var(--kb-size));translate:0 -.5px}
 .ap-keyboard .ap-key-foot [aria-pressed=true] svg{color:var(--ap-tint);fill:none}
 .ap-keyboard[data-mode=emoji] .ap-key-row div button{font-size:calc(20 * var(--kb-size))}
-html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard)}
-html[data-typing=true] .pg-sheet{max-height:calc(100vh - var(--ap-keyboard) - var(--ap-top)) !important}
+html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard,0px)}
+/* Let the animated layer define the available height at each instant.
+   Using the keyboard's final height here makes the form shrink in one frame. */
+html[data-device] .pg-sheet-layer > .pg-sheet {
+  max-height:calc(100% - var(--pg-reserve,0px));
+}
 html[data-typing=true] .ap-tabs{visibility:hidden}
 @media(prefers-reduced-motion:no-preference) {
-  .ap-keyboard:not([hidden]){animation:ap-key-show 210ms cubic-bezier(.2,.87,.37,1)}
-  @keyframes ap-key-show {from{translate:0 98%}to{translate:0 0}}
+  .ap-keyboard[data-entering]:not([hidden]) {
+    animation:ap-key-show var(--ap-keyboard-time,383.3ms) var(--ap-keyboard-spring,cubic-bezier(.24,.74,.26,1));
+  }
+  @keyframes ap-key-show {from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .ap-keyboard[data-entering=ap-key-return]:not([hidden]) {
+    animation-name:ap-key-return;
+    animation-duration:var(--ap-key-return);
+  }
+  @keyframes ap-key-return {from{transform:translateY(var(--ap-key-offset))}to{transform:translateY(0)}}
+  html[data-device] .pg-sheet-layer {
+    transition: bottom var(--ap-keyboard-time,383.3ms) var(--ap-keyboard-spring,cubic-bezier(.24,.74,.26,1));
+  }
 }
-@media(prefers-reduced-transparency:reduce) {.ap-keyboard{background:var(--kb-extra);backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce) {
+  html[data-device] .pg-sheet-layer {transition:none}
+}
+.ap-keyboard[data-closing] {pointer-events:none}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .ap-keyboard{background:var(--kb-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 
 /* A Form on frosted glass uses translucent row groups. Opaque list cells
    hide both the map and the light passing through the sheet. Only the
@@ -1220,7 +1258,7 @@ dialog.ap-alert::backdrop{background:rgb(0 0 0 / 34%)}
 .ap-alert-actions button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:2px}
 .ap-alert-actions button:active{scale:.97;filter:brightness(.93)}
 @media (prefers-reduced-motion:no-preference){
-  .ap-alert[open]{animation:ap-alert-in 235ms cubic-bezier(.22,1.08,.34,1)}
+  .ap-alert[open][data-entering]{animation:ap-alert-in var(--ap-popover-time,235ms) var(--ap-popover-spring,cubic-bezier(.22,1.08,.34,1))}
   @keyframes ap-alert-in{from{opacity:0;scale:1.09}to{opacity:1;scale:1}}
 }
 @media (prefers-reduced-transparency:reduce){dialog.ap-alert{background-color:var(--ios-solid)!important}}
@@ -1256,7 +1294,7 @@ dialog.ap-choice-host{
 .ap-choice-list button:enabled:is(:active,:hover){background:var(--ios-selection)}
 .ap-picker:focus-visible,.ap-choice-list button:focus-visible{outline-offset:-2px;outline:2px solid var(--ap-tint)}
 @media (prefers-reduced-motion:no-preference){
-  .ap-choice-list{animation:ap-choice-in 215ms cubic-bezier(.22,1.15,.33,1)}
+  .ap-choice-list[data-entering]{animation:ap-choice-in var(--ap-popover-time,235ms) var(--ap-popover-spring,cubic-bezier(.22,1.15,.33,1))}
   @keyframes ap-choice-in{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
 }
 
@@ -1508,4 +1546,51 @@ html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"]
     letter-spacing: var(--list-spacing);
   }
   & .ap-picker > svg {opacity: 1}
+}
+
+/* The iPhone's inner lip is brightest along the upper and lower arcs.
+   Reuse the masked edge on browsers without SVG backdrop sampling too.
+   Keep the controls' original geometry, tint, focus rings and hit areas. */
+:is(
+    [data-testid='glass'],
+    [data-testid='glass-clear'],
+    [data-ios-material='bar'],
+    [data-ios-material='lens'][data-held='true'],
+    [data-ios-material='regular'][data-ios-interactive='true']
+  ):not([data-ios-tinted='true'])::after {
+  padding: 1px;
+  opacity: min(1, calc(var(--ios-rim) * 1.4));
+  background:
+    radial-gradient(
+      ellipse 70px 44px at var(--ios-x, 50%) var(--ios-y, 50%),
+      rgb(255 255 255 / var(--ios-glow)),
+      transparent
+    ),
+    linear-gradient(
+      180deg,
+      var(--ios-light),
+      var(--ios-light) 12%,
+      transparent 48%,
+      transparent 53%,
+      var(--ios-light) 90%,
+      var(--ios-light)
+    );
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :is([data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs'])::after {
+    content: none;
+  }
+}
+
+/* Give compact controls a solid backing at increased contrast.
+   The full opaque and forced-colour treatments take priority. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :is(
+    [data-testid='glass'],
+    [data-ios-material='bar'],
+    [data-ios-material='regular'][data-ios-interactive='true']
+  ):not([data-ios-tinted='true']) {
+    --ios-tint: var(--ios-solid);
+    --ios-ring: currentColor;
+  }
 }
