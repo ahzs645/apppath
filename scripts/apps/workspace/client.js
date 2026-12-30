@@ -112,6 +112,17 @@
           ]
         : []),
       ...(source.changes ? [row('Changes', many(source.changes, 'file') + ' not committed')] : []),
+      ...(space.app === 'tcger' && source.commit && source.pushed !== false
+        ? [
+            row(
+              'Compare',
+              link(
+                'This commit with the main branch',
+                '/lab/compare/?' + new URLSearchParams({ from: 'main', to: source.commit }),
+              ),
+            ),
+          ]
+        : []),
       ...(space.tied ? [] : [row('Code', 'Not tied to a repository')]),
       row(
         'In it',
