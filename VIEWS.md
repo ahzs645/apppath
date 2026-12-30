@@ -9,6 +9,7 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
 - **Board** shows [all views of the list on one sheet](scripts/apps/BOARD.md) and plays one of them in its place.
 - **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, design and VoiceOver checks, record and replay, code and network. Its choices and recordings can be shared as links.
+- **Runs** keep each replay and everything that your agent does. [See below](#runs).
 - To compare renderers side by side, use the [renderer lab](https://projects.ahmadjalil.com/apppath/lab/). The [PGMaps guide](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) also includes captured starting screens.
 
 ## What the catalogue counts
@@ -103,6 +104,12 @@ npm run test:public-reader -- --all --resume
 
 `--links-only` checks the published catalogue and phone document responses without rendering the chapters. `--pair` also opens the final chapter by its direct link. Use `--fresh` when each chapter needs a separate launch. The [phone scrolling test](scripts/apps/SCROLLING.md) covers Maps, the expanded Explorer sheet and Saved with desktop scrollbars enabled.
 
+## Runs
+
+Press **Play** in **Tools**, **Record**, and then **See what happened**. The [page for runs](https://projects.ahmadjalil.com/apppath/lab/run/) shows each step with the screen before and after it, the place that was pressed, and the requests, console messages and stored data that belong to it. It opens at the first step that did not work. You can save a run as one file, copy it for your coding agent or turn it into the text of a GitHub issue. Nothing is sent by itself. Passwords and keys that are known as such are hidden, but the pictures are as they were, so look through a run before you share it.
+
+The runs of a replay stay in your browser. Those of the [agent tools](scripts/apps/AGENT.md#runs) are in a folder on your computer. [Runs](scripts/apps/RUNS.md) has the details and the form of the files.
+
 ## Renderer changes and limits
 
 - **TCGer** starts with SwiftUI dashboard and binder code compiled to WebAssembly in a UIKitWeb window. The [Swift host](scripts/apps/ios/App.swift) supplies the local collection, three tabs, editing, sample cards and search. [Staging](scripts/apps/ios/stage.py) adapts a pinned subset of the iOS project. Camera, account access, remote sync and server data are outside this build.
@@ -129,6 +136,7 @@ npm run test:view-ride
 npm run test:effects
 npm run test:playground
 npm run test:atlas
+npm run test:runs
 npm run test:views -- uikit-search-card project-example-sidecar-slideshow--chapter-1
 npm run test:views -- uikit-pick-1 uikit-pick-1-1 uikit-pick-1-8 uikit-pick-8-1
 npm run test:views -- project-score-preset-deprived-far-from-jobs project-score-preset-far-from-care-after-snow project-iea-data-centres

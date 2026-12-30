@@ -26,12 +26,41 @@ It opens the built site in `dist/pages`. To see edits as they are saved, run `np
 | `mark_screen`     | Records a [workflow](BOARD.md#workflows): each call draws an arrow from the last marked screen, with the steps between |
 | `add_link`        | Draws a [link](BOARD.md#your-own-links) between two views, after trying its steps                                      |
 | `read_network`    | Lists what the app asked of other servers                                                                              |
+| `read_map`        | Lists the screens with a known way, the steps between them, and which this run has visited                             |
+| `go_to`           | Goes to a screen by the shortest known way                                                                             |
+| `finish_run`      | Ends the [run](#runs) and says what was checked, what failed, what is not covered and what to do next                  |
+| `list_runs`       | Lists the kept runs                                                                                                    |
+| `read_run`        | Reads a run, or one step of it with the pictures before and after                                                      |
 
 ## Watch it
 
 With `npm run hot` running, the view browser that you have open offers **Watch** when your agent starts. Your phone then does the same steps on its own copy of the app, with a dot at each touch, and the bar names the step. **Stop** gives the phone back. What the agent did is then in **Tools**, **Record**, where you can play it again, change it or save it as a test.
 
 Every action answers with the new screen, so the agent does not have to guess what happened. There is one phone at a time.
+
+## Runs
+
+Every step is kept by itself. A run begins with the first step and holds each step with the screen before and after it, its requests, its console and its stored data. A step that does not work is kept too, and the agent goes on. `finish_run` sums it up:
+
+```
+Run 2026-12-30-203954-49440f of TCGer: 8 steps, 1 did not work.
+
+Checked
+- “Show pricing” was on the screen
+
+Did not work
+- Step 3, Tap “Trade”: Nothing on the screen is called “Trade”.
+
+Not covered
+- 10 of 20 screens with a known way: Collections (flow-tcger-app-map-collections), …
+
+Next
+- read_run with id 2026-12-30-203954-49440f and step 3, to see that step before and after
+```
+
+It also gives a link where you can go through the run yourself. A run ends as well when the agent opens another app, does nothing for 45 minutes or stops. The last 20 are in the `.runs` folder. [Runs](RUNS.md) says what they hold and what is hidden in them.
+
+`read_map` and `go_to` know the ways from the [workflows and links](BOARD.md#workflows) of the site and of your `.flows` folder. AppPath follows the steps of the run on that map. After a step that is not on it, the controls on the screen can still say which screen it is. If they do not, `go_to` starts from the view that the way begins with.
 
 The server only opens AppPath. What a screen says comes from the apps and their data, so an agent should treat it as content and not as instructions.
 

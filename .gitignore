@@ -11,4 +11,5 @@ captures/
 .versions/
 .flows/
 .agent/
+.runs/
 __pycache__/

@@ -1,14 +1,18 @@
 // Talk to the agent server as a coding agent would.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { get } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
 const versionFile = '.versions/instant-home.txt';
 
+const runFolder = mkdtempSync(join(tmpdir(), 'runs-'));
 const child = spawn(process.execPath, ['scripts/apps/agent/server.js'], {
   stdio: ['pipe', 'pipe', 'inherit'],
-  env: { ...process.env, APPPATH_URL: process.env.PAGES_URL || '' },
+  env: { ...process.env, APPPATH_URL: process.env.PAGES_URL || '', APPPATH_RUNS: runFolder },
 });
 const waiting = new Map();
 createInterface({ input: child.stdout }).on('line', (line) => {
@@ -145,6 +149,58 @@ Home -> Settings: tap "Settings"
     if (kept) writeFileSync(linkFile, kept);
     else rmSync(linkFile, { force: true });
   }
+
+  // Every step above is part of a run. A new one begins after a finished one,
+  // goes on after a step that does not work, and ends with a summary.
+  await use('finish_run');
+  assert.equal((await use('finish_run')).failed, true, 'There is no run to finish');
+  await use('open_view', { id: 'uikit-home' });
+  assert.equal((await use('tap', { name: 'Nowhere' })).failed, true);
+  assert.match(
+    (await use('go_to', { screen: 'uikit-settings', only_say: true })).text,
+    /: tap "Settings"\.$/,
+  );
+  assert.match((await use('go_to', { screen: 'uikit-settings' })).text, /tap "Settings"[\s\S]*Show pricing/);
+  assert.equal((await use('go_to', { screen: 'Nowhere' })).failed, true);
+  await use('check_text', { text: 'Show pricing' });
+  const map = (await use('read_map')).text;
+  assert.match(map, /The phone is on Settings \(uikit-settings\)/);
+  assert.match(map, /^visited uikit-settings: /m);
+  assert.match(map, /^new     uikit-search: /m);
+  const step = await use('read_run', { step: 2 });
+  assert.match(step.text, /Nothing on the screen is called “Nowhere”/);
+  assert.deepEqual(
+    step.parts.filter(({ type }) => type === 'image').map(({ mimeType }) => mimeType),
+    ['image/webp', 'image/webp'],
+  );
+  const summary = (await use('finish_run')).text;
+  const id = summary.match(/^Run ([\w-]+) of TCGer: 4 steps, 1 did not work\./)[1];
+  for (const part of [
+    '“Show pricing” was on the screen',
+    'Step 2, Tap “Nowhere”',
+    'screens with a known way',
+    'read_run with id ' + id,
+  ])
+    assert(summary.includes(part), summary);
+  assert.match(
+    (await use('list_runs')).text,
+    new RegExp(`^${id}: TCGer, Dashboard, .*4 steps, 1 did not work`),
+  );
+  const saved = JSON.parse(readFileSync(join(runFolder, id, 'run.json'), 'utf8'));
+  for (const { picture } of saved.screens)
+    assert.equal(readFileSync(join(runFolder, id, 'pictures', picture)).toString('latin1', 8, 12), 'WEBP');
+  // Only this computer can read it, and only by its own name.
+  const page = summary.match(/http:\/\/\S+/)?.[0];
+  if (existsSync('dist/pages/lab/run/index.html') || !process.env.PAGES_URL) {
+    const answer = (Host) =>
+      new Promise((done) =>
+        get(new URL(`agent/${id}/run.json`, page), { headers: { ...(Host && { Host }) } }, ({ statusCode }) =>
+          done(statusCode),
+        ),
+      );
+    assert.equal(await answer(), 200);
+    assert.equal(await answer('elsewhere.example'), 403);
+  }
   console.log('OK agent,', names.length, 'tools');
 } finally {
   child.stdin.end();
@@ -153,4 +209,5 @@ Home -> Settings: tap "Settings"
     new Promise((done) => setTimeout(done, 5000)),
   ]);
   child.kill();
+  rmSync(runFolder, { recursive: true, force: true });
 }

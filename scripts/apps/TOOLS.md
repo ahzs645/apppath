@@ -61,6 +61,7 @@ These show what the setting is for, but are estimates:
 
 **Record** opens the view from its start and lists what you do. **Play** opens it again and does the same. A step waits for its control to appear and stops with a message if it does not.
 
+- **See what happened** opens the [run](RUNS.md) of the last Play: each step with the screen before and after it, its requests, console and stored data.
 - **Copy link** puts the steps after the `#` of the address, which browsers do not send to a server. Someone who opens the link sees the steps first. Nothing runs until they press Play.
 - **Save Playwright test** writes a test for this site. Any number in a name matches any other, because counts and prices change.
 - A red bar on the stage shows the time and the number of steps, with **Stop**.

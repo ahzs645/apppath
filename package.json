@@ -82,6 +82,7 @@
     "build:android": "bash scripts/apps/android-ui/build.sh",
     "test:android": "node scripts/apps/test-android.js",
     "test:instant": "node scripts/apps/test-instant.js",
+    "test:runs": "node scripts/apps/test-runs.js",
     "test:agent": "node scripts/apps/test-agent.js",
     "test:devices": "node scripts/apps/test-devices.js",
     "build:components": "node scripts/apps/views/component-index.js",

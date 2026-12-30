@@ -10,6 +10,7 @@ import {
   hasAndroid,
   hasInstant,
   launchers,
+  runFiles,
   variantFiles,
   viewerFiles,
 } from './build.js';
@@ -40,6 +41,8 @@ for (const [publicFile, original] of [
   ...viewerFiles.map((file) => ['lab/views/' + file, file]),
   ...variantFiles.map((file) => ['lab/variants/' + file, '../variants/' + file]),
   ...boardFiles.map((file) => ['lab/board/' + file, '../board/' + file]),
+  ...runFiles.map((file) => ['lab/run/' + file, '../run/' + file]),
+  ['lab/run/atlas-loop-LICENSE.txt', '../licenses/atlas-loop.txt'],
   ['lab/atlas/screen.js', '../atlas/screen.js'],
   ['lab/pgmaps/ride-support.js', '../pgmaps/ride-support.js'],
   ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
@@ -84,6 +87,14 @@ assert.deepEqual(
   readdirSync(join(site, 'lab/pgmaps-pages/views')).sort(),
   pages,
   'Check the PGMaps guide images',
+);
+
+// What a run says of the site it was made on.
+const built = load('lab/run/site.json');
+assert(
+  Object.keys(built).every((key) => ['commit', 'changed'].includes(key)) &&
+    (!built.commit || /^[0-9a-f]{40}$/.test(built.commit)),
+  'Unexpected contents in lab/run/site.json',
 );
 
 // The board's pictures: each one is of a public view and is what its code says.

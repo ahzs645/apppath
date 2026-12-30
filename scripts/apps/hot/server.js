@@ -15,6 +15,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
 import { localSource, pageName, swiftFiles } from '../instant/pack.js';
+import { runFiles } from '../run/files.js';
 import { asScript, createModules } from './modules.js';
 
 const { values } = parseArgs({
@@ -296,6 +297,8 @@ const phones = {
   'lab/tcger-ios/': 'swift',
   'lab/instant/': 'instant',
 };
+// What the agent did, for the page that shows runs.
+const runs = runFiles(process.env.APPPATH_RUNS || resolve('.runs'));
 const client = readFileSync(new URL('client.js', import.meta.url));
 const versionClient = readFileSync(new URL('versions.js', import.meta.url));
 
@@ -330,6 +333,10 @@ const server = createServer((request, response) => {
   }
   if (path === 'lab/hot/versions.js') return send(versionClient, types['.js']);
   if (path === 'lab/hot/versions') return send(JSON.stringify(agentFiles()), types['.json']);
+  if (path.startsWith('lab/run/agent/')) {
+    const kept = runs.answer(path.slice('lab/run/agent/'.length));
+    return kept ? send(kept.body, kept.type) : send('Not found', 'text/plain', 404);
+  }
   if (path === 'lab/hot/client.js') return send(client, types['.js']);
   const update = path.match(/^lab\/hot\/update\/(\d+)\.js$/);
   if (update) {
