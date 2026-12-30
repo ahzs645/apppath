@@ -464,7 +464,9 @@
       <p>
         The <a href="../../AppPath-Views.html#uikit-home">live dashboard</a> runs selected SwiftUI screens
         with a local collection. The complete iOS release also uses camera and image processing frameworks.
-        The Swift compiler stopped at <wbr />CoreImage.CIFilterBuiltins when checking all 148 source files.
+        Checking all 148 source files stops at the first missing framework, CoreML. With placeholders for the
+        missing parts and small edits to two files, the whole release passes the type checker. It has not been
+        linked or run.
       </p>
       <details class="release-check">
         <summary id="import-summary">Inspect the Swift imports</summary>

@@ -201,7 +201,7 @@ body:has(#mobile) {
 .pg-handle:disabled { cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
   .pg-sheet[data-dragging=false] {
-    transition-property:height,border-radius,background-color;
+    transition-property:height,max-height,border-radius,background-color;
     transition-duration:var(--ap-panel-time,350ms);
     transition-timing-function:var(--ap-release,var(--ap-panel-spring,cubic-bezier(.21,.87,.2,1)));
   }
@@ -297,16 +297,20 @@ body:has(#mobile) {
 }
 .pg-form-thumb[data-held=true] {
   --ios-shadow:0 2px 5px rgb(0 0 0 / 15%);
-  scale:1.09 1.17;
+  scale:calc(1.09 * var(--ap-stretch,1)) calc(1.17 / var(--ap-stretch,1));
+}
+/* A held switch or slider lifts its lens well past the track. */
+:is(.pg-toggle,.pg-range) .pg-form-thumb[data-held=true] {
+  scale:calc(1.55 * var(--ap-stretch,1)) calc(1.55 / var(--ap-stretch,1));
 }
 .pg-toggle {
-  width:60px;height:28px;
+  width:63px;height:28px;
   background:rgb(118 118 128 / 24%);
 }
 .pg-toggle::before {content:"";position:absolute;inset:-7px 0;border-radius:32px}
 .pg-toggle[data-on=true] {background:#34c759}
-.pg-toggle .pg-form-thumb {width:36px;height:22px;top:3px;left:3px}
-.pg-toggle[data-on=true] .pg-form-thumb {transform:translateX(18px)}
+.pg-toggle .pg-form-thumb {width:37px;height:24px;top:2px;left:2px}
+.pg-toggle[data-on=true] .pg-form-thumb {translate:22px 0}
 .pg-segments {
   display:flex;
   padding:3px;
@@ -330,16 +334,16 @@ body:has(#mobile) {
   opacity:0;cursor:pointer;touch-action:pan-y;
   -webkit-appearance:none;appearance:none;
 }
-.pg-range input::-webkit-slider-thumb {-webkit-appearance:none;width:36px;height:26px}
-.pg-range input::-moz-range-thumb {appearance:none;border:none;width:36px;height:26px}
+.pg-range input::-webkit-slider-thumb {-webkit-appearance:none;width:37px;height:26px}
+.pg-range input::-moz-range-thumb {appearance:none;border:none;width:37px;height:26px}
 .pg-range-track {
   position:absolute;inset:auto 0;
   height:6px;border-radius:24px;
-  background:linear-gradient(to right,var(--ap-tint,#0088ff) calc(18px + (100% - 36px) * var(--fraction)),var(--control-track) 0);
+  background:linear-gradient(to right,var(--ap-tint,#0088ff) calc(18.5px + (100% - 37px) * var(--fraction)),var(--control-track) 0);
 }
 .pg-range .pg-form-thumb {
-  top:9px;width:36px;height:22px;
-  left:calc((100% - 36px) * var(--fraction));
+  top:8px;width:37px;height:24px;
+  left:calc((100% - 37px) * var(--fraction));
 }
 [data-appearance=dark] :is(.pg-toggle,.pg-segments,.pg-range) {--control-track:rgb(118 118 128 / 32%)}
 [data-appearance=dark] .pg-toggle {background:rgb(118 118 128 / 45%)}

@@ -1,0 +1,81 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: CanvasText;
+  font: 15px system-ui;
+}
+html {
+  background: Canvas;
+}
+#app {
+  position: absolute;
+  inset: 0;
+}
+#status {
+  position: absolute;
+  top: 42%;
+  width: 100%;
+  text-align: center;
+}
+.status-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 40px;
+  padding: 0 22px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font:
+    500 14px Roboto,
+    system-ui;
+  pointer-events: none;
+}
+.camera {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  border-radius: 50%;
+  background: #000;
+}
+.gesture-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 9px;
+  width: 108px;
+  height: 4px;
+  margin-left: -54px;
+  border-radius: 2px;
+  background: currentColor;
+  pointer-events: none;
+}
+/* On its side, Android keeps an app clear of the camera. */
+@media (orientation: landscape) {
+  html {
+    background: #000;
+  }
+  #app {
+    left: 40px;
+  }
+  .status-bar {
+    left: 40px;
+    height: 28px;
+  }
+  .camera {
+    position: fixed;
+    left: 20px;
+  }
+}
+/* Opened on a real phone, the app has the phone's own bars. */
+:root[data-alone] :is(.status-bar, .gesture-bar) {
+  display: none;
+}
+:root[data-alone] #app {
+  left: 0;
+}

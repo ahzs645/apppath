@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f8faf9" />
+    <title>Side by side · AppPath</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./variants.css" />
+    <script type="module" src="./variants.js"></script>
+  </head>
+  <body>
+    <header>
+      <a id="back" href="../../AppPath-Views.html">‹ Views</a>
+      <h1>Side by side</h1>
+      <select id="view" aria-label="View"></select>
+      <div id="set" role="group" aria-label="Phones to show"></div>
+      <label><input type="checkbox" id="together" checked /> Repeat my taps on every phone</label>
+      <button id="restart">Start again</button>
+    </header>
+    <main id="phones" aria-label="Phones"></main>
+    <p id="message" role="status"></p>
+    <noscript>JavaScript is required to run the previews.</noscript>
+  </body>
+</html>

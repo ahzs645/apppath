@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App map · AppPath</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<header>
+  <a href="../../">AppPath</a>
+  <h1>App map</h1>
+  <p id="count"></p>
+  <div id="apps" role="group" aria-label="App"></div>
+  <input id="search" type="search" placeholder="Find a screen or button" aria-label="Find a screen or button">
+</header>
+<main>
+  <div id="map" tabindex="0" role="region" aria-label="Screens, from the first on the left"><div id="board"></div></div>
+  <aside id="detail" aria-label="Selected screen">
+    <h2 id="name" tabindex="-1"></h2>
+    <p id="path"></p>
+    <div id="phone"><img id="picture" alt=""><div id="areas" aria-hidden="true"></div></div>
+    <p id="state" role="status"></p>
+    <div class="actions"><button id="live">Open it live</button><button id="stop" hidden>Show the picture</button></div>
+    <h3>Goes to</h3><ul id="out"></ul>
+    <h3>Reached from</h3><ul id="into"></ul>
+    <h3>On this screen</h3><ul id="items"></ul>
+  </aside>
+</main>
+<script type="module" src="atlas.js"></script>
+</body>
+</html>

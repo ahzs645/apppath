@@ -3,6 +3,7 @@
 const programs = new Map([
   ['PGMaps', '../mobile/uikit/AppPathUIKit.wasm.gz'],
   ['TCGer', '../tcger-ios/TCGerIOS.wasm.gz'],
+  ['Instant', '../instant/engine.wasm.gz'],
 ]);
 
 async function compile(url) {
@@ -19,7 +20,9 @@ async function compile(url) {
 
 export function galleryPrograms(load = compile) {
   const pending = new Map();
-  return function prepare(frame, app) {
+  prepare.forget = (app) => pending.delete(app);
+  return prepare;
+  function prepare(frame, app) {
     const path = programs.get(app);
     if (!path || typeof structuredClone !== 'function' || typeof WebAssembly !== 'object') return;
     if (!pending.has(app)) {
@@ -32,5 +35,10 @@ export function galleryPrograms(load = compile) {
       pending.set(app, program);
     }
     frame.appPathSwift = { app, program: pending.get(app) };
-  };
+  }
 }
+
+// TCGer has three programs: its compiled Swift app, the engine that reads its
+// source, and its React Native app on the shared UIKit.
+export const programOf = ({ id, app }) =>
+  id.startsWith('instant-') ? 'Instant' : id === 'tcger-native' ? 'PGMaps' : app;
