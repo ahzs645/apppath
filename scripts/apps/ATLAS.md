@@ -1,6 +1,6 @@
 # App map
 
-`lab/atlas/` shows the screens of each app, the taps between them and the controls on each. **Open it live** starts the app and repeats the taps, so you arrive at the running screen. The search field finds a screen or a button by name. The same maps are on the [board](BOARD.md#workflows) as **Workflow: App map**.
+`lab/atlas/` shows the screens of each app, the taps between them and the controls on each. It is made of the viewer's own parts: the list, the map with its arrows, the toolbar and the panel. **App map** in the viewer's left bar opens it, and **Screens** goes back. In the panel, **Screen** says how to get to a screen and where it leads, and **Crawler** says where the crawler goes. **Open it live** starts the app and repeats the taps, so you arrive at the running screen. The search field finds a screen or a button by name. The same maps are on the [board](BOARD.md#workflows) as **Workflow: App map**.
 
 [The crawler](atlas/crawl.js) makes a map from a running app. It opens the app, reads the names that the controls give to screen readers, presses each one and records where it leads. It works on the phones here and on any web app.
 
@@ -18,7 +18,7 @@ It uses two pages at a time (`--workers`). `--verbose` names each screen as it i
 
 ## See and steer where it goes
 
-Press **Crawler** on the map page. Each screen says how many controls were not tried, left or blocked, and the selected screen shows them in colour on its picture. The list beside it says what happened to each control, and has a choice:
+Open **Crawler** in the panel of the App map. Each screen says how many controls were not tried, left or blocked, and the selected screen shows them in colour on its picture. The list beside it says what happened to each control, and has a choice:
 
 | Choice                       | What the crawler does                                                               |
 | ---------------------------- | ----------------------------------------------------------------------------------- |

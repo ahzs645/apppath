@@ -26,11 +26,13 @@ Map data and tiles have credits of their own. The app shows them, and the [MapLi
 
 ## Code and design adapted here
 
-| Work                                                                             | Licence    | What was adapted                                                                                                                   |
-| -------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas), © 2026 Ryan San Juan | MIT        | The look of the viewer, and the lines of the [map](scripts/apps/board/arrows.js). [Notice](scripts/apps/licenses/screen-atlas.txt) |
-| [Screenmap](https://github.com/aleqsio/screenmap), © 2026 Aleksander Mikucki     | MIT        | The [picture comparison](scripts/apps/compare/difference.js). [Notice](scripts/apps/licenses/screenmap.txt)                        |
-| [Atlas Loop](https://github.com/metaforismo/atlas-loop), Francesco Giannicola    | Apache 2.0 | The shape of [runs](scripts/apps/RUNS.md), hiding secrets and the text of an issue. [Notice](scripts/apps/licenses/atlas-loop.txt) |
+| Work                                                                                | Licence    | What was adapted                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas), © 2026 Ryan San Juan    | MIT        | The look of the viewer, and the lines of the [map](scripts/apps/board/arrows.js). [Notice](scripts/apps/licenses/screen-atlas.txt)                                                                          |
+| [Screenmap](https://github.com/aleqsio/screenmap), © 2026 Aleksander Mikucki        | MIT        | The [picture comparison](scripts/apps/compare/difference.js). [Notice](scripts/apps/licenses/screenmap.txt)                                                                                                 |
+| [Atlas Loop](https://github.com/metaforismo/atlas-loop), Francesco Giannicola       | Apache 2.0 | The shape of [runs](scripts/apps/RUNS.md), hiding secrets and the text of an issue. [Notice](scripts/apps/licenses/atlas-loop.txt)                                                                          |
+| [AppScreenMap](https://github.com/MKS-01/appscreenmap), © 2026 MKS and contributors | MIT        | The crawler's [same-screen test, ways and list rule](scripts/apps/atlas/model.js), and part of its [list of dangerous words](scripts/apps/atlas/never.js). [Notice](scripts/apps/licenses/appscreenmap.txt) |
+| [app-map](https://github.com/qaulv/app-map-skill), © 2026 Paul Schmidt              | MIT        | How the [source is searched](scripts/apps/views/component-index.js) for the views that it opens. [Notice](scripts/apps/licenses/app-map-skill.txt)                                                          |
 
 ## Ideas only
 
