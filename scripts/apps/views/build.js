@@ -152,6 +152,7 @@ export const viewerFiles = [
   'phone-bar.js',
   'place-map.js',
   'fold.js',
+  'fold-picture.js',
   'checks.js',
   'alignment.js',
   'accessibility.js',

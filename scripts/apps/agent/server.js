@@ -15,8 +15,7 @@ import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { androids, colourFilters, devices, isSpot, locales, places, timeZones } from '../views/devices.js';
-import { describeSettings, startsAgain, textSizes, usual } from '../views/settings.js';
+import { canBe, describeSettings, settingsForAgent, startsAgain, textSizes, usual } from '../views/settings.js';
 import { readFlows, slug, writeFlow, writeStep } from '../board/flows.js';
 import { readLinks, writeLinks } from '../board/links.js';
 import { format, readVersions } from '../board/versions.js';
@@ -425,60 +424,10 @@ const inHundredths = async (x, y) => {
 
 const text = (description) => ({ type: 'string', description });
 const number = (description) => ({ type: 'number', description });
-const phoneSettings = {
-  device: {
-    type: 'string',
-    enum: [...Object.keys(devices), ...Object.keys(androids)],
-    description: 'Which phone. The Android ones are only for the Android app, and the iPhones for the rest',
-  },
-  scheme: { type: 'string', enum: ['auto', 'light', 'dark'] },
-  text: { type: 'string', enum: textSizes.map(([id]) => id), description: 'Text size. L is the usual one' },
-  turn: { type: 'string', enum: ['portrait', 'landscape'] },
-  motion: { type: 'string', enum: ['auto', 'reduce'] },
-  locale: {
-    type: 'string',
-    enum: ['auto', ...Object.keys(locales)],
-    description: 'Language and region. rtl turns the layout around in English',
-  },
-  clock: { type: 'string', enum: ['real', 'test'], description: 'test starts at 9:41 each time' },
-  offline: { type: 'boolean' },
-  slow: { type: 'boolean', description: 'A slow connection: each request waits 1.5 seconds more' },
-  hinge: {
-    type: 'integer',
-    minimum: 0,
-    maximum: 180,
-    description: 'iPhone Duo only. Its angle: 0 is closed, 120 partly open, 180 open',
-  },
-  zone: { type: 'string', enum: ['auto', ...Object.keys(timeZones)], description: 'Time zone' },
-  contrast: { type: 'string', enum: ['auto', 'more'], description: 'Increase Contrast' },
-  transparency: { type: 'string', enum: ['auto', 'reduce'], description: 'Reduce Transparency' },
-  glass: { type: 'string', enum: ['clear', 'tinted'], description: 'The look of Liquid Glass' },
-  tint: {
-    type: 'integer',
-    minimum: 0,
-    maximum: 100,
-    description: 'How much tinted glass covers, in percent',
-  },
-  filter: {
-    type: 'string',
-    enum: ['none', ...Object.keys(colourFilters)],
-    description: 'Greys, or colours as people with a kind of colour blindness see them',
-  },
-  borders: { type: 'boolean', description: 'Outline each part of the screen' },
-  location: {
-    type: 'string',
-    description:
-      'Where the phone says it is: ' +
-      Object.keys(places).join(', ') +
-      ', or latitude,longitude. off refuses the app, browser leaves it to the browser',
-  },
-};
+const phoneSettings = settingsForAgent();
 const change = (args) => {
   const { location } = args;
-  if (
-    location !== undefined &&
-    !(location in places || ['off', 'browser'].includes(location) || isSpot(location))
-  )
+  if (location !== undefined && !canBe('location', location))
     throw Error('That is no place. Name one of the places, or write latitude,longitude.');
   for (const key of Object.keys(phoneSettings)) if (args[key] !== undefined) settings[key] = args[key];
 };

@@ -2,7 +2,9 @@
 // it. The phone is AppPath's own drawing.
 import { drawScreen } from '../board/capture.js';
 import { deviceOf } from './devices.js';
-import { foldShape, postureOf } from './fold.js';
+import { drawFold, foldFilm, foldRoom } from './fold-picture.js';
+import { kinds } from './film.js';
+import { postureOf } from './fold.js';
 import { phoneSize } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,9 +14,9 @@ const metal = 4;
 const around = 24;
 
 const two = (n) => String(n).padStart(2, '0');
-/** Such as “iPhone Duo 2026-12-30 at 15.18.24.png”. */
+/** Such as “iPhone Duo 2026-12-30 at 15.18.24”, to which the kind of file is added. */
 export const nameOf = (device, now) =>
-  `${device} ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} at ${two(now.getHours())}.${two(now.getMinutes())}.${two(now.getSeconds())}.png`;
+  `${device} ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} at ${two(now.getHours())}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
 
 const sheet = (width, height, scale = sharp) => {
   const canvas = document.createElement('canvas');
@@ -24,13 +26,6 @@ const sheet = (width, height, scale = sharp) => {
   context.scale(scale, scale);
   return [canvas, context];
 };
-const outlineOf = (points) => {
-  const path = new Path2D();
-  points.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
-  path.closePath();
-  return path;
-};
-
 function framePlain(screen, [width, height], corner) {
   const out = edge + metal;
   const [canvas, context] = sheet(width + 2 * (out + around), height + 2 * (out + around));
@@ -50,82 +45,16 @@ function framePlain(screen, [width, height], corner) {
   return canvas;
 }
 
-// The half that is folded gets narrower and lower towards its edge, so its
-// picture is drawn as thin strips.
-function frameFold(screen, model, angle, turned) {
-  const shape = foldShape(model, angle, turned);
-  const upright = foldShape(model, angle, false);
-  const { bounds } = shape;
-  const [canvas, context] = sheet(bounds.width + 2 * around, bounds.height + 2 * around);
-  context.translate(around - bounds.left, around - bounds.top);
-  if (turned) context.rotate(Math.PI / 2);
-  context.lineJoin = 'round';
-  for (const [points, fill, line] of [
-    [upright.half, '#101718', '#5d6968'],
-    [upright.leaf, '#101718', '#5d6968'],
-    [upright.spine, '#5d6968', '#3d4847'],
-  ]) {
-    const path = outlineOf(points);
-    context.fillStyle = fill;
-    context.strokeStyle = line;
-    context.lineWidth = 3;
-    context.fill(path);
-    context.stroke(path);
-  }
-  const [w, h] = upright.size;
-  const [left] = upright.at;
-  let flat = screen;
-  if (turned) {
-    const [other, draw] = sheet(w, h);
-    draw.translate(0, h);
-    draw.rotate(-Math.PI / 2);
-    draw.drawImage(screen, 0, 0, h, w);
-    flat = other;
-  }
-  context.save();
-  context.clip(outlineOf(upright.screen.map(([x, y]) => [x + left, y + upright.at[1]])));
-  const dense = flat.width / w;
-  const { turn, eye } = upright.lie;
-  const lift = (along) => {
-    const near = eye[2] / (eye[2] - along * Math.sin(turn));
-    return [along * Math.cos(turn) * near, near];
-  };
-  // How far from the hinge the picture's columns lie.
-  const [from, to] = upright.onCover ? [left, left + w] : [0, w / 2];
-  const step = 1 / sharp;
-  for (let along = from; along < to; along += step) {
-    const [x, near] = lift(along);
-    const [next] = lift(along + step);
-    const column = upright.onCover ? along - from : w / 2 - along - step;
-    context.drawImage(
-      flat,
-      Math.max(0, column * dense),
-      0,
-      Math.max(1, step * dense),
-      flat.height,
-      Math.min(x, next) - 0.1,
-      (-h / 2) * near,
-      Math.abs(next - x) + 0.35,
-      h * near,
-    );
-  }
-  if (!upright.onCover)
-    context.drawImage(flat, (w / 2) * dense, 0, (w / 2) * dense, flat.height, 0, -h / 2, w / 2, h);
-  if (upright.away > 0.02) {
-    const [end] = lift(to);
-    const shade = context.createLinearGradient(0, 0, end, 0);
-    shade.addColorStop(0, '#0000');
-    shade.addColorStop(1, `rgb(0 0 0 / ${0.5 * upright.away})`);
-    context.fillStyle = shade;
-    context.fillRect(Math.min(0, end), -h, Math.abs(end), 2 * h);
-  }
-  context.restore();
-  return canvas;
-}
-
 export function framePicture(screen, settings) {
   const model = deviceOf(settings.device);
-  if (model.screens) return frameFold(screen, model, settings.hinge, settings.turn === 'landscape');
+  if (model.screens) {
+    const turned = settings.turn === 'landscape';
+    const room = foldRoom(model, turned, [settings.hinge]);
+    const [canvas, context] = sheet(room.width + 2 * around, room.height + 2 * around);
+    context.translate(around - room.left, around - room.top);
+    drawFold(context, screen, model, settings.hinge, turned, sharp);
+    return canvas;
+  }
   return framePlain(screen, phoneSize(settings), model.corner);
 }
 
@@ -134,23 +63,106 @@ const toBlob = (canvas) =>
     canvas.toBlob((blob) => (blob ? done(blob) : fail(Error('No picture'))), 'image/png'),
   );
 
-export function createShot({ settings, frame, tell }) {
+export function createShot({ settings, hinge, frame, tell }) {
   const dialog = $('shot');
   const saved = 'apppath-shot-frame';
   try {
     $('shot-frame').checked = localStorage.getItem(saved) !== 'no';
   } catch {}
-  let screen, now, shown, name;
+  let screen, now, shown, playing, mode;
   async function draw() {
     const mine = (shown = {});
     const canvas = $('shot-frame').checked ? framePicture(screen, now) : screen;
     const blob = await toBlob(canvas);
     if (shown !== mine) return;
-    mine.blob = blob;
+    Object.assign(mine, { blob, end: '.png' });
     URL.revokeObjectURL($('shot-picture').src);
     $('shot-picture').src = URL.createObjectURL(blob);
     $('shot-size').textContent = `${canvas.width} × ${canvas.height}`;
   }
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const title = (words, end) => ($('shot-name').textContent = nameOf(words, now.time) + end);
+  // The app has another size on each of the two screens, so the live phone goes
+  // to both for a moment, behind this window.
+  async function bothScreens(mine) {
+    const screens = {};
+    try {
+      for (const [side, angle] of [
+        ['cover', 0],
+        ['inner', 180],
+      ]) {
+        hinge.set(angle, true);
+        await wait(700);
+        if (mode !== mine) return undefined;
+        screens[side] = await drawScreen(frame(), 2);
+      }
+    } finally {
+      hinge.set(settings.hinge, true);
+    }
+    return screens;
+  }
+  async function play() {
+    const mine = (mode = {});
+    const model = deviceOf(now.device);
+    const canvas = $('shot-film');
+    const type = globalThis.MediaRecorder && kinds.find((kind) => MediaRecorder.isTypeSupported(kind));
+    const end = !type ? '' : type.includes('mp4') ? '.mp4' : '.webm';
+    ready(false);
+    title(model.name + ' folding', end);
+    const screens = await bothScreens(mine);
+    if (!screens || mode !== mine) return;
+    playing = foldFilm(canvas, screens, model, now.turn === 'landscape', {
+      back: getComputedStyle($('stage')).backgroundColor,
+    });
+    dialog.removeAttribute('data-waiting');
+    $('shot-size').textContent = `${canvas.width} × ${canvas.height}`;
+    if (!type) return void ($('shot-note').textContent = 'This browser cannot make a video of it.');
+    $('shot-note').textContent = 'Making the video…';
+    const recorder = new MediaRecorder(canvas.captureStream(60), {
+      mimeType: type,
+      videoBitsPerSecond: 1.2e7,
+    });
+    const parts = [];
+    recorder.ondataavailable = ({ data }) => data.size && parts.push(data);
+    const stopped = new Promise((done) => (recorder.onstop = done));
+    recorder.start();
+    playing.restart();
+    await playing.ended();
+    recorder.stop();
+    await stopped;
+    if (mode !== mine) return;
+    shown = { blob: new Blob(parts, { type: type.split(';')[0] }), end };
+    $('shot-note').textContent = '';
+    $('shot-save').disabled = false;
+  }
+  function stop() {
+    playing?.stop();
+    playing = mode = undefined;
+  }
+  async function show(kind) {
+    stop();
+    shown = undefined;
+    const isFilm = kind === 'film';
+    for (const button of $('shot-kind').children)
+      button.setAttribute('aria-pressed', String(button.value === kind));
+    $('shot-film').hidden = !isFilm;
+    $('shot-picture').hidden = isFilm;
+    // The film always has the phone around it, and the clipboard takes no video.
+    $('shot-frame-row').hidden = $('shot-copy').hidden = isFilm;
+    $('shot-size').textContent = $('shot-note').textContent = '';
+    if (isFilm) return play();
+    const { name, screens } = deviceOf(now.device);
+    const open = screens
+      ? { closed: ' closed', partial: ' partly open', open: '' }[postureOf(now.hinge)]
+      : '';
+    title(name + open, '.png');
+    await draw();
+    ready(true);
+  }
+  $('shot-kind').onclick = ({ target }) => {
+    if (!target.value || target.ariaPressed === 'true') return;
+    show(target.value).catch(() => ($('shot-note').textContent = 'That did not work. Try again.'));
+  };
   const ready = (on) => {
     dialog.toggleAttribute('data-waiting', !on);
     for (const id of ['shot-frame', 'shot-copy', 'shot-save']) $(id).disabled = !on;
@@ -172,7 +184,7 @@ export function createShot({ settings, frame, tell }) {
   $('shot-save').onclick = () => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(shown.blob);
-    link.download = name;
+    link.download = $('shot-name').textContent;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     $('shot-note').textContent = 'Downloaded';
@@ -180,29 +192,22 @@ export function createShot({ settings, frame, tell }) {
   dialog.addEventListener('close', () => {
     URL.revokeObjectURL($('shot-picture').src);
     $('shot-picture').removeAttribute('src');
+    stop();
     screen = shown = undefined;
   });
   // A press beside the window closes it.
   dialog.addEventListener('click', ({ target }) => target === dialog && dialog.close());
   return {
     async take() {
-      now = { ...settings };
-      name = nameOf(
-        deviceOf(now.device).name +
-          (deviceOf(now.device).screens && postureOf(now.hinge) !== 'open'
-            ? { closed: ' closed', partial: ' partly open' }[postureOf(now.hinge)]
-            : ''),
-        new Date(),
-      );
-      $('shot-name').textContent = name;
-      $('shot-size').textContent = $('shot-note').textContent = '';
+      now = { ...settings, time: new Date() };
+      $('shot-kind').hidden = !deviceOf(now.device).screens;
+      $('shot-name').textContent = $('shot-size').textContent = $('shot-note').textContent = '';
       ready(false);
       dialog.showModal();
       try {
         screen = await drawScreen(frame(), sharp);
         if (!dialog.open) return;
-        await draw();
-        ready(true);
+        await show('picture');
         $('shot-save').focus();
       } catch {
         dialog.close();

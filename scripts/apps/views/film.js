@@ -1,6 +1,6 @@
 // A video of the phone while it does something. The browser asks first, and
 // then films this tab cut to the phone. Only Chrome and Edge can do that.
-const kinds = ['video/mp4;codecs=avc1.640033', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+export const kinds = ['video/mp4;codecs=avc1.640033', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 
 export const canFilm = () =>
   'CropTarget' in globalThis && 'MediaRecorder' in globalThis && !!navigator.mediaDevices?.getDisplayMedia;

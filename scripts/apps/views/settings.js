@@ -29,60 +29,110 @@ export const textSizes = [
   ['AXXXL', 'Accessibility extra extra large'],
   ['AXXXXL', 'Accessibility largest'],
 ];
-export const usual = {
-  scheme: 'auto',
-  text: 'L',
-  motion: 'auto',
-  turn: 'portrait',
-  offline: false,
-  device: usualDevice,
-  locale: 'auto',
-  clock: 'real',
-  zone: 'auto',
-  hinge: 180,
-  look: 'flat',
-  contrast: 'auto',
-  transparency: 'auto',
-  glass: 'clear',
-  // How much of the tint covers what is behind, in percent.
-  tint: 92,
-  filter: 'none',
-  borders: false,
-  slow: false,
-  location: 'browser',
+// Every setting of the phone, once. The page, its address, the agent's tools and
+// the table in TOOLS.md are made from this list.
+//   usual    what a phone has before you change anything
+//   values   what it can be. For a number, the least and the most
+//   words    what it is, for a person and for an agent
+//   held     about how you hold the phone, so the app is not told
+//   viewer   only for looking, so an agent has no use for it
+//   also     other values that are fine
+const onOff = (words) => ({ usual: false, values: [false, true], words });
+export const list = {
+  scheme: { usual: 'auto', values: ['auto', 'light', 'dark'], words: 'Appearance' },
+  text: { usual: 'L', values: textSizes.map(([id]) => id), words: 'Text size. L is the usual one' },
+  motion: { usual: 'auto', values: ['auto', 'reduce'], words: 'Reduce Motion' },
+  turn: { usual: 'portrait', values: ['portrait', 'landscape'], words: 'How the phone is held', held: true },
+  offline: onOff('No connection'),
+  device: {
+    usual: usualDevice,
+    values: [...Object.keys(devices), ...Object.keys(androids)],
+    words: 'Which phone. The Android ones are only for the Android app, and the iPhones for the rest',
+  },
+  locale: {
+    usual: 'auto',
+    values: ['auto', ...Object.keys(locales)],
+    words: 'Language and region. rtl turns the layout around in English',
+  },
+  clock: { usual: 'real', values: ['real', 'test'], words: 'test starts at 9:41 each time' },
+  zone: { usual: 'auto', values: ['auto', ...Object.keys(timeZones)], words: 'Time zone' },
+  hinge: {
+    usual: 180,
+    range: [0, 180],
+    words: 'iPhone Duo only. Its angle: 0 is closed, 120 partly open, 180 open',
+    held: true,
+  },
+  look: { usual: 'flat', values: ['flat', '3d'], words: 'How the phone is drawn', held: true, viewer: true },
+  contrast: { usual: 'auto', values: ['auto', 'more'], words: 'Increase Contrast' },
+  transparency: { usual: 'auto', values: ['auto', 'reduce'], words: 'Reduce Transparency' },
+  glass: { usual: 'clear', values: ['clear', 'tinted'], words: 'The look of Liquid Glass' },
+  tint: { usual: 92, range: [0, 100], words: 'How much tinted glass covers, in percent' },
+  filter: {
+    usual: 'none',
+    values: ['none', ...Object.keys(colourFilters)],
+    words: 'Greys, or colours as people with a kind of colour blindness see them',
+  },
+  borders: onOff('Outline each part of the screen'),
+  slow: onOff('A slow connection: each request waits 1.5 seconds more'),
+  location: {
+    usual: 'browser',
+    values: ['browser', 'off', ...Object.keys(places)],
+    also: isSpot,
+    words:
+      'Where the phone says it is, by name or as latitude,longitude. off refuses the app, browser leaves it to the browser',
+  },
 };
-// These are about how you hold the phone. The app only sees its screen's size.
-const held = ['turn', 'hinge', 'look'];
-const choices = {
-  scheme: ['light', 'dark'],
-  text: textSizes.map(([id]) => id),
-  motion: ['reduce'],
-  turn: ['landscape'],
-  look: ['3d'],
-  device: [...Object.keys(devices), ...Object.keys(androids)],
-  locale: Object.keys(locales),
-  clock: ['test'],
-  zone: Object.keys(timeZones),
-  contrast: ['more'],
-  transparency: ['reduce'],
-  glass: ['tinted'],
-  filter: Object.keys(colourFilters),
-  location: ['off', ...Object.keys(places)],
-};
+const each = (part) => Object.fromEntries(Object.entries(list).map(([key, item]) => [key, part(item)]));
+export const usual = each((item) => item.usual);
+const held = Object.keys(list).filter((key) => list[key].held);
 
+/** What a text means for a setting, or undefined if the setting cannot be that. */
+function valueOf({ usual, values, range, also }, text) {
+  if (range) return /^\d{1,3}$/.test(text) ? Math.max(range[0], Math.min(range[1], Number(text))) : undefined;
+  if (typeof usual === 'boolean') return text === '1' ? true : undefined;
+  return values.includes(text) || also?.(text) ? text : undefined;
+}
 export function readSettings(query) {
   const settings = { ...usual };
-  for (const [key, allowed] of Object.entries(choices))
-    if (allowed.includes(query.get(key))) settings[key] = query.get(key);
-  for (const key of ['offline', 'slow', 'borders']) settings[key] = query.get(key) === '1';
-  if (isSpot(query.get('location'))) settings.location = query.get('location');
-  for (const [key, most] of [
-    ['hinge', 180],
-    ['tint', 100],
-  ])
-    if (/^\d{1,3}$/.test(query.get(key))) settings[key] = Math.min(most, Number(query.get(key)));
+  for (const [key, item] of Object.entries(list)) {
+    const value = valueOf(item, query.get(key));
+    if (value !== undefined) settings[key] = value;
+  }
   return settings;
 }
+
+/** The settings as an agent's tool takes them. */
+export const settingsForAgent = () =>
+  Object.fromEntries(
+    Object.entries(list)
+      .filter(([, item]) => !item.viewer)
+      .map(([key, { usual, values, range, also, words }]) => [
+        key,
+        range
+          ? { type: 'integer', minimum: range[0], maximum: range[1], description: words }
+          : typeof usual === 'boolean'
+            ? { type: 'boolean', description: words }
+            : also
+              ? { type: 'string', description: `${words}. Names: ${values.join(', ')}` }
+              : { type: 'string', enum: values, description: words },
+      ]),
+  );
+export const canBe = (key, value) => list[key].values?.includes(value) || !!list[key].also?.(value);
+
+/** The table of the guide. `test/views.test.js` checks that the guide has it. */
+export const settingsTable = () => [
+  '| In the address | What it is | Usual | It can be |',
+  ...Object.entries(list).map(([key, { usual, values, range, also, words }]) => {
+    const say = (value) => '`' + (value === true ? 1 : value === false ? 0 : value) + '`';
+    const can = range
+      ? `${range[0]} to ${range[1]}`
+      : values
+          .filter((v) => v !== usual)
+          .map(say)
+          .join(', ');
+    return `| \`${key}\` | ${words} | ${say(usual)} | ${can}${also ? ', or a place such as `53.9169,-122.7494`' : ''} |`;
+  }),
+];
 
 // TCGer's Android app is on an Android phone and the others on an iPhone.
 export const fitsApp = (device, { app }) => isAndroid(device) === (app === 'Android');
