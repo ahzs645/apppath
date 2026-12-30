@@ -115,12 +115,14 @@ async function toSvg(view) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-export async function takePicture(frame) {
+// What is on the phone, as a canvas. A larger `scale` keeps small text sharp.
+export async function drawScreen(frame, scale = 1) {
   const view = frame.contentWindow;
   const { innerWidth: width, innerHeight: height } = view;
   const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width, height });
+  Object.assign(canvas, { width: Math.round(width * scale), height: Math.round(height * scale) });
   const context = canvas.getContext('2d');
+  context.scale(scale, scale);
   if (view.appPathInstant) {
     const drawn = view.document.querySelector('canvas');
     context.drawImage(drawn, 0, 0, width, height);
@@ -129,11 +131,15 @@ export async function takePicture(frame) {
     picture.src = await toSvg(view);
     await picture.decode();
     // Fonts inside the image can come one drawing later.
-    context.drawImage(picture, 0, 0);
+    context.drawImage(picture, 0, 0, width, height);
     await new Promise((resolve) => setTimeout(resolve, 60));
     context.clearRect(0, 0, width, height);
-    context.drawImage(picture, 0, 0);
+    context.drawImage(picture, 0, 0, width, height);
   }
+  return canvas;
+}
+export async function takePicture(frame) {
+  const canvas = await drawScreen(frame);
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(Error('No picture'))), 'image/webp', quality),
   );

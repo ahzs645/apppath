@@ -54,6 +54,7 @@ export function createTools({
   link,
   picks = () => {},
   keepNote,
+  drawn = () => {},
 }) {
   const panel = $('tools');
   const tabs = [...panel.querySelectorAll('[role=tab]')];
@@ -194,6 +195,7 @@ export function createTools({
     const query = new URLSearchParams({ view: row?.id || 'explore' });
     writeSettings(query, settings);
     $('compare').href = './lab/variants/?' + query;
+    drawn();
   }
   const usualNow = () => ({ ...usual, device: usualFor(row || {}) });
   function showHinge(angle) {
@@ -204,6 +206,7 @@ export function createTools({
       button.setAttribute('aria-pressed', String(button.value === postureOf(at)));
     $('flat').closest('label').hidden = postureOf(at) !== 'partial';
     $('model-size').textContent = phoneSize({ ...settings, hinge: angle }).join(' × ') + ' pt';
+    drawn();
   }
   const set = (next, sudden = false) => {
     const before = { ...settings };
@@ -371,6 +374,7 @@ export function createTools({
     $('record').textContent = state === 'recording' ? 'Stop' : recording.length ? 'Record again' : 'Record';
     $('record').dataset.state = state;
     $('record').disabled = state === 'replaying' || state === 'opening';
+    drawn();
     $('replay').textContent = state === 'replaying' ? 'Stop' : 'Play';
     $('replay').disabled = !recording.length || state === 'recording' || state === 'opening';
     for (const button of $('share').children) button.disabled = !recording.length || state !== 'idle';

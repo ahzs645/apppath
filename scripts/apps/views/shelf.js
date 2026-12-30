@@ -162,6 +162,7 @@ export function createShelf({ stage, phone, prepare, addressOf, sizeOf, room }) 
     // One at a time. They all share the page's thread.
     for (const item of items) if (item.state === 'opening') drop(item);
     const iframe = document.createElement('iframe');
+    if (matchMedia('(hover: hover)').matches) iframe.appPathPictures = true;
     prepare(iframe, row);
     const item = add(row, iframe);
     iframe.src = addressOf(row);

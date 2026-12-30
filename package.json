@@ -94,6 +94,7 @@
     "test:runs": "node scripts/apps/test-runs.js",
     "test:agent": "node scripts/apps/test-agent.js",
     "test:devices": "node scripts/apps/test-devices.js",
+    "test:phone-bar": "node scripts/apps/test-phone-bar.js",
     "build:components": "node scripts/apps/views/component-index.js",
     "build:host": "node scripts/apps/host.js",
     "build:swift-words": "node scripts/apps/views/swift-index.js",

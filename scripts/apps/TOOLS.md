@@ -2,6 +2,25 @@
 
 The **Tools** button above the phone in the [view browser](../../VIEWS.md) opens five panels. On a narrow screen the button is in the view list.
 
+## Below the phone
+
+The buttons under the phone are for what your hand would do. On the [map](BOARD.md) they are beside it, in the details.
+
+| Buttons                     | On                | What they do                                                                                     |
+| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| Back                        | Android           | Presses the screen's own back arrow. Without one it sends Escape, which closes menus and dialogs |
+| Home                        | All, wide screens | Opens the first view of the app                                                                  |
+| Take a picture              | All               | Shows the picture, to copy or download                                                           |
+| Record                      | All               | Starts and stops a [recording](#record)                                                          |
+| Turn the phone              | All               | Portrait or landscape                                                                            |
+| Closed, Partly open, Open   | iPhone Duo        | Moves the [hinge](#iphone-duo)                                                                   |
+| Dark appearance, Show in 3D | All               | The same as in **Device**. 3D is on wide screens only                                            |
+| Show a notification         | iPhone            | Drops one over the screen. Write your own in [Send](#send)                                       |
+
+The picture is a PNG with three pixels to each point, named after the phone and the time. **Include Device Frame** draws the phone around it, bent if the Duo is partly open. The frame is [AppPath's own drawing](views/shot.js), always from the front. Maps are in the picture where you use a mouse. On a touch screen the map can be empty, because keeping it costs a phone memory.
+
+[phone-bar.js](views/phone-bar.js) presses the control of **Device** or **Record** that does the same, so there is one place for each setting. A button that a phone cannot use isn't shown.
+
 ## Device
 
 Change the iPhone and its settings while the app runs. The choices go into the page's address, so a copied link opens the phone the same way:
@@ -102,6 +121,7 @@ It does not cover frames from other sites, web sockets, video or images named in
 export PAGES_URL=http://127.0.0.1:4677/
 npm run test:tools
 npm run test:devices
+npm run test:phone-bar
 ```
 
 Set `PLAYWRIGHT_CLI` to the `cli.js` of an installed Playwright to run the exported test as well. The Maestro flow has not been run, because that needs the iPhone app and a Mac.
