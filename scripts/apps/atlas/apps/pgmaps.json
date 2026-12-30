@@ -1,0 +1,10 @@
+{
+  "title": "PGMaps",
+  "first": "Maps",
+  "url": "lab/pgmaps-uikit/?page=maps",
+  "board": "maps",
+  "windows": [{ "id": "phone", "width": 402, "height": 874 }],
+  "ready": { "hide": "#status, [data-shortcut=opening]", "controls": 4 },
+  "limits": { "screens": 76, "depth": 4 },
+  "source": "pgmaps"
+}

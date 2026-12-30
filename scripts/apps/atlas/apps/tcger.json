@@ -1,0 +1,24 @@
+{
+  "title": "TCGer",
+  "first": "Home",
+  "url": "lab/tcger-ios/?ap-view=uikit-home",
+  "board": "uikit-home",
+  "windows": [
+    {
+      "id": "phone",
+      "width": 402,
+      "height": 874
+    }
+  ],
+  "ready": {
+    "hide": "#status, [data-shortcut=opening]",
+    "controls": 4
+  },
+  "limits": {
+    "screens": 60,
+    "depth": 5
+  },
+  "names": {
+    "Add a sample card": "Add card"
+  }
+}

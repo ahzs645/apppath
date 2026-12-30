@@ -1,0 +1,43 @@
+{
+  "title": "AppPath's own pages",
+  "first": "Mobile apps",
+  "kind": "web",
+  "url": "index.html",
+  "windows": [
+    {
+      "id": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "id": "desktop",
+      "width": 1280,
+      "height": 800
+    }
+  ],
+  "paths": [
+    "index.html",
+    "AppPath-Views.html",
+    "compare.html",
+    "legacy.html",
+    "lab/",
+    "lab/atlas/",
+    "lab/playground/",
+    "lab/support/",
+    "lab/pgmaps-pages/"
+  ],
+  "ignore": ["screen", "device"],
+  "limits": {
+    "screens": 40,
+    "depth": 3,
+    "loading": 25
+  },
+  "ready": {
+    "controls": 8
+  },
+  "names": {
+    "Whole app, all views of the list on one board": "Board of all views",
+    "Explore, one skia canvas draws the whole screen": "Explore on one Skia canvas"
+  }
+}
