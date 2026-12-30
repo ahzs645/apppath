@@ -138,7 +138,7 @@
 .pg-handle:disabled { cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
   .pg-sheet[data-dragging=false] {
-    transition-property:height,border-radius,background-color;
+    transition-property:height,max-height,border-radius,background-color;
     transition-duration:var(--ap-panel-time,350ms);
     transition-timing-function:var(--ap-release,var(--ap-panel-spring,cubic-bezier(.21,.87,.2,1)));
   }
@@ -234,7 +234,7 @@
 }
 .pg-form-thumb[data-held=true] {
   --ios-shadow:0 2px 5px rgb(0 0 0 / 15%);
-  scale:1.09 1.17;
+  scale:calc(1.09 * var(--ap-stretch,1)) calc(1.17 / var(--ap-stretch,1));
 }
 .pg-toggle {
   width:60px;height:28px;
@@ -243,7 +243,7 @@
 .pg-toggle::before {content:"";position:absolute;inset:-7px 0;border-radius:32px}
 .pg-toggle[data-on=true] {background:#34c759}
 .pg-toggle .pg-form-thumb {width:36px;height:22px;top:3px;left:3px}
-.pg-toggle[data-on=true] .pg-form-thumb {transform:translateX(18px)}
+.pg-toggle[data-on=true] .pg-form-thumb {translate:18px 0}
 .pg-segments {
   display:flex;
   padding:3px;

@@ -273,10 +273,11 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 @media (prefers-reduced-motion:no-preference) {
  .ap-tab-track button {transition:color .16s}
  .ap-tabs .ap-tab-lens {
-   transition:transform var(--ap-lens-time,360ms) var(--ap-lens-spring,cubic-bezier(.18,.92,.24,1.12)),
+   transition:transform var(--ap-lens-time,360ms) var(--ap-release,var(--ap-lens-spring,cubic-bezier(.18,.92,.24,1.12))),
      scale var(--ap-press-time,220ms) var(--ap-press-spring,ease-out),background-color .18s;
  }
- .ap-tabs .ap-tab-lens[data-held=true] {transition-duration:.075s,.18s,.15s;scale:1.08 1.14}
+ .ap-tabs .ap-tab-lens[data-held=true] {transition-duration:.075s,.18s,.15s;
+   scale:calc(1.08 * var(--ap-stretch,1)) calc(1.14 / var(--ap-stretch,1))}
 }
 @media (max-height:570px) and (orientation:landscape) {
  html[data-device]{--ap-top:10px;--ap-bottom:14px}

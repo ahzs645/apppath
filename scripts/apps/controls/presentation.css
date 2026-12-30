@@ -65,6 +65,10 @@ dialog.ap-alert::backdrop{background:rgb(0 0 0 / 34%)}
   .ap-alert[open][data-entering]{animation:ap-alert-in var(--ap-popover-time,235ms) var(--ap-popover-spring,cubic-bezier(.22,1.08,.34,1))}
   @keyframes ap-alert-in{from{opacity:0;scale:1.09}to{opacity:1;scale:1}}
 }
+/* A dismissed menu or alert shrinks away as an inert picture. */
+dialog[data-leaving]{pointer-events:none}
+dialog[data-leaving]::backdrop{animation:ap-dim-out var(--ap-dismiss-time,230ms) ease-out forwards}
+@keyframes ap-dim-out{to{opacity:0}}
 @media (prefers-reduced-transparency:reduce){dialog.ap-alert{background-color:var(--ios-solid)!important}}
 
 .ap-picker,.ap-choice-host button{appearance:none;font:400 17px/22px var(--app-font);letter-spacing:-.43px;border:0;

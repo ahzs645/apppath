@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dismissOnEscape } from './escape.js';
-import { beginEntrance, landing, profiles, sampleDrag, slideOut, springCurve } from './motion.js';
+import { beginEntrance, landing, releaseCurve, sampleDrag, slideOut } from './motion.js';
+import { rubberBand } from './springs.js';
 
 // An inset iPhone sheet projects its content into a narrower viewport.
 // Pass that ratio to UILabel so it measures its own text at the final size.
@@ -10,7 +11,6 @@ export const SheetScale = React.createContext(1);
 export const SheetTint = React.createContext(null);
 const key = (value) => (typeof value === 'string' ? value : (value?.height ?? 'fraction-' + value?.fraction));
 const viewport = () => window.visualViewport?.height || window.innerHeight;
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function sheetSize(detent, maximum) {
   const raw = typeof detent === 'string' ? detent : (detent.height ?? detent.fraction * maximum);
@@ -175,11 +175,8 @@ function SheetPanel({ host, group, close, closing, onExit }) {
   function select(next, speed = 0) {
     const node = frame.current;
     node.style.removeProperty('--ap-release');
-    if (next && speed && CSS.supports('transition-timing-function','linear(0,1)')) {
-      const distance = next.height - node.getBoundingClientRect().height;
-      if (Math.abs(distance) > 4)
-        node.style.setProperty('--ap-release',springCurve(profiles.panel,clamp(speed*1000/distance,-8,12)));
-    }
+    const curve = next && releaseCurve('panel', next.height - node.getBoundingClientRect().height, speed);
+    if (curve) node.style.setProperty('--ap-release', curve);
     if (!next || next.id === current.id) return;
     commit(next.id);
     options.onSelectionChange?.(next.value);
@@ -198,7 +195,12 @@ function SheetPanel({ host, group, close, closing, onExit }) {
     if (p?.id !== e.pointerId) return;
     sampleDrag(p, e.clientY, e.timeStamp);
     const next = p.from + p.start - e.clientY;
-    follow(clamp(next, locked ? first.height : Math.min(60, first.height), last.height));
+    // The finger keeps moving the sheet past its last detent with growing
+    // resistance. The room above it is the limit, so it never leaves the screen.
+    const low = locked ? first.height : Math.min(60, first.height);
+    if (next > last.height) follow(last.height + rubberBand(next - last.height, height - 2 * inset - last.height));
+    else if (locked && next < low) follow(low + rubberBand(next - low, low / 3));
+    else follow(Math.max(low, next));
   }
   function up(e) {
     const p = pointer.current;
@@ -256,7 +258,7 @@ function SheetPanel({ host, group, close, closing, onExit }) {
         data-locked={!!locked}
         style={{
           '--ride-tint': tint,
-          '--pg-reserve': Math.max(0, Math.min(window.appPathSafeArea?.top ?? top, height-2*inset-last.height))+'px',
+          '--pg-reserve': Math.max(0, Math.min(window.appPathSafeArea?.top ?? top, height-2*inset-Math.max(last.height,tracking ?? 0)))+'px',
           height: (closing ? release.current?.height : null) ?? tracking ?? current.height,
           backgroundColor: typeof surface === 'string' ? surface : undefined,
         }}

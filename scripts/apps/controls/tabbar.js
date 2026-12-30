@@ -1,3 +1,5 @@
+import { releaseCurve, sampleDrag, trackStretch } from './motion.js';
+
 // The Swift controller supplies names and selection. Draw the moving plate
 // above its canvas so cards remain visible through the backdrop.
 const shapes = {
@@ -28,7 +30,7 @@ export function tabBar(entries, onSelect, name) {
   root.append(track);
   const n=entries.length;
   root.style.setProperty('--ap-tab-count',String(n));
-  let selected=0, drag;
+  let selected=0, drag, motion;
   const tabs=entries.map(({id,title,symbol,badge},i)=>{
     const el=document.createElement('button');
     el.type='button';
@@ -63,7 +65,10 @@ export function tabBar(entries, onSelect, name) {
     track.append(el);
     return el;
   });
+  // Keep this a transform. material.js moves transform-origin with the finger
+  // so that raising the lens leaves it centred on every tab.
   const place=index=>lens.style.transform='translate3d('+index*100+'%,0,0)';
+  const stretch=trackStretch(lens);
   function update(id, hidden=false) {
     selected=Math.max(0, entries.findIndex(item=>item.id===id));
     tabs.forEach((el,i)=>{
@@ -81,20 +86,31 @@ export function tabBar(entries, onSelect, name) {
     if(drag!=null || !e.isPrimary || e.button!==0)return;
     drag=e.pointerId;
     track.setPointerCapture(drag);
+    lens.style.removeProperty('--ap-release');
+    motion={lastY:-e.clientX,lastTime:e.timeStamp,velocity:0};
     lens.dataset.held='true';
     place(position(e));
   });
   track.addEventListener('pointermove',e=>{
-    if(e.pointerId===drag)place(position(e));
+    if(e.pointerId!==drag)return;
+    sampleDrag(motion,-e.clientX,e.timeStamp);
+    stretch.move(e.clientX,e.timeStamp);
+    place(position(e));
   });
   function finish(e) {
     if(e.pointerId!==drag)return;
     drag=undefined;
     lens.dataset.held='false';
+    stretch.reset();
+    const from=position(e);
     const b=track.getBoundingClientRect();
     if(e.type==='pointerup' && e.clientY>=b.top-42 && e.clientY<=b.bottom+42) {
       onSelect(entries[Math.round(position(e))].id);
     }
+    // Settle with the speed the finger had when it lifted.
+    sampleDrag(motion,-e.clientX,e.timeStamp);
+    const curve=releaseCurve('lens',(selected-from)*b.width/n,motion.velocity);
+    if(curve)lens.style.setProperty('--ap-release',curve);
     place(selected);
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(event,finish);

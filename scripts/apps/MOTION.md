@@ -10,6 +10,8 @@ Both supplied network archives contain JavaScript, a CanvasKit rendering bridge 
 
 Both have a keyboard configuration with mass 1, stiffness 555.0265, damping 47.118 and duration 383.3 ms. Those values yield a damping ratio very close to 1. This is the profile used for the desktop keyboard here. A recording of network responses cannot tell us which parameters ran for every gesture. There is no timing trace of a finger moving through the iPhone screenshots. The other curves, surface response and fallback effects are our own approximations. No captured renderer, shader, private request or Apple font ships with these changes.
 
+PeachSim is proprietary. Its [license](https://peachsim.com/legal/license), updated on December 29, 2026, forbids reverse engineering its WebAssembly, runtimes and libraries, and using the software to build a competing product. Treat the recordings as a list of what was requested. Take new behaviour from its public documentation, Apple's documentation, permissively licensed projects or measurements of an iPhone. Do not decompile or copy the recorded modules.
+
 See [scrolling](SCROLLING.md) for the compiler evidence, scrollbar issue and iPhone measurements. The host uses Swift compiled to WebAssembly, browser JavaScript and CSS. The PGMaps map is rendered with MapLibre GL JS. TCGer supplies its own Swift views. The two previews share some controls, including the desktop keyboard and tab materials.
 
 ## Motion
@@ -24,7 +26,12 @@ See [scrolling](SCROLLING.md) for the compiler evidence, scrollbar issue and iPh
 | Navigation | 365 ms | 1 | Reveals the previous page more slowly than the top page moves. |
 | Buttons and form thumbs | 285 ms | 0.68 | A small change in size marks contact and release. |
 | Menus and alerts | 300 ms | 0.76 | Menus expand from the point of attachment. |
+| Dismissed menus and alerts | ≈230 ms | 1 | An inert copy shrinks away. The choice, focus and next alert do not wait for it. |
 
+- [Springs](controls/springs.js) accept the three forms used by Apple's APIs: duration and bounce, response and damping fraction, or mass, stiffness and damping. Use them to copy a value from a Swift source into a profile. The tests check the worked examples in Apple's [Spring reference](https://developer.apple.com/documentation/swiftui/spring).
+- Pulling a sheet past its last detent, or a locked sheet below its first, meets increasing resistance. This is the published scroll view formula with a constant of 0.55. The room left above the sheet is the limit.
+- The tab lens and slider thumb lengthen by up to 20% with the speed of the finger and recover when it rests. Apple [describes](https://developer.apple.com/videos/play/wwdc2025/284/) UIKit sliders stretching as they move. The amount is our own. A released tab lens keeps the finger's speed.
+- [Haptics](controls/haptics.js) play PGMaps' `expo-haptics` calls through the browser's vibration motor, where it has one. Safari and desktop browsers stay silent. The pattern lengths are approximations.
 - [Sheets](controls/sheet.jsx) measure the current height on pickup. The last pointer samples determine whether a short drag is a flick. Holding still clears the velocity. A locked chapter strip can expand or collapse without being dismissed.
 - [Navigation](controls/navigation.jsx) keeps the previous page inert while it is revealed. Reversing a swipe can cancel it. The app receives its Back action once the return commits.
 - [The preview keyboard](controls/keyboard.js) uses a real editable field. During presentation the sheet fits the height currently available above the keyboard. During dismissal the outgoing surface stays mounted and inert. Reopening cancels its pending removal.
@@ -36,14 +43,29 @@ See [scrolling](SCROLLING.md) for the compiler evidence, scrollbar issue and iPh
 
 Large sheets, the floor menu and small controls need different amounts of blur. WebKit and browsers without SVG backdrop sampling use a mix of [native blur and highlights](controls/glass-optics.css) and [scene sampling](controls/backdrop.js) where available. Stronger contrast and forced colors have separate styles. A browser compositing live map tiles, DOM content and a canvas will still differ from the phone. See [font comparisons](research/appearance.md).
 
+## Compared with other implementations
+
+| Behaviour | PeachSim, from its public documentation | swiftui-web at `5a5cadb` | AppPath |
+| --- | --- | --- | --- |
+| Spring parameters | [Three Apple forms](https://peachsim.com/docs/peach/react-native/peach-kit) | SwiftUI forms and the smooth, snappy and bouncy presets. No UIKit property animator or `CASpringAnimation` | Three Apple forms |
+| Animation clock | Native drivers on a separate worker | Swift, drawn to a canvas | CSS and Web Animations in the browser |
+| Rendering | Skia through CanvasKit, with no DOM inside the screen | Canvas | DOM, SVG filters and MapLibre |
+| Haptics | Vibration, with each tap also shown on the device frame | SwiftUI `sensoryFeedback` is declared. UIKit feedback generators are missing | Vibration for the PGMaps calls |
+| Scrolling past an edge | Scroll physics in the shell worker | Pull to refresh only | Native in Safari. Missing in desktop Chromium |
+| Tab bar minimizing on scroll | Not found in the pages read | `tabBarMinimizeBehavior` is accepted and ignored | Missing |
+
+[Wave](https://github.com/jtrivedi/Wave) (MIT) is a useful reference for handing a gesture's velocity to a spring, projecting where a flick will land and rubber banding. For glass, [liquid-dom](https://github.com/andrewprifer/liquid-dom) and [liquid-glass-studio](https://github.com/iyinchao/liquid-glass-studio) render with WebGPU or WebGL. Neither has been tested over a live MapLibre map here.
+
+TCGer asks for its tab bar to minimize on scroll, for scroll edge effects and for UIKit haptics. Those calls run inside the Swift build. Supporting them means changing swiftui-web and rebuilding with the Swift toolchain, since the host cannot tell whether a canvas list actually scrolled.
+
 ## Checks
 
 Serve the assembled [lab](README.md) and set `PAGES_URL` to its site root. The first command runs without a browser. The gallery and table tests require the pinned mobile checkout. Set `CHROME_PATH` and `WEBKIT_PATH` when using custom browser binaries.
 
 ```sh
-node --test test/motion.test.js test/scroll-momentum.test.js
+node --test test/motion.test.js test/springs.test.js test/scroll-momentum.test.js
 node --test test/scroll-momentum.browser.js test/glass-optics.browser.js test/navigation-motion.browser.js
-node --test test/keyboard-motion.browser.js
+node --test test/keyboard-motion.browser.js test/ios-feel.browser.js
 export PAGES_URL=http://127.0.0.1:4677/
 npm run test:ios-motion
 npm run test:ios-motion -- --webkit
@@ -54,6 +76,8 @@ node scripts/apps/test-navigation.js
 ```
 
 [The navigation test](../../test/navigation-motion.browser.js) interrupts a push with Back and edge gestures, checks that each action runs once and switches on Reduce Motion in the middle of a transition.
+
+[The feel test](../../test/ios-feel.browser.js) pulls a sheet past both limits, checks that the held tab lens is centred under the finger on every tab, measures its stretch and dismisses an alert with and without Reduce Motion.
 
 [The keyboard test](../../test/keyboard-motion.browser.js) returns focus to the search field partway through dismissal. It checks that the keyboard resumes from the current sheet edge, remains usable and stops moving when Reduce Motion is enabled.
 

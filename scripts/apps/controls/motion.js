@@ -1,29 +1,20 @@
+import { settlingTime, spring, springStep } from './springs.js';
+export { springStep };
+
 // A unit step in a mass-spring-damper system, sampled once for native
 // CSS and Web Animations. Use elapsed time, not a frame-counted tween.
 // Only the keyboard profile comes from both supplied iOS web traces.
 // The other response times and damping ratios are AppPath tuning.
+const dismissal = spring({ duration: 0.22, bounce: 0 });
 export const profiles = Object.freeze({
-  keyboard: { duration: 383.3, omega: Math.sqrt(555.0265), damping: 47.118 / (2 * Math.sqrt(555.0265)) },
+  keyboard: { duration: 383.3, ...spring({ mass: 1, stiffness: 555.0265, damping: 47.118 }) },
   panel: { duration: 410, omega: 19.8, damping: 0.96 },
   lens: { duration: 380, omega: 22, damping: 0.72 },
   push: { duration: 365, omega: 22, damping: 1 },
   press: { duration: 285, omega: 29, damping: 0.68 },
   popover: { duration: 300, omega: 27, damping: 0.76 },
+  dismiss: { duration: settlingTime(dismissal), ...dismissal },
 });
-
-export function springStep(profile, time, velocity = 0) {
-  const { omega, damping } = profile;
-  if (time <= 0) return 0;
-  const decay = damping * omega;
-  const delta = decay * decay - omega * omega;
-  const rate = Math.sqrt(Math.abs(delta));
-  const a = decay - velocity;
-  if (rate < 1e-6) return 1 - (1 + a * time) * Math.exp(-decay * time);
-  if (delta > 0) {
-    return 1 - Math.exp(-decay * time) * (Math.cosh(rate * time) + (a / rate) * Math.sinh(rate * time));
-  }
-  return 1 - Math.exp(-decay * time) * (Math.cos(rate * time) + (a / rate) * Math.sin(rate * time));
-}
 
 export function springCurve(profile, velocity = 0) {
   const count = Math.ceil(profile.duration / 8);
@@ -63,6 +54,78 @@ export function beginEntrance(element, name) {
   element.addEventListener('animationcancel', ended, { signal });
   reduced.addEventListener('change', finish, { signal });
   return finish;
+}
+
+// Carry a finger's speed into the spring that takes over from it. distance
+// and velocity share a direction and use points and points per millisecond.
+// Returns nothing when the profile's ordinary curve already applies.
+export function releaseCurve(kind, distance, velocity) {
+  if (!velocity || Math.abs(distance) <= 4 || !CSS.supports('transition-timing-function', 'linear(0,1)'))
+    return;
+  return springCurve(profiles[kind], Math.max(-8, Math.min(12, (velocity * 1000) / distance)));
+}
+
+// Liquid Glass thumbs lengthen in the direction of travel and recover when
+// the finger rests. The stylesheet eases between the values set here.
+const longest = 0.2;
+export function trackStretch(node) {
+  let last, timer;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const set = (value) => {
+    if (!reduced.matches) node.style.setProperty('--ap-stretch', value.toFixed(3));
+  };
+  const reset = () => {
+    clearTimeout(timer);
+    last = undefined;
+    node.style.removeProperty('--ap-stretch');
+  };
+  return {
+    move(x, time) {
+      if (last && time > last.time) {
+        const speed = Math.abs(x - last.x) / (time - last.time);
+        last.speed = last.speed * 0.6 + speed * 0.4;
+        set(1 + longest * (1 - 1 / (1 + last.speed)));
+      }
+      last = { x, time, speed: last?.speed ?? 0 };
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (last) last.speed = 0;
+        set(1);
+      }, 70);
+    },
+    reset,
+  };
+}
+
+// React and the alert queue remove a menu as soon as a choice is made. Leave
+// an inert picture of it in the top layer to shrink away. Focus, callbacks
+// and the next presentation never wait for this animation.
+export function leave(dialog, panel = dialog) {
+  if (!panel.animate || !dialog.showPopover || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const { opacity, scale } = getComputedStyle(panel);
+  const copy = dialog.cloneNode(true);
+  const face = panel === dialog ? copy : copy.querySelector('.' + panel.classList[0]);
+  for (const node of [copy, ...copy.querySelectorAll('*')]) {
+    for (const name of ['id', 'data-testid', 'data-entering', 'autofocus']) node.removeAttribute(name);
+  }
+  copy.removeAttribute('open');
+  copy.setAttribute('aria-hidden', 'true');
+  copy.dataset.leaving = 'true';
+  copy.inert = true;
+  copy.popover = 'manual';
+  const scrolled = [panel, ...panel.querySelectorAll('*')].map((node) => node.scrollTop);
+  document.body.append(copy);
+  copy.showPopover();
+  [face, ...face.querySelectorAll('*')].forEach((node, i) => {
+    if (scrolled[i]) node.scrollTop = scrolled[i];
+  });
+  const { duration } = profiles.dismiss;
+  const easing = CSS.supports('animation-timing-function', 'linear(0,1)')
+    ? springCurve(profiles.dismiss)
+    : 'cubic-bezier(.2,.8,.3,1)';
+  const from = { opacity, scale: scale === 'none' ? '1' : scale };
+  const fade = face.animate([from, { opacity: 0, scale: '.92' }], { duration, easing, fill: 'forwards' });
+  fade.onfinish = fade.oncancel = () => copy.remove();
 }
 
 // The host keeps the real sheet or keyboard mounted through dismissal.
