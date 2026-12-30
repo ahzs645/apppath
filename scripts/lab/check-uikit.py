@@ -57,7 +57,7 @@ def check(name, repo, revision, directory, package, module):
 
 
 results = {
-    'UIKitWeb': check('UIKitWeb', 'iamcgn/swiftui-web', '987c6bd89042acd31d147f297898a1fbb6a173c6',
+    'UIKitWeb': check('UIKitWeb', 'iamcgn/swiftui-web', '46bd8402fa113ff47eda08cf617eb8f2b33592f1',
                       'mobile-uikit', 'Packages/UIKitWeb', 'UIKit'),
     'Piki': check('Piki', '0x63616c/pikisim', 'c7c67e1f5926c9fbb793229ed1c01604d823dabf',
                   'piki', '', 'PikiUIKit'),

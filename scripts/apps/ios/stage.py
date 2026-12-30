@@ -31,6 +31,7 @@ staged = section(dashboard, 'import SwiftUI', '    @Environment(\\.showingSearch
             .padding()
             .padding(.bottom, environmentStore.usesMaterialBar ? 96 : 0)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .navigationTitle("Dashboard")
         .toolbar {
 ''' + search + '''
@@ -41,6 +42,32 @@ staged = section(dashboard, 'import SwiftUI', '    @Environment(\\.showingSearch
 staged = staged.replace('selectedCollection = collection', 'environmentStore.open(collection)')
 staged = staged.replace('collections.sortedForDisplay()', 'collections')
 (out / 'DashboardView.swift').write_text(staged)
+
+# The source's own modifiers, repeated in the staged shell.
+assert '.scrollEdgeEffectStyle(.soft, for: .top)' in dashboard
+assert '.tabBarMinimizeBehavior(.onScrollDown)' in (source / 'ContentView.swift').read_text()
+
+# TCGer's haptics, and the About row which uses two of them.
+(out / 'HapticManager.swift').write_text((source / 'Utils/HapticManager.swift').read_text())
+settings = (source / 'SettingsView.swift').read_text()
+(out / 'VersionRow.swift').write_text('''import SwiftUI
+
+struct VersionRow: View {
+    @State private var versionTapCount = 0
+    @State private var developerToolsUnlocked = false
+''' + section(settings, '    private static let versionTapsToUnlock', '    private static let privacyPolicyURL')
+    + section(settings, '    private func registerVersionTap()', '    private func hideDeveloperTools()') + '''
+    var body: some View {
+        Button(action: registerVersionTap) {
+            HStack {
+                Text("Version")
+                Spacer()
+                Text(developerToolsUnlocked ? "Developer tools on" : "1.0.0").foregroundColor(.secondary)
+            }.padding().contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+}
+''')
 
 stats = (components / 'CollectionStatsCard.swift').read_text()
 card = (components / 'CollectionCardView.swift').read_text()

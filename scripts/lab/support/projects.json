@@ -5,7 +5,7 @@
     "kind": "Swift source",
     "surface": "App delegate, views, controllers, actions, anchors, tables, collections and SwiftUI bridges. The project also has an optional Objective-C toolchain.",
     "limits": "The storyboard API returns no initial scene. Nibs produce no objects. Advanced layouts and visual effects still need checks.",
-    "repo": "https://github.com/iamcgn/swiftui-web/tree/987c6bd89042acd31d147f297898a1fbb6a173c6",
+    "repo": "https://github.com/iamcgn/swiftui-web/tree/46bd8402fa113ff47eda08cf617eb8f2b33592f1",
     "evidence": "tested"
   },
   {

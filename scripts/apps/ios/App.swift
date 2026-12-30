@@ -6,6 +6,11 @@ import JavaScriptKit
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ app: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // UIKit's feedback generators and SwiftUI's sensoryFeedback both arrive
+        // here. The page vibrates where it can and shows the pulse on the phone.
+        HapticFeedback.handler = { feedback in
+            _ = JSObject.global.appPathHaptic.function?(feedback.name, feedback.intensity)
+        }
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.rootViewController = UIHostingController(rootView: TCGerRoot())
         window.makeKeyAndVisible()
@@ -107,14 +112,18 @@ final class EnvironmentStore: ObservableObject {
     private let bar = JSObject.global.appPathTabs.object
     private var selection: JSClosure?
     let visibleTabs: [AppTab] = [.home, .collections, .settings]
-    var usesMaterialBar: Bool { bar != nil }
+    // The canvas renderer offers only the insets. TCGer's own TabView then
+    // draws the bar in the same display list as the screen.
+    var usesMaterialBar: Bool { bar?.add.function != nil }
     var safeTop: CGFloat { CGFloat(bar?.safeTop.number ?? 0) }
     func attachBar() {
-        guard let bar, selection == nil else { return }
+        guard usesMaterialBar, let bar, selection == nil else { return }
         let callback = JSClosure { [weak self] args in
             MainActor.assumeIsolated {
                 guard let self, let raw = args.first?.string else { return }
-                if raw == "back" {
+                if raw == "expand" {
+                    TabBarMinimizer.restore()
+                } else if raw == "back" {
                     if self.creating { self.creating = false }
                     else if self.adding { self.adding = false }
                     else if self.searching { self.searching = false }
@@ -128,6 +137,7 @@ final class EnvironmentStore: ObservableObject {
         selection = callback
         for tab in visibleTabs { _ = bar.add!(tab.rawValue, tab.title, tab.systemImage) }
         _ = bar.bind!(callback.jsValue)
+        TabBarMinimizer.onChange = { minimized in _ = bar.minimize.function?(minimized) }
         updateBar()
     }
     private func updateBar() {
@@ -140,6 +150,7 @@ final class EnvironmentStore: ObservableObject {
         creating = false
         adding = false
         searching = false
+        TabBarMinimizer.restore()
         tab = next
     }
     func create(name: String, note: String, color: Color) {
@@ -162,6 +173,7 @@ final class EnvironmentStore: ObservableObject {
             collections[i].cards.append(copy)
         }
         adding = false
+        HapticManager.notification(.success)
     }
     func open(_ collection: Collection) {
         searching = false
@@ -369,7 +381,32 @@ private struct CopyCounter: View {
 
 struct TCGerRoot: View {
     @StateObject private var store = EnvironmentStore()
+
+    private var selection: Binding<AppTab> {
+        Binding(get: { store.tab }, set: { store.openTab($0) })
+    }
+
     var body: some View {
+        Group {
+            if store.usesMaterialBar || store.creating || store.adding || store.searching {
+                screen(store.tab)
+            } else {
+                TabView(selection: selection) {
+                    ForEach(store.visibleTabs) { tab in
+                        Tab(value: tab) {
+                            screen(tab)
+                        } label: {
+                            Label(tab.title, systemImage: tab.systemImage)
+                        }
+                    }
+                }
+            }
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .onAppear { store.attachBar() }
+    }
+
+    private func screen(_ tab: AppTab) -> some View {
         VStack(spacing: 0) {
             if store.searching {
                 CardSearch(store: store)
@@ -417,9 +454,10 @@ struct TCGerRoot: View {
                     }
                     if store.usesMaterialBar { Color.clear.frame(height: 96) }
                 }
-            } else if store.tab == .home {
+                .scrollEdgeEffectStyle(.soft, for: .top)
+            } else if tab == .home {
                 DashboardView().environmentObject(store)
-            } else if store.tab == .collections {
+            } else if tab == .collections {
                 HStack {
                     Text("Collections").font(.largeTitle.bold())
                     Spacer()
@@ -434,30 +472,14 @@ struct TCGerRoot: View {
                         }
                     }.padding().padding(.bottom, store.usesMaterialBar ? 96 : 0)
                 }
+                .scrollEdgeEffectStyle(.soft, for: .top)
             } else {
                 Text("Settings").font(.largeTitle.bold()).frame(maxWidth: .infinity, alignment: .leading).padding()
                 Toggle("Show pricing", isOn: $store.showPricing).padding()
-                Text("Local demo • TCGer for iOS").foregroundColor(.secondary)
+                VersionRow()
+                Text("Local demo • TCGer for iOS").foregroundColor(.secondary).padding(.top, 8)
                 Spacer()
             }
-            if !store.usesMaterialBar && !store.creating && !store.adding {
-                Divider()
-                HStack {
-                    ForEach(store.visibleTabs) { tab in
-                        Button {
-                            store.openTab(tab)
-                        } label: {
-                            VStack(spacing: 4) {
-                                Image(systemName: tab.systemImage).font(.title3)
-                                Text(tab.title).font(.caption)
-                            }
-                            .foregroundColor(tab == store.tab ? .blue : .secondary)
-                            .frame(maxWidth: .infinity)
-                        }.buttonStyle(.plain)
-                    }
-                }.padding(.vertical, 12)
-            }
         }.padding(.top, store.safeTop)
-        .onAppear { store.attachBar() }
     }
 }

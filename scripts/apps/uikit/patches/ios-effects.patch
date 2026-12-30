@@ -1,0 +1,1243 @@
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIKitScene.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIKitScene.swift
+index 2b08b20..8e2bd81 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIKitScene.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIKitScene.swift
+@@ -573,6 +573,11 @@ public final class UIKitScene: HostedScene {
+             }
+             view = v.superview
+         }
++        view = window.hitTest(point, with: nil)
++        while let v = view {
++            if v._hostedBounceWheel(by: delta, at: v.convert(point, from: nil)) { setNeedsFrame(); return }
++            view = v.superview
++        }
+     }
+ 
+     /// Keys (Events/Keyboard.swift): key commands, presses down the responder chain, focus navigation.
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIScene.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIScene.swift
+index 1a243a2..516ca65 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIScene.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/App/UIScene.swift
+@@ -423,7 +423,7 @@ extension UIKitScene {
+     }
+ }
+ 
+-// MARK: - Feedback generators (no haptics in a page: every call is a no-op)
++// MARK: - Feedback generators (reported through `HapticFeedback`; the host presents them)
+ // `@preconcurrency`, as Apple's UIKit reaches a Swift 6 toolchain: a Swift 5 mode app makes
+ // and fires one from a nonisolated helper (EnvironmentOverrides' `Haptic`, decision 0021).
+ 
+@@ -440,20 +440,36 @@ open class UIImpactFeedbackGenerator: UIFeedbackGenerator {
+     public let style: FeedbackStyle
+     public init(style: FeedbackStyle = .medium) { self.style = style; super.init() }
+     public init(style: FeedbackStyle, view: UIView) { self.style = style; super.init(view: view) }
+-    open func impactOccurred() {}
+-    open func impactOccurred(intensity: CGFloat) {}
+-    open func impactOccurred(at location: CGPoint) {}
++    open func impactOccurred() { impactOccurred(intensity: 1) }
++    open func impactOccurred(intensity: CGFloat) {
++        let impact: HapticFeedback.Impact
++        switch style {
++        case .light: impact = .light
++        case .medium: impact = .medium
++        case .heavy: impact = .heavy
++        case .soft: impact = .soft
++        case .rigid: impact = .rigid
++        }
++        HapticFeedback.play(.impact(impact, intensity: Double(intensity)))
++    }
++    open func impactOccurred(at location: CGPoint) { impactOccurred() }
+ }
+ 
+ @preconcurrency @MainActor
+ open class UISelectionFeedbackGenerator: UIFeedbackGenerator {
+-    open func selectionChanged() {}
+-    open func selectionChanged(at location: CGPoint) {}
++    open func selectionChanged() { HapticFeedback.play(.selection) }
++    open func selectionChanged(at location: CGPoint) { selectionChanged() }
+ }
+ 
+ @preconcurrency @MainActor
+ open class UINotificationFeedbackGenerator: UIFeedbackGenerator {
+     public enum FeedbackType: Int, Sendable { case success, warning, error }
+-    open func notificationOccurred(_ type: FeedbackType) {}
+-    open func notificationOccurred(_ type: FeedbackType, at location: CGPoint) {}
++    open func notificationOccurred(_ type: FeedbackType) {
++        switch type {
++        case .success: HapticFeedback.play(.notification(.success))
++        case .warning: HapticFeedback.play(.notification(.warning))
++        case .error: HapticFeedback.play(.notification(.error))
++        }
++    }
++    open func notificationOccurred(_ type: FeedbackType, at location: CGPoint) { notificationOccurred(type) }
+ }
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIView.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIView.swift
+index 87133ef..a7896b1 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIView.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIView.swift
+@@ -955,6 +955,8 @@ open class UIView: UIResponder, UITraitEnvironment, UITraitChangeObservable {
+     open var _hostedIsAnimating: Bool { false }
+     /// A wheel scroll at `point` (the view's coordinates); true when the hosted scene took it.
+     open func _hostedScrollWheel(by delta: CGSize, at point: CGPoint) -> Bool { false }
++    /// A wheel which no scroll view took, already at its edge: iOS content stretches.
++    open func _hostedBounceWheel(by delta: CGSize, at point: CGPoint) -> Bool { false }
+ 
+     // MARK: Nested types
+ 
+diff --git a/Packages/UIKitWeb/Tests/UIKitWebTests/SceneLifecycleTests.swift b/Packages/UIKitWeb/Tests/UIKitWebTests/SceneLifecycleTests.swift
+index c8e4a20..a0f3c09 100644
+--- a/Packages/UIKitWeb/Tests/UIKitWebTests/SceneLifecycleTests.swift
++++ b/Packages/UIKitWeb/Tests/UIKitWebTests/SceneLifecycleTests.swift
+@@ -76,11 +76,15 @@ final class TestSceneDelegate: UIResponder, UIWindowSceneDelegate {
+         scene.hostIsFocused = true
+         #expect(application.applicationState == .active && log.events.last == "active")
+         #expect(notes.suffix(2) == ["scene active", "app active"])
+-        // Feedback generators are no-ops that can be called.
++        // Feedback generators report to the host.
++        var played: [HapticFeedback] = []
++        HapticFeedback.handler = { played.append($0) }
++        defer { HapticFeedback.handler = nil }
+         let impact = UIImpactFeedbackGenerator(style: .light)
+         impact.prepare(); impact.impactOccurred(); impact.impactOccurred(intensity: 0.5)
+         UISelectionFeedbackGenerator().selectionChanged()
+         UINotificationFeedbackGenerator().notificationOccurred(.success)
++        #expect(played == [.impact(.light, intensity: 1), .impact(.light, intensity: 0.5), .selection, .notification(.success)])
+         scene.removeAllWindows()
+     }
+ 
+diff --git a/Packages/WebGraphics/Sources/WebGraphics/Input/HapticFeedback.swift b/Packages/WebGraphics/Sources/WebGraphics/Input/HapticFeedback.swift
+new file mode 100644
+index 0000000..b49851b
+--- /dev/null
++++ b/Packages/WebGraphics/Sources/WebGraphics/Input/HapticFeedback.swift
+@@ -0,0 +1,29 @@
++/// A haptic an app asked for (`UIFeedbackGenerator`, `sensoryFeedback`). The frameworks only
++/// report it. The host decides whether to vibrate, show it, or both.
++public enum HapticFeedback: Equatable, Sendable {
++    public enum Impact: String, Sendable { case light, medium, heavy, soft, rigid }
++    public enum Outcome: String, Sendable { case success, warning, error }
++
++    case selection
++    /// `intensity` runs from 0 to 1.
++    case impact(Impact, intensity: Double)
++    case notification(Outcome)
++
++    /// Called on the main actor for every haptic. A host installs it once.
++    @MainActor public static var handler: ((HapticFeedback) -> Void)?
++
++    @MainActor public static func play(_ feedback: HapticFeedback) { handler?(feedback) }
++
++    public var name: String {
++        switch self {
++        case .selection: return "selection"
++        case .impact(let style, _): return style.rawValue
++        case .notification(let outcome): return outcome.rawValue
++        }
++    }
++
++    public var intensity: Double {
++        if case .impact(_, let intensity) = self { return min(1, max(0, intensity)) }
++        return 1
++    }
++}
+diff --git a/Sources/SwiftUIWebCore/API/ModernPresentation.swift b/Sources/SwiftUIWebCore/API/ModernPresentation.swift
+index 2e16f32..dac4fc4 100644
+--- a/Sources/SwiftUIWebCore/API/ModernPresentation.swift
++++ b/Sources/SwiftUIWebCore/API/ModernPresentation.swift
+@@ -226,9 +226,11 @@ public struct TabBarMinimizeBehavior: Hashable, Sendable {
+ }
+ 
+ extension View {
+-    /// Sets whether the tab bar of the enclosing tab view minimizes on scroll. The runtime's
+-    /// tab bar stays, which `automatic` and `never` both give.
+-    nonisolated public func tabBarMinimizeBehavior(_ behavior: TabBarMinimizeBehavior) -> some View { self }
++    /// Sets whether the iOS tab bar minimizes as the content inside scrolls. `automatic` and
++    /// `never` keep the whole bar.
++    nonisolated public func tabBarMinimizeBehavior(_ behavior: TabBarMinimizeBehavior) -> some View {
++        environment(\._tabBarMinimizeBehavior, behavior)
++    }
+ 
+     /// Sets whether the given bars minimize when the content scrolls (iOS 27). The runtime's bars
+     /// stay, which `automatic` and `never` both give.
+diff --git a/Sources/SwiftUIWebCore/API/ScrollView.swift b/Sources/SwiftUIWebCore/API/ScrollView.swift
+index 69c789c..18b970d 100644
+--- a/Sources/SwiftUIWebCore/API/ScrollView.swift
++++ b/Sources/SwiftUIWebCore/API/ScrollView.swift
+@@ -132,7 +132,21 @@ package struct VerticalScrollBounceBehaviorKey: EnvironmentKey { package static
+ package struct DefaultScrollAnchorKey: EnvironmentKey { package static let defaultValue: UnitPoint? = nil }
+ package struct ScrollClipDisabledKey: EnvironmentKey { package static let defaultValue = false }
+ 
++/// The edge effects the app asked for on vertical scroll views.
++package struct ScrollEdgeEffects: Hashable, Sendable {
++    package var top: ScrollEdgeEffectStyle?
++    package var bottom: ScrollEdgeEffectStyle?
++    package var isEmpty: Bool { top == nil && bottom == nil }
++}
++
++private struct ScrollEdgeEffectsKey: EnvironmentKey { static let defaultValue = ScrollEdgeEffects() }
++
+ extension EnvironmentValues {
++    package var _scrollEdgeEffects: ScrollEdgeEffects {
++        get { self[ScrollEdgeEffectsKey.self] }
++        set { self[ScrollEdgeEffectsKey.self] = newValue }
++    }
++
+     /// A Boolean value that indicates whether any scroll views associated with this environment
+     /// allow scrolling to occur.
+     public var isScrollEnabled: Bool {
+@@ -203,14 +217,22 @@ extension View {
+     }
+ 
+     /// The effect a scroll view draws where its content passes under a bar (iOS 26's soft fade
+-    /// or hard line). The scroll views here draw no edge effect, so this changes nothing.
++    /// or hard line). A style set here is drawn on the top and bottom edges of vertical scroll
++    /// views; `automatic` draws nothing.
+     nonisolated public func scrollEdgeEffectStyle(_ style: ScrollEdgeEffectStyle?, for edges: Edge.Set) -> some View {
+-        self
++        transformEnvironment(\.self) { environment in
++            if edges.contains(.top) { environment._scrollEdgeEffects.top = style }
++            if edges.contains(.bottom) { environment._scrollEdgeEffects.bottom = style }
++        }
+     }
+ 
+-    /// Hides a scroll view's edge effect (iOS 26); there is none here to hide.
++    /// Hides a scroll view's edge effect (iOS 26).
+     nonisolated public func scrollEdgeEffectHidden(_ hidden: Bool = true, for edges: Edge.Set = .all) -> some View {
+-        self
++        transformEnvironment(\.self) { environment in
++            guard hidden else { return }
++            if edges.contains(.top) { environment._scrollEdgeEffects.top = nil }
++            if edges.contains(.bottom) { environment._scrollEdgeEffects.bottom = nil }
++        }
+     }
+ 
+     /// Sets whether a scroll view clips its content to its bounds.
+diff --git a/Sources/SwiftUIWebCore/API/SensoryFeedback.swift b/Sources/SwiftUIWebCore/API/SensoryFeedback.swift
+index 8ceb556..577ea2d 100644
+--- a/Sources/SwiftUIWebCore/API/SensoryFeedback.swift
++++ b/Sources/SwiftUIWebCore/API/SensoryFeedback.swift
+@@ -1,6 +1,6 @@
+-// `sensoryFeedback` (Docs/coverage.md: 3 apps): haptics on a value's change. A page has no
+-// haptic engine to drive (the browser's vibration call reaches only some Android phones, and
+-// never a desktop), so the modifiers compile and leave the view as it is.
++// `sensoryFeedback` (Docs/coverage.md: 3 apps): haptics on a value's change. The view reports
++// each one through `HapticFeedback`, and the host decides how to present it: the browser's
++// vibration call reaches only some Android phones, and never a desktop.
+ 
+ /// A type that represents a sensory feedback, a haptic on iOS.
+ public struct SensoryFeedback: Equatable, Sendable {
+@@ -84,16 +84,48 @@ public struct SensoryFeedback: Equatable, Sendable {
+     public static func selection(_ feedback: SelectionFeedback) -> SensoryFeedback { SensoryFeedback(kind: .selectionState(feedback.value)) }
+ }
+ 
++extension SensoryFeedback {
++    /// The nearest haptic. The kinds without a UIKit counterpart are approximations.
++    package var _haptic: HapticFeedback {
++        switch kind {
++        case .success: return .notification(.success)
++        case .warning: return .notification(.warning)
++        case .error: return .notification(.error)
++        case .selection, .selectionState, .alignment, .increase, .decrease: return .selection
++        case .impact(let weight, let intensity):
++            return .impact(weight == .light ? .light : weight == .heavy ? .heavy : .medium, intensity: intensity)
++        case .flexibleImpact(let flexibility, let intensity):
++            return .impact(flexibility == .rigid ? .rigid : flexibility == .soft ? .soft : .medium, intensity: intensity)
++        case .start, .pathComplete: return .impact(.medium, intensity: 1)
++        case .stop, .levelChange, .press, .release: return .impact(.light, intensity: 1)
++        }
++    }
++
++    // `onChange` runs its actions on the main actor.
++    package func _play() {
++        let haptic = _haptic
++        MainActor.assumeIsolated { HapticFeedback.play(haptic) }
++    }
++}
++
+ extension View {
+     /// Plays the feedback when the trigger value changes.
+-    nonisolated public func sensoryFeedback<T: Equatable>(_ feedback: SensoryFeedback, trigger: T) -> some View { self }
++    nonisolated public func sensoryFeedback<T: Equatable>(_ feedback: SensoryFeedback, trigger: T) -> some View {
++        onChange(of: trigger) { _, _ in feedback._play() }
++    }
+ 
+     /// Plays the feedback when the trigger value changes and the condition holds.
+-    nonisolated public func sensoryFeedback<T: Equatable>(_ feedback: SensoryFeedback, trigger: T, condition: @escaping (_ oldValue: T, _ newValue: T) -> Bool) -> some View { self }
++    nonisolated public func sensoryFeedback<T: Equatable>(_ feedback: SensoryFeedback, trigger: T, condition: @escaping (_ oldValue: T, _ newValue: T) -> Bool) -> some View {
++        onChange(of: trigger) { old, new in if condition(old, new) { feedback._play() } }
++    }
+ 
+     /// Plays the feedback the closure returns when the trigger value changes.
+-    nonisolated public func sensoryFeedback<T: Equatable>(trigger: T, _ feedback: @escaping (_ oldValue: T, _ newValue: T) -> SensoryFeedback?) -> some View { self }
++    nonisolated public func sensoryFeedback<T: Equatable>(trigger: T, _ feedback: @escaping (_ oldValue: T, _ newValue: T) -> SensoryFeedback?) -> some View {
++        onChange(of: trigger) { old, new in feedback(old, new)?._play() }
++    }
+ 
+     /// Plays the feedback the closure returns when the trigger value changes.
+-    nonisolated public func sensoryFeedback<T: Equatable>(trigger: T, _ feedback: @escaping () -> SensoryFeedback?) -> some View { self }
++    nonisolated public func sensoryFeedback<T: Equatable>(trigger: T, _ feedback: @escaping () -> SensoryFeedback?) -> some View {
++        onChange(of: trigger) { _, _ in feedback()?._play() }
++    }
+ }
+diff --git a/Sources/SwiftUIWebCore/Platform/PlatformMetricsIOS.swift b/Sources/SwiftUIWebCore/Platform/PlatformMetricsIOS.swift
+index 5ab621f..1303f97 100644
+--- a/Sources/SwiftUIWebCore/Platform/PlatformMetricsIOS.swift
++++ b/Sources/SwiftUIWebCore/Platform/PlatformMetricsIOS.swift
+@@ -293,6 +293,12 @@ extension PlatformMetricsTable {
+         // Navigation bars (ios/nav/basic, ios/nav/inline): 116.5 with the large title, 64 inline.
+         t.navigationBarLargeHeight = 116.5
+         t.navigationBarInlineHeight = 64
++        // UIScrollView's indicator (approximate, as in UIKitWeb): 3 pt wide, 3 pt from the edge, no halo.
++        t.scrollerThickness = 3
++        t.scrollerInset = 3
++        t.scrollerHaloWidth = 0
++        t.scrollerHalo = RGBA(red: 0, green: 0, blue: 0, alpha: 0)
++        t.scrollerKnob = RGBA(red: 0, green: 0, blue: 0, alpha: 0.35)
+         t.navigationLargeTitleCollapse = 52.5                           // ios/nav/scroll: the bars' difference
+         // iOS 27.2 (ios/nav/scroll): a large title scrolling up stays sharp with nothing over it,
+         // and the collapsed bar is a near-opaque material with a hairline under it.
+diff --git a/Sources/SwiftUIWebCore/Runtime/NavigationNodes.swift b/Sources/SwiftUIWebCore/Runtime/NavigationNodes.swift
+index 6b20414..92e38c9 100644
+--- a/Sources/SwiftUIWebCore/Runtime/NavigationNodes.swift
++++ b/Sources/SwiftUIWebCore/Runtime/NavigationNodes.swift
+@@ -540,10 +540,11 @@ package final class NavigationStackNode: LayoutNode<_NavigationStackHost>, _Fram
+         if let entry = screen.entry { entry.collapsed = collapsed } else { rootCollapsed = collapsed }
+     }
+ 
+-    /// How far the top screen's content has scrolled the large title up, 0 to its height.
++    /// How far the top screen's content has scrolled the large title up, 0 to its height;
++    /// negative while the content is pulled past its top, which the title follows.
+     private func largeTitleScroll(_ bar: Bar) -> CGFloat {
+         guard let scroll = topScrollView as? (ViewNode & _Scrollable) else { return 0 }
+-        return min(max(0, scroll.contentOffset.y), bar.collapseDistance)
++        return min(max(0, scroll.contentOffset.y), bar.collapseDistance) + min(0, scroll.overscroll.height)
+     }
+ 
+     override package func update(view: _NavigationStackHost, environment: EnvironmentValues, force: Bool) {
+diff --git a/Sources/SwiftUIWebCore/Runtime/RubberBand.swift b/Sources/SwiftUIWebCore/Runtime/RubberBand.swift
+new file mode 100644
+index 0000000..ba03c68
+--- /dev/null
++++ b/Sources/SwiftUIWebCore/Runtime/RubberBand.swift
+@@ -0,0 +1,65 @@
++// Scrolling past an edge, as an iOS scroll view does it: the content follows the finger with
++// growing resistance, and a critically damped spring brings it back when nothing holds it.
++
++/// One axis of a scroll view's overscroll. Positive values are past the end of the content.
++package struct RubberBand: Equatable, Sendable {
++    /// The unresisted travel past the edge.
++    package private(set) var travel: CGFloat = 0
++    /// Points per second of `travel`.
++    package private(set) var velocity: CGFloat = 0
++
++    /// The spring's natural frequency: a response of 0.575 seconds, critically damped.
++    package static let frequency: CGFloat = 2 * .pi / 0.575
++
++    package init() {}
++
++    package var isActive: Bool { travel != 0 || velocity != 0 }
++
++    /// How far the content is drawn past the edge in a viewport `length` long.
++    package func distance(length: CGFloat, constant: CGFloat) -> CGFloat {
++        let length = max(1, length)
++        let resisted = (1 - 1 / (abs(travel) * constant / length + 1)) * length
++        return travel < 0 ? -resisted : resisted
++    }
++
++    /// A finger or wheel moved by `delta` with the content already at the edge. A finger holds
++    /// the content; under a wheel it keeps returning.
++    package mutating func pull(by delta: CGFloat, held: Bool = true) {
++        travel += delta
++        if held { velocity = 0 }
++    }
++
++    /// Takes the part of `delta` that brings the content back to the edge; returns the rest.
++    package mutating func giveBack(_ delta: CGFloat) -> CGFloat {
++        guard travel != 0, (delta < 0) != (travel < 0) else { return delta }
++        velocity = 0
++        if abs(delta) < abs(travel) { travel += delta; return 0 }
++        let rest = delta + travel
++        travel = 0
++        return rest
++    }
++
++    /// Momentum reached the edge at `velocity`.
++    package mutating func strike(velocity: CGFloat) { self.velocity = velocity }
++
++    package mutating func reset() { travel = 0; velocity = 0 }
++
++    /// Advances the return by `elapsed` seconds with the exact critically damped solution, so
++    /// the motion does not depend on the frame rate. Returns whether it is still moving.
++    package mutating func advance(elapsed: Double) -> Bool {
++        guard isActive else { return false }
++        let w = Self.frequency, t = CGFloat(elapsed)
++        let decay = CGFloat(_exp(-Double(w * t)))
++        let b = velocity + w * travel
++        let next = (travel + b * t) * decay
++        let speed = (b - w * (travel + b * t)) * decay
++        // It never crosses to the other side of the edge.
++        if (abs(next) < 0.25 && abs(speed) < 12) || (travel != 0 && next * travel < 0) {
++            reset()
++            return false
++        }
++        travel = next
++        velocity = speed
++        return true
++    }
++}
+diff --git a/Sources/SwiftUIWebCore/Runtime/Runtime.swift b/Sources/SwiftUIWebCore/Runtime/Runtime.swift
+index 2a7f16b..bb8f6ec 100644
+--- a/Sources/SwiftUIWebCore/Runtime/Runtime.swift
++++ b/Sources/SwiftUIWebCore/Runtime/Runtime.swift
+@@ -379,6 +379,7 @@ public final class Runtime {
+         rootEnvironment.resetFocus = ResetFocusAction(runtime: self)
+         rootEnvironment._fileDialogs = _FileDialogs(runtime: self)
+         root.environment = rootEnvironment
++        tabBarMinimizer.onRestore = { [weak self] in self?.requestFullLayout() }
+     }
+ 
+     /// Moves the root environment to the effective scheme when it changed, re-applying the
+@@ -527,6 +528,9 @@ public final class Runtime {
+     /// Scroll views with momentum or fading indicators (`advanceScrollAnimations`).
+     package var animatingScrollNodes: [ViewNode & _Scrollable] = []
+ 
++    /// The iOS tab bar's `tabBarMinimizeBehavior` state (Runtime/TabBarMinimizer.swift).
++    public let tabBarMinimizer = TabBarMinimizer()
++
+     /// Set when geometry changed without a state update (scrolling, `scrollTo`): the next frame
+     /// must lay out again. Cleared by `layout(in:)`.
+     public private(set) var layoutRequested = false
+diff --git a/Sources/SwiftUIWebCore/Runtime/ScrollNodes.swift b/Sources/SwiftUIWebCore/Runtime/ScrollNodes.swift
+index d0fdb97..6587708 100644
+--- a/Sources/SwiftUIWebCore/Runtime/ScrollNodes.swift
++++ b/Sources/SwiftUIWebCore/Runtime/ScrollNodes.swift
+@@ -43,6 +43,14 @@ package protocol _Scrollable: AnyObject {
+     func beginMomentum(velocity: CGSize)
+     /// Whether momentum is still carrying the content.
+     var isDecelerating: Bool { get }
++    /// Takes `delta` the scroll views could not consume: the content is pulled past its edge
++    /// (iOS). Returns the part no axis here bounces for.
++    /// `held` while a finger is down.
++    func overscroll(by delta: CGSize, held: Bool) -> CGSize
++    /// How far the content is drawn past its edges; positive past the end.
++    var overscroll: CGSize { get }
++    /// Nothing holds the content past its edge any more: it springs back.
++    func endOverscroll()
+     /// A finger pulling the content down past its top: the scroll view takes the distance
+     /// (`refreshable`); returns whether it did.
+     func pull(by distance: CGFloat) -> Bool
+@@ -81,6 +89,9 @@ package protocol _SwipeWheelReceiving: AnyObject {
+ /// (fixture `scroll/children`), which is the single content node placed at `-contentOffset`.
+ @MainActor
+ extension _Scrollable {
++    package var overscroll: CGSize { .zero }
++    package func overscroll(by delta: CGSize, held: Bool) -> CGSize { delta }
++    package func endOverscroll() {}
+     package func pull(by distance: CGFloat) -> Bool { false }
+     package func endPull() {}
+     package func beginTracking() {}
+@@ -141,6 +152,11 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+         }
+     }
+     private var hasPublished = false
++    /// The pull past an edge on each axis, and whether the spring is bringing it back.
++    private var bandX = RubberBand(), bandY = RubberBand()
++    private var bandReturns = false
++    /// Nested `scroll(by:)` calls: a navigation bar collapsing moves the offset from inside one.
++    private var scrollDepth = 0
+     /// The content offset when the gesture began (behaviours limit how far a gesture settles).
+     private var trackingStartOffset = CGPoint.zero
+     /// A scroll target behaviour carrying the content to its target.
+@@ -387,7 +403,7 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+     /// Where the content's top-left sits: the safe-area inset, scrolled by the offset; content
+     /// shorter than the viewport is placed by the alignment anchor (`scroll/anchor-roles`).
+     private var contentOrigin: CGPoint {
+-        var origin = CGPoint(x: contentInsets.leading - contentOffset.x, y: contentInsets.top - contentOffset.y + refreshOffset)
++        var origin = CGPoint(x: contentInsets.leading - contentOffset.x - overscroll.width, y: contentInsets.top - contentOffset.y - overscroll.height + refreshOffset)
+         if let anchor = environment._defaultScrollAnchorForAlignment {
+             for axis in Axis.allCases where axes.contains(Axis.Set(axis)) {
+                 let available = frame.size[axis] - insetsAlong(axis)
+@@ -434,7 +450,7 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+     /// The geometry as `ScrollGeometry` reports it: the offset from the content's origin
+     /// (negative at rest under an inset) and the inset container (`scroll/geometry`).
+     package var scrollGeometry: ScrollGeometry {
+-        ScrollGeometry(contentOffset: CGPoint(x: contentOffset.x - contentInsets.leading, y: contentOffset.y - contentInsets.top),
++        ScrollGeometry(contentOffset: CGPoint(x: contentOffset.x + overscroll.width - contentInsets.leading, y: contentOffset.y + overscroll.height - contentInsets.top),
+                        contentSize: contentSize, contentInsets: contentInsets,
+                        containerSize: CGSize(width: max(0, frame.width - insetsAlong(.horizontal)), height: max(0, frame.height - insetsAlong(.vertical))))
+     }
+@@ -694,6 +710,19 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+         let mirrored = mirrorsPlacements
+         var delta = delta
+         if mirrored { delta.width = -delta.width }
++        // Content past its edge comes back to it before it scrolls the other way.
++        if bandX.isActive || bandY.isActive {
++            let before = overscroll
++            delta.width = bandX.giveBack(delta.width)
++            delta.height = bandY.giveBack(delta.height)
++            if overscroll != before {
++                runtime.noteScrolled(self)
++                runtime.requestLayout(invalidatingSizes: false)
++            }
++        }
++        let start = contentOffset
++        scrollDepth += 1
++        defer { scrollDepth -= 1 }
+         var remaining = delta
+         var offset = contentOffset
+         let maximum = maximumOffset
+@@ -718,10 +747,46 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+                 runtime.animate(self)
+             }
+             updatePositionBinding()
++            if scrollDepth == 1, axes.contains(.vertical), environment._tabBarMinimizeBehavior != .automatic,
++               runtime.tabBarMinimizer.scrolled(by: offset.y - start.y, to: offset.y, behavior: environment._tabBarMinimizeBehavior) {
++                runtime.requestFullLayout()
++            }
+         }
+         return remaining
+     }
+ 
++    // MARK: Bouncing past the edges (iOS)
++
++    /// How far the content is drawn past its edges; positive past the end.
++    package var overscroll: CGSize {
++        guard bandX.isActive || bandY.isActive else { return .zero }
++        let constant = environment.platformProfile.metrics.refreshRubberBandConstant
++        return CGSize(width: bandX.distance(length: frame.width, constant: constant), height: bandY.distance(length: frame.height, constant: constant))
++    }
++
++    private func bounces(_ axis: Axis) -> Bool {
++        guard environment.platformProfile.isIOS, isScrollEnabled, axes.contains(Axis.Set(axis)) else { return false }
++        let behavior = axis == .horizontal ? environment.horizontalScrollBounceBehavior : environment.verticalScrollBounceBehavior
++        return behavior != .basedOnSize || maximumOffset[axis] > 0
++    }
++
++    package func overscroll(by delta: CGSize, held: Bool) -> CGSize {
++        var rest = delta
++        if delta.width != 0, bounces(.horizontal) { bandX.pull(by: mirrorsPlacements ? -delta.width : delta.width, held: held); rest.width = 0 }
++        if delta.height != 0, bounces(.vertical) { bandY.pull(by: delta.height, held: held); rest.height = 0 }
++        guard rest != delta else { return delta }
++        if held { bandReturns = false }
++        runtime.noteScrolled(self)
++        runtime.requestLayout(invalidatingSizes: false)
++        return rest
++    }
++
++    package func endOverscroll() {
++        guard bandX.isActive || bandY.isActive else { return }
++        bandReturns = true
++        runtime.animate(self)
++    }
++
+     package func beginTracking() {
+         stopScrollAnimation()
+         settle = nil
+@@ -787,10 +852,12 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+         runtime.animate(self)
+     }
+ 
+-    package var isDecelerating: Bool { velocity != .zero || settle != nil }
++    package var isDecelerating: Bool { velocity != .zero || settle != nil || bandReturns }
+ 
+     package func stopMomentum() {
+         velocity = .zero
++        // A finger landing on bouncing content holds it where it is.
++        bandReturns = false
+         settle = nil
+         indicatorHold = PlatformMetrics.scrollerHoldSeconds
+     }
+@@ -876,8 +943,10 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+         if velocity != .zero {
+             let step = CGSize(width: velocity.width * elapsed, height: velocity.height * elapsed)
+             let remaining = scroll(by: step)
+-            // Momentum stops at an edge (no rubber band, see the element doc) and below a floor.
++            // Momentum bounces at an edge on iOS, stops there elsewhere, and stops below a floor.
+             let decay = _decay(PlatformMetrics.scrollDecelerationRate, milliseconds: elapsed * 1000)
++            if remaining.height != 0, bounces(.vertical) { bandY.strike(velocity: velocity.height); bandReturns = true }
++            if remaining.width != 0, bounces(.horizontal) { bandX.strike(velocity: mirrorsPlacements ? -velocity.width : velocity.width); bandReturns = true }
+             velocity = CGSize(width: remaining.width == 0 ? velocity.width * decay : 0,
+                               height: remaining.height == 0 ? velocity.height * decay : 0)
+             if abs(velocity.width) < PlatformMetrics.scrollVelocityFloor { velocity.width = 0 }
+@@ -885,6 +954,14 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+             if velocity != .zero { animating = true } else if phase == .decelerating { phase = .idle }
+             indicatorHold = PlatformMetrics.scrollerHoldSeconds
+         }
++        if bandReturns {
++            let movesX = bandX.advance(elapsed: elapsed), movesY = bandY.advance(elapsed: elapsed)
++            bandReturns = movesX || movesY
++            runtime.noteScrolled(self)
++            runtime.requestLayout(invalidatingSizes: false)
++            indicatorHold = PlatformMetrics.scrollerHoldSeconds
++            animating = true
++        }
+         if indicatorOpacity > 0 {
+             if indicatorHold > 0 {
+                 indicatorHold = max(0, indicatorHold - elapsed)
+@@ -917,6 +994,7 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+             context.clipRect = context.clipRect.map { $0.intersection(bounds) } ?? bounds
+         }
+         paintChildren(into: &list, context: context)
++        paintEdgeEffects(into: &list, context: context)
+         if clips { list.append(.restore) }
+         paintIndicators(into: &list, context: context)
+         if let indicator = refreshIndicator?.layoutChildren.first, refreshOffset > 0 {
+@@ -924,6 +1002,51 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+         }
+     }
+ 
++    /// `scrollEdgeEffectStyle` (iOS 26): where content has scrolled under an edge it blurs and
++    /// fades into the background (soft), or ends at a line under a bar (hard). Only a style the
++    /// app asked for is drawn. The band reaches under the bar over that edge; the extent, blur
++    /// and opacity are approximations.
++    private func paintEdgeEffects(into list: inout DisplayList, context: PaintContext) {
++        let styles = environment._scrollEdgeEffects
++        guard environment.platformProfile.isIOS, !styles.isEmpty else { return }
++        let bounds = absoluteBounds(context), safe = safeAreaOverlap
++        let maximum = maximumOffset
++        for (edge, style) in [(Edge.top, styles.top), (.bottom, styles.bottom)] {
++            guard let style, style != .automatic, axes.contains(.vertical) else { continue }
++            let hidden = edge == .top ? contentOffset.y : maximum.y - contentOffset.y
++            let strength = min(1, max(0, hidden / 18))
++            guard strength > 0 else { continue }
++            let bar = edge == .top ? safe.top + environment._navigationBarOverhang : safe.bottom
++            let background = environment._windowBackground
++            let start = edge == .top ? bounds.minY - environment._navigationBarOverhang : bounds.maxY
++            func band(_ height: CGFloat) -> CGRect {
++                CGRect(x: bounds.minX, y: edge == .top ? start : start - height, width: bounds.width, height: height)
++            }
++            if style == .hard {
++                guard bar > 0 else { continue }
++                list.append(.backdropBlur(Path(band(bar)), bounds: band(bar), radius: 12 * strength))
++                list.append(.fillRect(band(bar), background.multiplyingAlpha(by: 0.82 * strength)))
++                let line = band(bar)
++                list.append(.fillRect(CGRect(x: line.minX, y: edge == .top ? line.maxY - 0.5 : line.minY, width: line.width, height: 0.5),
++                                      environment._ink(0.18 * strength)))
++                continue
++            }
++            let height = bar + 30
++            // Each narrower band blurs again, so the blur grows towards the edge.
++            for fraction in [0.8, 0.55, 0.3] as [CGFloat] {
++                let rect = band(height * fraction)
++                list.append(.backdropBlur(Path(rect), bounds: rect, radius: 1.6 * strength))
++            }
++            let whole = band(height)
++            let near = edge == .top ? whole.minY : whole.maxY, far = edge == .top ? whole.maxY : whole.minY
++            list.append(.fillGradient(Path(whole), DisplayGradient(kind: .linear(start: CGPoint(x: whole.minX, y: near), end: CGPoint(x: whole.minX, y: far)), stops: [
++                .init(location: 0, color: background.multiplyingAlpha(by: 0.92 * strength)),
++                .init(location: 0.45, color: background.multiplyingAlpha(by: 0.55 * strength)),
++                .init(location: 1, color: background.multiplyingAlpha(by: 0)),
++            ])))
++        }
++    }
++
+     /// Overlay scrollers: a knob on the trailing edge of each scrollable axis, shown only while
+     /// scrolling: a 7 pt black core at half opacity in a 1 pt white halo, 2 pt from the trailing
+     /// edge and 4 pt from the ends of the track (measured from `NSScroller.drawKnob`; the hold
+@@ -934,6 +1057,7 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+         let shows = showsIndicators
+         let thickness = PlatformMetrics.scrollerThickness, inset = PlatformMetrics.scrollerInset, endInset = PlatformMetrics.scrollerEndInset
+         let halo = PlatformMetrics.scrollerHaloWidth
++        let inverted = environment.platformProfile.isIOS && environment.colorScheme == .dark
+         let margins = environment._contentMargins.indicators
+         // The track stops at the safe area (a bar or `safeAreaInset` the content runs under).
+         let safe = safeAreaOverlap
+@@ -943,16 +1067,17 @@ package final class ScrollNode<Content: View>: LayoutNode<ScrollView<Content>>,
+             let trailingMargin = (axis == .horizontal ? margins.trailing : margins.bottom) + (axis == .horizontal ? safe.trailing : safe.bottom)
+             let track = viewport - 2 * endInset - leadingMargin - trailingMargin
+             guard content > viewport, track > 0 else { continue }
+-            let knob = min(track, max(PlatformMetrics.scrollerMinimumKnobLength, track * viewport / content))
++            // Past an edge the knob shortens against that end of the track, as UIKit's does.
++            let knob = max(thickness, min(track, max(PlatformMetrics.scrollerMinimumKnobLength, track * viewport / content)) - abs(overscroll[axis]))
+             let position = endInset + leadingMargin + (track - knob) * (contentOffset[axis] / (content - viewport))
+             let across = axis == .vertical ? margins.trailing : margins.bottom
+             let rect = axis == .vertical
+                 ? CGRect(x: frame.width - inset - thickness - across, y: position, width: thickness, height: knob)
+                 : CGRect(x: position, y: frame.height - inset - thickness - across, width: knob, height: thickness)
+             list.append(.fillRRect(context.absoluteRect(rect.insetBy(dx: -halo, dy: -halo)), cornerRadius: thickness / 2 + halo,
+-                                   PlatformMetrics.scrollerHalo.multiplyingAlpha(by: indicatorOpacity)))
++                                   (inverted ? RGBA(red: 0, green: 0, blue: 0, alpha: PlatformMetrics.scrollerHalo.alpha) : PlatformMetrics.scrollerHalo).multiplyingAlpha(by: indicatorOpacity)))
+             list.append(.fillRRect(context.absoluteRect(rect), cornerRadius: thickness / 2,
+-                                   PlatformMetrics.scrollerKnob.multiplyingAlpha(by: indicatorOpacity)))
++                                   (inverted ? RGBA(red: 1, green: 1, blue: 1, alpha: PlatformMetrics.scrollerKnob.alpha) : PlatformMetrics.scrollerKnob).multiplyingAlpha(by: indicatorOpacity)))
+         }
+     }
+ 
+@@ -1103,7 +1228,30 @@ extension Runtime {
+             delta = host.tree.scrollWheel(by: delta, at: CGPoint(x: point.x - origin.x, y: point.y - origin.y))
+             if delta == .zero { return }
+         }
+-        scroll(by: delta, at: point)
++        let nodes = scrollableNodes(at: point)
++        stretch(by: scroll(by: delta, through: nodes), nodes)
++    }
++
++    /// The part of `scrollWheel` past the edges, for a host whose own scroll views come first.
++    /// Returns whether a scroll view stretched.
++    @discardableResult
++    package func bounceWheel(by delta: CGSize, at point: CGPoint) -> Bool {
++        stretch(by: delta, scrollableNodes(at: point))
++    }
++
++    @discardableResult
++    private func stretch(by delta: CGSize, _ nodes: [ViewNode & _Scrollable]) -> Bool {
++        guard delta != .zero, !rootEnvironment.accessibilityReduceMotion else { return false }
++        // Only a wheel that was already at the edge, or keeps pushing on it, stretches the
++        // content. The spring pulls throughout, so a trackpad's own momentum dies out against it.
++        let pull = CGSize(width: delta.width * 0.5, height: delta.height * 0.5)
++        var rest = pull
++        for node in nodes where rest != .zero {
++            let left = node.overscroll(by: rest, held: false)
++            if left != rest { node.endOverscroll() }
++            rest = left
++        }
++        return rest != pull
+     }
+ 
+     /// The deepest list under `point` that takes sideways scrolls as swipes.
+@@ -1137,6 +1285,10 @@ extension Runtime {
+     public func advanceScrollAnimations(elapsed: Double) -> Bool {
+         animatingScrollNodes.removeAll { !$0.isMounted }
+         animatingScrollNodes = animatingScrollNodes.filter { $0.advance(elapsed: elapsed) }
++        if tabBarMinimizer.advance(elapsed: elapsed, animated: !rootEnvironment.accessibilityReduceMotion) {
++            requestFullLayout()
++            return true
++        }
+         return !animatingScrollNodes.isEmpty
+     }
+ 
+@@ -1189,7 +1341,12 @@ extension Runtime {
+         let delta = CGSize(width: state.last.x - point.x, height: state.last.y - point.y)
+         let remaining = scroll(by: delta, through: state.nodes)
+         // A finger past the top of a refreshable scroll view pulls it (iOS).
+-        if remaining.height < 0, let first = state.nodes.first, first.pull(by: -remaining.height) { }
++        if remaining != .zero {
++            var rest = remaining
++            if rest.height < 0, let first = state.nodes.first, first.pull(by: -rest.height) { rest.height = 0 }
++            // The innermost scroll view that bounces along the axis takes the rest.
++            for node in state.nodes where rest != .zero { rest = node.overscroll(by: rest, held: true) }
++        }
+         let dt = time - state.lastTime
+         if dt > 0 {
+             let sample = CGSize(width: delta.width / dt, height: delta.height / dt)
+@@ -1207,6 +1364,7 @@ extension Runtime {
+     package func endPan(time: Double) -> Bool {
+         guard let state = pan else { return false }
+         pan = nil
++        for node in state.nodes { node.endOverscroll() }
+         guard state.active else {
+             state.nodes.first?.endTracking(velocity: .zero)
+             return false
+diff --git a/Sources/SwiftUIWebCore/Runtime/TabBarMinimizer.swift b/Sources/SwiftUIWebCore/Runtime/TabBarMinimizer.swift
+new file mode 100644
+index 0000000..b9a5345
+--- /dev/null
++++ b/Sources/SwiftUIWebCore/Runtime/TabBarMinimizer.swift
+@@ -0,0 +1,79 @@
++// `tabBarMinimizeBehavior`: scrolling a tab's content shrinks the iOS tab bar to the selected
++// tab's symbol, scrolling back or tapping the symbol restores it.
++
++/// The tab bar's state in one window.
++@MainActor
++public final class TabBarMinimizer {
++    /// Hosts that draw the tab bar themselves follow the state here.
++    public static var onChange: ((Bool) -> Void)?
++
++    public private(set) var isMinimized = false
++    /// 0 for the full bar, 1 for the minimized one, a little beyond either as the spring lands.
++    package private(set) var progress: Double = 0
++    private var velocity: Double = 0
++    private var travel: CGFloat = 0
++
++    /// How far the content moves in one direction before the bar reacts (unmeasured).
++    package static let threshold: CGFloat = 24
++
++    /// The bar that minimized last.
++    private static weak var current: TabBarMinimizer?
++
++    package init() {}
++
++    /// Restores the whole bar, for a host that draws the bar itself.
++    public static func restore() { if current?.set(false) == true { current?.onRestore?() } }
++    package var onRestore: (() -> Void)?
++
++    /// The user moved content by `delta` (positive towards the end) to `offset`. Returns
++    /// whether the state changed.
++    package func scrolled(by delta: CGFloat, to offset: CGFloat, behavior: TabBarMinimizeBehavior) -> Bool {
++        guard behavior == .onScrollDown || behavior == .onScrollUp, delta != 0 else { return false }
++        if (delta < 0) != (travel < 0) { travel = 0 }
++        travel += delta
++        // The top of the content always shows the whole bar.
++        if behavior == .onScrollDown, offset <= 0 { return set(false) }
++        guard abs(travel) >= Self.threshold else { return false }
++        return set((travel > 0) == (behavior == .onScrollDown))
++    }
++
++    /// Sets the state (`false` when the minimized bar is tapped or a tab is chosen).
++    @discardableResult
++    package func set(_ minimized: Bool) -> Bool {
++        travel = 0
++        guard minimized != isMinimized else { return false }
++        isMinimized = minimized
++        Self.current = self
++        Self.onChange?(minimized)
++        return true
++    }
++
++    /// Advances the spring (response 0.35, damping 0.82); true while it moves.
++    package func advance(elapsed: Double, animated: Bool) -> Bool {
++        let target: Double = isMinimized ? 1 : 0
++        guard progress != target || velocity != 0 else { return false }
++        if animated {
++            let w = 2 * Double.pi / 0.35, zeta = 0.82
++            var left = min(elapsed, 0.1)
++            while left > 0 {   // small steps keep the explicit integration stable
++                let dt = min(left, 0.004)
++                velocity += (w * w * (target - progress) - 2 * zeta * w * velocity) * dt
++                progress += velocity * dt
++                left -= dt
++            }
++            if abs(progress - target) > 0.002 || abs(velocity) > 0.02 { return true }
++        }
++        progress = target
++        velocity = 0
++        return true   // one more frame draws the final state
++    }
++}
++
++private struct TabBarMinimizeBehaviorKey: EnvironmentKey { static let defaultValue = TabBarMinimizeBehavior.automatic }
++
++extension EnvironmentValues {
++    package var _tabBarMinimizeBehavior: TabBarMinimizeBehavior {
++        get { self[TabBarMinimizeBehaviorKey.self] }
++        set { self[TabBarMinimizeBehaviorKey.self] = newValue }
++    }
++}
+diff --git a/Sources/SwiftUIWebCore/Runtime/TabViewNodes.swift b/Sources/SwiftUIWebCore/Runtime/TabViewNodes.swift
+index 0095613..ba4b5cc 100644
+--- a/Sources/SwiftUIWebCore/Runtime/TabViewNodes.swift
++++ b/Sources/SwiftUIWebCore/Runtime/TabViewNodes.swift
+@@ -69,6 +69,8 @@ package final class TabViewNode: LayoutNode<_TabViewPrimitive>, _Interactive, _K
+ 
+     package private(set) var tabs: [Tab] = []
+     package private(set) var bar: CGRect = .zero
++    /// The last layout's `bottomBar`: a press arrives outside the window's own metrics.
++    private var placedAtBottom = false
+     private var selectedIndex: Int?
+ 
+     package init(_ context: _NodeContext<_TabViewPrimitive>) {
+@@ -156,16 +158,49 @@ package final class TabViewNode: LayoutNode<_TabViewPrimitive>, _Interactive, _K
+         let selected = tabs.firstIndex { view.selection.isSelected($0.tag) } ?? (tabs.isEmpty ? nil : 0)
+         let labelWidth = tabs.compactMap { $0.shown?.sizeThatFits(.unspecified).width }.max() ?? 0
+         let geometry = Self.bottomBarGeometry(count: tabs.count, labelWidth: labelWidth, windowWidth: size.width)
+-        let bar = CGRect(x: (size.width - geometry.barWidth) / 2, y: size.height - PlatformMetrics.tabBarCapsuleBottomInset - PlatformMetrics.tabBarCapsuleHeight,
++        var bar = CGRect(x: (size.width - geometry.barWidth) / 2, y: size.height - PlatformMetrics.tabBarCapsuleBottomInset - PlatformMetrics.tabBarCapsuleHeight,
+                          width: geometry.barWidth, height: PlatformMetrics.tabBarCapsuleHeight)
+         let pillHeight = PlatformMetrics.tabPillSize.height
+         for index in tabs.indices {
+             let x = bar.minX + PlatformMetrics.tabPillEdge + geometry.pitch * CGFloat(index)
+             tabs[index].segment = CGRect(x: x, y: bar.minY + PlatformMetrics.tabPillTop, width: geometry.pillWidth, height: pillHeight)
+         }
++        // Minimized, the capsule is a circle on the leading side with the selected symbol. The
++        // other pills travel to it.
++        let progress = CGFloat(minimizing)
++        if progress != 0, let selected {
++            let small = Self.minimizedBar(in: size, mirrored: environment.layoutDirection == .rightToLeft)
++            func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * progress }
++            func mix(_ a: CGRect, _ b: CGRect) -> CGRect {
++                CGRect(x: mix(a.minX, b.minX), y: mix(a.minY, b.minY), width: max(0, mix(a.width, b.width)), height: max(0, mix(a.height, b.height)))
++            }
++            bar = mix(bar, small)
++            let inset = PlatformMetrics.tabPillTop
++            for index in tabs.indices {
++                // The others bunch up beside the selected one as they fade.
++                let target = small.insetBy(dx: inset, dy: inset).offsetBy(dx: CGFloat(index - selected) * 14, dy: 0)
++                tabs[index].segment = mix(tabs[index].segment, target)
++            }
++        }
+         return (tabs, bar, selected)
+     }
+ 
++    /// How far the bar is minimized (`tabBarMinimizeBehavior`), 0 to 1 with a little overshoot.
++    private var minimizing: Double {
++        let behavior = environment._tabBarMinimizeBehavior
++        return behavior == .onScrollDown || behavior == .onScrollUp ? runtime.tabBarMinimizer.progress : 0
++    }
++
++    /// The minimized capsule: a circle `minimizedDiameter` wide at the leading margin
++    /// (approximate).
++    package static let minimizedDiameter: CGFloat = 50
++    package static func minimizedBar(in size: CGSize, mirrored: Bool) -> CGRect {
++        let inset = PlatformMetrics.tabBarCapsuleMinimumSideInset
++        return CGRect(x: mirrored ? size.width - inset - minimizedDiameter : inset,
++                      y: size.height - PlatformMetrics.tabBarCapsuleBottomInset - minimizedDiameter,
++                      width: minimizedDiameter, height: minimizedDiameter)
++    }
++
+     /// The bottom bar's widths for `count` tabs whose longest label is `labelWidth` wide.
+     package static func bottomBarGeometry(count: Int, labelWidth: CGFloat, windowWidth: CGFloat) -> (barWidth: CGFloat, pillWidth: CGFloat, pitch: CGFloat) {
+         guard count > 0 else { return (0, 0, 0) }
+@@ -232,6 +267,7 @@ package final class TabViewNode: LayoutNode<_TabViewPrimitive>, _Interactive, _K
+     }
+ 
+     override package func layoutContents(proposal: ProposedViewSize) {
++        placedAtBottom = bottomBar
+         if bottomBar { layoutBottomBar(); return }
+         let plan = plan(width: frame.width)
+         tabs = plan.tabs
+@@ -262,7 +298,8 @@ package final class TabViewNode: LayoutNode<_TabViewPrimitive>, _Interactive, _K
+             let pill = tab.segment
+             if let icon = tab.icon {
+                 let size = icon.sizeThatFits(.unspecified)
+-                icon.place(at: CGPoint(x: pill.midX - size.width / 2, y: pill.minY + PlatformMetrics.tabIconCentre - size.height / 2), anchor: .topLeading,
++                let centre = PlatformMetrics.tabIconCentre + (pill.height / 2 - PlatformMetrics.tabIconCentre) * CGFloat(minimizing)
++                icon.place(at: CGPoint(x: pill.midX - size.width / 2, y: pill.minY + centre - size.height / 2), anchor: .topLeading,
+                            proposal: ProposedViewSize(size), by: self)
+             }
+             if let shown = tab.shown {
+@@ -350,6 +387,8 @@ package final class TabViewNode: LayoutNode<_TabViewPrimitive>, _Interactive, _K
+             let content = tabs[selectedIndex].node
+             content.paint(into: &list, context: context.child(at: content.presentedFrame))
+         }
++        // The labels and the other tabs are gone by the time a minimizing bar is half way.
++        let whole = min(1, max(0, 1 - 2 * minimizing))
+         // The glass reaches `tabBarGlassOutset` past the capsule the pills are laid out in
+         // (ios/tabs/basic, iOS 27.2: its rim 2.5 pt outside on every side, 275 × 63 for three tabs).
+         let outset = PlatformMetrics.tabBarGlassOutset
+@@ -383,12 +422,23 @@ package final class TabViewNode: LayoutNode<_TabViewPrimitive>, _Interactive, _K
+         }
+         if let selectedIndex, selectedIndex < tabs.count {
+             let pill = context.absoluteRect(tabs[selectedIndex].segment)
+-            list.append(.fillRRect(pill, cornerRadius: pill.height / 2, black(PlatformMetrics.tabPillAlpha)))
++            // The minimized circle has no pill.
++            list.append(.fillRRect(pill, cornerRadius: pill.height / 2, black(PlatformMetrics.tabPillAlpha * whole)))
+         }
+-        for tab in tabs {
+-            if let icon = tab.icon { icon.paint(into: &list, context: context.child(at: icon.presentedFrame)) }
+-            if let shown = tab.shown { shown.paint(into: &list, context: context.child(at: shown.presentedFrame)) }
+-            if let badge = tab.badgeLabel, let icon = tab.icon {
++        for (index, tab) in tabs.enumerated() {
++            func faded(_ paint: (inout DisplayList) -> Void) {
++                if whole >= 1 { paint(&list); return }
++                guard whole > 0 else { return }
++                list.append(.beginGroup(opacity: whole))
++                paint(&list)
++                list.append(.endGroup)
++            }
++            if let icon = tab.icon {
++                if index == selectedIndex { icon.paint(into: &list, context: context.child(at: icon.presentedFrame)) }
++                else { faded { icon.paint(into: &$0, context: context.child(at: icon.presentedFrame)) } }
++            }
++            if let shown = tab.shown { faded { shown.paint(into: &$0, context: context.child(at: shown.presentedFrame)) } }
++            if whole >= 1, let badge = tab.badgeLabel, let icon = tab.icon {
+                 let capsule = context.absoluteRect(badgeCapsule(for: badge.frame.size, icon: icon.frame))
+                 list.append(.fillRRect(capsule, cornerRadius: capsule.height / 2, PlatformMetrics.tabBadgeFill))
+                 badge.paint(into: &list, context: context.child(at: badge.presentedFrame))
+@@ -402,6 +452,11 @@ package final class TabViewNode: LayoutNode<_TabViewPrimitive>, _Interactive, _K
+     package func pressEnded(inside: Bool) {}
+ 
+     package func pressEnded(inside: Bool, at point: CGPoint) {
++        if placedAtBottom, runtime.tabBarMinimizer.isMinimized {
++            // The minimized bar only brings the whole one back.
++            if inside, enabled, bar.contains(point) { runtime.tabBarMinimizer.set(false); runtime.requestFullLayout() }
++            return
++        }
+         guard inside, enabled, let tab = tabs.first(where: { $0.segment.contains(point) }), tab.isEnabled else { return }
+         view.selection.select(tab.tag)
+         runtime.setNeedsDisplay()
+diff --git a/Sources/SwiftUIWebUIKit/UIHostingController.swift b/Sources/SwiftUIWebUIKit/UIHostingController.swift
+index 34175d3..b1933d0 100644
+--- a/Sources/SwiftUIWebUIKit/UIHostingController.swift
++++ b/Sources/SwiftUIWebUIKit/UIHostingController.swift
+@@ -299,6 +299,9 @@ final class _UIHostingView<Content: View>: UIView {
+     override func _hostedScrollWheel(by delta: CGSize, at point: CGPoint) -> Bool {
+         runtime.scroll(by: delta, at: point) != delta
+     }
++    override func _hostedBounceWheel(by delta: CGSize, at point: CGPoint) -> Bool {
++        runtime.bounceWheel(by: delta, at: point)
++    }
+ 
+     // MARK: Touches
+ 
+diff --git a/Tests/CoreRuntimeTests/IOSScrollEffectsTests.swift b/Tests/CoreRuntimeTests/IOSScrollEffectsTests.swift
+new file mode 100644
+index 0000000..3754302
+--- /dev/null
++++ b/Tests/CoreRuntimeTests/IOSScrollEffectsTests.swift
+@@ -0,0 +1,276 @@
++// Bouncing past the edges, scroll edge effects, the minimizing tab bar and haptics (iOS).
++import Testing
++import SwiftUI
++import SwiftUIWebCore
++import SwiftUIWebHeadless
++import WebGraphics
++
++@Observable private final class Trigger { var value = 0 }
++
++@Suite(.serialized) @MainActor struct IOSScrollEffectsTests {
++    private let size = CGSize(width: 300, height: 400)
++
++    private func runtime<V: View>(_ view: V, profile: PlatformProfile = .iOS) -> Runtime {
++        var environment = EnvironmentValues()
++        environment.platformProfile = profile
++        let runtime = Runtime(environment: environment)
++        runtime.mount(view)
++        runtime.layout(in: size)
++        return runtime
++    }
++
++    private func list(rows: Int = 50) -> some View {
++        ScrollView { Color.blue.frame(width: 300, height: CGFloat(rows) * 20)._probe("content") }
++    }
++
++    private func top(_ runtime: Runtime) -> CGFloat {
++        runtime.layout(in: size)
++        return runtime.probeFrames["content"]?.minY ?? .nan
++    }
++
++    /// Runs frames until nothing moves; returns the content's position at each.
++    private func settle(_ runtime: Runtime, frame: Double = 1.0 / 60) -> [CGFloat] {
++        var positions: [CGFloat] = []
++        while runtime.advanceScrollAnimations(elapsed: frame), positions.count < 2000 { positions.append(top(runtime)) }
++        positions.append(top(runtime))
++        return positions
++    }
++
++    // MARK: The rubber band
++
++    @Test func bandResistsAndReturnsWithoutCrossingTheEdge() {
++        var band = RubberBand()
++        band.pull(by: 100)
++        let first = band.distance(length: 400, constant: 0.55)
++        #expect(first > 40 && first < 55)
++        band.pull(by: 100)
++        #expect(band.distance(length: 400, constant: 0.55) - first < first)
++        // The same after 0.2 s whatever the frame rate.
++        var slow = band, fast = band
++        for _ in 0..<6 { _ = slow.advance(elapsed: 1.0 / 30) }
++        for _ in 0..<24 { _ = fast.advance(elapsed: 1.0 / 120) }
++        #expect(abs(slow.travel - fast.travel) < 0.01)
++        while band.advance(elapsed: 1.0 / 60) { #expect(band.travel >= 0) }
++        #expect(!band.isActive)
++    }
++
++    @Test func aFingerPullsPastBothEdgesAndTheContentReturns() {
++        for (from, to) in [(100.0, 220.0), (300.0, 180.0)] {
++            let runtime = runtime(list())
++            if to < from { runtime.scrollWheel(by: CGSize(width: 0, height: 600), at: CGPoint(x: 150, y: 200)) }
++            let rest = top(runtime)
++            runtime.pointerDown(at: CGPoint(x: 150, y: from), type: .touch, time: 0)
++            runtime.pointerMoved(to: CGPoint(x: 150, y: (from + to) / 2), time: 0.05)
++            runtime.pointerMoved(to: CGPoint(x: 150, y: to), time: 0.1)
++            let pulled = top(runtime) - rest
++            #expect(to > from ? pulled > 20 && pulled < 120 : pulled < -20 && pulled > -120)
++            // Held, it stays.
++            _ = runtime.advanceScrollAnimations(elapsed: 0.2)
++            #expect(top(runtime) - rest == pulled)
++            runtime.pointerUp(at: CGPoint(x: 150, y: to), time: 1)
++            #expect(settle(runtime).last == rest)
++        }
++    }
++
++    @Test func aWheelAtTheEdgeStretchesAndComesBackWhileItStillPushes() {
++        let runtime = runtime(list())
++        let point = CGPoint(x: 150, y: 200)
++        var peak: CGFloat = 0
++        // A trackpad's momentum: smaller and smaller deltas into the top.
++        var delta: CGFloat = -40
++        var last: CGFloat = 0
++        for _ in 0..<90 {
++            runtime.scrollWheel(by: CGSize(width: 0, height: delta), at: point)
++            _ = runtime.advanceScrollAnimations(elapsed: 1.0 / 60)
++            last = top(runtime)
++            peak = max(peak, last)
++            delta *= 0.93
++        }
++        #expect(peak > 15 && peak < 150)
++        #expect(last < peak / 4)
++        #expect(settle(runtime).last == 0)
++    }
++
++    @Test func momentumBouncesAtTheEnd() {
++        let runtime = runtime(list())
++        runtime.scrollWheel(by: CGSize(width: 0, height: 480), at: CGPoint(x: 150, y: 200))
++        #expect(top(runtime) == -480)
++        runtime.pointerDown(at: CGPoint(x: 150, y: 300), type: .touch, time: 0)
++        runtime.pointerMoved(to: CGPoint(x: 150, y: 250), time: 0.02)
++        runtime.pointerUp(at: CGPoint(x: 150, y: 250), time: 0.03)
++        let positions = settle(runtime)
++        #expect(positions.min()! < -605 && positions.min()! > -760)
++        #expect(positions.last == -600)
++    }
++
++    @Test func bounceBehaviorAndPlatformAreRespected() {
++        func pull<V: View>(_ view: V, profile: PlatformProfile = .iOS) -> CGFloat {
++            let runtime = runtime(view, profile: profile)
++            runtime.scrollWheel(by: CGSize(width: 0, height: -60), at: CGPoint(x: 150, y: 200))
++            return top(runtime)
++        }
++        let short = ScrollView { Color.blue.frame(width: 300, height: 100)._probe("content") }
++        #expect(pull(short) > 10)
++        #expect(pull(short.scrollBounceBehavior(.basedOnSize)) == 0)
++        #expect(pull(list().scrollBounceBehavior(.basedOnSize)) > 10)
++        #expect(pull(list().scrollDisabled(true)) == 0)
++        #expect(pull(list(), profile: .macOS) == 0)
++    }
++
++    @Test func theLargeTitleFollowsAPullAndTheIndicatorIsThin() {
++        let runtime = runtime(NavigationStack { list().navigationTitle("Cards") })
++        func commands() -> [DisplayCommand] { runtime.layout(in: size); return runtime.render(scale: 2).commands }
++        func title() -> CGFloat? {
++            for case .drawText("Cards", _, let origin, _) in commands() { return origin.y }
++            return nil
++        }
++        let rest = title()
++        runtime.scrollWheel(by: CGSize(width: 0, height: -60), at: CGPoint(x: 150, y: 250))
++        let pulled = title()
++        #expect(rest != nil && pulled != nil)
++        #expect((pulled ?? 0) - (rest ?? 0) > 10)
++        _ = settle(runtime)
++        #expect(title() == rest)
++        runtime.scrollWheel(by: CGSize(width: 0, height: 30), at: CGPoint(x: 150, y: 250))
++        let bars = commands().compactMap { if case .fillRRect(let rect, _, _) = $0, rect.maxX > 290, rect.width < 10 { return rect } else { return nil } }
++        #expect(bars.contains { $0.width == 3 && $0.maxX == 297 })
++    }
++
++    /// An app's `WindowGroup` runs in a hosting controller, whose wheel comes from UIKit's scene.
++    @Test func aWheelBouncesInsideAHostingController() {
++        let scene = UIKitScene.shared
++        scene.removeAllWindows()
++        scene.configureScreen(size: size, scale: 2)
++        let controller = UIHostingController(rootView: ScrollView { Color(red: 1, green: 0, blue: 0).frame(width: 300, height: 1000) }.ignoresSafeArea().environment(\.platformProfile, .iOS))
++        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
++        window.rootViewController = controller
++        window.makeKeyAndVisible()
++        func top() -> String? {
++            scene.layout(in: size)
++            return scene.render(scale: 2, background: false).commands.map(\.description).first { $0.contains("300, 1000)") }
++        }
++        let rest = top()
++        #expect(rest != nil)
++        scene.scrollWheel(by: CGSize(width: 0, height: -60), at: CGPoint(x: 150, y: 200))
++        #expect(top() != rest)
++        for _ in 0..<300 where controller.view._hostedAdvanceFrame(elapsed: 1.0 / 60) { _ = top() }
++        #expect(top() == rest)
++        // A wheel that can scroll does only that.
++        scene.scrollWheel(by: CGSize(width: 0, height: 60), at: CGPoint(x: 150, y: 200))
++        let scrolled = top()
++        #expect(scrolled != rest)
++        for _ in 0..<60 where controller.view._hostedAdvanceFrame(elapsed: 1.0 / 60) { _ = top() }
++        #expect(top() == scrolled)
++        scene.removeAllWindows()
++    }
++
++    // MARK: Edge effects
++
++    @Test func edgeEffectsAppearOnlyWhereContentHides() {
++        func blurs(_ runtime: Runtime) -> [CGRect] {
++            runtime.layout(in: size)
++            return runtime.render(scale: 2).commands.compactMap { if case .backdropBlur(_, let bounds, _, _) = $0 { return bounds } else { return nil } }
++        }
++        let soft = runtime(list().scrollEdgeEffectStyle(.soft, for: .top))
++        #expect(blurs(soft).isEmpty)
++        soft.scrollWheel(by: CGSize(width: 0, height: 100), at: CGPoint(x: 150, y: 200))
++        #expect(blurs(soft).count == 3)
++        #expect(blurs(soft).allSatisfy { $0.minY == 0 && $0.width == 300 })
++        // At the bottom the effect hides at the end of the content.
++        let bottom = runtime(list().scrollEdgeEffectStyle(.soft, for: .bottom))
++        #expect(blurs(bottom).allSatisfy { $0.maxY == 400 } && blurs(bottom).count == 3)
++        bottom.scrollWheel(by: CGSize(width: 0, height: 600), at: CGPoint(x: 150, y: 200))
++        #expect(blurs(bottom).isEmpty)
++        // Hidden, or never asked for.
++        let hidden = runtime(list().scrollEdgeEffectHidden().scrollEdgeEffectStyle(.soft, for: .top))
++        hidden.scrollWheel(by: CGSize(width: 0, height: 100), at: CGPoint(x: 150, y: 200))
++        #expect(blurs(hidden).isEmpty)
++        let plain = runtime(list())
++        plain.scrollWheel(by: CGSize(width: 0, height: 100), at: CGPoint(x: 150, y: 200))
++        #expect(blurs(plain).isEmpty)
++    }
++
++    // MARK: The tab bar
++
++    private func tabs(_ behavior: TabBarMinimizeBehavior) -> Runtime {
++        runtime(TabView(selection: .constant(1)) {
++            ForEach(0..<3, id: \.self) { index in
++                list().tabItem { Label("Tab", systemImage: "house") }.tag(index)
++            }
++        }.tabBarMinimizeBehavior(behavior))
++    }
++
++    private func bar(_ runtime: Runtime) -> CGRect {
++        _ = settle(runtime)
++        return (runtime.root.descendants(where: { $0 is TabViewNode }).first as? TabViewNode)?.bar ?? .zero
++    }
++
++    @Test func tabBarMinimizesOnScrollDownAndComesBack() {
++        let runtime = tabs(.onScrollDown)
++        let point = CGPoint(x: 150, y: 200)
++        let whole = bar(runtime)
++        // A little scrolling changes nothing.
++        runtime.scrollWheel(by: CGSize(width: 0, height: 10), at: point)
++        #expect(bar(runtime) == whole)
++        runtime.scrollWheel(by: CGSize(width: 0, height: 80), at: point)
++        let small = bar(runtime)
++        #expect(small.width == TabViewNode.minimizedDiameter && small.height == TabViewNode.minimizedDiameter && small.minX == 23)
++        runtime.scrollWheel(by: CGSize(width: 0, height: -40), at: point)
++        #expect(bar(runtime) == whole)
++        // A tap on the minimized bar restores it.
++        runtime.scrollWheel(by: CGSize(width: 0, height: 80), at: point)
++        #expect(bar(runtime) == small)
++        runtime.pointerDown(at: CGPoint(x: small.midX, y: small.midY), type: .touch, time: 0)
++        runtime.pointerUp(at: CGPoint(x: small.midX, y: small.midY), time: 0.05)
++        #expect(bar(runtime) == whole)
++        // So does the top, and pulling past it does not minimize it again.
++        runtime.scrollWheel(by: CGSize(width: 0, height: 80), at: point)
++        runtime.scrollWheel(by: CGSize(width: 0, height: -600), at: point)
++        #expect(bar(runtime) == whole)
++        runtime.scrollWheel(by: CGSize(width: 0, height: -100), at: point)
++        #expect(bar(runtime) == whole)
++    }
++
++    @Test func otherTabBarBehaviorsHold() {
++        let point = CGPoint(x: 150, y: 200)
++        for behavior in [TabBarMinimizeBehavior.automatic, .never] {
++            let runtime = tabs(behavior)
++            let whole = bar(runtime)
++            runtime.scrollWheel(by: CGSize(width: 0, height: 200), at: point)
++            #expect(bar(runtime) == whole)
++        }
++        let up = tabs(.onScrollUp)
++        let whole = bar(up)
++        up.scrollWheel(by: CGSize(width: 0, height: 200), at: point)
++        #expect(bar(up) == whole)
++        up.scrollWheel(by: CGSize(width: 0, height: -80), at: point)
++        #expect(bar(up).width == TabViewNode.minimizedDiameter)
++    }
++
++    // MARK: Haptics
++
++    @Test func sensoryFeedbackReportsEachChange() {
++        var played: [HapticFeedback] = []
++        HapticFeedback.handler = { played.append($0) }
++        defer { HapticFeedback.handler = nil }
++        struct Host: View {
++            let trigger: Trigger
++            var body: some View {
++                Text("x").sensoryFeedback(.success, trigger: trigger.value)
++                    .sensoryFeedback(.selection, trigger: trigger.value) { old, new in new > 1 }
++                    .sensoryFeedback(trigger: trigger.value) { _, new in new == 2 ? .impact(weight: .heavy, intensity: 0.5) : nil }
++            }
++        }
++        let trigger = Trigger()
++        let runtime = runtime(Host(trigger: trigger))
++        #expect(played.isEmpty)
++        trigger.value = 1
++        runtime.layout(in: size)
++        runtime.layout(in: size)
++        #expect(played == [.notification(.success)])
++        trigger.value = 2
++        runtime.layout(in: size)
++        runtime.layout(in: size)
++        #expect(played.count == 4 && played.contains(.selection) && played.contains(.impact(.heavy, intensity: 0.5)))
++    }
++}

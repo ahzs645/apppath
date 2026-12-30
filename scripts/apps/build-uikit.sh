@@ -2,14 +2,27 @@
 # Swift 6.4.4 and swift-6.4.4-RELEASE_wasm. All generated files stay in disposable directories.
 set -euo pipefail
 root="$PWD"
-ref=987c6bd89042acd31d147f297898a1fbb6a173c6
+ref=46bd8402fa113ff47eda08cf617eb8f2b33592f1
 dir="$root/.runtimes/mobile-uikit"
-if [[ ! -d "$dir/.git" ]]; then
-  git init -q "$dir"
-  git -C "$dir" fetch --depth=1 https://github.com/iamcgn/swiftui-web.git "$ref"
-  git -C "$dir" checkout -q --detach "$ref"
+[[ -d "$dir/.git" ]] || git init -q "$dir"
+# Changes to the framework itself live here as patches. Start from the pinned
+# files so that an edited patch replaces its previous version, and leave the
+# modification times alone when nothing changed.
+patches="$(cat "$root"/scripts/apps/uikit/patches/*.patch)"
+if [[ "$(git -C "$dir" rev-parse -q --verify HEAD || true)" != "$ref" || "$patches" != "$(cat "$dir/.git/apppath.patch" 2>/dev/null)" ]]; then
+  if [[ -f "$dir/.git/apppath.patch" ]]; then
+    # Files which the previous patch added are unknown to git.
+    git -C "$dir" apply --numstat "$dir/.git/apppath.patch" | cut -f3 |
+      while read -r file; do git -C "$dir" ls-files --error-unmatch "$file" >/dev/null 2>&1 || rm -f "$dir/$file"; done
+    rm "$dir/.git/apppath.patch"
+  fi
+  git -C "$dir" cat-file -e "$ref^{commit}" 2>/dev/null ||
+    git -C "$dir" fetch -q --depth=1 https://github.com/iamcgn/swiftui-web.git "$ref"
+  git -C "$dir" checkout -q --force --detach "$ref"
+  printf '%s\n' "$patches" > "$dir/.git/apppath.next"
+  git -C "$dir" apply --whitespace=nowarn "$dir/.git/apppath.next"
+  mv "$dir/.git/apppath.next" "$dir/.git/apppath.patch"
 fi
-[[ "$(git -C "$dir" rev-parse HEAD)" == "$ref" ]] || { echo 'Check mobile UIKitWeb revision' >&2; exit 1; }
 sources="$(realpath "${MOBILE_SOURCES:-.sources/mobile}")"
 ios="$sources/tcger/mobile-apps/ios/TCGer/TCGer"
 pkg=Examples/AppPathUIKit
