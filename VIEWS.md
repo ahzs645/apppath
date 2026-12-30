@@ -21,7 +21,8 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 | TCGer iOS preview        |           80 | 36 sample screens, 15 navigation paths and 29 additional search cases            |
 | TCGer card picker        |           72 | 8 first choices and 64 ordered pairs, including 8 repeated choices               |
 | TCGer instant preview    |           27 | [Sample screens](scripts/apps/INSTANT.md) drawn from the Swift source            |
-| **Total**                |      **835** | **656 PGMaps and 179 TCGer**                                                     |
+| TCGer for Android        |           14 | [Its own Compose screens](scripts/apps/ANDROID.md) with sample cards             |
+| **Total**                |      **849** | **656 PGMaps, 179 TCGer and 14 TCGer for Android**                               |
 
 A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 

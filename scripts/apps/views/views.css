@@ -27,6 +27,7 @@ h1{font-size:23px;letter-spacing:-.9px;font-weight:680}
 #count,.position{font-variant-numeric:tabular-nums}
 #count{font-size:12px;font-weight:560;color:var(--muted)}
 #apps{background:#eff2f1;border-radius:12px;padding:4px;gap:4px;margin:4px 0}
+body[data-kind=android] .ios-only{display:none!important}
 #apps button{flex:1;color:var(--muted);font-weight:620;font-size:14px;min-height:35px;border-radius:9px}
 #apps [aria-pressed=true]{color:var(--ink);background:#fff;box-shadow:0 1px 4px #1a42341e,0 0 0 1px #14282408}
 .search,select{width:100%;min-height:41px;border-radius:11px;border:1px solid #d7dfdc;background:#fff;padding:0 11px}
@@ -98,7 +99,7 @@ iframe{width:var(--phone-w,402px);height:var(--phone-h,874px);display:block;tran
 #stage[data-solid]{cursor:grab;touch-action:none}
 #stage[data-turning]{cursor:grabbing}
 .device[data-solid]{position:absolute;left:0;top:0;transform-origin:0 0;background:none;box-shadow:none;border-radius:0;pointer-events:none}
-.device[data-solid] #phone{overflow:visible;pointer-events:auto;cursor:auto}
+.device[data-solid] #phone{background:var(--behind,#fff);overflow:visible;pointer-events:auto;cursor:auto}
 .device[data-solid] #picker{pointer-events:auto}
 .device[data-solid] iframe{background:#000}
 .solid-body{position:absolute;inset:0;z-index:3;pointer-events:none}

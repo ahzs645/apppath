@@ -1,5 +1,7 @@
 // What VoiceOver would say for each part of the screen, in the order of the
 // app's own elements. It is read from the names and roles that the app gives.
+import { inside } from '../atlas/screen.js';
+
 const spoken = {
   button: 'button',
   link: 'link',
@@ -66,7 +68,7 @@ function state(el, role) {
 
 export function readAloud(view) {
   if (view.appPathInstant) return view.appPathInstant.speech();
-  const doc = view.document;
+  const doc = inside(view.document);
   const { innerWidth: w, innerHeight: h } = view;
   const items = [];
   const shown = (el) => el.getClientRects().length && !el.closest('[aria-hidden=true],[inert],[hidden]');
@@ -76,7 +78,8 @@ export function readAloud(view) {
     const { left, top, width, height } = el.getBoundingClientRect();
     if (left >= w || top >= h || left + width <= 0 || top + height <= 0 || width < 1 || height < 1) return;
     const issues = [];
-    if (!name && single.has(role)) issues.push(`It has no name, so VoiceOver says only “${spoken[role]}”.`);
+    if (!name && single.has(role))
+      issues.push(`It has no name, so a screen reader says only “${spoken[role]}”.`);
     else if (symbol(name)) issues.push('This is the name of a symbol, not a label for a person.');
     let words = [name, ...(role === 'tab' ? tabPlace(el) : [spoken[role]]), ...state(el, role)];
     if (role === 'tab' && el.getAttribute('aria-selected') === 'true')
@@ -119,6 +122,6 @@ export function readAloud(view) {
     }
     for (const child of el.children) walk(child);
   }
-  walk(modal || doc.body);
+  walk(modal || doc.body || doc.getElementById('cmp_a11y_root'));
   return items;
 }

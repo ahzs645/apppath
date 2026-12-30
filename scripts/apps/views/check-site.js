@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { catalogue, hasInstant, launchers, variantFiles, viewerFiles } from './build.js';
+import { catalogue, hasAndroid, hasInstant, launchers, variantFiles, viewerFiles } from './build.js';
 import inventory from '../pgmaps/inventory.cjs';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
@@ -13,11 +13,15 @@ const load = (path) => JSON.parse(read(path));
 const source = (path) => readFileSync(new URL(path, import.meta.url));
 const privateAssets = JSON.parse(source('../research/references.json'));
 const fonts = {
+  // Parts of Roboto and Noto for TCGer's Android screens.
+  'roboto.ttf': '0525202ce1fc0817641fde1d45ec49f31269e79f959ab4213cff3749f096ce68',
+  'symbols.ttf': 'c7ec26909dcebc4bba88eed1388e8c92c07c6567c6bcc38345fe3c18afdfdadf',
+  'arrows.ttf': 'b139c6579bdb112a0642e2d3cdc9cb3eb7407ec404b432ec3faf5a1e98763480',
   'Inter.woff2': '7daf57df20eaa9ff3c4e4f03c4da09455328b2cfaabcd25977e61e0d210e507d',
   'Inter-Variable.ttf': '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
   'JetBrainsMono-Variable.ttf': '48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda',
 };
-const expected = catalogue({ instant: hasInstant(site) });
+const expected = catalogue({ instant: hasInstant(site), android: hasAndroid(site) });
 for (const [file, code] of Object.entries(launchers()))
   assert(read('lab/views/' + file).equals(Buffer.from(code)), 'Rebuild the launch controls in ' + file);
 assert.deepEqual(load('lab/views/catalogue.json'), expected, 'Reassemble the public catalogue');
@@ -31,6 +35,12 @@ for (const [publicFile, original] of [
   ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
   ['lab/tcger-ios/index.html', '../ios/index.html'],
   ...(hasInstant(site) ? [['lab/instant/index.html', '../instant/page/index.html']] : []),
+  ...(hasAndroid(site)
+    ? ['index.html', 'phone.js', 'phone.css'].map((file) => [
+        'lab/tcger-android/' + file,
+        '../android-ui/web/' + file,
+      ])
+    : []),
   ...[
     'index.html',
     'support.js',

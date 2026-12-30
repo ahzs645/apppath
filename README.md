@@ -25,6 +25,7 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 
 - **[Hot reload](scripts/apps/HOT-RELOAD.md):** run `npm run hot`, save a TCGer or PGMaps file and see it on the phone.
 - **[Instant Swift preview](scripts/apps/INSTANT.md):** see an edit to TCGer's Swift source in a fraction of a second, as an estimate.
+- **[TCGer for Android](scripts/apps/ANDROID.md):** the app's own Compose screens on an Android phone, in the browser.
 - **[Tools for coding agents](scripts/apps/AGENT.md):** let Claude Code open, use and check the phones.
 - **[Phone tools](scripts/apps/TOOLS.md):** change the iPhone, appearance, text size, language and orientation, check the design and VoiceOver names, compare settings side by side, record and replay taps, find the code behind a control, and list or cut off network requests.
 

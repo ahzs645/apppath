@@ -1,13 +1,16 @@
 // The phone's settings as the viewer keeps them: in the page's own address, so
 // a copied link opens the phone the same way.
 import {
+  androids,
   colourFilters,
   deviceOf,
   devices,
+  isAndroid,
   isSpot,
   locales,
   places,
   timeZones,
+  usualAndroid,
   usualDevice,
 } from './devices.js';
 import { postureOf, usesCover } from './fold.js';
@@ -56,7 +59,7 @@ const choices = {
   motion: ['reduce'],
   turn: ['landscape'],
   look: ['3d'],
-  device: Object.keys(devices),
+  device: [...Object.keys(devices), ...Object.keys(androids)],
   locale: Object.keys(locales),
   clock: ['test'],
   zone: Object.keys(timeZones),
@@ -80,6 +83,10 @@ export function readSettings(query) {
     if (/^\d{1,3}$/.test(query.get(key))) settings[key] = Math.min(most, Number(query.get(key)));
   return settings;
 }
+
+// TCGer's Android app is on an Android phone and the others on an iPhone.
+export const fitsApp = (device, { app }) => isAndroid(device) === (app === 'Android');
+export const usualFor = ({ app }) => (app === 'Android' ? usualAndroid : usualDevice);
 
 // An iPhone starts an app again for another language, clock or time zone, and
 // when it gives or takes away the right to know where the phone is.

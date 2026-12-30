@@ -1,0 +1,11 @@
+--- a/ui/AppViewModel.kt	2026-12-30 17:41:53.848610429 +0000
++++ b/ui/AppViewModel.kt	2026-12-30 17:41:53.852521508 +0000
+@@ -890,7 +890,7 @@
+     companion object {
+         fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+             @Suppress("UNCHECKED_CAST")
+-            override fun <T : ViewModel> create(modelClass: Class<T>): T = AppViewModel(container) as T
++            override fun <T : ViewModel> create(modelClass: kotlin.reflect.KClass<T>, extras: androidx.lifecycle.viewmodel.CreationExtras): T = AppViewModel(container) as T
+         }
+     }
+ }

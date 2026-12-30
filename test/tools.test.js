@@ -8,15 +8,17 @@ import { originalLine } from '../scripts/apps/source-lines.js';
 import { maestroFlow, playwrightTest } from '../scripts/apps/views/export-test.js';
 import { cleanSteps, packSteps, sayStep, unpackSteps } from '../scripts/apps/views/recorder.js';
 import {
+  fitsApp,
   phoneAddress,
   phoneSize,
   readSettings,
   startsAgain,
   usual,
+  usualFor,
   writeSettings,
 } from '../scripts/apps/views/settings.js';
 import { installTimeZone } from '../scripts/apps/controls/locale.js';
-import { devices, families, safeArea, screenOf } from '../scripts/apps/views/devices.js';
+import { androids, deviceOf, devices, families, safeArea, screenOf } from '../scripts/apps/views/devices.js';
 import { foldShape, placeFold, postureOf } from '../scripts/apps/views/fold.js';
 import { findWords } from '../scripts/apps/views/source.js';
 
@@ -86,6 +88,16 @@ test('Every iPhone is in the list once, with sizes and insets that fit', () => {
   assert.deepEqual(phoneSize({ device: 'duo', turn: 'portrait', hinge: 180 }), [951, 669]);
   assert.equal(screenOf(devices.duo, 669, 951).rail, false);
   assert.equal(screenOf(devices.duo, 678, 466).turned, true);
+});
+
+test('Android phones are only for the Android app', () => {
+  const [app, other] = [{ app: 'Android' }, { app: 'TCGer' }];
+  for (const id of Object.keys(androids)) {
+    assert(fitsApp(id, app) && !fitsApp(id, other) && !Object.hasOwn(devices, id));
+    assert.equal(readSettings(new URLSearchParams({ device: id })).device, id);
+    assert.deepEqual(phoneSize({ device: id, turn: 'portrait' }), deviceOf(id).size);
+  }
+  assert(fitsApp(usualFor(app), app) && fitsApp(usualFor(other), other));
 });
 
 test('A folding phone turns one half round the hinge', () => {

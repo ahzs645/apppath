@@ -92,7 +92,27 @@ export const families = [
   'iPhone SE',
 ].map((year) => [year, Object.keys(devices).filter((id) => devices[id].year === year)]);
 export const usualDevice = '17-pro';
-export const deviceOf = (id) => (Object.hasOwn(devices, id) ? devices[id] : devices[usualDevice]);
+// Common sizes of Android phones, not particular ones.
+const android = (name, size, rest) =>
+  phone('Android', name, size, {
+    maker: 'android',
+    corner: 40,
+    top: 40,
+    bottom: 24,
+    status: 40,
+    cutout: 'camera',
+    turned: { top: 28, side: 40, bottom: 24 },
+    ...rest,
+  });
+export const androids = {
+  android: android('Android phone', [412, 915]),
+  'android-small': android('Small Android phone', [360, 740], { corner: 28 }),
+  'android-tall': android('Tall Android phone', [384, 960]),
+};
+export const usualAndroid = 'android';
+const all = { ...devices, ...androids };
+export const deviceOf = (id) => (Object.hasOwn(all, id) ? all[id] : all[usualDevice]);
+export const isAndroid = (id) => Object.hasOwn(androids, id);
 
 // The screen that a page of this size is on. An app on a phone that folds sees
 // only its new size, as it does on the real one.

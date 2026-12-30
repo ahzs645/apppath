@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { extname, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { colourFilters, devices, isSpot, locales, places, timeZones } from '../views/devices.js';
+import { androids, colourFilters, devices, isSpot, locales, places, timeZones } from '../views/devices.js';
 import { startsAgain, textSizes, usual } from '../views/settings.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -154,7 +154,11 @@ const inHundredths = async (x, y) => {
 const text = (description) => ({ type: 'string', description });
 const number = (description) => ({ type: 'number', description });
 const phoneSettings = {
-  device: { type: 'string', enum: Object.keys(devices), description: 'Which iPhone' },
+  device: {
+    type: 'string',
+    enum: [...Object.keys(devices), ...Object.keys(androids)],
+    description: 'Which phone. The Android ones are only for the Android app, and the iPhones for the rest',
+  },
   scheme: { type: 'string', enum: ['auto', 'light', 'dark'] },
   text: { type: 'string', enum: textSizes.map(([id]) => id), description: 'Text size. L is the usual one' },
   turn: { type: 'string', enum: ['portrait', 'landscape'] },
@@ -211,7 +215,10 @@ const tools = {
   list_views: {
     description:
       'List the screens that can be opened, with their ids. Search by words from a title or a group.',
-    input: { search: text('Words to look for'), app: { type: 'string', enum: ['PGMaps', 'TCGer'] } },
+    input: {
+      search: text('Words to look for'),
+      app: { type: 'string', enum: ['PGMaps', 'TCGer', 'Android'] },
+    },
     async run({ search = '', app }) {
       const { views } = await start();
       const words = search.toLowerCase().split(/\s+/).filter(Boolean);

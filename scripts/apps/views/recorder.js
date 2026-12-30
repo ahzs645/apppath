@@ -1,7 +1,7 @@
 // Records what a person does on the phone and does it again. A step names the
 // control that was used where it has a name, because names outlast layouts.
 // Everything else is a place on the screen in hundredths of its size.
-import { find, readScreen } from '../atlas/screen.js';
+import { find, inside, readScreen } from '../atlas/screen.js';
 
 const mostSteps = 200;
 const scrolls = (el) => {
@@ -20,7 +20,7 @@ const secret = (el) => el.type === 'password' || /password|one-time-code|cc-/.te
 // The smallest named control under a point. UIKitWeb draws on a canvas and
 // lays its controls over it without taking touches, so look by position too.
 function controlAt(doc, x, y) {
-  const hit = doc.elementFromPoint(x, y);
+  const hit = inside(doc).elementFromPoint(x, y);
   return readScreen(doc)
     .filter(({ el, name, off, box: [left, top, width, height] }) => {
       if (off || !name || x < left || y < top || x > left + width || y > top + height) return false;
@@ -111,7 +111,7 @@ export function createRecorder(onstep = () => {}) {
       if (!event.isTrusted) return;
       touched = Date.now();
       // The page scrolls by itself. A canvas has to be told how far.
-      if (event.target.localName !== 'canvas') return;
+      if (event.composedPath()[0].localName !== 'canvas') return;
       const zoom = event.ctrlKey;
       const joins = scroll && steps.at(-1) === scroll && Date.now() - last < 600 && !!scroll.zoom === zoom;
       const [dx, dy] = joins ? scroll.by : [0, 0];
@@ -188,6 +188,8 @@ async function until(check, ms) {
   }
 }
 
+const under = (doc, x, y) => inside(doc).elementFromPoint(x, y) || doc.body;
+
 // An event made here has a pointer the browser does not know, so capturing it
 // would throw in the app.
 const patched = new WeakSet();
@@ -212,7 +214,7 @@ export function pointer(view, touch) {
   const swift = !!doc.querySelector('#app canvas');
   let target;
   const send = (type, [x, y], buttons) => {
-    if (type === 'down') target = doc.elementFromPoint(x, y) || doc.body;
+    if (type === 'down') target = under(doc, x, y);
     const init = {
       bubbles: true,
       cancelable: true,
@@ -301,7 +303,7 @@ export async function perform(frame, step, { patience = 8000 } = {}) {
     await until(() => Math.abs(scroller.scrollTop - step.to[1]) < 2, 900);
     scroller.scrollTo(...step.to);
   } else if (step.do === 'scroll') {
-    const target = doc.elementFromPoint(...at) || doc.body;
+    const target = under(doc, ...at);
     const parts = Math.max(1, Math.min(40, Math.ceil(Math.max(...step.by.map(Math.abs)) / 60)));
     for (let i = 0; i < parts; i++) {
       target.dispatchEvent(
