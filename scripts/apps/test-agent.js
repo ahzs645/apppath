@@ -50,11 +50,26 @@ try {
   assert.equal((await use('tap', { name: 'Home' })).failed, true, 'A tap needs an open view');
   assert.match((await use('list_views', { search: 'maps', app: 'PGMaps' })).text, /^maps: /m);
 
+  assert.match((await use('tap', { nmae: 'Home' })).text, /Did you mean name\?/);
+
   let screen = await use('open_view', { id: 'instant-tcger', device: '16e' });
   assert.match(screen.text, /390 × 844/);
   assert.match(screen.text, /Overview/);
   screen = await use('tap', { name: 'Collections' });
   assert.match(screen.text, /Favorites Binder/);
+  assert.match((await use('wait_for', { text: 'favorites binder' })).text, /Favorites Binder/);
+  // Pings are answered while something waits, and a wait can be cancelled.
+  const wait = ask('tools/call', { name: 'wait_for', arguments: { text: 'never there', seconds: 50 } });
+  const began = Date.now();
+  const waitId = last;
+  await ask('ping');
+  child.stdin.write(
+    JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: waitId } }) +
+      '\n',
+  );
+  assert.match((await use('read_screen')).text, /Favorites Binder/);
+  assert(Date.now() - began < 20000, 'The cancelled wait held up the next request');
+  assert.equal(await Promise.race([wait, 'no answer']), 'no answer');
   screen = await use('type_text', { field: 'Search binders', text: 'trade' });
   assert(!/Favorites Binder/.test(screen.text) && /Trade Binder/.test(screen.text), screen.text);
   assert.match((await use('check_design')).text, /Low contrast .*CollectionCardView\.swift/);

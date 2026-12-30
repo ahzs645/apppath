@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { sampleScreens } from '../instant/pack.js';
 import { screens as androidScreens } from '../android-ui/screens.js';
 import { flowText, packPictures, siteFlowRows } from '../board/pack.js';
+import { packHistory } from '../history/pack.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -176,6 +177,7 @@ export const boardFiles = [
   'measure.js',
   'notes.js',
   'panel.js',
+  'past.js',
   'path.js',
   'pictures.js',
   'versions.js',
@@ -272,6 +274,7 @@ export async function buildViews(site) {
   writeFileSync(join(site, 'lab/board/flows.txt'), flowText());
   buildRuns(site);
   packPictures(site, [...rows, ...siteFlowRows(rows)]);
+  packHistory(site);
   mkdirSync(join(site, 'lab/pgmaps'), { recursive: true });
   copyFileSync(join(root, '../pgmaps/ride-support.js'), join(site, 'lab/pgmaps/ride-support.js'));
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));

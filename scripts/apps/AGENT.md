@@ -20,6 +20,7 @@ It opens the built site in `dist/pages`. To see edits as they are saved, run `np
 | `tap`             | Presses a control by name, or a place                                                                                  |
 | `type_text`       | Fills in a field                                                                                                       |
 | `scroll`, `drag`  | Moves a list, a sheet or a map                                                                                         |
+| `wait_for`        | Waits until a text comes on the screen, or goes away                                                                   |
 | `check_text`      | Says whether a text is on the screen, and adds that to the recording                                                   |
 | `check_design`    | Runs the [design checks](TOOLS.md#checks)                                                                              |
 | `check_voiceover` | Lists controls without a usable name                                                                                   |

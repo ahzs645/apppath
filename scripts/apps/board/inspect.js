@@ -1,9 +1,11 @@
 // The list's other sides: what the design checks found on every screen, the
-// components of the app and where each is used, and links that you add.
+// components of the app and where each is used, links that you add, and the
+// versions that are kept (past.js).
 import { describePlace } from '../views/source.js';
 import { kinds } from '../views/checks.js';
 import { usual } from '../views/settings.js';
 import { measure } from './measure.js';
+import { createPast } from './past.js';
 import { linkFormat, readLinks, requestLinks, saveLinks, savedLinks, sayWay, writeLinks } from './links.js';
 
 const $ = (id) => document.getElementById(id);
@@ -89,9 +91,22 @@ export function createInspector(viewer) {
       return mark;
     });
   function marksChanged() {
-    $('lens-marks').replaceChildren(...(row ? draw(row.id) : []));
+    $('lens-marks').replaceChildren(...(!row ? [] : lens === 'history' ? past.cover(row.id) : draw(row.id)));
     viewer.board().repin();
   }
+
+  // The boxes of older pictures are of the usual phone.
+  const past = createPast({
+    make,
+    many,
+    about: (text) => about(text),
+    go: (item) => go(item),
+    scheme,
+    usualSize,
+    show: () => show(),
+    repaint: () => viewer.board().repaintAll(),
+  });
+  pictures.past = (item, dark) => (lens === 'history' ? past.find(item, dark) : undefined);
 
   const go = (next, found) => {
     focus = found && { id: next.id, box: found };
@@ -511,6 +526,7 @@ export function createInspector(viewer) {
       button.setAttribute('aria-pressed', String(button.value === lens));
     document.body.dataset.lens = lens;
     document.body.toggleAttribute('data-part', lens === 'components' && !!chosen);
+    document.body.toggleAttribute('data-past', lens === 'history' && past.compares && !past.showsBefore);
     $('stage').toggleAttribute('data-linking', lens === 'links');
     const panel = $('lens-panel');
     panel.hidden = lens === 'screens';
@@ -519,7 +535,8 @@ export function createInspector(viewer) {
       const open = new Set(
         [...panel.querySelectorAll('details[open] > summary')].map((el) => el.textContent),
       );
-      panel.replaceChildren(...{ redline, components, links }[lens]().filter(Boolean));
+      const history = () => past.panel(row, viewer.rows());
+      panel.replaceChildren(...{ redline, components, links, history }[lens]().filter(Boolean));
       for (const summary of panel.querySelectorAll('summary'))
         if (open.has(summary.textContent)) summary.parentElement.open = true;
       panel.scrollTop = top;
@@ -528,14 +545,19 @@ export function createInspector(viewer) {
     viewer.drawn();
   }
   async function choose(next) {
+    const then = lens === 'history' && past.showsBefore;
     lens = next;
     $('lens-panel').scrollTop = 0;
     show();
-    await ready();
+    await Promise.all([ready(), next === 'history' && past.load()]);
     look();
     show();
+    if (then !== (lens === 'history' && past.showsBefore)) viewer.board().repaintAll();
   }
-  $('lens').onclick = ({ target }) => target.value && choose(target.value);
+  $('lens').onclick = ({ target }) => {
+    const button = target.closest('button');
+    if (button) choose(button.value);
+  };
 
   function look() {
     clearTimeout(measuring);
@@ -556,7 +578,10 @@ export function createInspector(viewer) {
       parts: partsOf(id),
       measured: !!live(id) || !!data?.screens[id],
     }),
-    marks: (item) => (lens === 'screens' || item.id === row?.id ? [] : draw(item.id)),
+    marks(item) {
+      if (lens === 'history') return past.marks(item.id);
+      return lens === 'screens' || item.id === row?.id ? [] : draw(item.id);
+    },
     // Where the arrow of an added link begins.
     starts(item) {
       const drawn = item.links?.filter((link) => link.drawn && link.steps[0]?.name);
@@ -591,19 +616,20 @@ export function createInspector(viewer) {
       if (focus && focus.id !== next.id) focus = undefined;
       if (row?.id !== next.id) {
         now = undefined;
+        past.leave();
         if (draft.from && !draft.to) draft = {};
       }
       row = next;
       show();
     },
     settled() {
-      if (lens === 'screens') return;
+      if (lens === 'screens' || lens === 'history') return;
       look();
       show();
     },
     // The screen on the phone changed.
     changed() {
-      if (lens === 'screens') return;
+      if (lens === 'screens' || lens === 'history') return;
       clearTimeout(measuring);
       $('lens-marks').replaceChildren();
       measuring = setTimeout(() => {

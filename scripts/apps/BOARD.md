@@ -83,7 +83,7 @@ The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter
 
 ## Redline
 
-**Redline**, above the list, marks what the [design checks](TOOLS.md#checks) found: small touch targets, low contrast, cut-off text, overlaps, things almost in line and uneven spacing. The numbers on the phone are those of the list.
+**Redline**, in the strip beside the list, marks what the [design checks](TOOLS.md#checks) found: small touch targets, low contrast, cut-off text, overlaps, things almost in line and uneven spacing. The numbers on the phone are those of the list.
 
 Below that are the findings of all measured screens, by kind. A finding that is on several screens is listed once with its screens. **Copy for your agent** takes them all as text. The measurements are hints: they are made on the usual phone, and text over a map or glass is not measured.
 
@@ -147,6 +147,26 @@ Without `SEARCH` blocks, the text after `--- File:` is the whole new file.
 
 With [hot reload](HOT-RELOAD.md) running, the copied request asks the agent to save its answer in the `.versions` folder instead, and the board opens by itself. An agent that uses the [agent server](AGENT.md) can call `show_versions`, which also gives it a picture of each version.
 
+## History
+
+**History**, in the strip beside the list, shows what each screen looked like in the versions of the site that are kept.
+
+- The pictures at the top are of the open screen, each different one once, with the date and the commit of the app. Press one to lay it over the phone, and press it again to take it away.
+- **Since** chooses the version to compare with. **Changed**, **New** and **Gone** list the screens, with what changed in words. On the map, the changed areas are marked and all other screens are faint.
+- **Show the map as it was then** puts the older pictures on the map. They are only to look at: the phone stays the app of now.
+
+A screen that had no picture then is not called new. The phone's own clock and battery do not count as a change. A map that loaded differently can.
+
+A version is kept before each publication:
+
+```sh
+npm run history -- --pull              # start from the published versions
+npm run pictures -- --match '^uikit-' --again   # the screens of an app that changed
+npm run history -- --keep              # compare with the last version and keep this one
+```
+
+It keeps the last 12. A picture that looks the same is stored once. `taken.json`, beside the pictures, says which commit of the app each one shows, so a picture that was never taken again is not mistaken for a screen that did not change. [past.js](board/past.js) is the side of the list, [keep.js](history/keep.js) the command.
+
 ## Working on it
 
 ```sh
@@ -155,6 +175,7 @@ npm run pictures -- --match '^uikit-'  # only these views
 npm run pictures -- --again            # after an app changed
 npm run pictures -- --pull             # copy the published ones
 npm run pictures -- --look --again     # measure again without new pictures
+npm run history -- --keep              # keep a version, see History
 npm run build:components               # after the source of an app changed
 npm run test:board
 ```

@@ -80,6 +80,7 @@
     "test:workspace": "node scripts/apps/test-workspace.js",
     "pictures": "node scripts/apps/board/shoot.js",
     "compare": "node scripts/apps/compare/folders.js",
+    "history": "node scripts/apps/history/keep.js",
     "test:board": "node scripts/apps/test-board.js",
     "test:compare": "node scripts/apps/test-compare.js",
     "mcp": "node scripts/apps/agent/server.js",

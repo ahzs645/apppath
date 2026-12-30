@@ -126,15 +126,20 @@ export function createBoard({
     return node;
   }
   function draw(node, row) {
-    const isWanted = () => nodes.get(row.id) === node;
+    // Only the latest picture that was asked for, however long an earlier takes.
+    const ask = (node.ask = {});
+    const isWanted = () => nodes.get(row.id) === node && node.ask === ask;
     const small = isSmall();
     node.dataset.small = small;
     pictures.find(row, settings, isWanted, small).then((picture) => {
-      if (!isWanted() || node.dataset.small !== String(small)) return;
+      if (!isWanted()) return;
       node.dataset.picture = !picture?.src ? 'none' : picture.exact ? 'exact' : 'other';
       node.querySelector('.frame-problem')?.remove();
       if (picture?.problem) node.append(make('span', 'frame-problem', picture.problem));
-      if (!picture?.src) return;
+      if (!picture?.src) {
+        node.querySelector('img')?.remove();
+        return;
+      }
       const image = node.querySelector('img') || node.insertBefore(make('img'), node.firstChild);
       image.alt = '';
       image.draggable = false;
@@ -144,7 +149,7 @@ export function createBoard({
   // Far out, a small copy of each picture is enough, and takes far less memory.
   const isSmall = () => camera.z * size[0] * devicePixelRatio < 150;
   function drawPins(node, row) {
-    for (const pin of node.querySelectorAll('.pin,.lens-mark')) pin.remove();
+    for (const pin of node.querySelectorAll('.pin,.lens-mark,.past-name')) pin.remove();
     node.append(...pins(row));
   }
   // Only what is near the window has an element. What is on it stays while the
@@ -308,9 +313,7 @@ export function createBoard({
   }
   function inSight(frame, { x, y, z } = camera) {
     const [left, top] = [frame.x * z + x, frame.y * z + y];
-    return (
-      left >= 0 && top >= 0 && left + size[0] * z <= room() && top + size[1] * z <= stage.clientHeight
-    );
+    return left >= 0 && top >= 0 && left + size[0] * z <= room() && top + size[1] * z <= stage.clientHeight;
   }
 
   // The live phone stays in the window when the window or the phone changes.
@@ -564,6 +567,14 @@ export function createBoard({
       if (on && row.links) drawArrows();
       const node = nodes.get(row.id);
       if (node) {
+        draw(node, row);
+        drawPins(node, row);
+      }
+    },
+    // Every picture that is near, for when the map shows another version.
+    repaintAll() {
+      for (const [id, node] of nodes) {
+        const { row } = places.get(id);
         draw(node, row);
         drawPins(node, row);
       }

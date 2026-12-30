@@ -129,6 +129,28 @@ assert(
   'Measurements of no public view',
 );
 
+// The kept versions: every picture is what its name says, and is used.
+const { versions } = load('lab/history/index.json');
+const older = new Set();
+for (const { id } of versions)
+  for (const view of Object.values(load(`lab/history/${id}.json`).views))
+    for (const name of [view.light, view.dark]) if (name) older.add(name + '.webp');
+assert.deepEqual(readdirSync(join(site, 'lab/history/p')).sort(), [...older].sort());
+for (const name of older) {
+  const bytes = read('lab/history/p/' + name);
+  assert.equal(bytes.toString('latin1', 8, 12), 'WEBP');
+  assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.webp', name);
+}
+assert.deepEqual(
+  readdirSync(join(site, 'lab/history')).sort(),
+  [
+    'index.json',
+    'p',
+    ...(versions.length ? ['measured.json'] : []),
+    ...versions.map(({ id }) => id + '.json'),
+  ].sort(),
+);
+
 let files = 0;
 function check(folder = '') {
   for (const name of readdirSync(join(site, folder))) {

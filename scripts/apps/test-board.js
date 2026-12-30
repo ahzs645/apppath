@@ -269,6 +269,67 @@ const checks = {
       await page.context().close();
     }
   },
+  // The kept versions, with two that this test makes up.
+  async history() {
+    const [old, now] = ['a'.repeat(16), 'b'.repeat(16)];
+    const row = (light) => ({ title: 'Saved', group: 'Tabs', app: 'PGMaps', at: '1234567', light });
+    const files = {
+      'index.json': {
+        version: 1,
+        versions: [
+          { id: 'new', date: '2026-02-02T12:00:00Z', commit: '2'.repeat(40), apps: {} },
+          { id: 'old', date: '2026-01-01T12:00:00Z', commit: '1'.repeat(40), apps: {} },
+        ],
+      },
+      'old.json': { version: 1, id: 'old', views: { saved: row(old), left: row(old) }, unseen: [] },
+      'new.json': {
+        version: 1,
+        id: 'new',
+        views: { saved: row(now), search: { ...row(now), title: 'Search' } },
+        unseen: ['field'],
+        since: {
+          screens: {
+            saved: { kind: 'changed', words: ['New button “Sort”'], light: { boxes: [[20, 100, 200, 60]] } },
+          },
+        },
+      },
+    };
+    const page = await open('saved');
+    const site = (path) => fetch(new URL('lab/pictures/' + path, base));
+    const [any] = Object.keys((await (await site('list.json')).json()).light);
+    const body = Buffer.from(await (await site(any + '.webp')).arrayBuffer());
+    await page.route('**/lab/history/**', (route) => {
+      const name = new URL(route.request().url()).pathname.split('/history/')[1];
+      return files[name]
+        ? route.fulfill({ json: files[name] })
+        : route.fulfill({ contentType: 'image/webp', body });
+    });
+    await page.locator('#lens button', { hasText: 'History' }).click();
+    const strip = page.locator('.past-strip button');
+    await strip.nth(1).click();
+    assert.match(await page.locator('#lens-marks .past-over').getAttribute('src'), new RegExp(old));
+    await strip.nth(1).click();
+    assert.equal(await page.locator('.past-over').count(), 0);
+    const kinds = page.locator('.past-kinds button');
+    assert.deepEqual(await kinds.allTextContents(), ['Changed1', 'New1', 'Gone1']);
+    await kinds.nth(2).click();
+    assert(await page.locator('.past-list button').isDisabled());
+    await kinds.nth(0).click();
+    await page.getByText('New button “Sort”').waitFor();
+    const saved = frame(page, 'saved');
+    await saved.locator('.past-name', { hasText: 'Changed' }).waitFor();
+    assert.equal(await saved.locator('.lens-mark').count(), 1);
+    assert.equal(await page.locator('.frame[data-id=field] .past-name').count(), 0);
+    // The map as it was then, also when the newer picture arrives late.
+    await page.locator('.past-before input').check();
+    await page.waitForTimeout(2500);
+    assert.match(await saved.locator('img').getAttribute('src'), new RegExp(old));
+    assert.equal(await page.locator('.past-name').count(), 0);
+    assert.equal(await page.locator('.frame[data-id=search] img').count(), 0);
+    await page.locator('#lens button', { hasText: 'Screens' }).click();
+    await page.waitForFunction(() => /^blob:/.test(document.querySelector('.frame[data-id=saved] img')?.src));
+    await page.context().close();
+  },
   // A link between two screens: by hand, by drawing, as text, and tried out.
   async links() {
     for (const [first, second, control, title] of [

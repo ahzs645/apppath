@@ -27,6 +27,7 @@ After a change, build only what it touches:
 | The instant preview's engine              | [`npm run build:instant`](scripts/apps/INSTANT.md)        |
 | TCGer for Android                         | [`npm run build:android`](scripts/apps/ANDROID.md)        |
 | The list of components, or Swift words    | `npm run build:components`, `npm run build:swift-words`   |
+| Keep a version of the pictures            | [`npm run history`](scripts/apps/BOARD.md#history)        |
 | Pictures on the map                       | [`npm run pictures`](scripts/apps/BOARD.md#pictures)      |
 
 ## Where things are
@@ -37,6 +38,7 @@ After a change, build only what it touches:
 | `scripts/apps/board`                      | The map, pictures, workflows, links, notes, Redline and components   | [Board](scripts/apps/BOARD.md)                                                                       |
 | `scripts/apps/run`                        | Runs and their page                                                  | [Runs](scripts/apps/RUNS.md)                                                                         |
 | `scripts/apps/compare`                    | Two versions of TCGer side by side                                   | [Compare](scripts/apps/COMPARE.md)                                                                   |
+| `scripts/apps/history`                    | Keeps what each screen looked like in each version                   | [History](scripts/apps/BOARD.md#history)                                                             |
 | `scripts/apps/workspace`, `hot`           | `apppath open`, the workspace and hot reload                         | [Local use](scripts/apps/LOCAL.md), [hot reload](scripts/apps/HOT-RELOAD.md)                         |
 | `scripts/apps/agent`                      | The tools for coding agents                                          | [Agent](scripts/apps/AGENT.md)                                                                       |
 | `scripts/apps/atlas`                      | The crawler and the app map                                          | [App map](scripts/apps/ATLAS.md)                                                                     |

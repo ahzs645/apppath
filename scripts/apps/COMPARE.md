@@ -43,7 +43,7 @@ npm run compare -- --from /tmp/before --to .sources/pictures --out /tmp/changes
 
 It writes `changes.json` with the views that are new, gone or changed, the areas that changed, how much of the picture that is, and the changes to buttons and other controls in words. Light and dark are compared separately. The pictures are slightly blurred by their format, so a very faint change is left out. A map or a moving picture can count as changed although the app is the same.
 
-[changes.js](board/changes.js) reads the file for the board.
+[changes.js](board/changes.js) reads the file. The same comparison makes the [history](BOARD.md#history) of the site.
 
 ## Files
 

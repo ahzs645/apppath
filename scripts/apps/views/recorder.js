@@ -316,12 +316,13 @@ async function showFinger(frame, el) {
 }
 
 // Do one step. Returns an explanation if it cannot be done.
+// Whether a text is on the screen now.
+export const shows = (view, text) => onScreen(view).toLowerCase().includes(plain(text).toLowerCase());
 export async function perform(frame, step, { patience = 8000, fingers = false } = {}) {
   const view = frame.contentWindow;
   const doc = frame.contentDocument;
   if (step.do === 'see') {
-    const wanted = plain(step.text).toLowerCase();
-    const seen = await until(() => onScreen(view).toLowerCase().includes(wanted), patience);
+    const seen = await until(() => shows(view, step.text), patience);
     return seen ? undefined : '“' + step.text + '” is not on the screen.';
   }
   let at = step.at && place(view, step.at);

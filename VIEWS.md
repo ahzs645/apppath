@@ -7,6 +7,7 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 - Use **Play** to step through the filtered list. It waits for the current screen to open. A tap, keypress or scroll in the phone pauses playback. **Check view** means the viewer could not confirm readiness. Inspect the phone and use Reload to retry.
 - Use the arrows to step manually. Outside the embedded app, `/` focuses search, Enter opens the first result, and Escape closes the mobile list.
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
+- The strip at the left edge changes what the list shows: the **Screens**, what the design checks found ([Redline](scripts/apps/BOARD.md#redline)), the [components](scripts/apps/BOARD.md#components), your own [links](scripts/apps/BOARD.md#your-own-links), or the [history](scripts/apps/BOARD.md#history) of each screen.
 - **Map** shows [all views of the list on one sheet](scripts/apps/BOARD.md), with the live phone and the details of its screen beside it. **Phone** shows only the phone. Without a view in the address, the map comes first.
 - On your own computer, [`apppath open`](scripts/apps/LOCAL.md) shows the app of your checkout here.
 - **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, design and VoiceOver checks, record and replay, code and network. Its choices and recordings can be shared as links.
@@ -162,6 +163,8 @@ npm run test:views -- project-score-preset-deprived-far-from-jobs project-score-
 `test:effects` covers both renderers, the tab bar, edge bounce and haptics. `test:playground` edits the sample code and checks that state survives. `test:atlas` opens mapped screens live. All three need a site built with the current Swift modules.
 
 `test:views` uses Chromium by default. Add `-- --webkit` for a compatible Playwright WebKit installation. It opens the public HTML, checks the selected frame, verifies the direct link and inspects the narrow layout, filtering and playback controls. Use `PAGES_URL` with a trailing slash to test the deployed build. Use [the page test](scripts/apps/test-pgmaps.js), [reader checks](scripts/apps/test-chapters.js) and [control checks](scripts/apps/test-controls.js) for deeper assertions.
+
+Before you build the site, [keep a version](scripts/apps/BOARD.md#history) of its pictures.
 
 Use a clean public build. Keep `APPPATH_PRIVATE_REFERENCE` unset. The [publication script](scripts/pages/publish.sh) checks the assembled directory, pushes the static site to `gh-pages` and writes [its exact revision](scripts/pages/revision.txt). Commit the revision alongside the source on `main`. The [Pages workflow](.github/workflows/pages.yml) checks out that revision. For a separate staging directory pass it to `npm run check:site -- <directory>`. Review the file diff before pushing. A source push without a changed deployment pin does not publish new assets.
 
