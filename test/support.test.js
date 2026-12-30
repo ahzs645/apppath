@@ -13,9 +13,12 @@ test('The full release checks submodules separately from the top-level module', 
   assert.equal(release.sources, 148);
   assert.equal(release.typechecked, false);
   assert.equal(Object.keys(release.imports).length, 26);
-  assert.equal(Object.values(release.imports).filter((status) => status === 'ok').length, 20);
+  assert.equal(Object.values(release.imports).filter((status) => status === 'ok').length, 21);
   assert.equal(release.imports.CoreImage, 'ok');
-  assert.equal(release.imports['CoreImage.CIFilterBuiltins'], 'missing');
+  assert.equal(release.imports['CoreImage.CIFilterBuiltins'], 'ok');
+  assert.equal(release.imports.CoreML, 'missing');
+  // The same sources pass once placeholders fill the missing frameworks.
+  assert.deepEqual(release.withStubs, { errors: 0, files: 0, edited: 2, typechecked: true });
   assert.equal(release.imports.UIKit, 'ok');
 });
 
