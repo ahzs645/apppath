@@ -57,9 +57,11 @@ export function place(screens, look) {
 
 // A sheet pulled higher, or a legend folded away, is the parent once more. It
 // has the parent's controls or fewer, and almost nothing of its own.
-export function isState(look, parent) {
+export function isState(look, parent, step) {
   if (look.address !== parent.address) return false;
   if (look.heading && plain(look.heading) !== plain(parent.heading || parent.name)) return false;
+  // A list that got taller shows more rows, and is still the same list.
+  if (step && /\bheight\b/i.test(step.name) && look.panel && parent.panel && look.heading) return true;
   // Every screen has the tabs, so they say nothing.
   const inside = ({ items }) => keysOf(items.filter(({ kind }) => kind !== 'tab'));
   const [own, before] = [inside(look), inside(parent)];
@@ -80,10 +82,23 @@ export function ownItems(look, below) {
   return over ? look.items.filter((item) => !before.has(key(item))) : look.items;
 }
 
+// The same sheet over another screen: "Add a card" from two binders.
+export function sameSheet(screens, look, below) {
+  const own = ownItems(look, below);
+  if (!look.heading || own.length === look.items.length || !own.length) return undefined;
+  return screens.find(
+    (screen) =>
+      screen.own &&
+      screen.address === look.address &&
+      plain(screen.heading) === plain(look.heading) &&
+      alike(keysOf(screen.own), keysOf(own)) >= 0.8,
+  );
+}
+
 const tidy = (text) =>
   (text || '')
     .replace(/\s+/g, ' ')
-    .replace(/[\s,.:;·|–-]+$/, '')
+    .replace(/\s*\(\d[\d.,]*\)$|[\s,.:;·|–-]+$/g, '')
     .trim();
 const short = (text) => {
   const all =
@@ -106,14 +121,14 @@ const upper = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
 export function nameOf(look, step, parent) {
   if (look.heading && !(look.weak && step?.kind === 'tab')) {
     const own = short(look.heading);
-    if (own !== parent?.name || !step) return own;
+    if (!step || !parent || ![parent.name, short(parent.heading)].includes(own)) return own;
     // The parent's name is still at the top, so say what is new: "Explorer, legend".
     const rest = tidy(step.name)
       .replace(own, '')
       .replace(/\d[\d.,]*/g, '')
       .replace(/^[\s.,:·]+/, '');
     const said = short(rest).replace(verb, '').toLowerCase();
-    return said.length > 2 && !chrome.test(said) ? own + ', ' + said : own;
+    return said.length > 2 && !chrome.test(said) ? parent.name + ', ' + said : own;
   }
   const called = short(step?.label || step?.name || '').replace(/\s*[‹›<>→]\s*/g, '');
   if (called && !chrome.test(called) && !chrome.test(tidy(step.name))) return upper(called.replace(verb, ''));
@@ -137,7 +152,7 @@ export function uniqueNames(screens) {
     return all;
   };
   const names = count('name');
-  for (const screen of screens) {
+  for (const screen of screens.filter(({ state }) => !state)) {
     screen.title = screen.name;
     if (names.get(screen.name) < 2) continue;
     // The shortest way there keeps the plain name.
@@ -148,6 +163,11 @@ export function uniqueNames(screens) {
     let above = of(screen.parent);
     while (above && above.name === screen.name) above = of(above.parent);
     if (above) screen.title = screen.name + ' in ' + above.name;
+  }
+  // "Map legend in Transit, taller"
+  for (const screen of screens.filter(({ state }) => state)) {
+    const { name, title } = of(screen.of) || screen;
+    screen.title = screen.name.startsWith(name) ? title + screen.name.slice(name.length) : screen.name;
   }
   const seen = new Set();
   for (const screen of screens) {
@@ -189,6 +209,12 @@ export function waysFrom(links, from) {
     },
   };
 }
+
+// A tab brings back the screen that was last open in it. The first one that it
+// showed is where it leads from a fresh start.
+export const remembers = (links, { kind, name }, to) =>
+  kind === 'tab' &&
+  links.some((one) => one.step.kind === 'tab' && one.step.name === name && !one.doubt && one.to !== to);
 
 // The controls of a screen that are worth a press, each with its state:
 // waiting, never (dangerous), outside, done or skipped (one more of a list).
@@ -290,7 +316,7 @@ export function matchScreens(fresh, saved, least = 0.5) {
 }
 // Gives matched screens their saved id. An id that is free again is not given
 // to another screen, because a note may still point to it.
-export function keepIds(map, saved, { rename = false } = {}) {
+export function keepIds(map, saved, { rename = false, names = [] } = {}) {
   const number = (id) => Number(id.match(/^s(\d+)$/)?.[1] || 0);
   const old = saved?.screens || [];
   const found = matchScreens(map.screens, old);
@@ -298,9 +324,13 @@ export function keepIds(map, saved, { rename = false } = {}) {
   const ids = new Map(
     map.screens.map(({ id }) => [id, found.get(id)?.id || (id.startsWith('outside') ? id : 's' + ++last)]),
   );
-  // Board addresses come from the names, so a matched screen keeps its name.
+  // Board addresses come from the names, so a matched screen keeps its name,
+  // unless its heading is another one or the settings name it.
   if (saved?.version === 2 && !rename) {
-    const kept = map.screens.filter(({ id }) => found.has(id));
+    const kept = map.screens.filter(({ id, title, heading }) => {
+      const before = found.get(id);
+      return before && !names.includes(title) && (!heading || !before.heading || heading === before.heading);
+    });
     for (const screen of kept) screen.title = found.get(screen.id).title;
     const used = new Set(kept.map(({ title }) => title));
     for (const screen of map.screens.filter((one) => !kept.includes(one))) {

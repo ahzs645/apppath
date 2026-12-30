@@ -21,7 +21,9 @@ import {
   nextTask,
   ownItems,
   place,
+  remembers,
   sameKind,
+  sameSheet,
   stateName,
   taskKey,
   tasksOf,
@@ -98,31 +100,46 @@ async function session(app, window) {
   await context.addInitScript({
     content: outputFiles[0].text + '\nglobalThis.AppPathScreen = AppPathScreen;',
   });
-  const page = await context.newPage();
-  page.on('popup', (popup) => popup.close());
-  page.on('dialog', (dialog) => dialog.dismiss());
   const stays = (href) => staysIn(href, app.site, app);
-  let refused;
-  // Whatever tries to leave, the page itself never does.
-  await page.route(
-    (url) => /^https?:$/.test(url.protocol) && !stays(url.href),
-    (route) => {
-      const request = route.request();
-      if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return route.continue();
-      refused = request.url();
-      return route.abort('aborted');
-    },
-  );
-  // A press can load another page in the middle of a question.
+  let page, refused;
+  async function begin() {
+    page = await context.newPage();
+    page.on('popup', (popup) => popup.close());
+    page.on('dialog', (dialog) => dialog.dismiss());
+    // Whatever tries to leave, the page itself never does.
+    await page.route(
+      (url) => /^https?:$/.test(url.protocol) && !stays(url.href),
+      (route) => {
+        const request = route.request();
+        if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return route.continue();
+        refused = request.url();
+        return route.abort('aborted');
+      },
+    );
+  }
+  await begin();
+  // A press can load another page in the middle of a question, and an app can
+  // hang. Then the page is replaced.
   async function ask(question, about) {
-    for (let tries = 0; ; tries++)
+    for (let tries = 0; ; tries++) {
+      let timer;
+      const late = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('The app does not answer')), 30000);
+      });
       try {
-        return await page.evaluate(question, about);
+        return await Promise.race([page.evaluate(question, about), late]);
       } catch (error) {
+        if (error.message === 'The app does not answer') {
+          page.close().catch(() => {});
+          await begin();
+        }
         if (tries > 20 || !/context|navigat|undefined/i.test(error.message)) throw error;
         await page.waitForLoadState('domcontentloaded', { timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(150);
+      } finally {
+        clearTimeout(timer);
       }
+    }
   }
   const index = app.source && { [app.source]: components[app.source] };
   async function read() {
@@ -147,7 +164,8 @@ async function session(app, window) {
   // Screens that say "Loading" and never finish are waited for once.
   const slow = new Set();
   // Wait for the push, sheet or list to finish: two equal readings in a row.
-  async function settle(least = web ? 350 : 600) {
+  // After a press, `before` is what was there. A slow app needs a moment to answer.
+  async function settle(least = web ? 350 : 600, before = '') {
     await page.waitForTimeout(least);
     const from = Date.now();
     let last, look;
@@ -156,8 +174,9 @@ async function session(app, window) {
       const text = settled(look);
       const passed = Date.now() - from;
       const key = look.address + '\n' + look.heading;
+      const answered = text !== before || passed > 2000;
       const patience = look.busy ? (slow.has(key) ? 1500 : app.limits.loading * 1000) : 6000;
-      if (look.items.length && text === last && !look.busy) break;
+      if (look.items.length && text === last && !look.busy && answered) break;
       if (passed > patience) {
         if (look.busy) slow.add(key);
         break;
@@ -181,8 +200,9 @@ async function session(app, window) {
       if (Date.now() - from > wait) return undefined;
       await page.waitForTimeout(200);
     }
+    const before = settled(await read());
     if (!(await ask((step) => AppPathScreen.press(document, step), step))) return undefined;
-    const look = await settle();
+    const look = await settle(undefined, before);
     const opened = await ask(() => window.appPathOpened.splice(0));
     const left = refused || opened.find((href) => !stays(new URL(href, page.url()).href));
     return { ...look, ...(left && { left }) };
@@ -224,7 +244,13 @@ async function session(app, window) {
     }
     return look;
   }
-  return { page, open, press, stays, close: () => context.close() };
+  return {
+    shoot: () => page.screenshot({ type: 'png', scale: 'css' }),
+    open,
+    press,
+    stays,
+    close: () => context.close(),
+  };
 }
 
 // Pictures go into the site, so keep each to about ten or twenty kilobytes.
@@ -279,8 +305,9 @@ async function crawl(app, window) {
     }
   }
   async function add(tab, look, from, step) {
-    const state = !!from && isState(look, from) && screens.filter((one) => one.state).length < limits.states;
-    const parent = state && from.state ? screens.find(({ id }) => id === from.of) : from;
+    const state =
+      !!from && isState(look, from, step) && screens.filter((one) => one.state).length < limits.states;
+    const parent = state && from.state ? of(from.of) : from;
     const id = 'n' + (screens.length + 1);
     const screen = {
       id,
@@ -294,8 +321,9 @@ async function crawl(app, window) {
       ? app.first || nameOf(look)
       : state
         ? stateName(parent, look, step)
-        : nameOf(look, step, parent.state ? screens.find((one) => one.id === parent.of) : parent);
+        : nameOf(look, step, parent.state ? of(parent.of) : parent);
     const left = from ? ownItems(look, from) : look.items;
+    if (left !== look.items) screen.own = left;
     screen.tasks = screen.path.length < limits.depth ? tasksOf(left, why(look)) : [];
     screens.push(screen);
     log(
@@ -307,9 +335,10 @@ async function crawl(app, window) {
       step?.name || '',
       look.busy ? '(loading)' : '',
     );
-    pictures.set(id, await shrink(await tab.page.screenshot({ type: 'png', scale: 'css' }), width));
+    pictures.set(id, await shrink(await tab.shoot(), width));
     return screen;
   }
+  const of = (id) => screens.find((screen) => screen.id === id);
   const known = (look) => place(screens, look);
   // On the way through the app something can stay open or switched on. What a
   // fresh start shows is the better picture.
@@ -317,7 +346,13 @@ async function crawl(app, window) {
     if (screen.fresh) return;
     screen.fresh = true;
     Object.assign(screen, { items: look.items, busy: look.busy, views: look.views || screen.views });
-    pictures.set(screen.id, await shrink(await tab.page.screenshot({ type: 'png', scale: 'css' }), width));
+    // Two cards of a list are one screen. The name is that of the card in the picture.
+    if (screen.parent && !screen.state && !look.weak && look.heading && look.heading !== screen.heading) {
+      const above = screens.find(({ id }) => id === screen.parent);
+      screen.heading = look.heading;
+      screen.name = nameOf(look, screen.path.at(-1), above.state ? of(above.of) : above);
+    }
+    pictures.set(screen.id, await shrink(await tab.shoot(), width));
   }
 
   function link(from, to, step) {
@@ -331,7 +366,13 @@ async function crawl(app, window) {
       )
     )
       return;
-    links.push({ from: from.id, to: to.id, step: stepOf(step), box: step.box });
+    links.push({
+      from: from.id,
+      to: to.id,
+      step: stepOf(step),
+      box: step.box,
+      ...(remembers(links, step, to.id) && { doubt: true }),
+    });
     repath();
   }
   const outsideOf = (href) => {
@@ -370,7 +411,7 @@ async function crawl(app, window) {
       leave(from, item, look.left);
       if (task) Object.assign(task, { state: 'done', to: 'outside' });
     }
-    let to = known(look);
+    let to = known(look) || sameSheet(screens, look, from);
     if (!to && task) {
       // Another row of the same list, with a name of its own.
       const others = from.tasks.filter(
@@ -381,7 +422,7 @@ async function crawl(app, window) {
         .find((one) => one && task.item.row !== undefined && sameKind(one, look));
     }
     const room = screens.filter(({ state }) => !state).length < limits.screens;
-    if (!to && (room || isState(look, from))) to = await add(tab, look, from, item);
+    if (!to && (room || isState(look, from, item))) to = await add(tab, look, from, item);
     if (task) {
       task.state = 'done';
       task.to ||= to?.id || 'full';
@@ -411,7 +452,8 @@ async function crawl(app, window) {
             .map(({ item }) => ({ from: screen.id, to: screen.parent, step: item, guess: true }))
         : [],
     );
-    const ways = at && waysFrom([...links.filter(({ to }) => to !== 'outside'), ...guesses], at.id);
+    const ways =
+      at && waysFrom([...links.filter(({ to, doubt }) => to !== 'outside' && !doubt), ...guesses], at.id);
     let best;
     for (const screen of open) {
       const task = nextTask(screen.tasks, limits);
@@ -473,7 +515,7 @@ async function crawl(app, window) {
       if (!job) {
         active.delete(tab);
         if (!active.size) break;
-        await tab.page.waitForTimeout(250);
+        await new Promise((resolve) => setTimeout(resolve, 250));
         continue;
       }
       active.add(tab);
@@ -530,7 +572,7 @@ async function crawl(app, window) {
   repath();
   const confirmed = (screen) => sure.get(pathKey(screen.path)) === screen.id;
   const last = Date.now() + limits.seconds * 1000;
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 5; round++) {
     const todo = screens.filter((screen) => !confirmed(screen) && !screen.given);
     // A longer way also goes through the shorter ones.
     const leaves = todo.filter(
@@ -547,14 +589,13 @@ async function crawl(app, window) {
           try {
             count.starts++;
             await tab.open(steps, async (look, i) => {
-              const one =
-                known(look) ||
-                screens.find(
-                  (other) =>
-                    pathKey(other.path) === pathKey(steps.slice(0, i)) &&
-                    other.address === look.address &&
-                    alike(keysOf(other.items), keysOf(look.items)) >= 0.6,
-                );
+              const share = (one) => (one ? alike(keysOf(one.items), keysOf(look.items)) : 0);
+              const found = known(look);
+              const hoped = screens.find(
+                (one) => pathKey(one.path) === pathKey(steps.slice(0, i)) && one.address === look.address,
+              );
+              // A little less can be on it than on the first visit.
+              const one = share(hoped) >= 0.6 && share(hoped) >= share(found) ? hoped : found;
               if (!one) return;
               sure.set(pathKey(steps.slice(0, i)), one.id);
               await renew(tab, one, look);
@@ -570,11 +611,18 @@ async function crawl(app, window) {
   }
   await Promise.all(tabs.map((tab) => tab.close()));
 
+  // A way that worked from a fresh start is a good one, also when its tab first
+  // showed another screen.
+  for (const screen of screens.filter((one) => one.parent && confirmed(one))) {
+    const way = pathKey(screen.path);
+    for (const one of links)
+      if (one.to === screen.id && pathKey([...of(one.from).path, one.step]) === way) delete one.doubt;
+  }
   uniqueNames(screens);
   for (const [name, better] of Object.entries(app.names || {}))
-    for (const screen of screens) if (screen.title === name || screen.name === name) screen.title = better;
+    for (const screen of screens) if (screen.title === name) screen.title = better;
   const tasks = screens.flatMap((screen) => screen.tasks);
-  const of = (state) => tasks.filter((task) => task.state === state).length;
+  const tally = (state) => tasks.filter((task) => task.state === state).length;
   const unsure = screens.filter((screen) => !confirmed(screen));
   const result = {
     screens: [
@@ -618,16 +666,16 @@ async function crawl(app, window) {
     window: {
       ...window,
       first: screens[0].id,
-      untried: of('waiting') + of('busy'),
-      skipped: of('skipped'),
-      never: of('never'),
+      untried: tally('waiting') + tally('busy'),
+      skipped: tally('skipped'),
+      never: tally('never'),
       unsure: unsure.length,
     },
   };
   console.log(
     `${app.title} ${window.width}×${window.height}: ${screens.filter(({ state }) => !state).length} screens, ` +
       `${screens.filter(({ state }) => state).length} states, ${links.length} links, ` +
-      `${result.window.untried} taps not tried, ${of('skipped')} left as more of the same, ${of('never')} never pressed, ` +
+      `${result.window.untried} taps not tried, ${tally('skipped')} left as more of the same, ${tally('never')} never pressed, ` +
       `${count.failures} failures, ${unsure.length} ways not sure. ` +
       `${count.presses} presses, ${count.walks} of them to walk, ${count.starts} fresh starts, ` +
       `${Math.round((Date.now() - until) / 1000 + limits.seconds)} seconds`,
@@ -683,7 +731,10 @@ async function mapApp(app) {
     made.links.push(...old.links.filter(({ from }) => names.has(from)));
     made.untried = made.windows.reduce((sum, { untried }) => sum + untried, 0);
   }
-  const { ids, kept, ...map } = keepIds(made, old, { rename: values.rename });
+  const { ids, kept, ...map } = keepIds(made, old, {
+    rename: values.rename,
+    names: Object.values(app.names || {}),
+  });
   const folder = values.out + '/' + app.id;
   mkdirSync(folder, { recursive: true });
   for (const screen of map.screens) if (!screen.outside) screen.picture = app.id + '/' + screen.id + '.webp';

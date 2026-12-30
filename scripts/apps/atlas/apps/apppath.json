@@ -27,7 +27,7 @@
     "lab/support/",
     "lab/pgmaps-pages/"
   ],
-  "ignore": ["screen", "device"],
+  "ignore": ["screen", "device", "page", "ap-view", "renderer"],
   "limits": {
     "screens": 40,
     "depth": 3,
@@ -37,7 +37,8 @@
     "controls": 8
   },
   "names": {
-    "Whole app, all views of the list on one board": "Board of all views",
-    "Explore, one skia canvas draws the whole screen": "Explore on one Skia canvas"
+    "Whole app, all views of the list on one board": "Board of TCGer for Android",
+    "Explore, all views of the list on one board": "Board of PGMaps",
+    "Explore, play": "Explore, playing the list"
   }
 }

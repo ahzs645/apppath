@@ -12,7 +12,9 @@ import {
   nameOf,
   nextTask,
   ownItems,
+  sameSheet,
   place,
+  remembers,
   stateName,
   taskKey,
   tasksOf,
@@ -126,6 +128,8 @@ test('A sheet at another height is a state of its screen', () => {
   assert(isState(tall, search));
   assert.equal(stateName(search, tall, button('Change panel height')), 'Search, taller');
   assert(!isState({ ...tall, heading: 'Food' }, search));
+  const rows = look(['Six', 'Seven', 'Eight', 'Nine'], { heading: 'Search', panel: [0, 60, 400, 800] });
+  assert(isState(rows, { ...search, panel: [0, 400, 400, 460] }, button('Change panel height')));
   assert(!isState(look(['Close', 'One', 'Two', 'Three', 'Four', 'Five'], { heading: 'Search' }), search));
 });
 test('What lies under a sheet is not pressed again', () => {
@@ -137,6 +141,10 @@ test('What lies under a sheet is not pressed again', () => {
     ownItems(sheet, binder).map(({ name }) => name),
     ['Cancel'],
   );
+  const saved = { ...sheet, own: ownItems(sheet, binder) };
+  const second = { items: [at('Select', 0), at('Edit', 50), at('Share', 100), at('Bob', 150)] };
+  const again = { items: [...second.items, at('Cancel', 10)], heading: 'Add a card' };
+  assert.equal(sameSheet([saved], again, second), saved);
   const other = { items: [at('Select', 0), at('Bob', 50), at('Cid', 90)] };
   assert.equal(ownItems(other, binder).length, 3);
 });
@@ -177,6 +185,13 @@ test('The crawler walks the shortest known way', () => {
   );
   assert.equal(cost.get('c'), 2);
   assert.deepEqual(waysFrom(links, 'x').way('a'), undefined);
+});
+test('A tab leads to the first screen that it showed', () => {
+  const tab = { kind: 'tab', name: 'Binders' };
+  const links = [{ from: 'home', to: 'binders', step: tab }];
+  assert(!remembers(links, tab, 'binders'));
+  assert(remembers(links, tab, 'one binder'));
+  assert(!remembers(links, { ...tab, kind: 'button' }, 'one binder'));
 });
 test('The rows of a list are tried until they repeat', () => {
   const rows = tasksOf(
@@ -259,6 +274,13 @@ test('A screen with a new name is found by its controls', () => {
   };
   const fresh = { id: 'n1', title: 'Collections', path: [{ name: 'Collections' }], ...look(['New', 'Ann']) };
   assert.equal(keepIds({ screens: [fresh], links: [] }, saved).screens[0].id, 's2');
+  // Another card of the same list was found first this time.
+  const items = [button('Copy 1'), button('Save'), button('Notes')];
+  const before = { version: 2, screens: [{ id: 's3', title: 'Ann', heading: 'Ann', path: [], items }] };
+  const now = (heading) => ({ screens: [{ id: 'n1', title: 'Bob', heading, path: [], items }], links: [] });
+  assert.equal(keepIds(now('Ann'), before).screens[0].title, 'Ann');
+  assert.equal(keepIds(now('Bob'), before).screens[0].title, 'Bob');
+  assert.equal(keepIds(now('Ann'), before, { names: ['Bob'] }).screens[0].title, 'Bob');
 });
 
 test('Every app has valid settings', () => {
@@ -316,6 +338,25 @@ test('The board leaves states out and goes through them', () => {
   ]);
 });
 
+test('The board takes the nearest screens of a large map', () => {
+  const step = (name) => ({ kind: 'button', name, nth: 0 });
+  const rows = Array.from({ length: 120 }, (_, i) => 'Row ' + i);
+  const map = {
+    screens: [
+      { id: 'home', title: 'Home', path: [] },
+      ...rows.map((name, i) => ({
+        id: name,
+        title: name,
+        path: i < 90 && i % 2 ? [step('Row 0'), step(name)] : [step(name)],
+      })),
+    ],
+    links: rows.map((name, i) => ({ from: i < 90 && i % 2 ? 'Row 0' : 'home', to: name, ...step(name) })),
+  };
+  const { flows, problems } = readFlows(mapFlow(map, { start: 'home' }));
+  assert.deepEqual(problems, []);
+  assert.equal(flows[0].screens.length, 79);
+  assert(flows[0].screens.some(({ name }) => name === 'Row 119'));
+});
 test('Views that only the source knows are listed', () => {
   const swift = `struct Home: View {
     var body: some View {

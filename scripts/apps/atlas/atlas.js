@@ -265,6 +265,7 @@ function shape({ width: wide, height: high }) {
     '--high': high + 'px',
     '--scale': scale,
     '--shown': high * scale + 'px',
+    '--round': wide > 700 ? '12px' : '36px',
   }))
     document.body.style.setProperty(name, value);
 }

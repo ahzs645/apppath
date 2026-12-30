@@ -27,6 +27,8 @@ export const never = [
   'clear data',
   'clear app data',
   'clear history',
+  'clear cache',
+  'clear offline cache',
   'empty trash',
   'close account',
   'disconnect account',

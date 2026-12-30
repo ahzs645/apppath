@@ -71,16 +71,18 @@ function headingOf(doc, view, panel, web) {
     .filter(shown)
     .map((el) => ({
       text: clean(el.innerText),
+      top: el.getBoundingClientRect().top,
       level: Number(el.getAttribute('aria-level') || el.localName.match(/^h(\d)$/)?.[1] || 2),
     }))
     .filter(({ text }) => text && text.length <= 90)
     .sort((a, b) => a.level - b.level)[0];
   if (panel && marked) return { heading: marked.text };
   if (label && !/^(?:dialog|modal|sheet|menu|popup)$/i.test(label)) return { heading: label };
-  if (marked && (!web || marked.level === 1)) return { heading: marked.text };
+  if (web && marked?.level === 1) return { heading: marked.text };
   const title = clean(view.document.title).split(/\s+[·|–—-]\s+/)[0];
   if (web && !panel && title) return { heading: title };
-  if (marked) return { heading: marked.text };
+  // Further down it is the heading of a part, such as one in a legend.
+  if (marked && (web || panel || marked.top < 132)) return { heading: marked.text };
   // A phone's bar has its title in the middle, or large on the left. A sheet
   // has one of its own, beside its Cancel or Close.
   const area = panel?.getBoundingClientRect() || { left: 0, top: 0, width: view.innerWidth };
@@ -99,10 +101,12 @@ function headingOf(doc, view, panel, web) {
     all.find((one) => !one.control && usable(one.text) && centred(one) && beside(one)) || free.find(centred);
   if (own) return { heading: own.text };
   // PGMaps' map has its name on the button at the top.
-  const button = bar.find(
-    ({ control, bold, text }) =>
-      control && bold && usable(text) && control.getBoundingClientRect().width > area.width * 0.45,
-  );
+  const button = bar
+    .filter(
+      ({ control, bold, text }) =>
+        control && bold && usable(text) && control.getBoundingClientRect().width > area.width * 0.45,
+    )
+    .sort((a, b) => a.box.top - b.box.top)[0];
   if (button && !panel) return { heading: button.text, weak: true };
   const large = all.find(
     (one) =>
@@ -114,7 +118,8 @@ function headingOf(doc, view, panel, web) {
   );
   if (large) return { heading: large.text };
   const said = clean(view.document.documentElement.dataset.screenTitle);
-  return said && !panel ? { heading: said } : {};
+  if (said && !panel) return { heading: said };
+  return marked ? { heading: marked.text } : {};
 }
 
 const waiting =

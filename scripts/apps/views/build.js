@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sampleScreens } from '../instant/pack.js';
 import { screens as androidScreens } from '../android-ui/screens.js';
+import { buildAtlas } from '../atlas/build.js';
 import { flowText, packPictures, siteFlowRows } from '../board/pack.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -201,9 +202,8 @@ export async function buildViews(site) {
   mkdirSync(join(site, 'lab/variants'), { recursive: true });
   for (const name of variantFiles)
     copyFileSync(join(root, '../variants', name), join(site, 'lab/variants', name));
-  // The viewer reads screens with the app map's own code.
-  mkdirSync(join(site, 'lab/atlas'), { recursive: true });
-  copyFileSync(join(root, '../atlas/screen.js'), join(site, 'lab/atlas/screen.js'));
+  // The viewer reads screens with the app map's own code, and the maps are there.
+  buildAtlas(site);
   mkdirSync(join(site, 'lab/board'), { recursive: true });
   for (const name of boardFiles) copyFileSync(join(root, '../board', name), join(site, 'lab/board', name));
   writeFileSync(join(site, 'lab/board/flows.txt'), flowText());
