@@ -27,7 +27,7 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 | TCGer for Android        |           14 | [Its own Compose screens](scripts/apps/ANDROID.md) with sample cards             |
 | **Total**                |      **851** | **658 PGMaps, 179 TCGer and 14 TCGer for Android**                               |
 
-A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
+The viewer shows a higher number, because it also lists each step of the [workflows](scripts/apps/BOARD.md#workflows). A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 
 ### Explore the UNBC campus
 

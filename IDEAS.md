@@ -72,9 +72,9 @@ These run more of the real thing than AppPath does. None suits the public site a
 | [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas)     | A map of an app's screens from SwiftUI previews. MIT.                                       | The look of the viewer, the lines from the pressed control and the details panel                               |
 | [Screen Mapper](https://github.com/lameen-k/screen-mapper)     | A map of screens for phone and web apps. MIT.                                               | The way between two screens. Next: marks on pictures that are out of date, a file to share                     |
 | [AppScreenMap](https://github.com/MKS-01/appscreenmap)         | Finds the screens of a phone app by using it. MIT.                                          | Being built: a list of controls never to press, screens that keep their name, coverage                         |
-| [Screenmap](https://github.com/aleqsio/screenmap)              | Compares the screens of two Git branches. MIT.                                              | Being built: the comparison of two versions                                                                    |
+| [Screenmap](https://github.com/aleqsio/screenmap)              | Compares the screens of two Git branches. MIT.                                              | [The comparison of two versions](scripts/apps/COMPARE.md)                                                      |
 | [flowshot](https://github.com/thingnoy/flowshot)               | A report of Playwright pictures by flow. MIT.                                               | Next: marks on changed screens and flows. It keeps no older versions itself                                    |
-| [atlas-loop](https://github.com/metaforismo/atlas-loop)        | Lets an agent use an iOS Simulator and keeps the evidence. Apache 2.0.                      | Being built: a record of every run, with the screen before and after each step                                 |
+| [atlas-loop](https://github.com/metaforismo/atlas-loop)        | Lets an agent use an iOS Simulator and keeps the evidence. Apache 2.0.                      | [A record of every run](scripts/apps/RUNS.md), with the screen before and after each step                      |
 | [AppAtlas](https://github.com/sleepyw33kday/appatlas)          | A catalogue of screens with tags. MIT.                                                      | Nothing yet. Tags are an idea                                                                                  |
 | [app-map-skill](https://github.com/qaulv/app-map-skill)        | Instructions for an agent that maps an app. MIT.                                            | Being built: the check for screens that no map reaches                                                         |
 | [FlowCanvasKit](https://github.com/yipoai/FlowCanvasKit)       | An infinite canvas of live SwiftUI screens. MIT.                                            | Nothing yet. Slow motion and a size for each screen are ideas                                                  |
@@ -88,7 +88,6 @@ Next from these:
 - Hold a menu button, drag to an item and let go, as on an iPhone.
 - Animations that run slowly, pause and go one step at a time.
 - Redline for large text, dark mode and small phones, not only the usual phone.
-- An agent tool that waits until an edit is on the phone.
 - Sheets and alerts that many screens share in a group of their own on the app tree.
 
 ## Still open from before
