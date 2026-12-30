@@ -1,0 +1,85 @@
+# The board
+
+**Board** in the [viewer](../../VIEWS.md) puts every view of the list on one sheet. The views are still pictures. The one that you play is the viewer's own phone, standing in its place on the sheet, so taps, checks, recordings and the code panel all work on it.
+
+[Open the board of TCGer's instant screens](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#instant-home). A link with `board=1` opens it.
+
+## Move and play
+
+| Do                                             | To                                        |
+| ---------------------------------------------- | ----------------------------------------- |
+| Click a picture                                | Go there and start that app               |
+| Drag, or use the wheel                         | Move the board                            |
+| Pinch, or hold Control or Command on the wheel | Zoom, also over the live app              |
+| **Overview** or Escape                         | See the whole board                       |
+| `+` and `-`                                    | Zoom                                      |
+| Hold Shift and click                           | Choose several screens for one agent note |
+| Search or choose a section                     | Show only those views                     |
+
+The wheel over the live app scrolls the app. Far out, below 42%, a click on the live phone goes to it and presses nothing in it. A starting app shows its picture until it is ready. The board uses the flat phone, so choosing 3D closes it.
+
+## Pictures
+
+Each picture is about 20 kilobytes. The site has one of each view for a usual iPhone 17 Pro or Android phone, some of them also in dark. The browser keeps each one after the first time, under a code for what is in it, so only pictures that changed are read again. Far out the board uses small copies, made and kept in the browser.
+
+For another phone, text size, language or appearance, the old picture is shown pale with **Take new pictures**. The browser then opens those views in hidden phones, two at a time and at most 60 for one press, and keeps the pictures for that setting. It keeps up to 500 of them, until the site has a new build of the apps.
+
+A picture taken in the browser is a copy of the page drawn into an image ([capture.js](board/capture.js)). It matched a browser's own screenshot closely for the instant, compiled and Android TCGer screens and for PGMaps. A picture or map from a server that does not allow copying stays empty in it.
+
+## Notes
+
+In **Tools**, **Code**, pick something on the phone, write what should change and press **Keep as a note**. The note gets a numbered pin on the board and stays in this browser. **Copy all** gives your coding agent every note with its place in the code. The site has no AI key and sends nothing.
+
+## Versions of a screen
+
+Your own agent can write two or three versions of a TCGer screen, and the board shows them beside the code as it is now.
+
+1. Open a view of the **Instant Swift preview**, then **Tools**, **Code**.
+2. Write the idea, choose two or three, and press **Copy the request**. It has the screen, its files and the form of the answer.
+3. Give it to your agent, paste its answer and press **Show the versions**.
+
+Each version is live when you play it. **Use them side by side** repeats your taps in all of them. The instant preview is an estimate, and the code is not compiled. A version whose lines do not fit the code says so in its frame. They stay in this browser, the last 12 of them, and change nothing in the repository.
+
+PGMaps, the compiled TCGer app and Android need a build for each version, so they have no versions yet.
+
+The answer has this form. Text around it does not matter.
+
+```
+=== Screen: instant-home
+=== Version: Larger totals
+--- File: mobile-apps/ios/TCGer/TCGer/Views/DashboardView.swift
+<<<<<<< SEARCH
+            VStack(spacing: 20) {
+=======
+            VStack(spacing: 32) {
+>>>>>>> REPLACE
+```
+
+Without `SEARCH` blocks, the text after `--- File:` is the whole new file.
+
+### Without pasting
+
+With [hot reload](HOT-RELOAD.md) running, the copied request asks the agent to save its answer in the `.versions` folder instead, and the board opens by itself. An agent that uses the [agent server](AGENT.md) can call `show_versions`, which also gives it a picture of each version.
+
+## Working on it
+
+```sh
+npm run pictures                       # take the pictures that are missing
+npm run pictures -- --match '^uikit-'  # only these views
+npm run pictures -- --again            # after an app changed
+npm run pictures -- --pull             # copy the published ones
+npm run test:board
+```
+
+The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. The browser never takes pictures of the train ride, because it is a whole game.
+
+| File                                                         | What it does                                |
+| ------------------------------------------------------------ | ------------------------------------------- |
+| [board.js](board/board.js), [layout.js](board/layout.js)     | The sheet, its camera and where screens lie |
+| [pictures.js](board/pictures.js)                             | The kept pictures                           |
+| [camera.js](board/camera.js), [capture.js](board/capture.js) | Pictures taken in the browser               |
+| [versions.js](board/versions.js), [panel.js](board/panel.js) | An agent's versions and their panel         |
+| [notes.js](board/notes.js)                                   | Notes and pins                              |
+| [shoot.js](board/shoot.js), [pack.js](board/pack.js)         | The site's own pictures                     |
+
+The ideas come from the public pages of [Dessn](https://dessn.ai) and [PeachSim](https://peachsim.com/docs/peach/guides/canvas). The code is AppPath's own.

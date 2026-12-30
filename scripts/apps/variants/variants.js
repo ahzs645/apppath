@@ -4,6 +4,7 @@ import { isVisible } from '../views/ready.js';
 import { galleryPrograms, programOf } from '../views/programs.js';
 import { createRecorder, perform } from '../views/recorder.js';
 import { deviceOf } from '../views/devices.js';
+import { savedVersions } from '../board/versions.js';
 import { createFold, foldShape, postureOf, usesCover } from '../views/fold.js';
 import {
   describeSettings,
@@ -39,6 +40,9 @@ const options = {
   grey: ['Greyscale', { filter: 'grey' }],
   offline: ['Offline', { offline: true }],
 };
+// Versions of the screen's code that the viewer keeps in this browser.
+options.now = ['Now', {}];
+for (const { key, name } of savedVersions()) options['v-' + key] = [name, {}, key];
 const prepare = galleryPrograms();
 const query = new URLSearchParams(location.search);
 const base = readSettings(query);
@@ -131,7 +135,14 @@ function createPhone(key) {
     new Promise((done) => {
       state.textContent = 'Opening…';
       prepare(frame, programOf(row));
-      frame.src = phoneAddress(row, settings, query.get('renderer'), new URL('../../', location.href));
+      const { url } = row;
+      const version = options[key][2];
+      frame.src = phoneAddress(
+        { url: version ? url + '&version=' + version : url },
+        settings,
+        query.get('renderer'),
+        new URL('../../', location.href),
+      );
       const started = Date.now();
       let seen;
       const wait = setInterval(() => {

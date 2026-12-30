@@ -1,5 +1,16 @@
 # Changes
 
+## The board
+
+Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+
+| Feature              | What it does                                                                                         | Guide                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Board                | Every view as a picture on one sheet that you move and zoom. The one you play is live in its place.  | [Board](scripts/apps/BOARD.md)                         |
+| Kept pictures        | Pictures of all views, read once and then kept by the browser. It takes new ones for other settings. | [Pictures](scripts/apps/BOARD.md#pictures)             |
+| Notes                | Several notes on parts of the app, with pins, copied together for your coding agent.                 | [Notes](scripts/apps/BOARD.md#notes)                   |
+| Versions of a screen | Your own agent writes two or three versions of a TCGer screen, and you use them side by side.        | [Versions](scripts/apps/BOARD.md#versions-of-a-screen) |
+
 ## TCGer for Android, a phone in 3D and a location map
 
 Added on December 30, 2026, after everything below. The public site shows it after its next publication.

@@ -77,6 +77,8 @@ Then write what should change and press **Copy for your agent**. The text holds 
 - Swift keeps no such record. For TCGer the panel looks up the words of the control in [an index of the Swift sources](views/swift-index.js) and lists the best matches. Run `npm run build:swift-words` after changing the pinned app.
 - The code is loaded from GitHub only when you open a result.
 
+**Keep as a note** saves it in this browser with a pin on the [board](BOARD.md#notes), and **Copy all** gives an agent every note at once. For TCGer's instant screens you can also ask your agent for [two or three versions](BOARD.md#versions-of-a-screen) and see them side by side.
+
 ## Send
 
 - **Location** tells the app it is at UNBC, at one of the other places or at a point you choose, or that it may not know. Tap the map or drag the pin, and the running app hears of the new place at once. You can also type the numbers. The map is from [OpenFreeMap](https://openfreemap.org/) with OpenStreetMap data. PGMaps asks for it. TCGer doesn't.

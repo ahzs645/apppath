@@ -5,6 +5,7 @@
 // ?ap-device=se&ap-locale=ar&ap-clock=test
 import { colourFilters, devices, isSpot, locales, places, timeZones, usualDevice } from '../views/devices.js';
 import { installClock, installLocale, installTimeZone } from './locale.js';
+import { keepCanvas } from '../board/keep-canvas.js';
 import { installLocation } from './location.js';
 import { installNetwork } from './network.js';
 
@@ -99,6 +100,7 @@ function readAddress() {
 }
 
 export function createSettings(view = window) {
+  keepCanvas(view);
   let state = readAddress();
   if (state.locale !== 'auto') installLocale(view, state.locale);
   if (state.zone !== 'auto') installTimeZone(view, state.zone);

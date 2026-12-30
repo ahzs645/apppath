@@ -1,7 +1,10 @@
 // Talk to the agent server as a coding agent would.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+
+const versionFile = '.versions/instant-home.txt';
 
 const child = spawn(process.execPath, ['scripts/apps/agent/server.js'], {
   stdio: ['pipe', 'pipe', 'inherit'],
@@ -21,7 +24,12 @@ const ask = (method, params) =>
 const use = async (name, args = {}) => {
   const { result, error } = await ask('tools/call', { name, arguments: args });
   assert(!error, error?.message);
-  return { failed: !!result.isError, text: result.content[0].text, ...result.content[0] };
+  return {
+    failed: !!result.isError,
+    text: result.content[0].text,
+    parts: result.content,
+    ...result.content[0],
+  };
 };
 try {
   const { result } = await ask('initialize', {
@@ -70,6 +78,28 @@ try {
   assert.equal((await use('tap', { name: 'No such button' })).failed, true);
   assert.equal((await use('open_view', { id: 'nothing' })).failed, true);
   assert.equal((await use('scroll', { sideways: 1 })).failed, true);
+  // Two versions of a screen: one can be drawn, the other does not fit the code.
+  const change = (name, from, to) =>
+    `=== Version: ${name}\n--- File: TCGer/Views/DashboardView.swift\n<<<<<<< SEARCH\n${from}\n=======\n${to}\n>>>>>>> REPLACE\n`;
+  const old = existsSync(versionFile) && readFileSync(versionFile);
+  try {
+    const { parts } = await use('show_versions', {
+      screen: 'instant-home',
+      versions:
+        change('Your cards', '.navigationTitle("Dashboard")', '.navigationTitle("Your cards")') +
+        change('Old', '.navigationTitle("Nothing")', ''),
+    });
+    assert.deepEqual(
+      parts.map(({ type }) => type),
+      ['text', 'image', 'text'],
+    );
+    assert.match(parts[2].text, /^Old: .*not in DashboardView\.swift/);
+    assert.match(readFileSync(versionFile, 'utf8'), /^=== Screen: instant-home\n/);
+  } finally {
+    if (old) writeFileSync(versionFile, old);
+    else rmSync(versionFile, { force: true });
+  }
+  assert.equal((await use('show_versions', { screen: 'maps', versions: 'x' })).failed, true);
   console.log('OK agent,', names.length, 'tools');
 } finally {
   child.stdin.end();

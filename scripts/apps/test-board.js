@@ -1,0 +1,389 @@
+// The board in the viewer: all views as pictures, one live phone in its place,
+// notes, pictures for other settings, and versions of a screen's code.
+//   node scripts/apps/test-board.js moves versions
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { answerForGithub } from './instant/test-github.js';
+
+const base = process.env.PAGES_URL;
+if (!base) throw Error('Set PAGES_URL to a built Pages site');
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  args: ['--enable-unsafe-swiftshader', '--mute-audio'],
+});
+const errors = [];
+async function open(hash, { query = 'board=1&clock=test', ...options } = {}) {
+  const context = await browser.newContext({
+    viewport: { width: 1360, height: 940 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+    ...options,
+  });
+  await answerForGithub(context);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', (error) => errors.push(hash + ' ' + error.message));
+  await page.goto(new URL(`AppPath-Views.html?${query}#${hash}`, base).href);
+  await ready(page);
+  return page;
+}
+const ready = (page) => page.locator('#state[data-phase=ready]').waitFor({ timeout: 60000 });
+const frame = (page, id) => page.locator(`.frame[data-id="${id}"]`);
+const pictured = (page, id, kind = 'exact') =>
+  page.locator(`.frame[data-id="${id}"][data-picture=${kind}] img`).waitFor();
+const box = (page, selector) => page.locator(selector).boundingBox();
+// The live phone lies over its own frame.
+async function inPlace(page, id) {
+  await page.waitForFunction((name) => {
+    const [a, b] = [`.frame[data-id="${name}"]`, '#phone'].map((at) =>
+      document.querySelector(at)?.getBoundingClientRect(),
+    );
+    return a && b && ['x', 'y', 'width', 'height'].every((key) => Math.abs(a[key] - b[key]) < 1.5);
+  }, id);
+}
+const zoom = async (page) => parseFloat(await page.locator('#board-zoom').innerText());
+const rest = (page) => page.waitForTimeout(700);
+const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
+const edit = (from, to) => `--- File: mobile-apps/ios/TCGer/TCGer/Views/DashboardView.swift
+<<<<<<< SEARCH
+${from}
+=======
+${to}
+>>>>>>> REPLACE`;
+
+const checks = {
+  // Play a frame, use the app in it, and go on to another one.
+  async plays() {
+    const page = await open('uikit-home');
+    await rest(page);
+    await inPlace(page, 'uikit-home');
+    await page.waitForFunction(() => document.querySelectorAll('.frame[data-picture=exact]').length > 5);
+    await page.locator('#search').fill('instant swift');
+    await page.waitForFunction(() => document.querySelectorAll('.frame').length === 27);
+    // The phone's own screen is not on this board.
+    await page.locator('.device[data-away]').waitFor({ state: 'attached' });
+    await frame(page, 'instant-tcger').click();
+    await ready(page);
+    await rest(page);
+    await inPlace(page, 'instant-tcger');
+    assert.equal(await page.locator('.device[data-away]').count(), 0);
+    assert((await zoom(page)) > 60);
+    assert.match(page.url(), /board=1.*#instant-tcger/);
+    const phone = await box(page, '#phone');
+    const scale = phone.width / 402;
+    await page.mouse.click(phone.x + 145 * scale, phone.y + 820 * scale);
+    await page
+      .frameLocator('#phone iframe')
+      .locator('html[data-screen-title=Binders]')
+      .waitFor({ state: 'attached' });
+    // Escape inside the app shows the whole board.
+    await page.keyboard.press('Escape');
+    await rest(page);
+    assert((await zoom(page)) < 30);
+    await inPlace(page, 'instant-tcger');
+    // Far out, a press on the live phone goes to it and does nothing in it.
+    const small = await box(page, '#phone');
+    await page.mouse.click(small.x + small.width / 2, small.y + small.height / 2);
+    await rest(page);
+    assert((await zoom(page)) > 60);
+    assert.equal(
+      await page.evaluate(
+        () => document.querySelector('#phone iframe').contentDocument.documentElement.dataset.screenTitle,
+      ),
+      'Binders',
+    );
+    await page.locator('#open-board').click();
+    assert.equal(await page.locator('#sheet').isVisible(), false);
+    assert.doesNotMatch(page.url(), /board/);
+    // Without the board the phone is in the middle again.
+    const [stage, now] = [await box(page, '#stage'), await box(page, '#phone')];
+    assert(Math.abs(stage.x + stage.width / 2 - now.x - now.width / 2) < 1);
+    await page.context().close();
+  },
+  // The wheel, a drag, the keys, and a pinch over the live app.
+  async moves() {
+    const page = await open('instant-home', { reducedMotion: 'reduce' });
+    await rest(page);
+    const before = await frame(page, 'instant-home').boundingBox();
+    const stage = await box(page, '#stage');
+    const empty = [stage.x + 12, stage.y + 12];
+    await page.mouse.move(...empty);
+    await page.mouse.wheel(60, 40);
+    await rest(page);
+    const after = await frame(page, 'instant-home').boundingBox();
+    assert(Math.abs(before.x - 60 - after.x) < 1 && Math.abs(before.y - 40 - after.y) < 1);
+    await page.mouse.down();
+    await page.mouse.move(empty[0] + 90, empty[1] + 30, { steps: 4 });
+    await inPlace(page, 'instant-home');
+    await page.mouse.up();
+    await rest(page);
+    const dragged = await frame(page, 'instant-home').boundingBox();
+    assert(Math.abs(dragged.x - after.x - 90) < 1, 'The drag moved by ' + (dragged.x - after.x));
+    // A drag that ends on a screen does not play it.
+    assert.match(page.url(), /#instant-home$/);
+    const phone = await box(page, '#phone');
+    const point = [phone.x + phone.width / 2, phone.y + phone.height / 2];
+    const was = await zoom(page);
+    await page.mouse.move(...point);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -60);
+    await page.keyboard.up('Control');
+    await rest(page);
+    assert((await zoom(page)) > was * 1.4, 'A pinch over the app zooms the board');
+    const large = await box(page, '#phone');
+    assert(Math.abs((point[0] - large.x) / large.width - 0.5) < 0.02, 'The zoom keeps its place');
+    // Two fingers.
+    await page.evaluate(() => {
+      const stageElement = document.querySelector('#stage');
+      const edge = stageElement.getBoundingClientRect();
+      const send = (type, id, x) =>
+        document.querySelector('#sheet').dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: id,
+            pointerType: 'touch',
+            clientX: edge.x + x,
+            clientY: edge.y + 200,
+            bubbles: true,
+          }),
+        );
+      stageElement.setPointerCapture = () => {};
+      send('pointerdown', 11, 200);
+      send('pointerdown', 12, 400);
+      send('pointermove', 12, 300);
+      send('pointerup', 11, 200);
+      send('pointerup', 12, 300);
+    });
+    await rest(page);
+    const pinched = (await box(page, '#phone')).width / large.width;
+    assert(Math.abs(pinched - 0.5) < 0.03, 'The pinch gave ' + pinched);
+    await page.locator('#title').focus();
+    await page.keyboard.press('Escape');
+    await rest(page);
+    const out = await zoom(page);
+    await page.keyboard.press('+');
+    await rest(page);
+    assert((await zoom(page)) > out);
+    // Previous and next move the board along.
+    await page.locator('#next').click();
+    await ready(page);
+    await rest(page);
+    await inPlace(page, (await page.evaluate(() => location.hash)).slice(1));
+    await page.context().close();
+  },
+  // Other settings: the old picture is marked, and a new one can be taken.
+  async pictures() {
+    const page = await open('instant-home', { query: 'board=1&text=AXL' });
+    await page.locator('#search').fill('instant swift preview home');
+    await pictured(page, 'instant-home', 'other');
+    const take = page.locator('#take-pictures');
+    await take.waitFor();
+    assert.match(await take.innerText(), /^Take \d+ new pictures?$/);
+    await take.click();
+    await pictured(page, 'instant-home');
+    await take.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('.picture-phone').count(), 0);
+    // They come from this browser after a reload, and the site's own do too.
+    const asked = [];
+    page.on('request', (request) => /lab\/pictures\/.*webp/.test(request.url()) && asked.push(request.url()));
+    await page.reload();
+    await ready(page);
+    await page.locator('#search').fill('instant swift preview home');
+    await pictured(page, 'instant-home');
+    await page.locator('#open-tools').click();
+    await page.locator('#usual').click();
+    await rest(page);
+    await pictured(page, 'instant-home');
+    assert.deepEqual(asked, [], 'A kept picture was asked for again');
+    // A larger phone needs a new place and has no picture yet.
+    await page.locator('#model').selectOption('17-pro-max');
+    await rest(page);
+    await inPlace(page, 'instant-home');
+    await pictured(page, 'instant-home', 'other');
+    // The solid phone has the stage for itself.
+    await page.locator('#look [value="3d"]').click();
+    await page.locator('#stage[data-board]').waitFor({ state: 'detached' });
+    await page.context().close();
+  },
+  // A picture that the page takes looks like the one that a browser took.
+  async capture() {
+    const page = await open('uikit-collections', { query: 'clock=test' });
+    const difference = await page.evaluate(async () => {
+      const { takePicture } = await import(new URL('./lab/board/capture.js', location.href).href);
+      const list = await (await fetch('./lab/pictures/list.json')).json();
+      const site = await (
+        await fetch('./lab/pictures/uikit-collections.webp?v=' + list.light['uikit-collections'])
+      ).blob();
+      const mine = await takePicture(document.querySelector('#phone iframe'));
+      const read = async (blob) => {
+        const canvas = new OffscreenCanvas(100, 217);
+        const context = canvas.getContext('2d');
+        context.drawImage(await createImageBitmap(blob), 0, 0, 100, 217);
+        return context.getImageData(0, 0, 100, 217).data;
+      };
+      const [a, b] = await Promise.all([mine, site].map(read));
+      return a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+    });
+    assert(difference < 4, 'The pictures differ by ' + difference);
+    await page.context().close();
+  },
+  // Pick, keep a note, see its pin, and copy prompts.
+  async notes() {
+    const page = await open('instant-home');
+    await rest(page);
+    await page.locator('#open-tools').click();
+    await page.locator('#tab-code').click();
+    await rest(page);
+    await page.locator('#pick').click();
+    const phone = await box(page, '#phone');
+    const scale = phone.width / 402;
+    await page.mouse.click(phone.x + 110 * scale, phone.y + 236 * scale);
+    await page.locator('#keep-note').waitFor();
+    await page.locator('#ask').fill('Make this larger');
+    await page.locator('#keep-note').click();
+    await frame(page, 'instant-home').locator('.pin').waitFor({ state: 'attached' });
+    await page.locator('#copy-notes').click();
+    const text = await clipboard(page);
+    assert.match(text, /^Make this larger\n\nApp: TCGer, view: Home\nPicked: /);
+    assert.match(text, /DashboardView\.swift:\d+ https:\/\/github\.com\/ahzs645\/TCGer\/blob\//);
+    assert.doesNotMatch(text, /board=1/);
+    // Two screens at once.
+    await page.locator('#board-overview').click();
+    await page.locator('#search').fill('instant swift');
+    await rest(page);
+    for (const id of ['instant-sets', 'instant-search'])
+      await frame(page, id).click({ modifiers: ['Shift'] });
+    await page.locator('#chosen-ask').fill('Use one margin');
+    await page.locator('#copy-chosen').click();
+    assert.match(await clipboard(page), /^Use one margin\n\nApp: TCGer\. 2 screens:\n- .*#instant-/);
+    await page.locator('#clear-chosen').click();
+    assert.equal(await page.locator('.frame[data-chosen]').count(), 0);
+    // The note is still there after a reload.
+    await page.reload();
+    await ready(page);
+    assert.equal(await page.locator('#note-list li').count(), 1);
+    await page.context().close();
+  },
+  // An agent's versions, side by side and live.
+  async versions() {
+    const page = await open('instant-home', { query: 'clock=test' });
+    await page.locator('#open-tools').click();
+    await page.locator('#tab-code').click();
+    await page.locator('#idea').fill('Another title');
+    await page.locator('#version-count [value="2"]').click();
+    await page.locator('#version-ask .main').click();
+    await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('Write 2'));
+    const request = await clipboard(page);
+    assert.match(request, /=== Screen: instant-home/);
+    assert.match(request, /DashboardView\.swift:\d+/);
+    await page.locator('#answer').fill('Nothing useful');
+    await page.locator('#version-answer .main').click();
+    assert.match(await page.locator('#version-note').innerText(), /No version was found/);
+    await page.locator('#answer').fill(
+      `=== Screen: instant-home
+=== Version: Your cards
+${edit('            .navigationTitle("Dashboard")', '            .navigationTitle("Your cards")')}
+=== Version: Wide gaps
+${edit('            VStack(spacing: 20) {', '            VStack(spacing: 64) {')}
+=== Version: Old code
+${edit('            .navigationTitle("Something else")', '')}`,
+    );
+    await page.locator('#version-answer .main').click();
+    await ready(page);
+    assert.deepEqual(await page.locator('.frame .frame-name').allInnerTexts(), [
+      'Now',
+      'Your cards',
+      'Wide gaps',
+      'Old code',
+    ]);
+    assert.equal(
+      await page.evaluate(
+        () => document.querySelector('#phone iframe').contentDocument.documentElement.dataset.screenTitle,
+      ),
+      'Your cards',
+    );
+    // Each one that can be drawn gets its picture without being asked for.
+    await page.waitForFunction(
+      () => document.querySelectorAll('.frame[data-picture=exact]').length === 3,
+      undefined,
+      { timeout: 45000 },
+    );
+    // The one that does not fit the code says so, and nothing more is offered.
+    await page.locator('.frame-problem', { hasText: 'not in DashboardView.swift' }).waitFor();
+    await rest(page);
+    assert.equal(await page.locator('#take-pictures').isVisible(), false);
+    await page.screenshot({
+      path: process.env.SCREENSHOTS ? process.env.SCREENSHOTS + '/versions.png' : undefined,
+    });
+    await page.locator('.frame', { hasText: 'Old code' }).click();
+    await page.locator('#state[data-phase=manual]').waitFor();
+    assert.match(await page.locator('#message').innerText(), /not in DashboardView\.swift/);
+    // The same taps in all of them.
+    const compare = await page.locator('#version-run').getAttribute('href');
+    await page.goto(new URL(compare, base).href);
+    await page.locator('figure[data-variant=now]').waitFor();
+    assert.equal(await page.locator('figure').count(), 4);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('figure iframe')]
+        .map((item) => item.contentDocument?.documentElement?.dataset.screenTitle)
+        .includes('Your cards'),
+    );
+    await page.context().close();
+  },
+  // A phone's own browser: the board opens and one finger can move it.
+  async small() {
+    const page = await open('instant-home', {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await rest(page);
+    await page.locator('#browse').click();
+    await page.locator('#open-board').waitFor();
+    await page.locator('#close').click();
+    const [bar, stage] = [await box(page, '#board-bar'), await box(page, '#stage')];
+    assert(bar.x >= 0 && bar.x + bar.width <= 390 && bar.y + bar.height <= stage.y + stage.height);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    if (process.env.SCREENSHOTS)
+      await page.screenshot({ path: process.env.SCREENSHOTS + '/board-small.png' });
+    await page.context().close();
+  },
+  // The phone that folds, dark, and Android.
+  async phones() {
+    const page = await open('instant-home', { query: 'board=1&device=duo&hinge=0&scheme=dark' });
+    await rest(page);
+    await inPlace(page, 'instant-home');
+    await page.locator('#open-tools').click();
+    await page.locator('#posture [value=open]').click();
+    await page.waitForTimeout(1600);
+    await inPlace(page, 'instant-home');
+    const android = page.locator('#apps [data-app=Android]');
+    if (await android.isVisible()) {
+      await android.click();
+      await ready(page);
+      await rest(page);
+      await inPlace(page, (await page.evaluate(() => location.hash)).slice(1));
+      await page.locator('.frame[data-picture=exact]').first().waitFor();
+    }
+    await page.context().close();
+  },
+};
+
+const only = process.argv.slice(2);
+const names = Object.keys(checks).filter((name) => !only.length || only.includes(name));
+const failed = [];
+const work = async () => {
+  for (let name = names.shift(); name; name = names.shift()) {
+    const began = Date.now();
+    try {
+      await checks[name]();
+      console.log(name, ((Date.now() - began) / 1000).toFixed(1) + ' s');
+    } catch (error) {
+      failed.push(name);
+      console.error(name, 'failed\n', error);
+    }
+  }
+};
+await Promise.all([work(), work(), work()]);
+await browser.close();
+assert.deepEqual(errors, []);
+assert.deepEqual(failed, []);
+console.log('The board passed');

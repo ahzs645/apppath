@@ -73,6 +73,8 @@
     "test:playground": "node scripts/apps/test-playground.js",
     "test:atlas": "node scripts/apps/test-atlas.js",
     "hot": "node scripts/apps/hot/server.js",
+    "pictures": "node scripts/apps/board/shoot.js",
+    "test:board": "node scripts/apps/test-board.js",
     "mcp": "node scripts/apps/agent/server.js",
     "test:hot": "node scripts/apps/test-hot.js",
     "test:tools": "node scripts/apps/test-tools.js",

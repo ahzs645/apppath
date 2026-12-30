@@ -8,4 +8,5 @@ captures/
 .test-*/
 
 .sources/
+.versions/
 __pycache__/

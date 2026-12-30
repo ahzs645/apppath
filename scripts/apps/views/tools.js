@@ -28,7 +28,19 @@ const make = (tag, props = {}, ...children) => {
   return el;
 };
 
-export function createTools({ settings, hinge, turnTo, fit, change, restart, tell, remember }) {
+export function createTools({
+  settings,
+  hinge,
+  turnTo,
+  fit,
+  change,
+  restart,
+  tell,
+  remember,
+  link,
+  picks = () => {},
+  keepNote,
+}) {
   const panel = $('tools');
   const tabs = [...panel.querySelectorAll('[role=tab]')];
   let frame, row, phoneReady;
@@ -472,16 +484,44 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
   };
   // What a coding agent needs to know about the thing that was picked.
   let picked;
-  $('hand-over').onsubmit = async (event) => {
-    event.preventDefault();
-    const text = handOver(picked, {
+  const sayPhone = () =>
+    [...new Set([deviceOf(settings.device).name, ...describeSettings(settings).split(', ')])].join(', ');
+  const prompt = () =>
+    handOver(picked, {
       note: $('ask').value,
-      link: location.href,
-      settings: [
-        ...new Set([deviceOf(settings.device).name, ...describeSettings(settings).split(', ')]),
-      ].join(', '),
+      link: link(),
+      settings: sayPhone(),
       size: phoneSize({ ...settings, hinge: hinge.angle ?? settings.hinge }),
     });
+  // The code of the whole screen, for a request without a picked part.
+  async function around() {
+    const view = frame?.contentWindow;
+    if (!view?.appPathInstant) return [];
+    const found = sourceAt(view, view.innerWidth / 2, view.innerHeight / 2);
+    if (!found) return [];
+    const files = new Map();
+    for (const place of (await found.places()).toReversed()) files.set(place.replace(/:\d+$/, ''), place);
+    return Promise.all(
+      [...files.values()].toReversed().map((place) => describePlace(place, row.app, found.version)),
+    );
+  }
+  $('keep-note').onclick = () => {
+    const { innerWidth: w, innerHeight: h } = frame.contentWindow;
+    const { left, top, width, height } = picked.box;
+    keepNote({
+      view: row.id,
+      title: row.title,
+      label: picked.label,
+      said: $('ask').value.trim(),
+      text: prompt(),
+      spot: [(left + width / 2) / w, (top + height / 2) / h],
+    });
+    $('ask').value = '';
+    tell('Kept in this browser, with a pin on the board.');
+  };
+  $('hand-over').onsubmit = async (event) => {
+    event.preventDefault();
+    const text = prompt();
     try {
       await navigator.clipboard.writeText(text);
       tell('Copied. Paste it into your coding agent.');
@@ -506,6 +546,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     const rows = await Promise.all(places.map((place) => describePlace(place, app, found.version)));
     picked = { label: found.label, exact: found.exact, box: found.box, app, title: row.title, rows };
     $('hand-over').hidden = false;
+    picks(picked);
     $('places').replaceChildren(
       ...rows.map((place, i) => {
         const code = make('pre', { tabIndex: 0 });
@@ -597,6 +638,9 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     show,
     folded,
     draw: drawSettings,
+    sayPhone,
+    around,
+    set,
     get marking() {
       return checking;
     },
@@ -612,6 +656,12 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
         state = 'idle';
         phoneReady = undefined;
         note(recording.length ? 'Stopped when another view opened' : '');
+      }
+      if (nextRow !== row) {
+        picked = undefined;
+        $('hand-over').hidden = true;
+        $('places').replaceChildren();
+        $('code-note').textContent = 'Pick something on the phone to see the code that draws it.';
       }
       frame = nextFrame;
       row = nextRow;
