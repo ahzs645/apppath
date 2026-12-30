@@ -1,0 +1,71 @@
+// Talk to the agent server as a coding agent would.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+
+const child = spawn(process.execPath, ['scripts/apps/agent/server.js'], {
+  stdio: ['pipe', 'pipe', 'inherit'],
+  env: { ...process.env, APPPATH_URL: process.env.PAGES_URL || '' },
+});
+const waiting = new Map();
+createInterface({ input: child.stdout }).on('line', (line) => {
+  const message = JSON.parse(line);
+  waiting.get(message.id)?.(message);
+});
+let last = 0;
+const ask = (method, params) =>
+  new Promise((done) => {
+    waiting.set(++last, done);
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: last, method, params }) + '\n');
+  });
+const use = async (name, args = {}) => {
+  const { result, error } = await ask('tools/call', { name, arguments: args });
+  assert(!error, error?.message);
+  return { failed: !!result.isError, text: result.content[0].text, ...result.content[0] };
+};
+try {
+  const { result } = await ask('initialize', {
+    protocolVersion: '2025-06-18',
+    capabilities: {},
+    clientInfo: { name: 'test', version: '1' },
+  });
+  assert.equal(result.protocolVersion, '2025-06-18');
+  child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
+  const names = (await ask('tools/list')).result.tools.map((tool) => tool.name);
+  for (const name of ['open_view', 'tap', 'type_text', 'take_screenshot', 'check_design', 'find_source'])
+    assert(names.includes(name));
+  assert.equal((await ask('nothing')).error.code, -32601);
+  assert.equal((await use('tap', { name: 'Home' })).failed, true, 'A tap needs an open view');
+  assert.match((await use('list_views', { search: 'maps', app: 'PGMaps' })).text, /^maps: /m);
+
+  let screen = await use('open_view', { id: 'instant-tcger', device: '16e' });
+  assert.match(screen.text, /390 × 844/);
+  assert.match(screen.text, /Overview/);
+  screen = await use('tap', { name: 'Collections' });
+  assert.match(screen.text, /Favorites Binder/);
+  screen = await use('type_text', { field: 'Search binders', text: 'trade' });
+  assert(!/Favorites Binder/.test(screen.text) && /Trade Binder/.test(screen.text), screen.text);
+  assert.match((await use('check_design')).text, /Low contrast .*CollectionCardView\.swift/);
+  assert.match((await use('find_source', { x: 200, y: 300 })).text, /exact lines\nmobile-apps\/ios\/TCGer/);
+  const picture = await use('take_screenshot');
+  assert.equal(Buffer.from(picture.data, 'base64').toString('latin1', 1, 4), 'PNG');
+
+  screen = await use('open_view', { id: 'maps', device: '17-pro' });
+  assert.match(screen.text, /Food Safety, button/);
+  screen = await use('set_phone', { scheme: 'dark', turn: 'landscape' });
+  assert.match(screen.text, /874 × 402/);
+  screen = await use('set_phone', { turn: 'portrait', scheme: 'auto' });
+  screen = await use('tap', { name: 'Map options' });
+  assert(!screen.failed, screen.text);
+  assert.equal((await use('tap', { name: 'No such button' })).failed, true);
+  assert.equal((await use('open_view', { id: 'nothing' })).failed, true);
+  assert.equal((await use('scroll', { sideways: 1 })).failed, true);
+  console.log('OK agent,', names.length, 'tools');
+} finally {
+  child.stdin.end();
+  await Promise.race([
+    new Promise((done) => child.on('close', done)),
+    new Promise((done) => setTimeout(done, 5000)),
+  ]);
+  child.kill();
+}

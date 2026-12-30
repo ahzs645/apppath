@@ -51,6 +51,16 @@
         (result.restarted ? ' · its state started again' : result.kept ? ' · state kept' : ' · updated'),
     );
   }
+  // The instant preview reads Swift itself and keeps the screen it is on.
+  async function redraw({ version, files, names }) {
+    while (document.documentElement.dataset.instant !== 'ready')
+      await new Promise((done) => setTimeout(done, 50));
+    current = version;
+    const { error, ms, used } = window.appPathInstant.update(files);
+    document.documentElement.dataset.hotResult = JSON.stringify({ version, error, ms, used });
+    if (error) return show(error, 'error');
+    show(short(names) + (used ? ' · ' + ms + ' ms' : ' is not on this screen'));
+  }
   const events = new EventSource('/lab/hot/events?app=' + app);
   events.onmessage = ({ data }) => {
     const event = JSON.parse(data);
@@ -60,6 +70,8 @@
       else if (event.error) show(event.error, 'error');
     } else if (event.type === 'update') {
       queue = queue.then(() => update(event)).catch((error) => show(String(error), 'error'));
+    } else if (event.type === 'source') {
+      queue = queue.then(() => redraw(event)).catch((error) => show(String(error), 'error'));
     } else if (event.type === 'reload') reload(event.names);
     else if (event.type === 'error') show(event.message, 'error');
     else if (event.type === 'working') show(event.message, 'working');

@@ -149,6 +149,7 @@ const parts = {
     assert.equal(await field.inputValue(), 'river');
 
     await page.click('#copy-recording');
+    await page.getByText('Link to this recording copied').waitFor();
     const link = await page.evaluate(() => navigator.clipboard.readText());
     assert(new URL(link).hash.includes('?replay=') && !new URL(link).search.includes('replay'));
     const other = await open(link);

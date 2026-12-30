@@ -1,6 +1,9 @@
 // The phone's own appearance, text size, motion and connection. The viewer's
 // device panel changes them while the app runs. An address can hold them too:
 // ?ap-scheme=dark&ap-text=XXXL&ap-motion=reduce&ap-offline=1
+// ?ap-device=se&ap-locale=ar&ap-clock=test
+import { devices, locales, usualDevice } from '../views/devices.js';
+import { installClock, installLocale } from './locale.js';
 import { installNetwork } from './network.js';
 
 // UIKit's content size categories with React Native's scale for each.
@@ -18,15 +21,26 @@ export const textSizes = {
   AXXXL: 3.143,
   AXXXXL: 3.571,
 };
-const usual = { scheme: 'auto', text: 'L', motion: 'auto', offline: false };
+const usual = {
+  scheme: 'auto',
+  text: 'L',
+  motion: 'auto',
+  offline: false,
+  device: usualDevice,
+  locale: 'auto',
+  clock: 'real',
+};
 
 export function clean(values) {
-  const { scheme, text, motion, offline } = { ...usual, ...values };
+  const { scheme, text, motion, offline, device, locale, clock } = { ...usual, ...values };
   return {
     scheme: ['light', 'dark'].includes(scheme) ? scheme : 'auto',
     text: Object.hasOwn(textSizes, text) ? text : 'L',
     motion: motion === 'reduce' ? 'reduce' : 'auto',
     offline: offline === true || offline === '1',
+    device: Object.hasOwn(devices, device) ? device : usualDevice,
+    locale: Object.hasOwn(locales, locale) ? locale : 'auto',
+    clock: clock === 'test' ? 'test' : 'real',
   };
 }
 
@@ -56,6 +70,8 @@ function readAddress() {
 
 export function createSettings(view = window) {
   let state = readAddress();
+  if (state.locale !== 'auto') installLocale(view, state.locale);
+  if (state.clock === 'test') installClock(view);
   const listeners = new Set();
   const network = installNetwork(view, state.offline);
   const views = new Set();
@@ -131,7 +147,9 @@ export function createSettings(view = window) {
     get: () => ({ ...state }),
     fontScale: () => textSizes[state.text],
     set(changes) {
-      const next = clean({ ...state, ...changes });
+      // The app would have to start again for another language or clock.
+      const { locale, clock } = state;
+      const next = { ...clean({ ...state, ...changes }), locale, clock };
       if (Object.keys(next).every((key) => next[key] === state[key])) return;
       const text = next.text !== state.text;
       state = next;

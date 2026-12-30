@@ -125,13 +125,13 @@ figcaption span {
 .device {
   position: relative;
   height: calc(var(--phone-h) * var(--scale) * 1px);
-  border-radius: calc(var(--scale) * 50px);
+  border-radius: calc(var(--scale) * var(--corner) * 1px);
   overflow: hidden;
   isolation: isolate;
   background: #fff;
 }
 .frame {
-  border-radius: calc(var(--scale) * 50px);
+  border-radius: calc(var(--scale) * var(--corner) * 1px);
   box-shadow:
     0 0 0 4px #101718,
     0 0 0 6px #5d6968,

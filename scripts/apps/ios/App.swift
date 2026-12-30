@@ -116,6 +116,8 @@ final class EnvironmentStore: ObservableObject {
     // draws the bar in the same display list as the screen.
     var usesMaterialBar: Bool { bar?.add.function != nil }
     var safeTop: CGFloat { CGFloat(bar?.safeTop.number ?? 0) }
+    // The rounded ends of an iPhone on its side.
+    var safeSide: CGFloat { CGFloat(bar?.safeSide.number ?? 0) }
     func attachBar() {
         guard usesMaterialBar, let bar, selection == nil else { return }
         let callback = JSClosure { [weak self] args in
@@ -456,7 +458,9 @@ struct TCGerRoot: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .top)
             } else if tab == .home {
-                DashboardView().environmentObject(store)
+                // UIKitWeb leaves 14 pt above a navigation bar's buttons. On iOS 26
+                // they start at the safe area.
+                DashboardView().environmentObject(store).padding(.top, store.safeTop > 0 ? -14 : 0)
             } else if tab == .collections {
                 HStack {
                     Text("Collections").font(.largeTitle.bold())
@@ -480,6 +484,6 @@ struct TCGerRoot: View {
                 Text("Local demo • TCGer for iOS").foregroundColor(.secondary).padding(.top, 8)
                 Spacer()
             }
-        }.padding(.top, store.safeTop)
+        }.padding(.top, store.safeTop).padding(.horizontal, store.safeSide)
     }
 }

@@ -15,6 +15,8 @@ The command prints a link for each app. Save a file in a checkout and the phone 
 | `-- --editor zed` | Opens code links in Zed, Cursor, Windsurf or VS Code Insiders instead of VS Code.     |
 | `-- --swift`      | Also compiles TCGer's Swift app when a Swift file changes. Needs the Swift toolchain. |
 
+TCGer's Swift files need no option. The [instant preview](INSTANT.md) draws them from their source as soon as they are saved.
+
 ## What happens after a save
 
 | Change                                             | Result                                                                                              |
@@ -24,9 +26,10 @@ The command prints a link for each app. Save a file in a checkout and the phone 
 | A file of constants or helpers                     | It runs again with every file that uses it, up to the nearest components                            |
 | A mistake                                          | The message shows on the phone. The last version that worked keeps running.                         |
 | AppPath's own files in `scripts/apps`              | The app starts again. In the view browser, the phone then repeats your taps to return to the screen |
+| A Swift file, on an instant screen                 | The screen is drawn again from the source and keeps its state. It is an estimate.                   |
 | A Swift file, with `--swift`                       | The app is compiled and starts again the same way. State is not kept.                               |
 
-In the test, a saved TCGer component reached the phone in 0.1 seconds. A PGMaps component took 0.5 to 0.8 seconds, and a shared PGMaps list took about 1 second. A changed line in TCGer's Swift dashboard took 16 seconds, nearly all of it compiling. These times come from one Linux machine.
+In the test, a saved TCGer component reached the phone in 0.1 seconds. A PGMaps component took 0.5 to 0.8 seconds, and a shared PGMaps list took about 1 second. A changed Swift file took 0.2 seconds on the instant preview. Compiling TCGer's Swift dashboard took 16 seconds. These times come from one Linux machine.
 
 ## How it works
 

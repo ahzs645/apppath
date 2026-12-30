@@ -1,0 +1,49 @@
+diff --git a/crates/engine/src/engine.rs b/crates/engine/src/engine.rs
+index d5ed1c0..47a6ab2 100644
+--- a/crates/engine/src/engine.rs
++++ b/crates/engine/src/engine.rs
+@@ -2261,8 +2261,13 @@ fn display_path(p: &Path) -> String {
+ 
+ /// The index key of `file`.
+ fn key_in(index: &ProjectIndex, file: &Path) -> Option<String> {
+-    let root = std::fs::canonicalize(index.root()).ok()?;
+-    let canon = std::fs::canonicalize(file).ok()?;
++    // WASI cannot resolve links, and the page's files have none.
++    let real = |p: &Path| match std::fs::canonicalize(p) {
++        Err(_) if cfg!(target_family = "wasm") => Some(p.to_path_buf()),
++        found => found.ok(),
++    };
++    let root = real(index.root())?;
++    let canon = real(file)?;
+     canon
+         .strip_prefix(root)
+         .ok()
+diff --git a/crates/index/src/project.rs b/crates/index/src/project.rs
+index ee75d0b..67dd86f 100644
+--- a/crates/index/src/project.rs
++++ b/crates/index/src/project.rs
+@@ -686,6 +686,11 @@ pub(crate) fn in_parallel<T: Sync, U: Send + Sync>(
+             let _ = slot.set(work(item));
+         }
+     };
++    // A web page has one thread, with the stack size chosen when it was linked.
++    if cfg!(target_family = "wasm") {
++        run();
++        return slots.into_iter().map(OnceLock::into_inner).collect();
++    }
+     std::thread::scope(|scope| {
+         let handles: Vec<_> = (0..workers)
+             .map(|_| {
+diff --git a/crates/runtime/src/assets.rs b/crates/runtime/src/assets.rs
+index 1a49e5b..380d6a3 100644
+--- a/crates/runtime/src/assets.rs
++++ b/crates/runtime/src/assets.rs
+@@ -249,7 +249,7 @@ fn list(dir: &Path) -> Vec<Entry> {
+ /// one directory, and on Windows the listing system call dominates a warm rescan.
+ fn list_many(dirs: &[&Path]) -> Vec<Vec<Entry>> {
+     const PARALLEL_FROM: usize = 32;
+-    if dirs.len() < PARALLEL_FROM {
++    if cfg!(target_family = "wasm") || dirs.len() < PARALLEL_FROM {
+         return dirs.iter().map(|d| list(d)).collect();
+     }
+     let workers = std::thread::available_parallelism()

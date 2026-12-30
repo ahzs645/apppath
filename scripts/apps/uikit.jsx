@@ -55,7 +55,8 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
         ...ink,
         radius: parseFloat(css.borderTopLeftRadius) || 0,
         text: css.textTransform === 'uppercase' ? text?.toUpperCase() : text,
-        align: css.textAlign,
+        // The painter only knows left, centre and right.
+        align: css.textAlign === 'start' && css.direction === 'rtl' ? 'right' : css.textAlign,
         fontSize,
         weight: Number(css.fontWeight),
         ...(label && {
@@ -106,7 +107,8 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
     <canvas
       aria-hidden="true"
       ref={ref}
-      style={{ position: 'absolute', pointerEvents: 'none', color: fill || 'transparent' }}
+      // Canvas text would otherwise start from the other side in a right to left page.
+      style={{ position: 'absolute', pointerEvents: 'none', direction: 'ltr', color: fill || 'transparent' }}
     />
   );
 }

@@ -1,8 +1,9 @@
 // One view in several settings at once. What is done on one phone is done on
 // the others too.
 import { isVisible } from '../views/ready.js';
-import { galleryPrograms } from '../views/programs.js';
+import { galleryPrograms, programOf } from '../views/programs.js';
 import { createRecorder, perform } from '../views/recorder.js';
+import { deviceOf } from '../views/devices.js';
 import {
   describeSettings,
   phoneAddress,
@@ -22,6 +23,10 @@ const options = {
   XXXL: ['Large text', { text: 'XXXL' }],
   AXL: ['Accessibility text', { text: 'AXL' }],
   motion: ['Reduce Motion', { motion: 'reduce' }],
+  se: ['iPhone SE', { device: 'se' }],
+  max: ['iPhone 17 Pro Max', { device: '17-pro-max' }],
+  german: ['German', { locale: 'de-DE' }],
+  rtl: ['Right to left', { locale: 'rtl' }],
   landscape: ['Landscape', { turn: 'landscape' }],
   offline: ['Offline', { offline: true }],
 };
@@ -50,6 +55,7 @@ function createPhone(key) {
   figure.dataset.variant = key;
   figure.style.setProperty('--phone-w', width);
   figure.style.setProperty('--phone-h', height);
+  figure.style.setProperty('--corner', Math.max(5, deviceOf(settings.device).corner));
   figure.innerHTML = '<figcaption></figcaption><div class="frame"><div class="device"></div></div>';
   const state = document.createElement('span');
   state.textContent = 'Waiting';
@@ -62,10 +68,10 @@ function createPhone(key) {
   frame.title = row.title + ' · ' + describeSettings(settings);
   figure.querySelector('.device').append(frame);
   frame.appPathReload = () => {
-    prepare.forget(row.app);
+    prepare.forget(programOf(row));
     open();
   };
-  const phone = { key, figure, frame, queue: Promise.resolve(), waiting: undefined };
+  const phone = { key, size: [width, height], figure, frame, queue: Promise.resolve(), waiting: undefined };
 
   // Follow this phone. Scrolling and typing come as a run of steps, of which
   // the last one is enough.
@@ -87,7 +93,7 @@ function createPhone(key) {
   phone.open = (isCurrent) =>
     new Promise((done) => {
       state.textContent = 'Opening…';
-      prepare(frame, row.app);
+      prepare(frame, programOf(row));
       frame.src = phoneAddress(row, settings, query.get('renderer'), new URL('../../', location.href));
       const started = Date.now();
       let seen;
@@ -129,10 +135,11 @@ function repeat(from, step) {
 
 function fit() {
   const columns = matchMedia('(max-width:750px)').matches ? 1 : Math.min(phones.length, 4);
+  const widest = Math.max(402, ...phones.map(({ size: [w, h] }) => Math.min(w, h)));
   const room = ($('phones').clientWidth - 40 - 30 * (columns - 1)) / columns;
   const scale = Math.max(
     0.45,
-    Math.min(1, room / 402, (innerHeight - document.querySelector('header').offsetHeight - 85) / 874),
+    Math.min(1, room / widest, (innerHeight - document.querySelector('header').offsetHeight - 85) / 874),
   );
   $('phones').style.setProperty('--scale', scale);
 }

@@ -127,6 +127,34 @@ async function pgmaps() {
   return [first.ms, second.ms];
 }
 
+// TCGer's Swift source is drawn again without compiling it.
+async function instantSwift() {
+  const file = 'tcger/mobile-apps/ios/TCGer/TCGer/Views/CollectionsView.swift';
+  const { page, result, whole } = await open('lab/instant/?view=TCGer');
+  await page.locator('html[data-instant=ready]').waitFor();
+  await page.mouse.click(145, 820);
+  const titled = (text) =>
+    page.waitForFunction((title) => document.documentElement.dataset.screenTitle === title, text);
+  await titled('Binders');
+  const first = await result(() =>
+    edit(file, '.navigationTitle("Binders")', '.navigationTitle("My shelves")'),
+  );
+  assert(first.used && !first.error, JSON.stringify(first));
+  await titled('My shelves');
+  // A mistake is named and the last working screen stays.
+  const broken = await result(() => edit(file, 'var body: some View {', 'var body: some View { VStack( {'));
+  assert.match(broken.error, /Views\/CollectionsView\.swift:\d+/);
+  await titled('My shelves');
+  const mended = await result(() => edit(file, 'var body: some View { VStack( {', 'var body: some View {'));
+  assert(!mended.error);
+  assert(await whole(), 'The instant preview reloaded');
+  // A new phone starts from the edited file too.
+  const { page: other } = await open('lab/instant/?view=Collections');
+  await other.locator('html[data-instant=ready]').waitFor();
+  assert.equal(await other.evaluate(() => document.documentElement.dataset.screenTitle), 'My shelves');
+  return first.ms;
+}
+
 // AppPath's own side of the phone cannot be swapped. The app starts again, and
 // the viewer goes back to the screen that was open.
 async function viewer() {
@@ -161,7 +189,7 @@ async function viewer() {
 
 try {
   // One app at a time, so the times are those of a person editing one file.
-  const times = [await tcger(), ...(await pgmaps())];
+  const times = [await tcger(), ...(await pgmaps()), await instantSwift()];
   await viewer();
   assert.deepEqual(errors, []);
   // Another web site cannot read the checkouts by pointing its name here.

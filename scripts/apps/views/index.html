@@ -79,13 +79,14 @@
       </div>
     </header>
     <section id="stage" aria-label="UIKitWeb preview">
-      <div class="device"><div id="phone"></div><div id="picker" hidden><div id="outline" hidden></div></div></div>
+      <div class="device"><div id="phone"></div><div id="picker" hidden><div id="outline" hidden></div></div><div id="marks" hidden></div></div>
       <p id="message" role="status" hidden></p>
     </section>
     <section id="tools" aria-label="Phone tools" hidden>
       <div class="tool-head">
         <div role="tablist" aria-label="Phone tools">
           <button role="tab" data-panel="device" aria-selected="true" aria-controls="panel-device" id="tab-device">Device</button>
+          <button role="tab" data-panel="checks" aria-selected="false" aria-controls="panel-checks" id="tab-checks">Checks</button>
           <button role="tab" data-panel="record" aria-selected="false" aria-controls="panel-record" id="tab-record">Record</button>
           <button role="tab" data-panel="code" aria-selected="false" aria-controls="panel-code" id="tab-code">Code</button>
           <button role="tab" data-panel="network" aria-selected="false" aria-controls="panel-network" id="tab-network">Network</button>
@@ -93,6 +94,8 @@
         <button id="close-tools" class="small" aria-label="Close tools"><svg><use href="#x"/></svg></button>
       </div>
       <div role="tabpanel" id="panel-device" aria-labelledby="tab-device">
+        <h3><label for="model">iPhone</label><output id="model-size" for="model"></output></h3>
+        <select id="model"></select>
         <h3>Appearance</h3>
         <div class="choice" id="scheme" role="group" aria-label="Appearance">
           <button value="auto">Automatic</button><button value="light">Light</button><button value="dark">Dark</button>
@@ -103,11 +106,23 @@
         <div class="choice" id="turn" role="group" aria-label="Orientation">
           <button value="portrait">Portrait</button><button value="landscape">Landscape</button>
         </div>
+        <h3><label for="locale">Language and region</label></h3>
+        <select id="locale"></select>
+        <p id="locale-note" hidden>These apps are written in English. Dates, numbers and the direction change, and the app starts again.</p>
         <label class="switch">Reduce Motion<input type="checkbox" role="switch" id="motion"></label>
+        <label class="switch">Fixed clock, 9:41<input type="checkbox" role="switch" id="clock"></label>
         <div class="tool-actions">
           <a class="tool-button" id="compare" href="./lab/variants/">Compare side by side</a>
           <button class="tool-button" id="usual">Usual settings</button>
         </div>
+      </div>
+      <div role="tabpanel" id="panel-checks" aria-labelledby="tab-checks" hidden>
+        <div class="choice" id="check-kind" role="group" aria-label="What to check">
+          <button value="design" aria-pressed="true">Design</button><button value="speech" aria-pressed="false">VoiceOver</button>
+        </div>
+        <div class="tool-line"><output id="check-count"></output><button id="check-again">Check again</button></div>
+        <ol id="findings"></ol>
+        <div id="check-notes"></div>
       </div>
       <div role="tabpanel" id="panel-record" aria-labelledby="tab-record" hidden>
         <div class="tool-actions">

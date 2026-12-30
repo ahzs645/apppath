@@ -24,7 +24,9 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 ## Work on the apps
 
 - **[Hot reload](scripts/apps/HOT-RELOAD.md):** run `npm run hot`, save a TCGer or PGMaps file and see it on the phone.
-- **[Phone tools](scripts/apps/TOOLS.md):** change the appearance, text size and orientation, compare settings side by side, record and replay taps, find the code behind a control, and list or cut off network requests.
+- **[Instant Swift preview](scripts/apps/INSTANT.md):** see an edit to TCGer's Swift source in a fraction of a second, as an estimate.
+- **[Tools for coding agents](scripts/apps/AGENT.md):** let Claude Code open, use and check the phones.
+- **[Phone tools](scripts/apps/TOOLS.md):** change the iPhone, appearance, text size, language and orientation, check the design and VoiceOver names, compare settings side by side, record and replay taps, find the code behind a control, and list or cut off network requests.
 
 [The change notes](CHANGES.md) list the results, limits and checks. [Ideas and gaps](IDEAS.md) covers what similar tools offer. The public site includes these features after its next publication.
 
@@ -214,4 +216,4 @@ A branch has a `from` main step ID, a `title`, and its own `steps` with unique I
 - **Review renderer** — add `{ id, name, icon, View }` to [renderers.jsx](src/web/renderers.jsx). Views receive `review.doc` and `review.images` keyed by local asset path. The AppPath and Offloop views both use the same checked graph. [reviews.js](src/reviews.js) handles image dimensions, checksums, layout and provenance.
 - Run `npm test` for document and adapter tests and `npm run test:browser` with Chromium for end-to-end review, recording, export and mobile layout checks. To check only the included five-profile comparisons and all three renderers with external requests blocked, run `node --test test/comparison.browser.js`. Browser tests use `CHROME_PATH`, system Chromium on Linux, or Playwright's installed Chromium. Use `npm run format` to apply Prettier.
 
-AppPath is a capture and review tool. It does not convert source code, edit your application or fork codebases. The sample captures are from MIT-licensed Web Sim examples, with the [notice](examples/LICENSE) included. UI Journey Review is MIT-licensed. [Mona Sans](scripts/MONA-LICENSE.txt) is distributed under SIL OFL 1.1. The portable viewer includes third-party notices.
+AppPath is a capture and review tool. It does not convert source code, edit your application or fork codebases. The sample captures are from MIT-licensed Web Sim examples, with the [notice](examples/LICENSE) included. UI Journey Review is MIT-licensed. [Mona Sans](scripts/MONA-LICENSE.txt) is distributed under SIL OFL 1.1. The portable viewer includes third-party notices. The instant Swift preview holds [SwiftPeek](https://github.com/Michalogene/swiftpeek)'s engine (MIT or Apache 2.0) and is published with its licences.

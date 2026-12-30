@@ -3,6 +3,8 @@
 //   npm run hot
 //   npm run hot -- --app pgmaps --port 4690 --editor cursor
 //   npm run hot -- --swift
+// TCGer's Swift source is drawn at once by the instant preview. With --swift the
+// app is also compiled after each change, which takes longer and is exact.
 // MOBILE_SOURCES chooses the folder which holds the two checkouts.
 import { build } from 'esbuild';
 import { spawn } from 'node:child_process';
@@ -12,6 +14,7 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
+import { packSource, pageName, swiftFiles } from '../instant/pack.js';
 import { asScript, createModules } from './modules.js';
 
 const { values } = parseArgs({
@@ -87,6 +90,7 @@ function observe(paths, changed) {
           if (next === undefined || next === digests.get(file)) return;
           digests.set(file, next);
           for (const call of watching.get(file) || []) call(file);
+          if (!watching.has(file)) instantChanged(file);
           // A new file can be the one that a broken import was waiting for.
           if (!watching.has(file)) for (const app of apps.values()) if (app.error) app.retry();
         }, 40),
@@ -201,6 +205,22 @@ const hostChanged = (path) =>
     (error) => tell({ type: 'error', message: explain(error) }),
   );
 
+// The instant preview reads the source itself, so it only needs the new text.
+const instant = existsSync(site + '/lab/instant/engine.wasm.gz') && values.app.includes('tcger');
+function instantChanged(path) {
+  const name = instant && pageName(path);
+  if (!name) return;
+  version++;
+  say('Swift', name.replace('TCGer/', ''), 'drawn from its source');
+  tell({
+    type: 'source',
+    app: 'instant',
+    version,
+    files: { [name]: readFileSync(path, 'utf8') },
+    names: [name],
+  });
+}
+
 // Swift has no way to replace code in a running WebAssembly module, so a
 // change is compiled and the app starts again.
 function swift() {
@@ -262,7 +282,12 @@ const types = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
-const phones = { 'lab/pgmaps-uikit/': 'pgmaps', 'lab/tcger-uikit/': 'tcger', 'lab/tcger-ios/': 'swift' };
+const phones = {
+  'lab/pgmaps-uikit/': 'pgmaps',
+  'lab/tcger-uikit/': 'tcger',
+  'lab/tcger-ios/': 'swift',
+  'lab/instant/': 'instant',
+};
 const client = readFileSync(new URL('client.js', import.meta.url));
 
 const server = createServer((request, response) => {
@@ -301,16 +326,21 @@ const server = createServer((request, response) => {
     return code ? send(code, types['.js']) : send('Not found', 'text/plain', 404);
   }
   if (path === 'lab/hot/source') {
+    const asked = url.searchParams.get('path');
+    const swiftFile =
+      instant && swiftFiles().find((name) => 'mobile-apps/ios/TCGer/' + pageName(name) === asked);
+    if (swiftFile) return send(readFileSync(swiftFile), 'text/plain; charset=utf-8');
     // Only files that the running apps are made of.
     const app = apps.get(url.searchParams.get('app'));
     const file = app?.modules
       .paths()
-      .find((name) => app.modules.locate(name, 1).replace(/:1$/, '') === url.searchParams.get('path'));
+      .find((name) => app.modules.locate(name, 1).replace(/:1$/, '') === asked);
     return file
       ? send(readFileSync(file), 'text/plain; charset=utf-8')
       : send('Not found', 'text/plain', 404);
   }
   if (path === '' || path.endsWith('/')) path += 'index.html';
+  if (instant && path === 'lab/instant/source.json.gz') return send(packSource(1), types['.gz']);
   let body = memory.get(path);
   if (body === undefined) {
     const file = resolve(site, path);
@@ -356,13 +386,15 @@ const server = createServer((request, response) => {
 
 const [hostFiles] = await Promise.all([host(), ...values.app.map(start)]);
 observe(hostFiles, hostChanged);
+if (instant) observe(swiftFiles(), instantChanged);
 if (values.swift) swift();
 server.listen(Number(values.port), '127.0.0.1', () => {
   const base = 'http://127.0.0.1:' + server.address().port + '/';
   console.log('\nPhones with hot reload');
   if (values.app.includes('pgmaps')) console.log('  PGMaps  ' + base + 'AppPath-Views.html#explore');
   if (values.app.includes('tcger')) console.log('  TCGer   ' + base + 'AppPath-Views.html#tcger-native');
-  if (values.swift) console.log('  Swift   ' + base + 'AppPath-Views.html#uikit-home');
+  if (instant) console.log('  Swift, instant   ' + base + 'AppPath-Views.html#instant-tcger');
+  if (values.swift) console.log('  Swift, compiled  ' + base + 'AppPath-Views.html#uikit-home');
   console.log('\nSave a file in a checkout to see it on the phone. Press Control-C to stop.');
 });
 for (const signal of ['SIGINT', 'SIGTERM'])

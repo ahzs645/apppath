@@ -7,7 +7,7 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 - Use **Play** to step through the filtered list. It waits for the current screen to open. A tap, keypress or scroll in the phone pauses playback. **Check view** means the viewer could not confirm readiness. Inspect the phone and use Reload to retry.
 - Use the arrows to step manually. Outside the embedded app, `/` focuses search, Enter opens the first result, and Escape closes the mobile list.
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
-- **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, record and replay, code and network. Its choices and recordings can be shared as links.
+- **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, design and VoiceOver checks, record and replay, code and network. Its choices and recordings can be shared as links.
 - To compare renderers side by side, use the [renderer lab](https://projects.ahmadjalil.com/apppath/lab/). The [PGMaps guide](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) also includes captured starting screens.
 
 ## What the catalogue counts
@@ -20,7 +20,8 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 | PGMaps chapters          |          329 | Numbered destinations across the 62 chapter readers                              |
 | TCGer iOS preview        |           80 | 36 sample screens, 15 navigation paths and 29 additional search cases            |
 | TCGer card picker        |           72 | 8 first choices and 64 ordered pairs, including 8 repeated choices               |
-| **Total**                |      **808** | **656 PGMaps and 152 TCGer**                                                     |
+| TCGer instant preview    |           27 | [Sample screens](scripts/apps/INSTANT.md) drawn from the Swift source            |
+| **Total**                |      **835** | **656 PGMaps and 179 TCGer**                                                     |
 
 A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 

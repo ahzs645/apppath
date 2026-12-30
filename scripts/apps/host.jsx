@@ -324,7 +324,12 @@ window.AppPathModules = {
 };
 if (!PEACH)
   window.mountMobile = (App) => {
-    const mount=()=>createRoot(document.getElementById('mobile')).render(<App />);
+    // React Native turns `start` and `end` around with the language.
+    const { lang, dir } = document.documentElement;
+    const turned = dir === 'rtl';
+    if (turned) Object.assign(Native.I18nManager, { isRTL: true, getConstants: () => ({ isRTL: true, doLeftAndRightSwapInRTL: true }) });
+    const app = turned ? <Native.View dir="rtl" lang={lang} style={{ flex: 1 }}><App /></Native.View> : <App />;
+    const mount=()=>createRoot(document.getElementById('mobile')).render(app);
     // Only the map app loads SQL.js. A failed database load must still
     // allow React to display the app's own error or offline state.
     if (typeof window.initSqlJs === 'function') return prepareSQLite().then(mount,mount);

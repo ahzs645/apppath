@@ -3,6 +3,9 @@
 import { cleanSteps, createRecorder, packSteps, replay, sayStep, unpackSteps } from './recorder.js';
 import { maestroFlow, playwrightTest } from './export-test.js';
 import { describePlace, readLines, sourceAt } from './source.js';
+import { readAloud } from './accessibility.js';
+import { checkScreen, kinds } from './checks.js';
+import { deviceOf, devices, locales } from './devices.js';
 import { textSizes, usual, writeSettings } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,6 +30,7 @@ export function createTools({ settings, change, restart, tell, remember }) {
       if (chosen && focus) tab.focus();
     }
     if (name !== 'code') pick(false);
+    showChecks(name === 'checks');
     remember(name);
   }
   function toggle(open) {
@@ -34,6 +38,7 @@ export function createTools({ settings, change, restart, tell, remember }) {
     $('open-tools').setAttribute('aria-expanded', String(open));
     if (!open) {
       pick(false);
+      showChecks(false);
       remember('');
     } else show(tabs.find((tab) => tab.ariaSelected === 'true')?.dataset.panel || 'device');
   }
@@ -55,6 +60,11 @@ export function createTools({ settings, change, restart, tell, remember }) {
   // Device
   const size = $('text-size');
   size.max = textSizes.length - 1;
+  $('model').append(...Object.entries(devices).map(([id, { name }]) => new Option(name, id)));
+  $('locale').append(
+    new Option('As in the browser', 'auto'),
+    ...Object.entries(locales).map(([id, name]) => new Option(name, id)),
+  );
   function drawSettings() {
     for (const group of ['scheme', 'turn'])
       for (const button of $(group).children)
@@ -64,6 +74,11 @@ export function createTools({ settings, change, restart, tell, remember }) {
     size.setAttribute('aria-valuetext', textSizes[index][1]);
     $('text-name').textContent = textSizes[index][1];
     $('motion').checked = settings.motion === 'reduce';
+    $('model').value = settings.device;
+    $('model-size').textContent = deviceOf(settings.device).size.join(' × ') + ' pt';
+    $('locale').value = settings.locale;
+    $('locale-note').hidden = settings.locale === 'auto';
+    $('clock').checked = settings.clock === 'test';
     $('offline').checked = settings.offline;
     $('usual').disabled = Object.keys(usual).every((key) => settings[key] === usual[key]);
     const query = new URLSearchParams({ view: row?.id || 'explore' });
@@ -71,16 +86,97 @@ export function createTools({ settings, change, restart, tell, remember }) {
     $('compare').href = './lab/variants/?' + query;
   }
   const set = (next) => {
+    const changed = Object.fromEntries(
+      Object.entries(next).filter(([key, value]) => settings[key] !== value),
+    );
     Object.assign(settings, next);
     drawSettings();
-    change(settings);
+    change(changed);
+    checkSoon();
   };
   for (const group of ['scheme', 'turn'])
     $(group).onclick = (event) => event.target.value && set({ [group]: event.target.value });
   size.oninput = () => set({ text: textSizes[size.value][0] });
   $('motion').onchange = (event) => set({ motion: event.target.checked ? 'reduce' : 'auto' });
+  $('model').onchange = (event) => set({ device: event.target.value });
+  $('locale').onchange = (event) => set({ locale: event.target.value });
+  $('clock').onchange = (event) => set({ clock: event.target.checked ? 'test' : 'real' });
   $('offline').onchange = (event) => set({ offline: event.target.checked });
   $('usual').onclick = () => set(usual);
+
+  // Checks
+  let checking = false,
+    checkKind = 'design',
+    checkTimer;
+  function showChecks(on) {
+    checking = on;
+    $('marks').hidden = !on;
+    if (on) runChecks();
+  }
+  // The screen moves under the marks, so look again when it rests.
+  function checkSoon() {
+    if (!checking) return;
+    clearTimeout(checkTimer);
+    $('marks').replaceChildren();
+    checkTimer = setTimeout(runChecks, 700);
+  }
+  function runChecks() {
+    const view = frame?.contentWindow;
+    if (!checking || !view?.document.body) return;
+    const speech = checkKind === 'speech';
+    let list,
+      notes = [];
+    if (speech) {
+      list = readAloud(view).map(({ box, speech: text, issues }) => ({ box, title: text, issues }));
+      notes.push(
+        'Read from the names and roles in the app. A real iPhone can group or order them another way.',
+      );
+    } else {
+      const found = checkScreen(view, settings);
+      notes = found.notes;
+      list = found.items.map(({ box, kind, text }) => ({ box, title: kinds[kind], text }));
+    }
+    const wrong = list.filter(({ issues }) => issues?.length).length;
+    $('check-count').textContent = speech
+      ? `${list.length} spoken${wrong ? ', ' + wrong + ' to fix' : ''}`
+      : list.length
+        ? list.length + (list.length === 1 ? ' finding' : ' findings')
+        : 'Nothing found on this screen';
+    const { innerWidth: w, innerHeight: h } = view;
+    const marks = list.map(({ box: [x, y, width, height], issues }, i) => {
+      const mark = make('i');
+      mark.dataset.n = i + 1;
+      if (issues?.length) mark.dataset.problem = '';
+      Object.assign(mark.style, {
+        left: (100 * x) / w + '%',
+        top: (100 * y) / h + '%',
+        width: (100 * width) / w + '%',
+        height: (100 * height) / h + '%',
+      });
+      return mark;
+    });
+    $('marks').dataset.kind = checkKind;
+    $('marks').replaceChildren(...marks);
+    $('findings').replaceChildren(
+      ...list.map(({ title, text, issues = [] }, i) => {
+        const button = make('button', {}, make('b', { textContent: title }), text || '');
+        button.append(...issues.map((issue) => make('em', { textContent: issue })));
+        const choose = (on) => marks[i].toggleAttribute('data-chosen', on);
+        button.onpointerenter = button.onfocus = () => choose(true);
+        button.onpointerleave = button.onblur = () => choose(false);
+        return make('li', {}, button);
+      }),
+    );
+    $('check-notes').replaceChildren(...notes.map((textContent) => make('p', { textContent })));
+  }
+  $('check-again').onclick = runChecks;
+  $('check-kind').onclick = ({ target }) => {
+    if (!target.value) return;
+    checkKind = target.value;
+    for (const button of $('check-kind').children)
+      button.setAttribute('aria-pressed', String(button === target));
+    runChecks();
+  };
 
   // Record
   let state = 'idle',
@@ -341,8 +437,13 @@ export function createTools({ settings, change, restart, tell, remember }) {
       row = nextRow;
       drawSettings();
       drawSteps();
+      $('marks').replaceChildren();
+      $('findings').replaceChildren();
+      $('check-count').textContent = 'Opening…';
     },
     documentSeen() {
+      for (const type of ['pointerup', 'wheel', 'scroll', 'input', 'keyup'])
+        frame.contentDocument.addEventListener(type, checkSoon, { capture: true, passive: true });
       recorder.start();
       recorder.attach(frame);
       const network = frame.contentWindow.AppPathDevice?.settings?.network;
@@ -355,6 +456,7 @@ export function createTools({ settings, change, restart, tell, remember }) {
       const act = phoneReady;
       phoneReady = undefined;
       act?.();
+      checkSoon();
     },
     failed() {
       if (!phoneReady) return;

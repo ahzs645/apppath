@@ -56,7 +56,8 @@ export function tabBar(entries, onSelect, name) {
     });
     el.addEventListener('keydown',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey)return;
-      const next={Home:0,End:n-1,ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n}[e.key];
+      const ahead=(i+1)%n, back=(i+n-1)%n;
+      const next={Home:0,End:n-1,ArrowRight:turned()?back:ahead,ArrowLeft:turned()?ahead:back}[e.key];
       if(next===undefined)return;
       e.preventDefault();
       tabs[next].focus({preventScroll:true});
@@ -67,7 +68,13 @@ export function tabBar(entries, onSelect, name) {
   });
   // Keep this a transform. material.js moves transform-origin with the finger
   // so that raising the lens leaves it centred on every tab.
-  const place=index=>lens.style.transform='translate3d('+index*100+'%,0,0)';
+  // Neighbours overlap by 8 pt, so each stands 8 pt less than its width along.
+  const overlap=8;
+  const turned=()=>getComputedStyle(root).direction==='rtl';
+  const place=index=>{
+    const along=turned()?-index:index;
+    lens.style.transform='translate3d(calc('+along*100+'% - '+along*overlap+'px),0,0)';
+  };
   const stretch=trackStretch(lens);
   function update(id, hidden=false) {
     selected=Math.max(0, entries.findIndex(item=>item.id===id));
@@ -79,8 +86,9 @@ export function tabBar(entries, onSelect, name) {
     if(drag==null)place(selected);
   }
   const position=e=>{
-    const {left,width}=track.getBoundingClientRect();
-    return Math.max(0,Math.min(n-1,(e.clientX-left)*n/width-.5));
+    const {left,right,width}=track.getBoundingClientRect();
+    const along=turned()?right-e.clientX:e.clientX-left;
+    return Math.max(0,Math.min(n-1,(along-overlap/2)*n/(width-overlap)-.5));
   };
   track.addEventListener('pointerdown',e=>{
     if(drag!=null || !e.isPrimary || e.button!==0)return;
@@ -109,7 +117,7 @@ export function tabBar(entries, onSelect, name) {
     }
     // Settle with the speed the finger had when it lifted.
     sampleDrag(motion,-e.clientX,e.timeStamp);
-    const curve=releaseCurve('lens',(selected-from)*b.width/n,motion.velocity);
+    const curve=releaseCurve('lens',(selected-from)*(b.width-overlap)/n,motion.velocity);
     if(curve)lens.style.setProperty('--ap-release',curve);
     place(selected);
   }
@@ -127,15 +135,17 @@ export function tabBar(entries, onSelect, name) {
   let running=[], minimized=false, onExpand;
   small.addEventListener('click',()=>onExpand?.());
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const diameter=50, lead=4;
+  // The bar's leading end closes to a circle while the bar moves to the edge.
+  const lead=4, edge=21;
   function ends(){
-    const box=root.getBoundingClientRect(), inset=(box.height-diameter)/2;
-    const rtl=getComputedStyle(root).direction==='rtl';
+    const box=root.getBoundingClientRect(), diameter=Math.min(50,box.height), inset=(box.height-diameter)/2;
+    const rtl=turned();
     const far=box.width-diameter-lead;
+    const travel=rtl?innerWidth-edge+lead-box.right:edge-lead-box.left;
     return {
       open:'inset(-14px round '+(box.height/2+14)+'px)',
       shut:'inset('+inset+'px '+(rtl?lead:far)+'px '+inset+'px '+(rtl?far:lead)+'px round '+diameter/2+'px)',
-      centre:rtl?box.right-lead-diameter/2:box.left+lead+diameter/2, middle:box.top+box.height/2,
+      centre:rtl?box.right-lead-diameter/2:box.left+lead+diameter/2, middle:box.top+box.height/2, travel,
     };
   }
   function minimize(value){
@@ -151,7 +161,7 @@ export function tabBar(entries, onSelect, name) {
     small.setAttribute('aria-label',entries[selected].title+', show tab bar');
     small.hidden=!value;
     if(root.hidden || !root.animate)return;
-    const {open,shut,centre,middle}=ends();
+    const {open,shut,centre,middle,travel}=ends();
     const icon=image.getBoundingClientRect();
     const shift=(centre-icon.left-icon.width/2)+'px '+(middle-icon.top-icon.height/2)+'px';
     const profile=profiles.panel;
@@ -161,7 +171,7 @@ export function tabBar(entries, onSelect, name) {
     const options={duration,easing,fill:'both',direction:value?'normal':'reverse'};
     const others=[lens,...tabs.flatMap((el,i)=>i===selected?[...el.children].slice(1):[el])];
     running=[
-      root.animate([{clipPath:open},{clipPath:shut}],options),
+      root.animate([{clipPath:open,translate:'0 0'},{clipPath:shut,translate:travel+'px 0'}],options),
       image.animate([{translate:'0 0'},{translate:shift}],options),
       ...others.map(el=>el.animate([{opacity:1},{opacity:0,offset:.45},{opacity:0}],options)),
     ];
@@ -185,13 +195,14 @@ export function tabBar(entries, onSelect, name) {
   };
 }
 
-export function swiftTabs(readSafeTop) {
+export function swiftTabs(readSafeTop,readSafeSide=()=>0) {
   const entries=[];
   let controller;
   return {
     // Swift reads this number while laying out a resized canvas. The
     // media query can already match before its change event is dispatched.
     get safeTop(){return readSafeTop();},
+    get safeSide(){return readSafeSide();},
     add(id,title,symbol){entries.push({id,title,symbol});},
     bind(action){
       controller=tabBar(entries,action,'TCGer');

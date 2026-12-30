@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { catalogue, launchers, variantFiles, viewerFiles } from './build.js';
+import { catalogue, hasInstant, launchers, variantFiles, viewerFiles } from './build.js';
 import inventory from '../pgmaps/inventory.cjs';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
@@ -17,7 +17,7 @@ const fonts = {
   'Inter-Variable.ttf': '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
   'JetBrainsMono-Variable.ttf': '48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda',
 };
-const expected = catalogue();
+const expected = catalogue({ instant: hasInstant(site) });
 for (const [file, code] of Object.entries(launchers()))
   assert(read('lab/views/' + file).equals(Buffer.from(code)), 'Rebuild the launch controls in ' + file);
 assert.deepEqual(load('lab/views/catalogue.json'), expected, 'Reassemble the public catalogue');
@@ -30,6 +30,7 @@ for (const [publicFile, original] of [
   ['lab/pgmaps/ride-support.js', '../pgmaps/ride-support.js'],
   ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
   ['lab/tcger-ios/index.html', '../ios/index.html'],
+  ...(hasInstant(site) ? [['lab/instant/index.html', '../instant/page/index.html']] : []),
   ...[
     'index.html',
     'support.js',
