@@ -1,5 +1,7 @@
 # Motion and glass in the web phone
 
+The numbers and where they come from. [How to improve the interface](DESIGN.md) has the steps for changing them.
+
 Open [Explorer](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#results) and click the search field on a desktop. Press Escape once to hide the keyboard, then again to return to the map. In [Search Explorer](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#search), try dragging the grabber slowly, then flicking it toward the top. Drag down to close it.
 
 For the glass controls, open the [UNBC floor menu](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#unbc-floor-picker). Choose **Campus outdoors** and pan the map under the controls. Hold down a tab and scrub across the bar. Try turning on Reduce Motion and compare the same interactions.
@@ -72,6 +74,8 @@ They are that author's estimates. No iPhone was measured to confirm them.
 The tab bar, edge effects, bounce and haptics of the Swift build are [a patch](uikit/patches/ios-effects.patch) that [the build](build-uikit.sh) applies to the pinned UIKitWeb checkout. It carries its own tests. The curves and distances follow Apple's documentation where it gives any and are approximations elsewhere, because no iPhone was measured for them.
 
 ## Checks
+
+To see an animation as a row of pictures, use [`npm run frames`](DESIGN.md#see-an-animation).
 
 Serve the assembled [lab](README.md) and set `PAGES_URL` to its site root. The first command runs without a browser. The gallery and table tests require the pinned mobile checkout. Set `CHROME_PATH` and `WEBKIT_PATH` when using custom browser binaries.
 

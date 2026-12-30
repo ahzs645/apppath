@@ -2,7 +2,7 @@
 
 **Map** in the [viewer](../../VIEWS.md) puts every view of the list on one sheet. The views are still pictures. The open one is live: the viewer's own phone stands in the details on the right, or in its place on the sheet when the details are closed. Taps, checks, recordings and the code panel all work on it.
 
-The look follows [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas) by Ryan San Juan, and so does the way the lines are drawn. It has a light and a dark side, which your system chooses. Without a view in the address, the viewer opens on the app tree. `board=0` in the address opens the phone.
+The look follows [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas) by Ryan San Juan, and so does the way the lines are drawn. It has a light and a dark side, which your system chooses. [The rules for it](DESIGN.md#rules-for-the-viewer) are in the design guide. Without a view in the address, the viewer opens on the app tree. `board=0` in the address opens the phone.
 
 [Open the board of TCGer's instant screens](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#instant-home). A link with `board=1` opens it.
 
