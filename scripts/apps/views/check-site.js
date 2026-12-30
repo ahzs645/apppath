@@ -7,6 +7,8 @@ import { join, resolve } from 'node:path';
 import {
   boardFiles,
   catalogue,
+  compareFiles,
+  compareNotices,
   hasAndroid,
   hasInstant,
   launchers,
@@ -40,6 +42,8 @@ for (const [publicFile, original] of [
   ...viewerFiles.map((file) => ['lab/views/' + file, file]),
   ...variantFiles.map((file) => ['lab/variants/' + file, '../variants/' + file]),
   ...boardFiles.map((file) => ['lab/board/' + file, '../board/' + file]),
+  ...compareFiles.map((file) => ['lab/compare/' + file, '../compare/' + file]),
+  ['lab/instant/page/source.js', '../instant/page/source.js'],
   ['lab/atlas/screen.js', '../atlas/screen.js'],
   ['lab/pgmaps/ride-support.js', '../pgmaps/ride-support.js'],
   ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
@@ -67,6 +71,7 @@ for (const [publicFile, original] of [
   ]),
 ])
   assert(read(publicFile).equals(source(original)), 'Unexpected contents in ' + publicFile);
+assert.equal(read('lab/compare/NOTICES.txt').toString(), compareNotices(), 'Rebuild the notices');
 for (const file of [
   'lab/mobile/Inter.woff2',
   'lab/mobile/device.js',

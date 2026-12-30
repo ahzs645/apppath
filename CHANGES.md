@@ -17,6 +17,7 @@ Added on December 30, 2026, after everything below. The public site shows it aft
 | Kept pictures        | Pictures of all views, read once and then kept by the browser. It takes new ones for other settings.   | [Pictures](scripts/apps/BOARD.md#pictures)             |
 | Notes                | Several notes on parts of the app, with pins, copied together for your coding agent.                   | [Notes](scripts/apps/BOARD.md#notes)                   |
 | Versions of a screen | Your own agent writes two or three versions of a TCGer screen, and you use them side by side.          | [Versions](scripts/apps/BOARD.md#versions-of-a-screen) |
+| Compare two versions | Any two versions of TCGer, screen by screen: what changed, marked and in words. Nothing is built.      | [Compare](scripts/apps/COMPARE.md)                     |
 
 ## PGMaps of late December, drawn as on a phone
 
