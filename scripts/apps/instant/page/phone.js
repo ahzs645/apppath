@@ -2,6 +2,7 @@
 // estimate. The compiled app on the other TCGer screens is the closer match.
 import { createEngine } from './engine.js';
 import { versions } from './source.js';
+import { applyVersion, savedVersions } from '../../board/versions.js';
 import { createSettings } from '../../controls/settings.js';
 import { addRailStyle, ring } from '../../controls/rail.js';
 import { deviceOf, languageOf, rightToLeft, screenOf } from '../../views/devices.js';
@@ -24,6 +25,9 @@ const unpack = async (path) => {
 };
 
 let engine, sources, size, version;
+// A version of the code from the viewer's board, laid over TCGer's own.
+const laid = savedVersions().find(({ key }) => key === query.get('version'));
+let plain;
 
 // Settings
 const textSizes = {
@@ -354,6 +358,14 @@ window.appPathInstant = {
   ],
   // New text for files. A file that does not parse leaves the screen alone.
   update(files) {
+    if (laid) {
+      Object.assign(plain, files);
+      try {
+        files = { ...files, ...applyVersion(plain, laid) };
+      } catch (error) {
+        return { error: error.message };
+      }
+    }
     const before = Object.fromEntries(Object.keys(files).map((path) => [path, sources[path] ?? null]));
     const began = performance.now();
     const answer = engine.update(files);
@@ -387,10 +399,13 @@ try {
   const file = query.get('file');
   const view = query.get('view');
   let failure;
+  if (query.has('version') && !laid) throw Error('This browser does not have this version of the code');
   for await (version of versions()) {
     failure = undefined;
     try {
-      sources = version.files;
+      sources = plain = { ...version.files };
+      const changes = laid && applyVersion(plain, laid);
+      if (laid) sources = { ...plain, ...changes };
       engine = await createEngine((await program) || (await compile()), sources);
       const answer = engine.call(
         'open_preview',
@@ -400,6 +415,8 @@ try {
       );
       if (answer.error) throw Error(answer.summary);
       if (!engine.draw(1)) throw Error('Nothing was drawn');
+      const [wrong] = laid ? problems({ category: 'syntax', severity: 'error' }) : [];
+      if (wrong) throw Error(place(wrong)?.split('/').at(-1) + ': ' + wrong.message);
       // The engine draws what it can. A release that it cannot read, or that
       // lacks something this screen needs, gives way to the tested version.
       if (version.release) {
@@ -429,8 +446,9 @@ try {
 } catch (error) {
   const status = $('#status');
   status.dataset.error = 'true';
-  status.textContent = error.message.startsWith('Could not load')
-    ? error.message
-    : 'This screen could not be drawn from its source.';
+  status.textContent =
+    laid || error.message.startsWith('Could not load')
+      ? error.message
+      : 'This screen could not be drawn from its source.';
   console.error(error);
 }

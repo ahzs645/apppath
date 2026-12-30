@@ -27,6 +27,7 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 - **[Instant Swift preview](scripts/apps/INSTANT.md):** see an edit to TCGer's Swift source in a fraction of a second, as an estimate.
 - **[TCGer for Android](scripts/apps/ANDROID.md):** the app's own Compose screens on an Android phone, in the browser.
 - **[Tools for coding agents](scripts/apps/AGENT.md):** let Claude Code open, use and check the phones.
+- **[Board](scripts/apps/BOARD.md):** see every screen as a picture on one sheet, play one in its place, keep notes, and compare versions of a screen that your own agent wrote.
 - **[Phone tools](scripts/apps/TOOLS.md):** change the iPhone, appearance, text size, language and orientation, check the design and VoiceOver names, compare settings side by side, record and replay taps, find the code behind a control, and list or cut off network requests.
 
 [The change notes](CHANGES.md) list the results, limits and checks. [Ideas and gaps](IDEAS.md) covers what similar tools offer. The public site includes these features after its next publication.

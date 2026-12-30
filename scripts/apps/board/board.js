@@ -1,0 +1,434 @@
+// All the views of the list on one large sheet, as still pictures. The one that
+// you play is the viewer's own phone, standing in its place on the sheet, so
+// that every tool still works on it.
+import { layoutBoard } from './layout.js';
+
+const smallest = 0.02,
+  largest = 1.6;
+const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+const make = (tag, className, text) => {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+
+export function createBoard({ stage, pictures, still, sizeOf, settings, play, moved, marked, pins }) {
+  const sheet = make('div');
+  sheet.id = 'sheet';
+  sheet.hidden = true;
+  stage.prepend(sheet);
+  let on = false,
+    rows = [],
+    plan = layoutBoard([], [402, 874]),
+    size = [402, 874],
+    current,
+    flight,
+    asked,
+    resting;
+  const places = new Map();
+  const nodes = new Map();
+  const chosen = new Set();
+  const camera = { x: 0, y: 0, z: 0.3 };
+
+  // The sheet
+  function lay() {
+    size = sizeOf();
+    const groups = [];
+    for (const row of rows) {
+      if (groups.at(-1)?.title !== row.group) groups.push({ title: row.group, rows: [] });
+      groups.at(-1).rows.push(row);
+    }
+    plan = layoutBoard(groups, size, [stage.clientWidth, stage.clientHeight]);
+    places.clear();
+    for (const frame of plan.frames) places.set(frame.row.id, frame);
+    nodes.clear();
+    sheet.replaceChildren(
+      ...plan.titles.map(({ title, x, y, width, count }) => {
+        const label = make('h3', 'board-title', title);
+        label.append(' ', make('small', '', String(count)));
+        label.style.cssText = `left:${x}px;top:${y}px;max-width:${width}px`;
+        return label;
+      }),
+    );
+  }
+  function build({ row, x, y }) {
+    const node = make('button', 'frame');
+    node.dataset.id = row.id;
+    node.title = row.title;
+    node.setAttribute('aria-label', 'Play ' + row.title);
+    node.style.cssText = `left:${x}px;top:${y}px;width:${size[0]}px;height:${size[1]}px`;
+    node.append(make('span', 'frame-name', row.title));
+    node.toggleAttribute('data-chosen', chosen.has(row.id));
+    drawPins(node, row);
+    draw(node, row);
+    return node;
+  }
+  function draw(node, row) {
+    const isWanted = () => nodes.get(row.id) === node;
+    const small = isSmall();
+    node.dataset.small = small;
+    pictures.find(row, settings, isWanted, small).then((picture) => {
+      if (!isWanted() || node.dataset.small !== String(small)) return;
+      node.dataset.picture = !picture?.src ? 'none' : picture.exact ? 'exact' : 'other';
+      node.querySelector('.frame-problem')?.remove();
+      if (picture?.problem) node.append(make('span', 'frame-problem', picture.problem));
+      if (!picture?.src) return;
+      const image = node.querySelector('img') || node.insertBefore(make('img'), node.firstChild);
+      image.alt = '';
+      image.draggable = false;
+      image.src = picture.src;
+    });
+  }
+  // Far out, a small copy of each picture is enough, and takes far less memory.
+  const isSmall = () => camera.z * size[0] * devicePixelRatio < 150;
+  function drawPins(node, row) {
+    for (const pin of node.querySelectorAll('.pin')) pin.remove();
+    node.append(...pins(row));
+  }
+  // Only what is near the window has an element. What is on it stays while the
+  // sheet moves.
+  function fill() {
+    const [w, h] = [stage.clientWidth, stage.clientHeight];
+    const near = (x, y, room) =>
+      x < w * (1 + room) &&
+      y < h * (1 + room) &&
+      x + size[0] * camera.z > -w * room &&
+      y + size[1] * camera.z > -h * room;
+    const added = [];
+    for (const frame of plan.frames) {
+      const node = nodes.get(frame.row.id);
+      const x = frame.x * camera.z + camera.x,
+        y = frame.y * camera.z + camera.y;
+      if (node ? near(x, y, 1.2) : !near(x, y, 0.25)) continue;
+      if (node) {
+        node.remove();
+        nodes.delete(frame.row.id);
+      } else {
+        const made = build(frame);
+        nodes.set(frame.row.id, made);
+        added.push(made);
+      }
+    }
+    sheet.append(...added);
+    mark();
+  }
+  function mark() {
+    sheet.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    nodes.get(current?.id)?.setAttribute('aria-current', 'true');
+  }
+
+  // The camera
+  function show() {
+    asked = undefined;
+    if (!on) return;
+    sheet.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${camera.z})`;
+    sheet.style.setProperty('--z', camera.z);
+    sheet.toggleAttribute('data-far', camera.z * size[0] < 62);
+    fill();
+    moved({ ...camera }, true);
+    clearTimeout(resting);
+    resting = setTimeout(() => {
+      if (!on) return;
+      const small = String(isSmall());
+      for (const [id, node] of nodes) if (node.dataset.small !== small) draw(node, places.get(id).row);
+      moved({ ...camera }, false);
+      sight = !!current && places.has(current.id) && inSight(places.get(current.id));
+    }, 140);
+  }
+  const update = () => (asked ||= requestAnimationFrame(show));
+  const land = () => {
+    cancelAnimationFrame(flight);
+    flight = undefined;
+  };
+  // Some of the sheet always stays in the window.
+  function hold() {
+    camera.z = clamp(camera.z, smallest, largest);
+    const [w, h] = [stage.clientWidth, stage.clientHeight];
+    camera.x = clamp(camera.x, 80 - plan.width * camera.z, w - 80);
+    camera.y = clamp(camera.y, 80 - plan.height * camera.z, h - 80);
+  }
+  function zoomAt(x, y, times) {
+    land();
+    const z = clamp(camera.z * times, smallest, largest);
+    camera.x = x - ((x - camera.x) * z) / camera.z;
+    camera.y = y - ((y - camera.y) * z) / camera.z;
+    camera.z = z;
+    hold();
+    update();
+  }
+  function pan(x, y) {
+    land();
+    camera.x += x;
+    camera.y += y;
+    hold();
+    update();
+  }
+  // The way there passes the same number of sizes each moment.
+  function fly(to, done) {
+    land();
+    const from = { ...camera };
+    const [w, h] = [stage.clientWidth / 2, stage.clientHeight / 2];
+    const middle = ({ x, y, z }) => [(w - x) / z, (h - y) / z];
+    const [a, b] = [middle(from), middle(to)];
+    const started = performance.now();
+    const ms = still() ? 0 : 420;
+    const step = (now) => {
+      const part = ms ? clamp((now - started) / ms, 0, 1) : 1;
+      const eased = part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2;
+      camera.z = from.z * (to.z / from.z) ** eased;
+      // Moves on the screen stay even while the sheet grows.
+      const along =
+        Math.abs(to.z - from.z) < 1e-4 ? eased : (1 / camera.z - 1 / from.z) / (1 / to.z - 1 / from.z);
+      camera.x = w - (a[0] + (b[0] - a[0]) * along) * camera.z;
+      camera.y = h - (a[1] + (b[1] - a[1]) * along) * camera.z;
+      if (part === 1) Object.assign(camera, to);
+      show();
+      flight = part < 1 ? requestAnimationFrame(step) : undefined;
+      if (part === 1) done?.();
+    };
+    step(started);
+  }
+  // Names are above the phones, and the bar is at the bottom.
+  const [above, below] = [34, 84];
+  const middleOf = ({ x, y, width, height }, z) => ({
+    x: stage.clientWidth / 2 - (x + width / 2) * z,
+    y: (stage.clientHeight + above - below) / 2 - (y + height / 2) * z,
+    z,
+  });
+  const box = (frame) => ({ x: frame.x, y: frame.y, width: size[0], height: size[1] });
+  const full = () =>
+    Math.min(1, (stage.clientWidth - 36) / size[0], (stage.clientHeight - above - below) / size[1]);
+  const whole = () =>
+    middleOf(
+      { x: 0, y: 0, width: plan.width, height: plan.height },
+      clamp(
+        Math.min(
+          (stage.clientWidth - 60) / plan.width,
+          (stage.clientHeight - above - below - 12) / plan.height,
+        ),
+        smallest,
+        full(),
+      ),
+    );
+  function goTo(id) {
+    const frame = places.get(id);
+    if (frame) fly(middleOf(box(frame), full()));
+  }
+  function inSight(frame) {
+    const x = frame.x * camera.z + camera.x,
+      y = frame.y * camera.z + camera.y;
+    return (
+      x >= 0 &&
+      y >= 0 &&
+      x + size[0] * camera.z <= stage.clientWidth &&
+      y + size[1] * camera.z <= stage.clientHeight
+    );
+  }
+
+  // The live phone stays in the window when the window or the phone changes.
+  let sight = false;
+  function follow() {
+    const frame = current && places.get(current.id);
+    if (frame && sight && !flight && !inSight(frame)) fly(middleOf(box(frame), Math.min(camera.z, full())));
+  }
+
+  // Hands
+  const fingers = new Map();
+  let dragged = false;
+  const at = ({ clientX, clientY }) => {
+    const edge = stage.getBoundingClientRect();
+    return [clientX - edge.left, clientY - edge.top];
+  };
+  stage.addEventListener('pointerdown', (event) => {
+    if (!on || event.target.closest('#board-bar')) return;
+    if (event.pointerType === 'mouse' && event.button > 1) return;
+    if (event.button === 1) event.preventDefault();
+    if (!fingers.size) dragged = false;
+    fingers.set(event.pointerId, at(event));
+  });
+  stage.addEventListener('pointermove', (event) => {
+    const before = fingers.get(event.pointerId);
+    if (!on || !before) return;
+    const now = at(event);
+    if (!dragged && fingers.size === 1 && Math.hypot(now[0] - before[0], now[1] - before[1]) < 5) return;
+    if (!dragged) {
+      dragged = true;
+      stage.dataset.panning = '';
+      for (const id of fingers.keys()) if (stage.isConnected) stage.setPointerCapture(id);
+    }
+    const others = [...fingers].filter(([id]) => id !== event.pointerId).map(([, place]) => place);
+    fingers.set(event.pointerId, now);
+    if (!others.length) return pan(now[0] - before[0], now[1] - before[1]);
+    const [other] = others;
+    const reach = ([x, y]) => Math.max(20, Math.hypot(x - other[0], y - other[1]));
+    const centre = ([x, y]) => [(x + other[0]) / 2, (y + other[1]) / 2];
+    const [from, to] = [centre(before), centre(now)];
+    pan(to[0] - from[0], to[1] - from[1]);
+    zoomAt(...to, reach(now) / reach(before));
+  });
+  for (const type of ['pointerup', 'pointercancel'])
+    stage.addEventListener(type, (event) => {
+      fingers.delete(event.pointerId);
+      if (!fingers.size) delete stage.dataset.panning;
+    });
+  sheet.addEventListener('click', (event) => {
+    const node = event.target.closest('.frame');
+    if (!node) return;
+    // The pointer can have come up over another screen after a drag.
+    if (dragged && event.detail) return;
+    const { row } = places.get(node.dataset.id);
+    if (event.shiftKey) {
+      if (!chosen.delete(row.id)) chosen.add(row.id);
+      node.toggleAttribute('data-chosen', chosen.has(row.id));
+      return marked([...chosen].map((id) => places.get(id)?.row).filter(Boolean));
+    }
+    goTo(row.id);
+    if (row !== current) play(row);
+  });
+  // The keyboard can reach a screen outside the window.
+  sheet.addEventListener('focusin', (event) => {
+    stage.scrollTop = stage.scrollLeft = 0;
+    const frame = places.get(event.target.dataset.id);
+    if (frame && event.target.matches(':focus-visible') && !inSight(frame))
+      fly(middleOf(box(frame), Math.min(camera.z, full())));
+  });
+  function wheel(event, point = at(event)) {
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? stage.clientHeight : 1;
+    if (event.ctrlKey || event.metaKey)
+      return zoomAt(...point, Math.exp(-clamp(event.deltaY * unit, -60, 60) * 0.011));
+    pan(-event.deltaX * unit, -event.deltaY * unit);
+  }
+  stage.addEventListener('wheel', (event) => on && !event.target.closest('#board-bar') && wheel(event), {
+    passive: false,
+  });
+  const redraw = () => {
+    const [w, h] = [stage.clientWidth / 2, stage.clientHeight / 2];
+    const kept = current && places.get(current.id);
+    const before = kept && [kept.x * camera.z + camera.x, kept.y * camera.z + camera.y];
+    const middle = [(w - camera.x) / camera.z, (h - camera.y) / camera.z];
+    lay();
+    const now = current && places.get(current.id);
+    // The phone that you use stays where it is.
+    if (before && now && before[0] > -9999) {
+      camera.x = before[0] - now.x * camera.z;
+      camera.y = before[1] - now.y * camera.z;
+    } else {
+      camera.x = w - middle[0] * camera.z;
+      camera.y = h - middle[1] * camera.z;
+    }
+    hold();
+    show();
+  };
+
+  return {
+    get on() {
+      return on;
+    },
+    get chosen() {
+      return [...chosen];
+    },
+    get zoom() {
+      return camera.z;
+    },
+    // Where the live phone stands, or nothing if the list does not have it.
+    place() {
+      const frame = current && places.get(current.id);
+      return (
+        frame && {
+          x: frame.x * camera.z + camera.x + (size[0] * camera.z) / 2,
+          y: frame.y * camera.z + camera.y + (size[1] * camera.z) / 2,
+          z: camera.z,
+        }
+      );
+    },
+    // `from` is the phone's box as it stands now, so that the sheet opens round it.
+    open(from) {
+      on = true;
+      sheet.hidden = false;
+      stage.dataset.board = '';
+      lay();
+      const frame = current && places.get(current.id);
+      if (!frame) {
+        Object.assign(camera, whole());
+        return show();
+      }
+      camera.z = from.scale;
+      camera.x = from.x - frame.x * camera.z;
+      camera.y = from.y - frame.y * camera.z;
+      show();
+      const near = clamp(stage.clientWidth / (size[0] * 5.2), whole().z, from.scale * 0.55);
+      fly(plan.frames.length > 60 ? middleOf(box(frame), near) : whole());
+    },
+    close() {
+      land();
+      on = false;
+      sheet.hidden = true;
+      sheet.replaceChildren();
+      nodes.clear();
+      chosen.clear();
+      delete stage.dataset.board;
+    },
+    list(next) {
+      rows = next;
+      for (const id of chosen) if (!next.some((row) => row.id === id)) chosen.delete(id);
+      if (!on) return;
+      redraw();
+      if (!places.has(current?.id) || !inSight(places.get(current.id))) fly(whole());
+      marked([...chosen].map((id) => places.get(id)?.row).filter(Boolean));
+    },
+    // The view that plays. The camera follows if it is out of sight.
+    select(row) {
+      current = row;
+      if (!on) return;
+      mark();
+      const frame = places.get(row.id);
+      if (frame && !flight && !inSight(frame)) fly(middleOf(box(frame), clamp(camera.z, 0.2, full())));
+      else update();
+    },
+    resized() {
+      if (!on) return;
+      hold();
+      update();
+      follow();
+    },
+    // Another phone or other settings.
+    refresh() {
+      if (!on) return;
+      redraw();
+      follow();
+    },
+    repaint(row) {
+      const node = nodes.get(row.id);
+      if (node) {
+        draw(node, row);
+        drawPins(node, row);
+      }
+    },
+    clear() {
+      chosen.clear();
+      for (const node of nodes.values()) node.removeAttribute('data-chosen');
+      marked([]);
+    },
+    overview: () => fly(whole()),
+    goTo,
+    zoomBy: (times) => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, times),
+    // A pinch over the live phone reaches its own page.
+    wheel,
+    seen: () =>
+      plan.frames
+        .filter(({ row }) => nodes.has(row.id))
+        .filter((frame) => {
+          const x = frame.x * camera.z + camera.x,
+            y = frame.y * camera.z + camera.y;
+          return (
+            x + size[0] * camera.z > 0 &&
+            y + size[1] * camera.z > 0 &&
+            x < stage.clientWidth &&
+            y < stage.clientHeight
+          );
+        })
+        .map(({ row }) => row),
+  };
+}

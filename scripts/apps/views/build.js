@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sampleScreens } from '../instant/pack.js';
 import { screens as androidScreens } from '../android-ui/screens.js';
+import { packPictures } from '../board/pack.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -151,6 +152,18 @@ export const viewerFiles = [
   'swift-words.json',
   'kotlin-words.json',
 ];
+export const boardFiles = [
+  'board.css',
+  'board.js',
+  'camera.js',
+  'capture.js',
+  'keep-canvas.js',
+  'layout.js',
+  'notes.js',
+  'panel.js',
+  'pictures.js',
+  'versions.js',
+];
 export const variantFiles = ['index.html', 'variants.css', 'variants.js'];
 
 // The solid phone is the only part with a library in it.
@@ -178,6 +191,9 @@ export async function buildViews(site) {
   mkdirSync(join(site, 'lab/variants'), { recursive: true });
   for (const name of variantFiles)
     copyFileSync(join(root, '../variants', name), join(site, 'lab/variants', name));
+  mkdirSync(join(site, 'lab/board'), { recursive: true });
+  for (const name of boardFiles) copyFileSync(join(root, '../board', name), join(site, 'lab/board', name));
+  packPictures(site, rows);
   mkdirSync(join(site, 'lab/pgmaps'), { recursive: true });
   copyFileSync(join(root, '../pgmaps/ride-support.js'), join(site, 'lab/pgmaps/ride-support.js'));
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));

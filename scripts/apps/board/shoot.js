@@ -1,0 +1,135 @@
+// Takes the board's still pictures of every view in a real browser. It only
+// takes the ones that are missing, so it can stop and go on later.
+//   npm run pictures                       what is missing
+//   npm run pictures -- --pull             start from the published pictures
+//   npm run pictures -- --match ^uikit --again
+import assert from 'node:assert/strict';
+import { execFileSync, execSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright-core';
+import { phoneSize, usual, usualFor } from '../views/settings.js';
+import { pictureFile, pictureFolder } from './pack.js';
+
+const { values } = parseArgs({
+  options: {
+    match: { type: 'string', default: '' },
+    scheme: { type: 'string', default: 'light,dark' },
+    workers: { type: 'string', default: '3' },
+    seconds: { type: 'string', default: '0' },
+    again: { type: 'boolean', default: false },
+    pull: { type: 'boolean', default: false },
+  },
+});
+const base = process.env.PAGES_URL;
+assert(base, 'Set PAGES_URL to a built Pages site');
+const out = resolve(pictureFolder);
+mkdirSync(out, { recursive: true });
+if (values.pull) {
+  execFileSync('git', ['fetch', '-q', 'origin', 'gh-pages']);
+  execSync(`git archive FETCH_HEAD lab/pictures | tar -x --strip-components=2 -C "${out}"`);
+}
+const rows = await (await fetch(new URL('lab/views/catalogue.json', base))).json();
+const jobs = values.scheme
+  .split(',')
+  .flatMap((scheme) => rows.map((row) => ({ row, scheme })))
+  .filter(
+    ({ row, scheme }) =>
+      new RegExp(values.match).test(row.id) &&
+      // The long ride has to download its own simulator. The many stories look
+      // much the same in dark mode, so they only come in light.
+      !row.id.startsWith('ski-last-spike') &&
+      (scheme === 'light' || row.group !== 'Map stories') &&
+      (values.again || !existsSync(join(out, pictureFile(row.id, scheme)))),
+  );
+const total = jobs.length;
+const until = values.seconds > 0 ? Date.now() + values.seconds * 1000 : Infinity;
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  args: ['--enable-unsafe-swiftshader', '--mute-audio'],
+});
+const host = new URL('lab/pictures/__shoot.html', base).href;
+const problems = [];
+let done = 0;
+
+async function worker() {
+  let page,
+    asked = 0;
+  async function start() {
+    await page?.context().close();
+    const context = await browser.newContext({ viewport: { width: 1000, height: 1000 } });
+    page = await context.newPage();
+    page.on('request', () => (asked = Date.now()));
+    await page.route(host, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0">' }),
+    );
+    await page.goto(host);
+    await page.evaluate(async () => {
+      const load = (name) => import(new URL('../views/' + name, location.href).href);
+      const [{ isVisible }, { galleryPrograms, programOf }, { phoneAddress }] = await Promise.all(
+        ['ready.js', 'programs.js', 'settings.js'].map(load),
+      );
+      const prepare = galleryPrograms();
+      globalThis.show = (row, settings, [width, height]) => {
+        document.querySelector('iframe')?.remove();
+        const frame = document.createElement('iframe');
+        frame.style.cssText = `border:0;display:block;width:${width}px;height:${height}px`;
+        prepare(frame, programOf(row));
+        // Without a listener the app writes its haptics on the screen.
+        frame.appPathFeedback = () => {};
+        frame.src = phoneAddress(row, settings, 'page', new URL('../../', location.href));
+        document.body.append(frame);
+      };
+      globalThis.state = (row) => {
+        const doc = document.querySelector('iframe').contentDocument;
+        return doc?.documentElement && doc.URL !== 'about:blank' ? isVisible(doc, row) : '';
+      };
+      // Pictures go into the site, so keep each small.
+      globalThis.shrink = async (source) => {
+        const picture = await createImageBitmap(
+          await (await fetch('data:image/png;base64,' + source)).blob(),
+        );
+        const canvas = document.createElement('canvas');
+        Object.assign(canvas, { width: picture.width, height: picture.height });
+        canvas.getContext('2d').drawImage(picture, 0, 0);
+        return canvas.toDataURL('image/webp', 0.62).split(',')[1];
+      };
+    });
+  }
+  await start();
+  for (let job; Date.now() < until && (job = jobs.shift());) {
+    const { row, scheme } = job;
+    try {
+      const settings = { ...usual, scheme, device: usualFor(row), clock: 'test' };
+      const [width, height] = phoneSize(settings);
+      await page.evaluate(
+        ([row, settings, size]) => show(row, settings, size),
+        [row, settings, [width, height]],
+      );
+      const end = Date.now() + 60000;
+      let state;
+      while ((state = await page.evaluate((row) => globalThis.state(row), row)) !== 'ready') {
+        if (state === 'manual' || Date.now() > end) throw Error('it did not finish opening');
+        await page.waitForTimeout(100);
+      }
+      // Then the map's tiles, and the end of the opening animation.
+      await page.waitForTimeout(row.app === 'PGMaps' ? 1300 : 700);
+      for (let i = 0; i < 80 && Date.now() - asked < 900; i++) await page.waitForTimeout(100);
+      const png = await page.screenshot({ clip: { x: 0, y: 0, width, height } });
+      const data = await page.evaluate((source) => shrink(source), png.toString('base64'));
+      writeFileSync(join(out, pictureFile(row.id, scheme)), Buffer.from(data, 'base64'));
+      done++;
+      if (done % 25 === 0) console.log(done + ' of ' + total);
+    } catch (error) {
+      problems.push(row.id + ' ' + scheme + ': ' + String(error.message).split('\n')[0]);
+      await start();
+    }
+  }
+}
+await Promise.all(Array.from({ length: Number(values.workers) }, worker));
+await browser.close();
+console.log(done, 'pictures taken,', jobs.length, 'left');
+for (const problem of problems) console.log('  ' + problem);
+// Views which are no longer in the list lose their picture in pack.js.
+if (problems.length) process.exitCode = 1;

@@ -2,13 +2,14 @@
 // check it. It speaks the Model Context Protocol over standard input and output.
 //   claude mcp add apppath -- node scripts/apps/agent/server.js
 //   APPPATH_URL=http://127.0.0.1:4690/ npm run mcp    with the hot reload server
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, relative, resolve } from 'node:path';
+import { extname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { androids, colourFilters, devices, isSpot, locales, places, timeZones } from '../views/devices.js';
 import { startsAgain, textSizes, usual } from '../views/settings.js';
+import { format, readVersions } from '../board/versions.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const types = {
@@ -447,6 +448,48 @@ const tools = {
       );
     },
   },
+  show_versions: {
+    description:
+      'Draw versions of a TCGer screen from Swift code that you wrote, without changing the repository. Answers with a picture of each, or why it could not be drawn. The person sees them side by side in the viewer if it runs from the hot reload server. Only for the views whose id starts with instant-.',
+    input: {
+      screen: text('The id of the screen now, such as instant-home'),
+      versions: text('One or more versions, in this form:\n' + format('instant-home')),
+    },
+    need: ['screen', 'versions'],
+    async run({ screen, versions: answer }) {
+      const { page, base, views } = await start();
+      if (!/^instant-/.test(screen) || !views.some(({ id }) => id === screen))
+        throw Error('Versions need a view whose id starts with instant-. list_views has the names.');
+      const { versions, problems } = readVersions(answer, screen);
+      if (!versions.length || versions.some((version) => version.screen !== screen))
+        throw Error(problems.join('\n') || 'Each version has to be of ' + screen);
+      const folder = join(root, '.versions');
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, screen + '.txt'), `=== Screen: ${screen}\n${answer}\n`);
+      opened = undefined;
+      await page.goto('about:blank');
+      await page.goto(new URL('AppPath-Views.html#' + screen, base).href);
+      const rows = await page.evaluate(
+        async ([text, id]) => {
+          const { addVersions } = await import(new URL('./lab/board/versions.js', location.href).href);
+          return addVersions(text, id).added.map(({ key, name }) => ({ id: 'instant-v-' + key, name }));
+        },
+        [answer, screen],
+      );
+      const parts = problems.map((problem) => ({ text: problem }));
+      for (const { id, name } of rows) {
+        await page.goto('about:blank');
+        await page.goto(new URL('AppPath-Views.html?clock=test#' + id, base).href);
+        const state = page.locator('#state[data-phase=ready],#state[data-phase=manual]');
+        await state.waitFor({ timeout: 60000 });
+        if ((await state.getAttribute('data-phase')) === 'ready') {
+          const image = await page.locator('#phone').screenshot({ type: 'png' });
+          parts.push({ text: name }, { image: image.toString('base64') });
+        } else parts.push({ text: name + ': ' + (await page.locator('#message').innerText()) });
+      }
+      return { parts };
+    },
+  },
   read_network: {
     description: 'List what the app asked of other servers since it opened.',
     input: {},
@@ -509,11 +552,11 @@ async function answer({ method, params = {} }) {
       }
       const result = await tool.run(args);
       return {
-        content: [
-          result.image
-            ? { type: 'image', data: result.image, mimeType: 'image/png' }
-            : { type: 'text', text: result },
-        ],
+        content: (result.parts || [typeof result === 'string' ? { text: result } : result]).map((part) =>
+          part.image
+            ? { type: 'image', data: part.image, mimeType: 'image/png' }
+            : { type: 'text', text: part.text },
+        ),
       };
     } catch (error) {
       return { content: [{ type: 'text', text: error.message.slice(0, 6000) }], isError: true };

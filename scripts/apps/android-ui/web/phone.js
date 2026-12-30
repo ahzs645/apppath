@@ -1,6 +1,9 @@
 // The phone around TCGer's Android app: its bars, its settings and what the
 // viewer asks of it.
 import { reportFeedback } from '../views/feedback.js';
+import { keepCanvas } from '../board/keep-canvas.js';
+
+keepCanvas(window);
 
 const root = document.documentElement;
 const status = document.querySelector('#status');

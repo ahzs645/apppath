@@ -227,10 +227,10 @@ test('Each PGMaps reader has a map and an ordered set of chapter links', () => {
   }
 });
 
-test('The public catalogue is reproducible without any private stages or traces', (t) => {
+test('The public catalogue is reproducible without any private stages or traces', async (t) => {
   const site = mkdtempSync(join(tmpdir(), 'apppath-views-'));
   t.after(() => rmSync(site, { recursive: true, force: true }));
-  buildViews(site);
+  await buildViews(site);
   const read = (name) => readFileSync(join(site, name), 'utf8');
   assert.deepEqual(JSON.parse(read('lab/views/catalogue.json')), catalogue());
   assert.match(read('AppPath-Views.html'), /lab\/views\/views\.js/);

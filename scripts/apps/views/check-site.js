@@ -4,7 +4,16 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { catalogue, hasAndroid, hasInstant, launchers, variantFiles, viewerFiles } from './build.js';
+import {
+  boardFiles,
+  catalogue,
+  hasAndroid,
+  hasInstant,
+  launchers,
+  variantFiles,
+  viewerFiles,
+} from './build.js';
+import { pictureFile } from '../board/pack.js';
 import inventory from '../pgmaps/inventory.cjs';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
@@ -30,6 +39,7 @@ for (const [publicFile, original] of [
   ['AppPath-Views.html', 'index.html'],
   ...viewerFiles.map((file) => ['lab/views/' + file, file]),
   ...variantFiles.map((file) => ['lab/variants/' + file, '../variants/' + file]),
+  ...boardFiles.map((file) => ['lab/board/' + file, '../board/' + file]),
   ['lab/atlas/screen.js', '../atlas/screen.js'],
   ['lab/pgmaps/ride-support.js', '../pgmaps/ride-support.js'],
   ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
@@ -75,6 +85,26 @@ assert.deepEqual(
   pages,
   'Check the PGMaps guide images',
 );
+
+// The board's pictures: each one is of a public view and is what its code says.
+const pictures = load('lab/pictures/list.json');
+const pictured = ['light', 'dark'].flatMap((scheme) =>
+  Object.entries(pictures[scheme] || {}).map(([id, code]) => {
+    assert(
+      expected.some((row) => row.id === id),
+      'A picture of no public view ' + id,
+    );
+    const bytes = read('lab/pictures/' + pictureFile(id, scheme));
+    assert.equal(bytes.toString('latin1', 8, 12), 'WEBP');
+    assert.equal(
+      createHash('sha256').update(bytes).digest('hex').slice(0, 10),
+      code,
+      'Repack the picture of ' + id,
+    );
+    return pictureFile(id, scheme);
+  }),
+);
+assert.deepEqual(readdirSync(join(site, 'lab/pictures')).sort(), [...pictured, 'list.json'].sort());
 
 let files = 0;
 function check(folder = '') {

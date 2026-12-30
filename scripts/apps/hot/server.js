@@ -9,7 +9,7 @@
 import { build } from 'esbuild';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync, watch } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -221,6 +221,21 @@ function instantChanged(path) {
   });
 }
 
+// A coding agent can leave versions of a screen here for the viewer to show.
+const versionFolder = resolve('.versions');
+const versionFiles = () =>
+  readdirSync(versionFolder)
+    .filter((name) => name.endsWith('.txt'))
+    .map((file) => ({ file, text: readFileSync(join(versionFolder, file), 'utf8') }));
+if (instant) {
+  mkdirSync(versionFolder, { recursive: true });
+  let waiting;
+  watch(versionFolder, () => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => tell({ type: 'versions', app: 'versions', version }), 120);
+  });
+}
+
 // Swift has no way to replace code in a running WebAssembly module, so a
 // change is compiled and the app starts again.
 function swift() {
@@ -289,6 +304,7 @@ const phones = {
   'lab/instant/': 'instant',
 };
 const client = readFileSync(new URL('client.js', import.meta.url));
+const versionClient = readFileSync(new URL('versions.js', import.meta.url));
 
 const server = createServer((request, response) => {
   // Only this computer's own pages. A web site that points its name at this
@@ -319,6 +335,8 @@ const server = createServer((request, response) => {
     );
     return;
   }
+  if (path === 'lab/hot/versions.js') return send(versionClient, types['.js']);
+  if (instant && path === 'lab/hot/versions') return send(JSON.stringify(versionFiles()), types['.json']);
   if (path === 'lab/hot/client.js') return send(client, types['.js']);
   const update = path.match(/^lab\/hot\/update\/(\d+)\.js$/);
   if (update) {
@@ -348,6 +366,10 @@ const server = createServer((request, response) => {
       return send('Not found', 'text/plain', 404);
     body = readFileSync(file);
   }
+  if (instant && path === 'AppPath-Views.html')
+    body = body
+      .toString()
+      .replace('</head>', '<script type="module" src="/lab/hot/versions.js"></script>\n</head>');
   const app = path.endsWith('index.html') && phones[path.slice(0, -10)];
   if (app) {
     const tag = `<script src="/lab/hot/client.js" data-app="${app}" data-version="${version}"></script>`;

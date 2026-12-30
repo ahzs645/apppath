@@ -2,7 +2,7 @@
 // phone does. Every file is put back afterwards.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { get } from 'node:http';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -187,10 +187,42 @@ async function viewer() {
   await page.locator('#places mark').first().waitFor();
 }
 
+// A coding agent saves versions of a screen, and the viewer shows them.
+const versionFile = resolve('.versions/test-hot.txt');
+async function versions() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  context.setDefaultTimeout(20000);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push('versions ' + error.message));
+  await page.goto(base + 'AppPath-Views.html#instant-home');
+  await page.locator('html[data-versions]').waitFor();
+  await page.locator('#state[data-phase=ready]').waitFor();
+  mkdirSync('.versions', { recursive: true });
+  const write = (title) =>
+    writeFileSync(
+      versionFile,
+      `=== Screen: instant-home\n=== Version: Hot\n--- File: TCGer/Views/DashboardView.swift\n<<<<<<< SEARCH\n.navigationTitle("Dashboard")\n=======\n.navigationTitle("${title}")\n>>>>>>> REPLACE\n`,
+    );
+  const titled = (title) =>
+    page.waitForFunction(
+      (name) =>
+        document.querySelector('#phone iframe')?.contentDocument?.documentElement?.dataset.screenTitle ===
+        name,
+      title,
+    );
+  write('First try');
+  await titled('First try');
+  // The folder can have other versions of this screen too.
+  assert((await page.locator('#stage[data-board] .frame').count()) >= 2);
+  write('Second try');
+  await titled('Second try');
+  await context.close();
+}
+
 try {
   // One app at a time, so the times are those of a person editing one file.
   const times = [await tcger(), ...(await pgmaps()), await instantSwift()];
-  await viewer();
+  await Promise.all([viewer(), versions()]);
   assert.deepEqual(errors, []);
   // Another web site cannot read the checkouts by pointing its name here.
   const status = await new Promise((done, fail) =>
@@ -203,6 +235,7 @@ try {
   console.log('Hot reload OK: a saved file reaches the phone in ' + times.join(', ') + ' ms');
 } finally {
   restore();
+  rmSync(versionFile, { force: true });
   await browser.close();
   server.kill();
 }

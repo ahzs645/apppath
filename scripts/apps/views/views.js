@@ -15,6 +15,13 @@ import {
 import { createFold, createHinge, foldShape, placeFold, postureOf } from './fold.js';
 import { deviceOf, isAndroid } from './devices.js';
 import { createTools } from './tools.js';
+import { handOverScreens } from './source.js';
+import { createBoard } from '../board/board.js';
+import { createPictures } from '../board/pictures.js';
+import { createCamera } from '../board/camera.js';
+import { createNotes } from '../board/notes.js';
+import { createVersionPanel } from '../board/panel.js';
+import { versionRows } from '../board/versions.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
@@ -88,6 +95,7 @@ const search = $('search');
 const button = $('play');
 const state = $('state');
 let catalogue = [],
+  shipped = [],
   selected,
   filtered = [],
   currentIndex = -1;
@@ -103,6 +111,7 @@ const normalized = (s) =>
     .trim();
 
 let tools;
+let board;
 const settings = readSettings(new URLSearchParams(location.search));
 const fold = createFold(device, phone);
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
@@ -163,6 +172,7 @@ function fit() {
     fitSolid(model, angle);
     if (solid) return;
   } else solid?.remove();
+  if (board?.on) return fitBoard(model, angle);
   const [width, height] = phoneSize({ ...settings, hinge: angle });
   const room = [stage.clientWidth - 36, stage.clientHeight - 40];
   let scale = Math.max(0.1, Math.min(1, room[0] / width, room[1] / height)),
@@ -195,7 +205,10 @@ function fit() {
 // WebKit can centre the old phone at a new width before it delivers the
 // stage observer. Fit on the viewport change as well as on layout changes.
 window.addEventListener('resize', fit);
-new ResizeObserver(fit).observe($('stage'));
+new ResizeObserver(() => {
+  board?.resized();
+  fit();
+}).observe($('stage'));
 fit();
 
 function tell(text, ms = 3700) {
@@ -205,8 +218,20 @@ function tell(text, ms = 3700) {
   if (text && ms) toast = setTimeout(() => tell(''), ms);
 }
 
+const versionPanel = createVersionPanel({
+  settings: () => tools.sayPhone(),
+  link,
+  tell,
+  open: (id) => navigate(catalogue.find((row) => row.id === id)),
+  changed: versionsChanged,
+  folder: () => document.documentElement.dataset.versions,
+  around: () => tools.around(),
+});
 tools = createTools({
   settings,
+  link,
+  picks: versionPanel.picked,
+  keepNote: (note) => notes.add(note),
   hinge,
   turnTo: (side) => solid?.look(side),
   fit,
@@ -218,6 +243,9 @@ tools = createTools({
     const url = new URL(location.href);
     writeSettings(url.searchParams, settings);
     history.replaceState(null, '', url);
+    if (settings.look === '3d' && board.on) showBoard(false);
+    board.refresh();
+    if (selected) showPoster(selected, false);
     if ('device' in changed) {
       hinge.stop();
       // A phone that folds is taken out of its box closed.
@@ -243,6 +271,219 @@ if (saved('tools') && !small.matches) {
   tools.toggle(true);
 }
 
+// The board
+const poster = $('poster');
+let chosenRows = [];
+const pictures = createPictures({ changed: (row) => board.repaint(row) });
+const notes = createNotes({
+  tell,
+  changed: () => board.on && filtered.forEach(board.repaint),
+  open: (id) => navigate(catalogue.find((row) => row.id === id)),
+});
+board = createBoard({
+  stage: $('stage'),
+  pictures,
+  settings,
+  still: () => stillness.matches || settings.motion === 'reduce',
+  sizeOf: () => phoneSize(settings),
+  pins: notes.pins,
+  play(row) {
+    pause();
+    navigate(row);
+  },
+  moved,
+  marked(rows) {
+    $('chosen').hidden = !rows.length;
+    $('chosen-ask').placeholder =
+      rows.length === 1 ? 'What should change here?' : `What should change on these ${rows.length}?`;
+    chosenRows = rows;
+  },
+});
+const camera = createCamera({
+  stage: $('stage'),
+  pictures,
+  settings,
+  prepare: (iframe, row) => prepareSwift(iframe, programOf(row)),
+  told: showCamera,
+});
+// How the phone stood when it was last drawn for its place.
+let rest;
+function fitBoard(model, angle) {
+  const place = board.place();
+  device.toggleAttribute('data-away', !place);
+  if (!place) return;
+  const { x, y, z } = place;
+  const [width, height] = phoneSize({ ...settings, hinge: angle });
+  rest = place;
+  device.style.transform = '';
+  device.style.left = x - (width * z) / 2 + 'px';
+  device.style.top = y - (height * z) / 2 + 'px';
+  for (const [name, value] of Object.entries({
+    '--w': width * z + 'px',
+    '--h': height * z + 'px',
+    '--phone-w': width + 'px',
+    '--phone-h': height + 'px',
+    '--scale': z,
+    '--corner': Math.max(5, model.corner) + 'px',
+  }))
+    $('stage').style.setProperty(name, value);
+  if (!model.screens) return fold.remove();
+  const turned = settings.turn === 'landscape';
+  fold.draw(model, angle, turned, z, { moving: hinge.moving, still: hinge.still, level: tools?.marking });
+}
+// While the board moves, the phone moves with it as it was drawn. Then it is
+// drawn again, sharp at its new size.
+function moved({ z }, moving) {
+  $('board-zoom').textContent = Math.round(100 * z) + '%';
+  $('stage').toggleAttribute('data-distant', z < 0.42);
+  if (!moving) {
+    fit();
+    return offerPictures();
+  }
+  const place = board.place();
+  device.toggleAttribute('data-away', !place);
+  if (!place) return;
+  if (!rest) return fit();
+  device.style.transform = `translate(${place.x - rest.x}px,${place.y - rest.y}px) scale(${place.z / rest.z})`;
+}
+function showBoard(on) {
+  if (on === board.on) return;
+  if (on && settings.look === '3d') tools.set({ look: 'flat' });
+  const url = new URL(location.href);
+  if (on) url.searchParams.set('board', '1');
+  else url.searchParams.delete('board');
+  history.replaceState(history.state, '', url);
+  $('open-board').setAttribute('aria-pressed', String(on));
+  $('board-bar').hidden = !on;
+  if (on) {
+    const [edge, box] = [$('stage'), phone].map((el) => el.getBoundingClientRect());
+    const scale = Number($('stage').style.getPropertyValue('--scale')) || 0.5;
+    rest = undefined;
+    board.list(filtered);
+    board.open({ x: box.left - edge.left, y: box.top - edge.top, scale });
+  } else {
+    camera.stop();
+    board.close();
+    device.style.transform = '';
+    device.removeAttribute('data-away');
+    delete $('stage').dataset.distant;
+    $('chosen').hidden = true;
+    fit();
+  }
+}
+$('open-board').onclick = () => showBoard(!board.on);
+$('board-overview').onclick = board.overview;
+$('board-in').onclick = () => board.zoomBy(1.4);
+$('board-out').onclick = () => board.zoomBy(1 / 1.4);
+function pinch(event, frame) {
+  if (!board.on || !(event.ctrlKey || event.metaKey)) return;
+  const [edge, box] = [$('stage'), frame].map((el) => el.getBoundingClientRect());
+  const scale = box.width / frame.clientWidth;
+  board.wheel(event, [
+    box.left - edge.left + event.clientX * scale,
+    box.top - edge.top + event.clientY * scale,
+  ]);
+}
+// The picture of a view stands in for it while the app starts.
+let posters = 0;
+async function showPoster(row, opening = true) {
+  const mine = ++posters;
+  poster.hidden = true;
+  if (!opening) return;
+  if (
+    settings.look === '3d' ||
+    (deviceOf(settings.device).screens && postureOf(settings.hinge) === 'partial')
+  )
+    return;
+  const picture = await pictures.find(row, settings);
+  if (mine !== posters || !picture?.src || !picture.exact || state.dataset.phase !== 'loading') return;
+  poster.src = picture.src;
+  poster.hidden = false;
+}
+// Pictures for the settings that the phone has now, taken in this browser.
+let wantsPictures = [];
+async function offerPictures() {
+  if (camera.busy) return;
+  const seen = board.seen().filter(camera.can);
+  const have = await Promise.all(seen.map((row) => pictures.has(row, settings)));
+  if (camera.busy) return;
+  // A few minutes' work at most for one press.
+  wantsPictures = seen.filter((_, i) => !have[i]).slice(0, 60);
+  showCamera();
+}
+function showCamera() {
+  const { done, all } = camera;
+  $('take-pictures').hidden = !camera.busy && !wantsPictures.length;
+  $('take-pictures').textContent = camera.busy
+    ? `Stop, ${done} of ${all}`
+    : wantsPictures.length === 1
+      ? 'Take 1 new picture'
+      : `Take ${wantsPictures.length} new pictures`;
+  if (!camera.busy && camera.finished) offerPictures();
+}
+$('take-pictures').onclick = () => {
+  if (camera.busy) return camera.stop();
+  pause();
+  camera.take(wantsPictures);
+};
+function link(row = selected) {
+  const url = new URL(location.href);
+  url.searchParams.delete('board');
+  url.hash = row?.id || '';
+  return url.href;
+}
+$('chosen').onsubmit = async (event) => {
+  event.preventDefault();
+  const text = handOverScreens(chosenRows, {
+    note: $('chosen-ask').value,
+    settings: tools.sayPhone(),
+    linkOf: link,
+  });
+  try {
+    await navigator.clipboard.writeText(text);
+    tell('Copied. Paste it into your coding agent.');
+  } catch {
+    tell('The browser did not allow copying.');
+  }
+};
+$('clear-chosen').onclick = () => board.clear();
+const addKey = (row) =>
+  (row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' ')));
+// The agent's versions are more views of the list, for as long as they are kept.
+function versionsChanged(added) {
+  const rows = versionRows(shipped);
+  rows.forEach(addKey);
+  catalogue = [...shipped, ...rows];
+  versionPanel.draw();
+  if (!selected) return;
+  if (!added?.length) {
+    // The open one can have gone, or can have new code.
+    const next =
+      catalogue.find(({ id }) => id === selected.id) || shipped.find(({ id }) => id === selected.of);
+    const same = next === selected || next.stamp === selected.stamp;
+    selected = next;
+    const section = group.value;
+    chooseApp(next.app);
+    if ([...group.options].some(({ value }) => value === section)) group.value = section;
+    filter(true);
+    return same ? undefined : navigate(next, 'replace');
+  }
+  const first = catalogue.find(({ version }) => version === added[0].key);
+  selected = first;
+  chooseApp(first.app);
+  group.value = first.group;
+  filter(true);
+  showBoard(true);
+  board.overview();
+  navigate(first);
+  camera.take(rows.filter((row) => row.group === first.group));
+}
+// The hot reload server has the versions that an agent wrote to its folder.
+addEventListener('apppath-versions', ({ detail }) => {
+  versionsChanged(detail.added);
+  if (detail.problems?.length) tell(detail.problems.join(' '), 9000);
+});
+
 function showMenu(open) {
   const shown = small.matches && open;
   document.body.classList.toggle('menu', shown);
@@ -264,7 +505,8 @@ $('browse').onclick = () => showMenu(true);
 $('close').onclick = $('scrim').onclick = closeMenu;
 small.addEventListener('change', closeMenu);
 // On a phone the button is in the list, which would cover the panel.
-$('open-tools').addEventListener('click', () => small.matches && closeMenu());
+for (const id of ['open-tools', 'open-board'])
+  $(id).addEventListener('click', () => small.matches && closeMenu());
 
 function updateControls() {
   currentIndex = filtered.indexOf(selected);
@@ -295,6 +537,7 @@ function filter(scroll = false) {
   );
   $('count').textContent = filtered.length + (filtered.length === 1 ? ' view' : ' views');
   $('nothing').hidden = !!filtered.length;
+  board?.list(filtered);
   menu.hidden = !filtered.length;
   const list = document.createDocumentFragment();
   let last;
@@ -378,6 +621,7 @@ function takePhone(row) {
   history.replaceState(history.state, '', url);
   hinge.stop();
   if (deviceOf(settings.device).screens) hinge.set(settings.hinge, true);
+  board.refresh();
 }
 function open(row, preference) {
   clearInterval(wait);
@@ -409,16 +653,27 @@ function open(row, preference) {
   phone.prepend(iframe);
   fit();
   tools.opened(iframe, row);
+  versionPanel.opened(row);
+  showPoster(row);
+  board.select(row);
   const started = Date.now();
   let listening,
+    zoomed,
     watched,
     first = 0;
   function fail() {
     clearInterval(wait);
     phase('manual', 'Check view');
     pause();
+    poster.hidden = true;
     tools.failed();
-    tell('The view did not finish opening. Continue in the phone or use Reload.', 6500);
+    const wrong = row.version && iframe.contentDocument?.getElementById('status');
+    tell(
+      wrong?.dataset.error
+        ? row.title + ' could not be drawn. ' + wrong.textContent
+        : 'The view did not finish opening. Continue in the phone or use Reload.',
+      6500,
+    );
   }
   wait = setInterval(() => {
     if (!iframe.isConnected) return;
@@ -438,6 +693,11 @@ function open(row, preference) {
         );
       }
     }
+    if (doc !== zoomed) {
+      zoomed = doc;
+      doc.addEventListener('wheel', (event) => pinch(event, iframe), { passive: false, capture: true });
+      doc.addEventListener('keydown', (event) => event.key === 'Escape' && board.on && board.overview());
+    }
     if (watched !== doc && tools.documentSeen()) watched = doc;
     const progress = isVisible(doc, row);
     if (progress === 'manual') return fail();
@@ -449,6 +709,7 @@ function open(row, preference) {
     if (Date.now() - first < (row.app === 'PGMaps' ? 1250 : 320)) return;
     clearInterval(wait);
     phase('ready', row.id.startsWith('instant-') ? 'Estimate' : 'Live');
+    poster.hidden = true;
     tools.ready();
     schedule();
   }, 250);
@@ -475,7 +736,12 @@ function followHash() {
   const row = catalogue.find((item) => item.id === id);
   navigate(row || catalogue.find((item) => item.id === 'explore'), 'replace');
   if (row && recording) tools.load(recording, row);
-  if (id && !row) tell('This link does not match a public view. Showing PGMaps Explore.');
+  if (id && !row)
+    tell(
+      id.startsWith('instant-v-')
+        ? 'This version of the code is only in the browser where it was pasted.'
+        : 'This link does not match a public view. Showing PGMaps Explore.',
+    );
 }
 menu.onclick = (event) => {
   const link = event.target.closest('a');
@@ -551,23 +817,27 @@ document.addEventListener('keydown', (e) => {
   } else if (!document.body.classList.contains('menu')) {
     if (e.key === 'ArrowLeft') $('prev').click();
     if (e.key === 'ArrowRight') $('next').click();
+    if (board.on && e.key === 'Escape') board.overview();
+    if (board.on && /^[-+=]$/.test(e.key)) board.zoomBy(e.key === '-' ? 1 / 1.4 : 1.4);
   }
 });
 try {
   const res = await fetch('./lab/views/catalogue.json');
   if (!res.ok) throw Error('Catalogue unavailable');
-  catalogue = await res.json();
+  shipped = await res.json();
+  catalogue = [...shipped, ...versionRows(shipped)];
   for (const row of catalogue) {
     if (
       !/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit|tcger-android|instant)\/\?/.test(row.url) ||
       !/^[\w-]+$/.test(row.id)
     )
       throw Error('Invalid preview');
-    row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' '));
+    addKey(row);
   }
   // Only a site with the Android build has its button.
   $('apps').querySelector('[data-app=Android]').hidden = !catalogue.some(({ app }) => app === 'Android');
   followHash();
+  if (new URLSearchParams(location.search).get('board') === '1') showBoard(true);
   addEventListener('hashchange', followHash);
 } catch {
   pause();

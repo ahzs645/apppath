@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="./lab/mobile/Inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./lab/views/views.css">
+  <link rel="stylesheet" href="./lab/board/board.css">
   <script type="module" src="./lab/views/views.js"></script>
 </head>
 <body>
@@ -17,6 +18,7 @@
     <symbol id="restart" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 10a8.3 8.3 0 1 1 .8 6"/></symbol>
     <symbol id="touch-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M6.2 6.2a8.2 8.2 0 0 0 0 11.6M17.8 6.2a8.2 8.2 0 0 1 0 11.6"/></symbol>
     <symbol id="tools-icon" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+    <symbol id="board-icon" viewBox="0 0 24 24"><rect x="3.5" y="4" width="6.5" height="7" rx="1.8"/><rect x="14" y="4" width="6.5" height="7" rx="1.8"/><rect x="3.5" y="14.5" width="6.5" height="6" rx="1.8"/><rect x="14" y="14.5" width="6.5" height="6" rx="1.8"/></symbol>
     <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></symbol>
     <symbol id="list-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -68,6 +70,7 @@
             <button data-renderer="page" title="Page elements with live glass">Page</button>
             <button data-renderer="skia" title="One Skia canvas draws the whole screen">Canvas</button>
           </div>
+          <button class="small" id="open-board" aria-pressed="false" title="All views of the list on one board"><svg><use href="#board-icon"/></svg><span>Board</span></button>
           <button class="small" id="touches" aria-pressed="true" aria-label="Show taps and haptics" title="Show taps and haptics on the phone"><svg><use href="#touch-icon"/></svg></button>
           <button class="small" id="open-tools" aria-expanded="false" aria-controls="tools" title="Phone tools"><svg><use href="#tools-icon"/></svg><span>Tools</span></button>
         </div>
@@ -79,7 +82,21 @@
       </div>
     </header>
     <section id="stage" aria-label="UIKitWeb preview">
-      <div class="device"><div id="phone"></div><div id="picker" hidden><div id="outline" hidden></div></div><div id="marks" hidden></div></div>
+      <div class="device"><div id="phone"></div><img id="poster" alt="" hidden><div id="picker" hidden><div id="outline" hidden></div></div><div id="marks" hidden></div></div>
+      <div id="board-bar" hidden>
+        <form class="board-row" id="chosen" hidden>
+          <input id="chosen-ask" maxlength="2000" autocomplete="off" aria-label="What should change on the chosen screens" placeholder="What should change here?">
+          <button class="main" id="copy-chosen">Copy for your agent</button>
+          <button type="button" id="clear-chosen">Clear</button>
+        </form>
+        <div class="board-row" role="group" aria-label="Board">
+          <button id="board-overview" title="Show the whole board (Escape)">Overview</button>
+          <button id="board-out" aria-label="Zoom out">−</button>
+          <output id="board-zoom"></output>
+          <button id="board-in" aria-label="Zoom in">+</button>
+          <button id="take-pictures" hidden></button>
+        </div>
+      </div>
       <p id="message" role="status" hidden></p>
     </section>
     <section id="tools" aria-label="Phone tools" hidden>
@@ -212,9 +229,48 @@
         <form id="hand-over" hidden>
           <h3><label for="ask">For your coding agent</label></h3>
           <textarea id="ask" rows="3" maxlength="2000" placeholder="What should change here?"></textarea>
-          <button class="tool-button main">Copy for your agent</button>
+          <div class="tool-actions">
+            <button class="tool-button main">Copy for your agent</button>
+            <button type="button" class="tool-button" id="keep-note">Keep as a note</button>
+          </div>
           <p>Copies your note with the place in the code, this view and the phone's settings. Nothing is sent.</p>
         </form>
+        <div id="notes" hidden>
+          <h3>Notes</h3>
+          <ol id="note-list" class="kept"></ol>
+          <div class="tool-actions">
+            <button class="tool-button main" id="copy-notes"></button>
+            <button class="tool-button" id="clear-notes">Remove all</button>
+          </div>
+        </div>
+        <div id="versions" hidden>
+          <h3>Versions of this screen</h3>
+          <div id="version-elsewhere" hidden>
+            <p>Versions need the screens that are drawn from Swift source.</p>
+            <button class="tool-button">Open one of them</button>
+          </div>
+          <div id="version-parts">
+            <p>Your own coding agent writes two or three versions of the code. AppPath draws them side by side.</p>
+            <form id="version-ask">
+              <label for="idea"><b>1. Ask for them</b></label>
+              <textarea id="idea" rows="3" maxlength="2000" placeholder="For example: make the totals easier to compare"></textarea>
+              <div class="tool-actions">
+                <div class="choice" id="version-count" role="group" aria-label="How many versions">
+                  <button type="button" value="2" aria-pressed="false">Two</button><button type="button" value="3" aria-pressed="true">Three</button>
+                </div>
+                <button class="tool-button main">Copy the request</button>
+              </div>
+            </form>
+            <form id="version-answer">
+              <label for="answer"><b>2. Paste the answer</b></label>
+              <textarea id="answer" rows="4" spellcheck="false" placeholder="=== Version: …"></textarea>
+              <button class="tool-button main">Show the versions</button>
+            </form>
+            <p id="version-note" role="status"></p>
+            <ol id="version-list" class="kept"></ol>
+            <div class="tool-actions"><a class="tool-button" id="version-run" hidden>Use them side by side</a></div>
+          </div>
+        </div>
       </div>
       <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
         <label class="switch">Offline<input type="checkbox" role="switch" id="offline"></label>
