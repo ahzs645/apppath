@@ -50,3 +50,7 @@ npm run test:hot
 ```
 
 The test edits real files in the checkouts and puts them back.
+
+## When a change of AppPath no longer fits
+
+AppPath changes some lines of PGMaps for the browser. If you edit such a line, the terminal says which change no longer fits, and your file is used as it is. Only the hook that opens a view in `App.tsx` has to fit. Without it no view could show its screen, so there you get an error.

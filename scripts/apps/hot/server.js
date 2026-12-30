@@ -117,12 +117,24 @@ function observe(paths, changed) {
 }
 
 const apps = new Map();
+const warnings = ({ modules }) =>
+  [...modules.unfitted].map(
+    ([path, what]) =>
+      `AppPath's own change for “${what}” no longer fits ${relative(modules.repo, path)}. The app runs without it.`,
+  );
 async function start(name) {
   const began = Date.now();
   const modules = createModules(name + '-web');
   const made = await modules.make([modules.entry]);
   const app = { modules, made, pending: new Set(), busy: Promise.resolve(), error: null };
   apps.set(name, app);
+  // Once for each, and again when it comes back.
+  let told = new Set();
+  app.warn = () => {
+    const now = new Set(warnings(app));
+    for (const text of now) if (!told.has(text)) say(name, text);
+    told = now;
+  };
   const publish = () =>
     memory.set(
       `lab/${name}-web/bundle.js`,
@@ -161,6 +173,7 @@ async function start(name) {
       updates.delete(version - 50);
       const names = ids.map(modules.describe);
       say(name, names.join(', '), Date.now() - began + ' ms');
+      app.warn();
       tell({ type: 'update', app: name, version, ids, names });
       observe(
         modules.paths().filter((path) => !path.includes('/node_modules/')),
@@ -177,6 +190,7 @@ async function start(name) {
     changed,
   );
   say(name, made.size, 'modules', Date.now() - began + ' ms', modules.repo);
+  app.warn();
 }
 
 // AppPath's own side of the phone. A change here starts the apps again.
@@ -375,6 +389,7 @@ const server = createServer((request, response) => {
         busy: building > 0,
         changes,
         errors: Object.fromEntries(failed),
+        warnings: [...apps.values()].flatMap(warnings),
         live: fromFiles,
       }),
       types['.json'],
