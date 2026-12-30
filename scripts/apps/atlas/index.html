@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>App map · AppPath</title>
 <link rel="icon" href="data:,">
+<meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="atlas.css">
+<script src="../views/look.js"></script>
 </head>
 <body>
 <header>
@@ -14,11 +16,21 @@
   <p id="count"></p>
   <div id="apps" role="group" aria-label="App"></div>
   <div id="windows" role="group" aria-label="Window size" hidden></div>
+  <button id="crawler" aria-pressed="false">Crawler</button>
   <input id="search" type="search" placeholder="Find a screen or button" aria-label="Find a screen or button">
 </header>
+<section id="run" aria-label="The crawl" hidden>
+  <strong id="run-state" role="status"></strong>
+  <p id="doing"></p>
+  <label id="follow"><input type="checkbox" id="along" checked> Follow along</label>
+  <button id="hold">Pause</button>
+  <button id="end">Stop and save</button>
+  <button id="begin">Start</button>
+</section>
 <main>
-  <div id="map" tabindex="0" role="region" aria-label="Screens, from the first on the left"><div id="board"></div></div>
+  <div id="map" tabindex="0" role="region" aria-label="Screens, from the first on the left"><div id="board"></div><p id="empty" hidden>There is no map of this app yet.</p></div>
   <aside id="detail" aria-label="Selected screen">
+    <div id="shown">
     <h2 id="name" tabindex="-1"></h2>
     <p id="path"></p>
     <div id="phone"><img id="picture" alt=""><div id="areas" aria-hidden="true"></div></div>
@@ -26,7 +38,14 @@
     <div class="actions"><button id="live">Open it live</button><button id="stop" hidden>Show the picture</button></div>
     <h3>Goes to</h3><ul id="out"></ul>
     <h3>Reached from</h3><ul id="into"></ul>
-    <h3>On this screen</h3><ul id="items"></ul>
+    <h3 id="items-title">On this screen</h3><ul id="items"></ul>
+    </div>
+    <section id="plan" hidden>
+      <h3>Where the crawler goes</h3>
+      <ul id="legend"><li data-group="went">Followed</li><li data-group="left">Left</li><li data-group="open">Not tried</li><li data-group="stop">Blocked</li></ul>
+      <div id="steer"></div>
+      <div id="keep" hidden><p id="kept">Your plan is kept in this browser. It counts at the next crawl.</p><button id="copy">Copy the plan</button><button id="undo">Undo changes</button></div>
+    </section>
   </aside>
 </main>
 <script type="module" src="atlas.js"></script>

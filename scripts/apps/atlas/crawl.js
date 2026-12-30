@@ -19,6 +19,7 @@ import {
   matchScreens,
   nameOf,
   nextTask,
+  planTasks,
   ownItems,
   place,
   remembers,
@@ -31,7 +32,9 @@ import {
   waysFrom,
 } from './model.js';
 import { whyNever } from './never.js';
-import { appIds, loadApp, sessionFile } from './settings.js';
+import { cutOff, isNamed, ruleOf } from './plan.js';
+import { appIds, loadApp, savePlan, sessionFile } from './settings.js';
+import { watch } from './watch.js';
 
 const { values } = parseArgs({
   options: {
@@ -47,6 +50,8 @@ const { values } = parseArgs({
     only: { type: 'string', default: '' },
     rename: { type: 'boolean', default: false },
     'save-signed-in': { type: 'boolean', default: false },
+    watch: { type: 'boolean', default: false },
+    port: { type: 'string', default: '4690' },
     verbose: { type: 'boolean', default: false },
   },
 });
@@ -78,6 +83,15 @@ const components = JSON.parse(readFileSync(new URL('../views/components.json', i
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH,
   args: ['--enable-unsafe-swiftshader', '--mute-audio'],
+});
+
+// Stopped, or the browser is gone. Half a map must not take the place of the
+// saved one.
+let finished = false;
+browser.on('disconnected', () => {
+  if (finished) return;
+  console.error('The browser was closed, so nothing was saved');
+  process.exit(1);
 });
 
 async function session(app, window) {
@@ -274,9 +288,28 @@ async function shrink(png, width) {
 // A long list is saved in part.
 const mostItems = 150;
 const stepOf = ({ kind, name, nth, label }) => ({ kind, name, nth, ...(label && { label }) });
+// What the map says of a control. Where it led is in the links.
+const tapOf = ({ state, reason, to, plan }) =>
+  plan === 'block' && state !== 'never'
+    ? 'blocked'
+    : plan === 'left'
+      ? 'left'
+      : state === 'done'
+        ? ['missing', 'error'].includes(to)
+          ? 'failed'
+          : to === 'full'
+            ? 'full'
+            : 'done'
+        : state === 'skipped'
+          ? reason
+          : state === 'busy'
+            ? 'waiting'
+            : state;
 const pathKey = (path) => path.map(({ kind, name, nth }) => [kind, name, nth].join('\n')).join('\n\n');
 
-async function crawl(app, window) {
+// `live` is there when a person watches: it can hold the crawl, end it and
+// change the plan.
+async function crawl(app, window, live) {
   const { limits } = app;
   const screens = [],
     links = [],
@@ -286,7 +319,12 @@ async function crawl(app, window) {
     // What each control did on the screens where it was pressed.
     seen = new Map();
   const count = { failures: 0, starts: 0, walks: 0, presses: 0 };
-  const until = Date.now() + limits.seconds * 1000;
+  let until = Date.now() + limits.seconds * 1000;
+  // What the last crawl called a screen is what a plan calls it.
+  const before = saved(app.id)?.screens.filter((one) => (one.window || window.id) === window.id && one.items);
+  let phase = 'walking';
+  const lists = new Map();
+  const listOf = (group) => lists.get(group) || (lists.set(group, lists.size + 1), lists.size);
   const width = window.width > 700 ? 480 : 268;
   let outside;
 
@@ -295,13 +333,38 @@ async function crawl(app, window) {
   // The way to every screen, with the fewest presses that are known.
   function repath() {
     const { way } = waysFrom(
-      links.filter(({ doubt }) => !doubt),
+      links.filter(({ doubt, cut }) => !doubt && !cut),
       screens[0].id,
     );
     for (const screen of screens.slice(1)) {
       const found = way(screen.id);
       if (!found || (screen.path && found.length >= screen.path.length && !screen.lost)) continue;
       Object.assign(screen, { path: found.map(({ step }) => step), parent: found.at(-1).from, lost: false });
+    }
+  }
+  const called = (screen) =>
+    screen.known || screen.key || screen.title || app.names?.[screen.name] || screen.name;
+  const ruleFor = (screen) =>
+    ruleOf(app.plan, screen.state ? [called(of(screen.of)), called(screen)] : [called(screen)]);
+  const taskOf = (screen, { kind, name, nth }) =>
+    screen.tasks.find(({ item }) => item.kind === kind && item.name === name && item.nth === nth);
+  // A blocked control is not used on the way to another screen either.
+  function replan() {
+    for (const screen of screens) planTasks(screen.tasks, ruleFor(screen));
+    for (const link of links) link.cut = ['block', 'left'].includes(taskOf(of(link.from), link.step)?.plan);
+    const gone = cutOff(screens, links, screens[0].id, ({ cut }) => cut);
+    for (const screen of screens) {
+      if (gone.has(screen.id) || screen.gone) screen.lost = true;
+      screen.gone = gone.has(screen.id);
+    }
+    repath();
+  }
+  // Waits while a person holds the crawl. That time does not count.
+  async function hold() {
+    while (live?.held && !live.ending) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      until += 200;
+      last += 200;
     }
   }
   async function add(tab, look, from, step) {
@@ -324,8 +387,11 @@ async function crawl(app, window) {
         : nameOf(look, step, parent.state ? of(parent.of) : parent);
     const left = from ? ownItems(look, from) : look.items;
     if (left !== look.items) screen.own = left;
-    screen.tasks = screen.path.length < limits.depth ? tasksOf(left, why(look)) : [];
+    if (before) screen.known = place(before, look)?.title;
+    screen.tasks = tasksOf(left, why(look));
+    if (screen.path.length >= limits.depth) for (const task of screen.tasks) task.deep = true;
     screens.push(screen);
+    planTasks(screen.tasks, ruleFor(screen));
     log(
       '  ',
       state ? 'state ' : 'screen',
@@ -340,6 +406,7 @@ async function crawl(app, window) {
   }
   const of = (id) => screens.find((screen) => screen.id === id);
   const known = (look) => place(screens, look);
+  const confirmed = (screen) => sure.get(pathKey(screen.path)) === screen.id;
   // On the way through the app something can stay open or switched on. What a
   // fresh start shows is the better picture.
   async function renew(tab, screen, look) {
@@ -439,11 +506,12 @@ async function crawl(app, window) {
 
   // What to press next, and how to get there from where the phone is.
   function choose(at) {
-    const open = screens.filter((screen) => screen.tasks.length && (screen.fails || 0) < 3);
+    const open = screens.filter((screen) => screen.tasks.length && !screen.gone && (screen.fails || 0) < 3);
     const screenOf = (id) => screens.find((screen) => screen.id === id);
     for (const { tasks } of open)
       for (const task of tasks)
-        if (task.state === 'waiting' && isFamiliar(task, seen, screenOf)) task.state = 'skipped';
+        if (task.state === 'waiting' && isFamiliar(task, seen, screenOf))
+          Object.assign(task, { state: 'skipped', reason: 'familiar' });
     const guesses = open.flatMap((screen) =>
       screen.parent
         ? screen.tasks
@@ -453,10 +521,15 @@ async function crawl(app, window) {
         : [],
     );
     const ways =
-      at && waysFrom([...links.filter(({ to, doubt }) => to !== 'outside' && !doubt), ...guesses], at.id);
+      at &&
+      waysFrom(
+        [...links.filter(({ to, doubt, cut }) => to !== 'outside' && !doubt && !cut), ...guesses],
+        at.id,
+      );
     let best;
     for (const screen of open) {
-      const task = nextTask(screen.tasks, limits);
+      const { rows } = ruleFor(screen);
+      const task = nextTask(screen.tasks, rows === undefined ? limits : { rows, most: rows });
       if (!task) continue;
       const walk = ways?.cost.get(screen.id) ?? Infinity;
       // A fresh start takes about as long as four presses.
@@ -471,7 +544,10 @@ async function crawl(app, window) {
   // Try a way out of an unknown screen before starting again.
   async function recover(tab) {
     const { look } = tab;
-    const back = look?.items.find((item) => !item.off && isBack(item) && !why(look)(item));
+    const { block } = ruleOf(app.plan);
+    const back = look?.items.find(
+      (item) => !item.off && isBack(item) && !why(look)(item) && !isNamed(block, item),
+    );
     const next = back && (await tab.press(back));
     return next && known(next);
   }
@@ -510,10 +586,17 @@ async function crawl(app, window) {
   }
 
   async function worker(tab, at) {
-    while (Date.now() < until && count.failures < 60) {
+    while (Date.now() < until && count.failures < 60 && !live?.ending) {
+      await hold();
+      if (live?.replan) {
+        live.replan = false;
+        replan();
+        continue;
+      }
       const job = choose(at);
       if (!job) {
         active.delete(tab);
+        tab.now = undefined;
         if (!active.size) break;
         await new Promise((resolve) => setTimeout(resolve, 250));
         continue;
@@ -521,11 +604,14 @@ async function crawl(app, window) {
       active.add(tab);
       const { screen, task, way } = job;
       task.state = 'busy';
+      const doing = (what, on, step) =>
+        (tab.now = { what, screen: on.id, name: step?.name, box: step?.box, for: screen.id });
       try {
         if (at !== screen) {
           for (const step of way || []) {
             const from = at;
             count.walks++;
+            doing('walk', from, step.step);
             const own = step.guess && from.tasks.find(({ item }) => item === step.step);
             at = await act(tab, from, step.step, own);
             if (at?.id === step.to) step.bad = 0;
@@ -536,7 +622,10 @@ async function crawl(app, window) {
           }
           // Somewhere else than expected. Choose again from here.
           if (way && at && at !== screen) continue;
-          if (at !== screen) at = await fresh(tab, screen);
+          if (at !== screen) {
+            doing('open', screen);
+            at = await fresh(tab, screen);
+          }
           if (at !== screen) continue;
         }
         const href = task.item.href;
@@ -545,6 +634,7 @@ async function crawl(app, window) {
           Object.assign(task, { state: 'done', to: 'outside' });
           continue;
         }
+        doing('press', screen, task.item);
         const next = await act(tab, screen, task.item, task);
         at = next || (await recover(tab));
       } catch (error) {
@@ -560,20 +650,32 @@ async function crawl(app, window) {
     active.delete(tab);
   }
 
+  let last = Infinity;
   const first = await session(app, window);
   const active = new Set([first]);
   await add(first, await first.open([]));
   sure.set('', screens[0].id);
   const rest = await Promise.all(Array.from({ length: workers - 1 }, () => session(app, window)));
   const tabs = [first, ...rest];
+  live?.follow({
+    report,
+    tabs,
+    pictures,
+    count,
+    of,
+    window,
+    left: () => until - Date.now(),
+    phase: () => phase,
+  });
   await Promise.all(tabs.map((tab, i) => worker(tab, i ? undefined : screens[0])));
+  if (live?.replan) replan();
+  phase = 'checking';
 
   // Every way that was put together while walking is tried from a fresh start.
   repath();
-  const confirmed = (screen) => sure.get(pathKey(screen.path)) === screen.id;
-  const last = Date.now() + limits.seconds * 1000;
+  last = Date.now() + limits.seconds * 1000;
   for (let round = 0; round < 5; round++) {
-    const todo = screens.filter((screen) => !confirmed(screen) && !screen.given);
+    const todo = screens.filter((screen) => !confirmed(screen) && !screen.given && !screen.gone);
     // A longer way also goes through the shorter ones.
     const leaves = todo.filter(
       (one) =>
@@ -584,7 +686,9 @@ async function crawl(app, window) {
     log('  trying', jobs.length, 'ways again, round', round + 1);
     await Promise.all(
       tabs.map(async (tab) => {
-        for (let screen; Date.now() < last && (screen = jobs.shift());) {
+        for (let screen; Date.now() < last && !(live?.ending > 1) && (screen = jobs.shift());) {
+          await hold();
+          tab.now = { what: 'check', screen: screen.id, for: screen.id };
           const steps = screen.path;
           try {
             count.starts++;
@@ -618,65 +722,88 @@ async function crawl(app, window) {
     for (const one of links)
       if (one.to === screen.id && pathKey([...of(one.from).path, one.step]) === way) delete one.doubt;
   }
-  uniqueNames(screens);
-  for (const [name, better] of Object.entries(app.names || {}))
-    for (const screen of screens) if (screen.title === name) screen.title = better;
-  const tasks = screens.flatMap((screen) => screen.tasks);
-  const tally = (state) => tasks.filter((task) => task.state === state).length;
-  const unsure = screens.filter((screen) => !confirmed(screen));
-  const result = {
-    screens: [
-      ...screens.map(({ id, title, path, items, heading, address, state, of, views, busy, tasks }, i) => ({
-        id,
-        title,
-        window: window.id,
-        ...(address && { address }),
-        ...(heading && { heading }),
-        ...(state && { state, of }),
-        path: path.map(({ kind, name, nth }) => ({ kind, name, nth })),
-        ...(unsure.includes(screens[i]) && { unsure: true }),
-        ...(busy && { loading: true }),
-        ...(items.length > mostItems && { more: items.length - mostItems }),
-        items: items.slice(0, mostItems).map(({ kind, name, box, row }) => ({
+  function report() {
+    uniqueNames(screens);
+    for (const [name, better] of Object.entries(app.names || {}))
+      for (const screen of screens) if (screen.title === name) screen.title = better;
+    const kept = screens.filter(({ gone }) => !gone);
+    const ids = new Set(kept.map(({ id }) => id));
+    const tasks = kept.flatMap((screen) => screen.tasks);
+    const tally = (...taps) => tasks.filter((task) => taps.includes(tapOf(task))).length;
+    const unsure = kept.filter((screen) => !confirmed(screen));
+    return {
+      screens: [
+        ...kept.map(
+          ({ id, title, path, items, heading, address, state, of, views, busy, tasks, ...rest }, i) => ({
+            id,
+            title,
+            key: rest.known || rest.key || title,
+            window: window.id,
+            ...(address && { address }),
+            ...(heading && { heading }),
+            ...(state && { state, of }),
+            path: path.map(({ kind, name, nth }) => ({ kind, name, nth })),
+            ...(unsure.includes(kept[i]) && { unsure: true }),
+            ...(busy && { loading: true }),
+            ...(items.length > mostItems && { more: items.length - mostItems }),
+            items: items.slice(0, mostItems).map((item) => {
+              const { kind, name, box, row, label } = item;
+              const task = tasks.find((one) => one.item === item) || taskOf({ tasks }, item);
+              return {
+                kind,
+                name,
+                box,
+                ...(row !== undefined && { row }),
+                ...(label && { label }),
+                ...(row !== undefined && item.group && { list: listOf(item.group) }),
+                // What the crawler did with it.
+                ...(task && { tap: tapOf(task) }),
+              };
+            }),
+            ...(tasks.some((task) => task.state === 'never') && {
+              never: tasks
+                .filter((task) => task.state === 'never')
+                .map(({ item, reason }) => [item.name, reason]),
+            }),
+            ...(views?.length && { views }),
+          }),
+        ),
+        ...(outside ? [outside] : []),
+      ],
+      links: links
+        .filter(({ from, to, cut }) => !cut && ids.has(from) && (to === 'outside' || ids.has(to)))
+        .map(({ from, to, step: { kind, name, nth }, box, address, doubt }) => ({
+          from,
+          to,
           kind,
           name,
+          nth,
           box,
-          ...(row !== undefined && { row }),
+          ...(address && { address }),
+          ...(doubt && { doubt }),
         })),
-        ...(tasks.some((task) => task.state === 'never') && {
-          never: tasks
-            .filter((task) => task.state === 'never')
-            .map(({ item, reason }) => [item.name, reason]),
-        }),
-        ...(views?.length && { views }),
-      })),
-      ...(outside ? [outside] : []),
-    ],
-    links: links.map(({ from, to, step: { kind, name, nth }, box, address, doubt }) => ({
-      from,
-      to,
-      kind,
-      name,
-      nth,
-      box,
-      ...(address && { address }),
-      ...(doubt && { doubt }),
-    })),
-    pictures,
-    window: {
-      ...window,
-      first: screens[0].id,
-      untried: tally('waiting') + tally('busy'),
-      skipped: tally('skipped'),
-      never: tally('never'),
-      unsure: unsure.length,
-    },
-  };
+      pictures,
+      window: {
+        ...window,
+        first: screens[0].id,
+        untried: tally('waiting'),
+        skipped: tally('same', 'familiar', 'left'),
+        blocked: tally('blocked'),
+        deep: tally('deep'),
+        never: tally('never'),
+        unsure: unsure.length,
+      },
+    };
+  }
+  const result = report();
+  const { untried, skipped, blocked, deep, never, unsure } = result.window;
+  const inApp = result.screens.filter(({ outside }) => !outside);
   console.log(
-    `${app.title} ${window.width}×${window.height}: ${screens.filter(({ state }) => !state).length} screens, ` +
-      `${screens.filter(({ state }) => state).length} states, ${links.length} links, ` +
-      `${result.window.untried} taps not tried, ${tally('skipped')} left as more of the same, ${tally('never')} never pressed, ` +
-      `${count.failures} failures, ${unsure.length} ways not sure. ` +
+    `${app.title} ${window.width}×${window.height}: ${inApp.filter(({ state }) => !state).length} screens, ` +
+      `${inApp.filter(({ state }) => state).length} states, ${result.links.length} links, ` +
+      `${untried} taps not tried, ${skipped} left as more of the same, ${blocked} blocked by the plan, ` +
+      `${deep} too far, ${never} never pressed, ` +
+      `${count.failures} failures, ${unsure} ways not sure. ` +
       `${count.presses} presses, ${count.walks} of them to walk, ${count.starts} fresh starts, ` +
       `${Math.round((Date.now() - until) / 1000 + limits.seconds)} seconds`,
   );
@@ -686,9 +813,9 @@ async function crawl(app, window) {
 const fileOf = (id) => values.out + '/' + id + '.json';
 const saved = (id) => (existsSync(fileOf(id)) ? JSON.parse(readFileSync(fileOf(id), 'utf8')) : undefined);
 
-async function mapApp(app) {
+async function mapApp(app, live) {
   const parts = [];
-  for (const window of app.windows) parts.push(await crawl(app, window));
+  for (const window of app.windows) if (!live?.ending) parts.push(await crawl(app, window, live));
   // Each window was numbered on its own.
   const pictures = new Map();
   parts.forEach((part, i) => {
@@ -722,8 +849,9 @@ async function mapApp(app) {
   };
   if (old && old.version !== 2) for (const screen of old.screens) screen.window = app.windows[0].id;
   // Windows that were not crawled this time stay as they were.
-  if (values.window && old?.windows) {
-    const stay = old.windows.filter(({ id }) => id !== values.window).map(({ id }) => id);
+  const crawled = parts.map(({ window }) => window.id);
+  if ((values.window || live?.ending) && old?.windows) {
+    const stay = old.windows.filter(({ id }) => !crawled.includes(id)).map(({ id }) => id);
     const kept = old.screens.filter((screen) => stay.includes(screen.window));
     const names = new Set(kept.map(({ id }) => id));
     made.windows = old.windows.map((window) => made.windows.find(({ id }) => id === window.id) || window);
@@ -735,6 +863,25 @@ async function mapApp(app) {
     rename: values.rename,
     names: Object.values(app.names || {}),
   });
+  // A plan goes with the name that its screen has now.
+  const names = new Map();
+  for (const screen of map.screens) {
+    if (screen.key && screen.key !== screen.title && app.plan[screen.key])
+      names.set(screen.key, screen.title);
+    delete screen.key;
+  }
+  for (const title of map.screens.map(({ title }) => title)) names.delete(title);
+  if (names.size) {
+    app.plan = Object.fromEntries(
+      Object.entries(app.plan).map(([name, rule]) => [names.get(name) || name, rule]),
+    );
+    await savePlan(app.id, app.plan, values.apps);
+    for (const [was, is] of names) console.log(`  The plan for “${was}” is now for “${is}”`);
+  }
+  if (Object.keys(app.plan).length) map.plan = app.plan;
+  for (const name of Object.keys(app.plan))
+    if (name !== '*' && !map.screens.some(({ title }) => title === name))
+      console.log(`  The plan names “${name}”, and there is no such screen`);
   const folder = values.out + '/' + app.id;
   mkdirSync(folder, { recursive: true });
   for (const screen of map.screens) if (!screen.outside) screen.picture = app.id + '/' + screen.id + '.webp';
@@ -797,8 +944,20 @@ try {
   let broken = 0;
   for (const app of apps)
     if (values.check) broken += await check(app);
+    else if (values.watch)
+      await watch({
+        app,
+        base,
+        port: Number(values.port),
+        saved,
+        mapApp,
+        savePlan,
+        folder: values.apps,
+        out: values.out,
+      });
     else await mapApp(app);
   if (broken) process.exitCode = 1;
 } finally {
+  finished = true;
   await browser.close();
 }

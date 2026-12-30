@@ -10,7 +10,7 @@ export function buildAtlas(site) {
   // Pictures of screens that are gone go too.
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  for (const file of ['index.html', 'atlas.css', 'atlas.js', 'screen.js'])
+  for (const file of ['index.html', 'atlas.css', 'atlas.js', 'plan.js', 'screen.js', 'steer.js'])
     copyFileSync(root + file, out + '/' + file);
   cpSync(root + 'data', out, { recursive: true });
   // The list of maps for the page, TCGer first as on the rest of the site.

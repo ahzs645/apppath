@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -12,6 +12,7 @@ import {
   nameOf,
   nextTask,
   ownItems,
+  planTasks,
   sameSheet,
   place,
   remembers,
@@ -21,8 +22,10 @@ import {
   uniqueNames,
   waysFrom,
 } from '../scripts/apps/atlas/model.js';
+import { checkPlan, cutOff, isNamed, ruleOf, wish } from '../scripts/apps/atlas/plan.js';
 import { whyNever } from '../scripts/apps/atlas/never.js';
-import { appIds, loadApp, readSettings, sessionFile } from '../scripts/apps/atlas/settings.js';
+import { appIds, loadApp, readSettings, savePlan, sessionFile } from '../scripts/apps/atlas/settings.js';
+import { isOwn } from '../scripts/apps/atlas/watch.js';
 import { mapFlow } from '../scripts/apps/board/pack.js';
 import { readFlows } from '../scripts/apps/board/flows.js';
 import { coverageOf, readOpened, readTsx } from '../scripts/apps/views/component-index.js';
@@ -212,6 +215,71 @@ test('The rows of a list are tried until they repeat', () => {
   assert.equal(menu[3].state, 'never');
   // A way back is pressed last.
   assert.equal(nextTask(tasksOf([button('chevron.left, back'), button('Edit')])).item.name, 'Edit');
+});
+test('A plan says which rows to follow and what to leave alone', () => {
+  const names = ['Ann', 'Bob', 'Cid', 'Dee', 'Delete'];
+  const rows = tasksOf(
+    names.map((name, row) => button(name, { group: 'list', row })),
+    whyNever,
+  );
+  const states = () => rows.map(({ state, reason }) => (state === 'skipped' ? reason : state)).join(' ');
+  let plan = wish({}, 'People', button('Cid'), 'follow');
+  planTasks(rows, ruleOf(plan, ['People']));
+  assert.equal(states(), 'left left waiting left never');
+  assert.equal(nextTask(rows).item.name, 'Cid');
+  // A dangerous control stays alone, whatever the plan says.
+  planTasks(rows, ruleOf({ '*': { follow: ['Delete'] } }, ['People']));
+  assert.equal(states(), 'waiting waiting waiting waiting never');
+  // One choice per control, and a rule that says nothing goes.
+  plan = wish(plan, 'People', button('Cid'), 'block');
+  assert.deepEqual(plan, { People: { block: ['Cid'] } });
+  planTasks(rows, ruleOf(plan, ['People']));
+  assert.equal(states(), 'waiting waiting blocked waiting never');
+  assert.deepEqual(wish(plan, 'People', button('Cid')), {});
+  // Stopping at a screen leaves the way back.
+  const screen = tasksOf([button('Back'), button('More')]);
+  planTasks(screen, ruleOf({ People: { stop: true } }, ['People']));
+  assert.deepEqual(
+    screen.map(({ state }) => state),
+    ['waiting', 'blocked'],
+  );
+  // "Flight*" is a beginning, and dates in a name may change.
+  assert(isNamed(['Flight*'], button('Flight paths, 2026')));
+  assert(isNamed(['Taken 2025'], button('Taken 2026')));
+  assert(!isNamed(['Flight'], button('Flight paths')));
+  assert.throws(() => checkPlan({ People: { blocks: ['Cid'] } }), /not known/);
+  assert.throws(() => checkPlan({ People: { block: 'Cid' } }), /a list/);
+});
+test('A cut link leaves out what only it leads to', () => {
+  const screens = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const links = [
+    { from: 'a', to: 'b' },
+    { from: 'b', to: 'c' },
+    { from: 'a', to: 'd' },
+    { from: 'd', to: 'c' },
+  ];
+  assert.deepEqual([...cutOff(screens, links, 'a', ({ to }) => to === 'b')], ['b']);
+  assert.deepEqual([...cutOff(screens, links, 'a', ({ from }) => from === 'a')], ['b', 'c', 'd']);
+});
+test('Only the page itself may steer a crawl', () => {
+  const own = (method, headers) => isOwn({ method, headers }, 4690);
+  const host = '127.0.0.1:4690';
+  assert(own('GET', { host }));
+  assert(own('PUT', { host, origin: 'http://' + host }));
+  assert(!own('PUT', { host }));
+  assert(!own('PUT', { host, origin: 'https://example.com' }));
+  assert(!own('GET', { host: 'example.com:4690' }));
+});
+test('A saved plan keeps the other settings', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'plan-'));
+  const file = join(folder, 'shop.json');
+  writeFileSync(file, '{ "title": "Shop", "url": "x", "limits": { "depth": 3 } }');
+  await savePlan('shop', { Cart: { stop: true } }, folder);
+  assert.deepEqual(loadApp('shop', folder).plan, { Cart: { stop: true } });
+  assert.equal(loadApp('shop', folder).limits.depth, 3);
+  await savePlan('shop', {}, folder);
+  assert(!readFileSync(file, 'utf8').includes('plan'));
+  rmSync(folder, { recursive: true });
 });
 test('A control that did the same on two screens is left on the third', () => {
   const [task] = tasksOf([button('Add')]);

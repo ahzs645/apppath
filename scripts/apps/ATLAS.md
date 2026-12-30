@@ -16,6 +16,43 @@ npm run atlas:coverage                         # compare with the source again
 
 It uses two pages at a time (`--workers`). `--verbose` names each screen as it is found. `--check` replays the way to every screen. It fails when a screen cannot be reached or its controls have changed, which makes the map a navigation test as well.
 
+## See and steer where it goes
+
+Press **Crawler** on the map page. Each screen says how many controls were not tried, left or blocked, and the selected screen shows them in colour on its picture. The list beside it says what happened to each control, and has a choice:
+
+| Choice                       | What the crawler does                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| **Auto**                     | Decides by [its own rules](#how-it-goes-about-it)                                   |
+| **Follow**                   | Presses it. In a list, only the rows you follow are pressed and the others are left |
+| **Block**                    | Never presses it on this screen                                                     |
+| **Stop at this screen**      | Keeps the screen, and presses nothing on it but the way back                        |
+| **Rows to try in each list** | How many rows of a list to press, when you do not want to choose them               |
+
+Screens that nothing else leads to turn pale as you choose, so you see what the next map leaves out. This is how to keep a list without an end small: on PGMaps' **Projects**, four projects of different kinds are followed and the other rows are left.
+
+To watch a crawl, and to steer it while it runs:
+
+```sh
+npm run atlas -- --app pgmaps --watch
+```
+
+Open the address it prints. Choose, then press **Start**. A ring shows the screens it is on, and **Follow along** keeps the current one in view. **Pause** holds it. A choice counts at once: a screen that is blocked is left, and goes from the map. **Stop and save** checks the ways to what was found and saves the map. Your choices are saved in the app's settings file. The page is only served to this computer (`--port`, usually 4690). Ctrl+C ends it, and a crawl that is still running is not saved.
+
+On the website the choices stay in your browser. **Copy the plan** gives the text for the settings file:
+
+```json
+{
+  "plan": {
+    "Projects": { "follow": ["Flight paths", "Climate and Health"], "block": ["Project folder"] },
+    "Map legend": { "stop": true },
+    "Search": { "rows": 3 },
+    "*": { "block": ["Share"] }
+  }
+}
+```
+
+A screen has the name it has on the map, and `*` is every screen. A control is named in full or by its first line, and `Flight*` is all that starts so. Numbers and dates may differ. A [dangerous control](#what-it-never-presses) stays alone even if you follow it. Only `allow` can permit it.
+
 ## Add an app
 
 Write a file `atlas/apps/<name>.json`. Only `url` is needed.
@@ -45,6 +82,7 @@ Write a file `atlas/apps/<name>.json`. Only `url` is needed.
 | `skip`, `allow`    | Controls never to press, by words, and controls to press although a [dangerous word](#what-it-never-presses) is in them, by name |
 | `languages`        | The languages of the app, such as `["de"]`, if the page does not say                                                             |
 | `names`            | Better names: `{ "Add a sample card": "Add card" }`                                                                              |
+| `plan`             | [What to follow and what to leave alone](#see-and-steer-where-it-goes), by screen                                                |
 | `limits`           | `screens`, `states`, `depth`, `seconds`, `rows`, `most` and `loading`. [settings.js](atlas/settings.js) explains each            |
 | `session`          | A [saved sign-in](#apps-with-a-sign-in)                                                                                          |
 | `board`            | The view that the workflow on the board starts from. Without it, the map stays out of the board                                  |
@@ -88,14 +126,14 @@ PGMaps and TCGer's instant preview say which components are on the screen. [comp
 
 `atlas/data/<name>.json`, with the pictures in a folder beside it.
 
-| Part        | What is in it                                                                                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `windows`   | `id`, `width`, `height`, the `first` screen, and how many taps were not tried (`untried`), left as more of the same (`skipped`) or dangerous (`never`)                                                                                                  |
-| `screens`   | `id`, `title`, `window`, `picture`, `path` (the taps from the start) and `items` (the controls with their places). `more` counts controls left out of a long list. Maybe `address`, `heading`, `state` with `of`, `never`, `views`, `loading`, `unsure` |
-| `pair`      | On a screen in the second window: the same screen in the first                                                                                                                                                                                          |
-| `links`     | `from`, `to` and the control: `kind`, `name`, `nth`, `box`. `address` for another site. `doubt` if it did not lead there from a fresh start                                                                                                             |
-| `coverage`  | `opened`, `onMap` and the list `missing`                                                                                                                                                                                                                |
-| `codeLinks` | `from`, maybe `to`, `view`, `how` and `place` in the source                                                                                                                                                                                             |
+| Part        | What is in it                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `windows`   | `id`, `width`, `height`, the `first` screen, and how many taps were not tried (`untried`), left (`skipped`), blocked by the plan (`blocked`), too many taps away (`deep`) or dangerous (`never`)                                                                                                                                                                                                                                                     |
+| `screens`   | `id`, `title`, `window`, `picture`, `path` (the taps from the start) and `items` (the controls with their places). `more` counts controls left out of a long list. Each control says what was done with it in `tap`: `done`, `same`, `familiar`, `left`, `waiting`, `deep`, `blocked`, `never`, `failed` or `full`. `list` numbers the list that a `row` is in. Maybe `address`, `heading`, `state` with `of`, `never`, `views`, `loading`, `unsure` |
+| `pair`      | On a screen in the second window: the same screen in the first                                                                                                                                                                                                                                                                                                                                                                                       |
+| `links`     | `from`, `to` and the control: `kind`, `name`, `nth`, `box`. `address` for another site. `doubt` if it did not lead there from a fresh start                                                                                                                                                                                                                                                                                                          |
+| `coverage`  | `opened`, `onMap` and the list `missing`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `codeLinks` | `from`, maybe `to`, `view`, `how` and `place` in the source                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## What it does not do
 
