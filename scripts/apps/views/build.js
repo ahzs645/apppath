@@ -100,7 +100,7 @@ export function buildViews(site) {
   const rows = catalogue();
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
-  for (const name of ['views.css', 'views.js', 'ready.js', 'credits.js', 'programs.js', 'ride.js'])
+  for (const name of ['views.css', 'views.js', 'ready.js', 'credits.js', 'programs.js', 'ride.js', 'feedback.js'])
     copyFileSync(join(root, name), join(dir, name));
   mkdirSync(join(site, 'lab/pgmaps'), { recursive: true });
   copyFileSync(join(root, '../pgmaps/ride-support.js'), join(site, 'lab/pgmaps/ride-support.js'));

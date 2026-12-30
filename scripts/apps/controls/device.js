@@ -1,9 +1,12 @@
 import * as typography from './typography.js';
-import { installMaterials } from './material.js';
+import { installMaterials, drawnMaterial } from './material.js';
 import { swiftTabs, tabBar } from './tabbar.js';
 import { attachKeyboard } from './keyboard.js';
 import { installScrollIndicators } from './scroll-indicators.js';
 import { installMotion } from './motion.js';
+import { installScrollBounce } from './scroll-bounce.js';
+import { playHaptic } from './haptics.js';
+import { reportFeedback } from '../views/feedback.js';
 
 export { tabBar };
 window.AppPathFont = typography;
@@ -59,6 +62,20 @@ function statusBar(time,listing=false) {
   document.body.append(status,home);
 }
 
+// `ap-renderer=skia` draws the whole screen in one Skia canvas. A browser
+// without WebGL2 or WebAssembly keeps the ordinary page.
+async function canvasMode(){
+  if(new URLSearchParams(location.search).get('ap-renderer')!=='skia')return;
+  try {
+    const base=new URL('../mobile/',document.baseURI);
+    const { startSkia }=await import(new URL('skia.js',base).href);
+    return await startSkia({base,material:drawnMaterial});
+  } catch(error) {
+    console.error('Canvas mode is not available here.',error);
+    document.documentElement.dataset.rendererError=String(error?.message||error).slice(0,200);
+  }
+}
+
 let initialized;
 export function initialize(mode, options={}) {
   return initialized??=start(mode,options);
@@ -82,7 +99,11 @@ async function start(mode,options) {
   }
   const font=await typography.installTypography(fonts);
   if(mode==='classic')return font;
+  const skia=await canvasMode();
   installMotion(page);
+  // Swift calls this for UIKit's generators and SwiftUI's sensoryFeedback.
+  window.appPathHaptic=playHaptic;
+  window.appPathShowHaptic=reportFeedback().haptic;
   page.dataset.device=mode;
   if(mode==='pgmaps'){
     // A modal focuses its first action as it appears. Reserve the focus
@@ -113,12 +134,14 @@ async function start(mode,options) {
   largePhone.addEventListener('change',setInsets);
   if(mode==='tcger')window.appPathTabs=swiftTabs(safeTop);
   if(options.status!==false)statusBar(listing?'9:41':options.time,listing);
-  const stop=installMaterials();
+  const stop=installMaterials({skia:!!skia});
   const stopIndicators=installScrollIndicators();
+  const stopBounce=installScrollBounce();
   addEventListener('pagehide',e=>{
     if(!e.persisted) {
       stop?.();
       stopIndicators();
+      stopBounce();
     }
   });
   if(options.keyboard!==false)window.appPathKeyboard=attachKeyboard(options.keyboard);

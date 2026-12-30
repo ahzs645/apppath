@@ -26,6 +26,7 @@ Swift compiled to WebAssembly hosts UIKitWeb. PGMaps' Expo interface runs throug
 
 - [Device styles](controls/device.css) remove the desktop track inside the phone and keep the outer map viewport still. Browser scrollbars remain available in the surrounding catalogue and in forced-colors mode.
 - [Scroll indicators](controls/scroll-indicators.js) listen passively for real scroll events. A three-point thumb follows the active list or sheet, leaves room for the tab bar, shortens at WebKit's overscroll limits and fades after the last scroll. The thumb cannot capture a tap. Reduced motion disables the fade animation.
+- [The bounce](controls/scroll-bounce.js) stretches a list past its edge in desktop Chromium, which has no overscroll of its own inside a page. Safari keeps its native one. The scroll indicator shortens with the stretch.
 - [Scroll views](controls/scroll.jsx) respect explicit requests to hide an axis. Vertical lists retain browser momentum and keyboard navigation. The Expo toolbar's list is focusable in WebKit. The reader's horizontal chapter gesture stays independent.
 - These dimensions and fade timings are browser approximations. Apple devices can use their installed system font. Other public clients use Inter. The pinned Saved page searches favourites and downloads and uses that wording in the search hint.
 

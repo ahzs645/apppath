@@ -27,7 +27,7 @@ test('spring curves reach rest and sample smoothly at multiple refresh rates', (
       }
     }
   }
-  assert(springStep(profiles.lens, 0.205) > 1);
+  assert(springStep(profiles.lens, 0.38) > 1);
   assert(springStep(profiles.press, 0.16) > 1);
   assert(springStep(profiles.push, 0.22) < 1);
 });

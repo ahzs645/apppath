@@ -6,10 +6,12 @@ export { springStep };
 // Only the keyboard profile comes from both supplied iOS web traces.
 // The other response times and damping ratios are AppPath tuning.
 const dismissal = spring({ duration: 0.22, bounce: 0 });
+const sheet = spring({ mass: 3, stiffness: 1000, damping: 2 * Math.sqrt(3000) });
+const lens = spring({ response: 0.4, dampingFraction: 0.85 });
 export const profiles = Object.freeze({
   keyboard: { duration: 383.3, ...spring({ mass: 1, stiffness: 555.0265, damping: 47.118 }) },
-  panel: { duration: 410, omega: 19.8, damping: 0.96 },
-  lens: { duration: 380, omega: 22, damping: 0.72 },
+  panel: { duration: settlingTime(sheet, 0.005), ...sheet },
+  lens: { duration: settlingTime(lens, 0.005), ...lens },
   push: { duration: 365, omega: 22, damping: 1 },
   press: { duration: 285, omega: 29, damping: 0.68 },
   popover: { duration: 300, omega: 27, damping: 0.76 },
@@ -62,7 +64,10 @@ export function beginEntrance(element, name) {
 export function releaseCurve(kind, distance, velocity) {
   if (!velocity || Math.abs(distance) <= 4 || !CSS.supports('transition-timing-function', 'linear(0,1)'))
     return;
-  return springCurve(profiles[kind], Math.max(-8, Math.min(12, (velocity * 1000) / distance)));
+  const profile = profiles[kind];
+  // A sheet thrown at 1,000 points a second or faster lands with a small bounce.
+  const thrown = kind === 'panel' && Math.abs(velocity) >= 1;
+  return springCurve(thrown ? { ...profile, damping: 0.8 } : profile, Math.max(-8, Math.min(12, (velocity * 1000) / distance)));
 }
 
 // Liquid Glass thumbs lengthen in the direction of travel and recover when

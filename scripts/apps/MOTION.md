@@ -21,8 +21,8 @@ See [scrolling](SCROLLING.md) for the compiler evidence, scrollbar issue and iPh
 | Surface | Time | Damping ratio | Behaviour |
 | --- | ---: | ---: | --- |
 | Desktop keyboard | 383.3 ms | ≈1 | Follows the recorded configuration. Touch phones use the system keyboard. |
-| Map sheets | 410 ms | 0.96 | Follow the handle and settle toward a permitted height. |
-| Tab selector | 380 ms | 0.72 | Follows the finger directly while scrubbing and rebounds slightly on release. |
+| Map sheets | 407 ms | 1 | Follow the handle and settle toward a permitted height. A throw of 1,000 points a second or more uses 0.8 and lands with a small bounce. |
+| Tab selector | 431 ms | 0.85 | Follows the finger directly while scrubbing and rebounds slightly on release. |
 | Navigation | 365 ms | 1 | Reveals the previous page more slowly than the top page moves. |
 | Buttons and form thumbs | 285 ms | 0.68 | A small change in size marks contact and release. |
 | Menus and alerts | 300 ms | 0.76 | Menus expand from the point of attachment. |
@@ -31,7 +31,9 @@ See [scrolling](SCROLLING.md) for the compiler evidence, scrollbar issue and iPh
 - [Springs](controls/springs.js) accept the three forms used by Apple's APIs: duration and bounce, response and damping fraction, or mass, stiffness and damping. Use them to copy a value from a Swift source into a profile. The tests check the worked examples in Apple's [Spring reference](https://developer.apple.com/documentation/swiftui/spring).
 - Pulling a sheet past its last detent, or a locked sheet below its first, meets increasing resistance. This is the published scroll view formula with a constant of 0.55. The room left above the sheet is the limit.
 - The tab lens and slider thumb lengthen by up to 20% with the speed of the finger and recover when it rests. Apple [describes](https://developer.apple.com/videos/play/wwdc2025/284/) UIKit sliders stretching as they move. The amount is our own. A released tab lens keeps the finger's speed.
-- [Haptics](controls/haptics.js) play PGMaps' `expo-haptics` calls through the browser's vibration motor, where it has one. Safari and desktop browsers stay silent. The pattern lengths are approximations.
+- [Haptics](controls/haptics.js) from PGMaps' `expo-haptics` and TCGer's Swift code use the browser's vibration motor, where it has one. Safari and desktop browsers have none. [The phone frame](views/feedback.js) shows every one of them as arcs with its name, and a soft dot follows each touch. The touch button above the phone hides both. The pattern lengths are approximations.
+- [Lists bounce](controls/scroll-bounce.js) past their edges in desktop Chromium, for a wheel or trackpad. The pull uses the 0.55 formula and a critically damped return. Swift lists do the same inside UIKitWeb. Reduce Motion turns both off.
+- TCGer's tab bar shrinks to the selected tab on scrolling down and returns on scrolling up, at the top, or with a tap. Its scroll edges blur and fade the content behind the bars.
 - [Sheets](controls/sheet.jsx) measure the current height on pickup. The last pointer samples determine whether a short drag is a flick. Holding still clears the velocity. A locked chapter strip can expand or collapse without being dismissed.
 - [Navigation](controls/navigation.jsx) keeps the previous page inert while it is revealed. Reversing a swipe can cancel it. The app receives its Back action once the return commits.
 - [The preview keyboard](controls/keyboard.js) uses a real editable field. During presentation the sheet fits the height currently available above the keyboard. During dismissal the outgoing surface stays mounted and inert. Reopening cancels its pending removal.
@@ -45,25 +47,36 @@ Large sheets, the floor menu and small controls need different amounts of blur. 
 
 ## Compared with other implementations
 
-| Behaviour | PeachSim, from its public documentation | swiftui-web at `5a5cadb` | AppPath |
+| Behaviour | PeachSim, from its public documentation | swiftui-web at `46bd840` | AppPath |
 | --- | --- | --- | --- |
 | Spring parameters | [Three Apple forms](https://peachsim.com/docs/peach/react-native/peach-kit) | SwiftUI forms and the smooth, snappy and bouncy presets. No UIKit property animator or `CASpringAnimation` | Three Apple forms |
 | Animation clock | Native drivers on a separate worker | Swift, drawn to a canvas | CSS and Web Animations in the browser |
-| Rendering | Skia through CanvasKit, with no DOM inside the screen | Canvas | DOM, SVG filters and MapLibre |
-| Haptics | Vibration, with each tap also shown on the device frame | SwiftUI `sensoryFeedback` is declared. UIKit feedback generators are missing | Vibration for the PGMaps calls |
-| Scrolling past an edge | Scroll physics in the shell worker | Pull to refresh only | Native in Safari. Missing in desktop Chromium |
-| Tab bar minimizing on scroll | Not found in the pages read | `tabBarMinimizeBehavior` is accepted and ignored | Missing |
+| Rendering | Skia through CanvasKit, with no DOM inside the screen | Canvas | DOM, SVG filters and MapLibre, or [one Skia canvas](CANVAS.md) over transparent page elements |
+| Haptics | Vibration, with each tap also shown on the device frame | SwiftUI `sensoryFeedback` is accepted without effect. UIKit's feedback generators are empty | Vibration, and shown on the phone frame, for both apps |
+| Scrolling past an edge | Scroll physics in the shell worker | UIKit's `UIScrollView` bounces under a finger. SwiftUI lists only pull to refresh | Native in Safari. Added for desktop Chromium and Swift lists |
+| Tab bar minimizing on scroll | Not found in the pages read | `tabBarMinimizeBehavior` is accepted and ignored | Added to the Swift build |
+| Scroll edge effects | Not found in the pages read | `scrollEdgeEffectStyle` is accepted and ignored | Added to the Swift build |
 
 [Wave](https://github.com/jtrivedi/Wave) (MIT) is a useful reference for handing a gesture's velocity to a spring, projecting where a flick will land and rubber banding. For glass, [liquid-dom](https://github.com/andrewprifer/liquid-dom) and [liquid-glass-studio](https://github.com/iyinchao/liquid-glass-studio) render with WebGPU or WebGL. Neither has been tested over a live MapLibre map here.
 
-TCGer asks for its tab bar to minimize on scroll, for scroll edge effects and for UIKit haptics. Those calls run inside the Swift build. Supporting them means changing swiftui-web and rebuilding with the Swift toolchain, since the host cannot tell whether a canvas list actually scrolled.
+[UiUi](https://github.com/ktiays/UiUi/tree/02fb4205e49ebdb05eb595f1b6b293a667ec7e55) (MIT) rebuilds UIKit in C++ for the browser and phones. It reached the same 0.55 edge resistance and the same 3-point scroll indicator, 3 points from the edge, on its own. AppPath takes these values from it, without its code:
+
+- a list returns from its edge with a response of 0.575 seconds, in the page and in Swift
+- the sheet spring has mass 3 and stiffness 1000, which settles within 3 ms of the time used here before
+- the tab selector has a response of 0.4 seconds and a damping ratio of 0.85
+- a switch is 63 × 28 points, its thumb and the slider's are 37 × 24, and holding one lifts it to 1.55 times that size
+- a scroll indicator is at least 36 points long, or 7 when pulled past an edge
+
+They are that author's estimates. No iPhone was measured to confirm them.
+
+The tab bar, edge effects, bounce and haptics of the Swift build are [a patch](uikit/patches/ios-effects.patch) that [the build](build-uikit.sh) applies to the pinned UIKitWeb checkout. It carries its own tests. The curves and distances follow Apple's documentation where it gives any and are approximations elsewhere, because no iPhone was measured for them.
 
 ## Checks
 
 Serve the assembled [lab](README.md) and set `PAGES_URL` to its site root. The first command runs without a browser. The gallery and table tests require the pinned mobile checkout. Set `CHROME_PATH` and `WEBKIT_PATH` when using custom browser binaries.
 
 ```sh
-node --test test/motion.test.js test/springs.test.js test/scroll-momentum.test.js
+node --test test/motion.test.js test/springs.test.js test/scroll-band.test.js test/scroll-momentum.test.js
 node --test test/scroll-momentum.browser.js test/glass-optics.browser.js test/navigation-motion.browser.js
 node --test test/keyboard-motion.browser.js test/ios-feel.browser.js
 export PAGES_URL=http://127.0.0.1:4677/
@@ -71,6 +84,7 @@ npm run test:ios-motion
 npm run test:ios-motion -- --webkit
 npm run test:ios-scroll
 npm run test:material
+node scripts/apps/test-effects.js
 node scripts/apps/test-controls.js
 node scripts/apps/test-navigation.js
 ```
