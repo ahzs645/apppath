@@ -164,6 +164,8 @@
     ["project-score-example-climate-ozone-pg","Ground-level ozone vulnerability (Prince George, DA)","Prince George DA"],
     ["project-score-example-climate-ozone-vch-fh","Ground-level ozone vulnerability (Vancouver Coastal + Fraser, DA)","Prince George BCDASIMPLIFIED"],
     ["project-score-example-climate-smoke-pg","Wildfire smoke vulnerability (Prince George, DA)","Prince George DA"],
-    ["project-score-example-climate-smoke-vch-fh","Wildfire smoke vulnerability (Vancouver Coastal + Fraser, DA)","Prince George BCDASIMPLIFIED"]
+    ["project-score-example-climate-smoke-vch-fh","Wildfire smoke vulnerability (Vancouver Coastal + Fraser, DA)","Prince George BCDASIMPLIFIED"],
+    ["project-score-preset-few-trees-and-losing","Few trees, and losing them","Prince George DA"],
+    ["project-score-preset-hard-on-wheels","Hard to get about in a wheelchair","Prince George DA"]
   ]
 }

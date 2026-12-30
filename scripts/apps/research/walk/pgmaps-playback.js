@@ -117,7 +117,7 @@ path(
   ['campus-floors','@indoor-floor-campus',[tap('@indoor-floor')]],
   ['campus-outdoors','Campus',[tap('@indoor-floor-campus')]],
 );
-path(['campus-results','Matches',[fill('?Room, name or path','library')]]);
+path(['campus-results','Rooms and paths',[fill('?Room, office, person or locker','library')]]);
 path(['ski-key','@ski-legend',[tap('@ski-legend')]]);
 
 export function playbackFor(walks,flowList){

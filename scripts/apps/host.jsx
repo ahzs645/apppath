@@ -124,6 +124,11 @@ const rn = {
     },
   }),
   ...(!PEACH && mapsApp && { findNodeHandle: findTerrainHandle }),
+  // An iPhone draws a hairline a third of a point wide. A browser rounds this
+  // one up to a single pixel of the screen.
+  ...(!PEACH && mapsApp && {
+    StyleSheet: Object.assign(Object.create(Native.StyleSheet), { hairlineWidth: 0.5 }),
+  }),
   useColorScheme: !PEACH && document.documentElement.dataset.storeView
     ? ()=>document.documentElement.dataset.appearance : Native.useColorScheme,
   ScrollView: PEACH ? Native.ScrollView : AppScrollView,
@@ -145,7 +150,7 @@ const rn = {
     ({
       label: isDark() ? '#fff' : '#000',
       systemBackground: isDark() ? '#000' : '#fff',
-      secondaryLabel: isDark() ? '#aeaeb2' : '#636366',
+      secondaryLabel: isDark() ? 'rgba(235,235,245,0.6)' : 'rgba(60,60,67,0.6)',
       secondarySystemBackground: isDark() ? '#1c1c1e' : '#f2f2f7',
       tertiarySystemBackground: isDark() ? '#2c2c2e' : '#fff',
       tertiarySystemFill: isDark() ? '#7676803d' : '#7676801f',

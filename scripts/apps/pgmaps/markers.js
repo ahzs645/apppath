@@ -27,7 +27,7 @@ export const marker = {
   trip: '@trip-stage',
   forestry: '@forestry-tool',
   'open-ski-hills': 'Revelstoke Mountain Resort',
-  'open-unbc': 'Floor 1',
+  'open-unbc': '@indoor-floor',
   'open-cloudburst': 'Drain',
   'mode-projects': '@result-0',
 };

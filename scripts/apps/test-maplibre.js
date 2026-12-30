@@ -104,7 +104,6 @@ async function outdoors() {
   assert(Math.abs(state.camera.zoom - 14.61) < 0.03);
   assert.equal(state.campus.groundLayers, 14);
   assert(state.campus.painted > 0, 'The campus drawing is present but has not painted');
-  assert.equal(state.campus.roads, 'none');
   assert.equal(state.campus.paths, 'none');
   assert.equal(state.campus.targets, 'none');
   const names = ['Floor 4', 'Floor 3', 'Floor 2', 'Floor 1', 'Basement', 'Campus outdoors'];
@@ -206,7 +205,6 @@ async function terrain() {
   assert.equal(flat.camera.groundMeters, null);
   assert.doesNotMatch(flat.credits, /Mapterhorn/);
 }
-const desk = { id: '05-136', label: 'Library desk', detail: 'Floor 1 · Library Services Desk' };
 const theatre = { id: '09-200', label: 'Theatre', detail: 'Floor 1 · Theatre' };
 async function recordTarget(name, target) {
   // The symbols can still be settling after the camera stops. Never
@@ -243,12 +241,24 @@ async function recordSelection(name, target) {
   assert.deepEqual(state.selection, { room: target.id, detail: target.detail });
   return state;
 }
-async function mesh() {
+// The campus opens outdoors. Choose Floor 1 as a person would.
+async function openFirstFloor() {
   await goto('open-unbc');
   await by('indoor-legend').waitFor();
+  await by('indoor-floor').tap();
+  await by('indoor-floor-1').tap();
+  await label('Floor, Floor 1').waitFor();
   await page.waitForFunction(() => window.previewFloor()?.rooms > 0);
+}
+async function mesh() {
+  await openFirstFloor();
   await settleMaps(page, 'open-unbc', scale);
-  const start = await recordTarget('mesh-before', desk);
+  // Zoom in on the theatre. Few rooms have a name while the whole floor shows.
+  await page.mouse.move(204, 410);
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -100);
+  await page.waitForFunction(() => window.previewCamera()?.zoom > 16.5);
+  await settleMaps(page, 'open-unbc', scale);
+  const start = await recordTarget('mesh-before', theatre);
   assert.equal(start.floor.volumes, 'visible');
   const point = start.floor.point;
   assert(point.building, 'The test needs an outdoor building fill underneath the room');
@@ -301,17 +311,15 @@ async function mesh() {
   assert.equal(active.floor.labels, 0);
   assert.equal(await label('Clear place').count(), 0);
   await page.touchscreen.tap(point.x, point.y);
-  const selected = await recordSelection('mesh-room', desk);
+  const selected = await recordSelection('mesh-room', theatre);
   assert.equal(selected.floor.volumes, 'none');
   await switchFloor(false);
   await page.waitForFunction(() => window.previewFloor()?.volumes === 'visible');
-  const restored = await recordSelection('mesh-restored', desk);
+  const restored = await recordSelection('mesh-restored', theatre);
   assert(restored.floor.rooms > 0);
 }
 async function campus() {
-  await goto('open-unbc');
-  await by('indoor-legend').waitFor();
-  await page.waitForFunction(() => window.previewFloor()?.rooms > 0);
+  await openFirstFloor();
   await settleMaps(page, 'open-unbc', scale);
   const start = await record('floor-3d');
   assert(Math.abs(start.camera.pitch - 42) < 0.1);

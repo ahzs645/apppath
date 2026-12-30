@@ -5,14 +5,12 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { bindRideControl } from '../scripts/apps/pgmaps/ride-controls.js';
-import { installRideSchool, rideFiles } from '../scripts/apps/pgmaps/ride-school-loader.js';
+import { installRide } from '../scripts/apps/pgmaps/ride-loader.js';
 import { startsRideStick } from '../scripts/apps/pgmaps/ride-stick.js';
 
 const repo = resolve(process.env.MOBILE_SOURCES || '.sources/mobile', 'pgmaps');
-const reader = resolve(process.env.PGMAPS_FIELD_READER || '.sources/field-update');
 const entry = join(repo, 'vendor/hart-ski-hill/src/game/controls.ts');
 const view = join(repo, 'vendor/hart-ski-hill/src/game/rideView.ts');
-const staged = rideFiles.every((file) => existsSync(join(reader, 'vendor/hart-ski-hill', file)));
 const setup = { skip: !existsSync(entry) && 'Run scripts/apps/setup.sh for the pinned Hart simulator' };
 const stick = { getBoundingClientRect: () => ({ left: 16, top: 708, width: 116, height: 116 }) };
 const point = { pointerType: 'mouse', button: 0, clientX: 74, clientY: 766 };
@@ -45,7 +43,7 @@ async function bundle(target = repo, path = entry) {
       {
         name: 'ride-controls',
         setup(b) {
-          installRideSchool(b, target, reader);
+          installRide(b, target);
           // Test the input and command handlers without loading the renderer.
           b.onResolve({ filter: /^\.{1,2}\// }, ({ path }) => ({ path, external: true }));
         },
@@ -177,7 +175,7 @@ test('ordinary and unrelated Hart instances keep their original input mode', set
 test(
   'a ground Switch survives one frame boundary, and holds still track the finger',
   {
-    skip: setup.skip || (!(staged && existsSync(view)) && 'Run scripts/apps/setup.sh for the Field overlay'),
+    skip: setup.skip || (!existsSync(view) && 'Run scripts/apps/setup.sh for the pinned Hart simulator'),
   },
   async (t) => {
     const { input } = controls(await bundle());

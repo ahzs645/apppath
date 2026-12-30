@@ -4,18 +4,17 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
-import { installRideSchool, rideFiles } from '../scripts/apps/pgmaps/ride-school-loader.js';
+import { installRide } from '../scripts/apps/pgmaps/ride-loader.js';
 
 const repo = resolve(process.env.MOBILE_SOURCES || '.sources/mobile', 'pgmaps');
-const reader = resolve(process.env.PGMAPS_FIELD_READER || '.sources/field-update');
 const hill = 'vendor/hart-ski-hill';
 const view = join(repo, hill, 'src/game/rideView.ts');
-const staged = existsSync(view) && rideFiles.every((f) => existsSync(join(reader, hill, f)));
-const setup = { skip: !staged && 'Run scripts/apps/setup.sh for PGMaps and Hart' };
+const setup = { skip: !existsSync(view) && 'Run scripts/apps/setup.sh for PGMaps and Hart' };
 
-// Run the two real draw paths on the same input. Record canvas operations
-// without allocating the original full-hill texture or starting WebGL.
-async function ride(adapted) {
+// Run Hart's own draw path in the ride that AppPath builds. Record the canvas
+// operations without starting WebGL. Hart keeps one window of the hill's map in
+// memory, so a phone never holds the picture of a whole mountain.
+async function ride() {
   const { outputFiles } = await build({
     entryPoints: [view],
     format: 'cjs',
@@ -25,9 +24,10 @@ async function ride(adapted) {
       {
         name: 'ride',
         setup(b) {
-          if (adapted) installRideSchool(b, repo, reader);
+          installRide(b, repo);
           b.onResolve({ filter: /^\.{1,2}\// }, ({ path, importer }) => {
-            if (importer === view && path !== '../map/mapRenderer') return { path, external: true };
+            if (importer === view && !['../map/mapRenderer', './minimapWindow'].includes(path))
+              return { path, external: true };
           });
         },
       },
@@ -105,8 +105,7 @@ test(
   'a moving, rotating ride preserves trails, labels, route and pointer at each screen scale',
   setup,
   async () => {
-    const original = await ride(false),
-      current = await ride(true);
+    const current = await ride();
     const route = {
       geometry: [
         { x: 4648, z: 3115 },
@@ -114,7 +113,6 @@ test(
       ],
     };
     for (const dpr of [1, 1.5, 2, 3]) {
-      original.route(route);
       current.route(route);
       let first;
       for (const position of [
@@ -126,23 +124,22 @@ test(
         [5724, 4868, 2],
         [0, 4868, 3],
       ]) {
-        const a = original.draw(...position, dpr),
-          b = current.draw(...position, dpr);
+        const b = current.draw(...position, dpr);
         assert.equal(b.px, 176 * Math.min(dpr, 2));
         assert.equal(b.scale, 176 / 250);
-        assert.deepEqual(b.commands, a.commands);
         assert.ok(b.commands.some(([op, label]) => op === 'fillText' && label === 'N'));
-        assert.deepEqual(b.layers, a.layers);
         assert.ok(b.layers.showRuns && b.layers.showLifts && b.layers.showForest);
         assert.equal(b.route, route);
-        for (const i of [0, 1]) assert.ok(Math.abs(a.origin[i] - b.origin[i]) < 1e-8);
+        // The map drawn whole would put the rider at this place.
+        const [x, z] = position;
+        for (const [i, at] of [x, z].entries())
+          assert.ok(Math.abs(b.origin[i] + at * b.scale) < 1e-8, `Moved from ${at}`);
         // The whole visible circle must fit, even after rotating at hill edges.
         const reach = 176 * Math.hypot(0.5, 0.62);
         assert.ok(
           -b.left >= reach && -b.top >= reach && b.left + b.width >= reach && b.top + b.height >= reach,
         );
         assert.equal(b.canvas.width * b.canvas.height * 4, 4 * 1024 * 1024);
-        if (dpr === 2) assert.equal(a.canvas.width * a.canvas.height, 8679 * 7474);
         if (!first) first = b;
         if (position[0] === 4652) assert.equal(b.canvas, first.canvas);
         if (position[0] === 3220) assert.notEqual(b.canvas, first.canvas);
@@ -152,7 +149,7 @@ test(
 );
 
 test('changing route or pixel ratio refreshes the map, small hills keep one image', setup, async () => {
-  const m = await ride(true);
+  const m = await ride();
   m.terrain.localWidth = 700;
   m.terrain.localHeight = 540;
   const first = m.draw(10, 20, 0, 1);

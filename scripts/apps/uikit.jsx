@@ -25,6 +25,19 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
     const label = kind === 'UILabel';
     function paint() {
       const css = getComputedStyle(box);
+      // A view fills the space under its border too, which a canvas inside the
+      // border cannot reach. The browser draws both as iOS does.
+      const bordered = !label && fill && parseFloat(css.borderTopWidth) && parseFloat(css.borderLeftWidth);
+      function clear() {
+        canvas.width = canvas.height = 0;
+        delete canvas.dataset.uikit;
+        box.removeAttribute('data-uikit-fill');
+      }
+      if (bordered && kind !== 'UIButton') {
+        delete canvas.lastPaint;
+        clear();
+        return;
+      }
       const ink = colorChannels(label ? css.color : getComputedStyle(canvas).color);
       const left = label ? parseFloat(css.paddingLeft) : 0;
       const top = label ? parseFloat(css.paddingTop) : 0;
@@ -79,7 +92,10 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
         left: left + 'px',
         top: top + 'px',
       });
-      if (kit.paint(spec, label ? labelContext(canvas, css) : canvas.getContext('2d'))) {
+      const painted = kit.paint(spec, label ? labelContext(canvas, css) : canvas.getContext('2d'));
+      // Painting is also what gives UIKit the button to press.
+      if (bordered) clear();
+      else if (painted) {
         canvas.dataset.uikit = kind;
         if (label) canvas.previousElementSibling.style.opacity = '0';
         else if (fill) box.setAttribute('data-uikit-fill', '');

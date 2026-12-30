@@ -126,6 +126,15 @@ class File {
     let b = files.get(this.uri);
     return typeof b === 'string' ? new TextEncoder().encode(b) : b;
   }
+  copy(destination) {
+    if (!this.exists) throw new Error('No file to copy');
+    files.set(destination.uri, files.get(this.uri));
+  }
+  textSync() {
+    if (!this.exists) throw Error('File unavailable');
+    const data = files.get(this.uri);
+    return typeof data === 'string' ? data : new TextDecoder().decode(data);
+  }
   async text() {
     return new TextDecoder().decode(await this.bytes());
   }
@@ -221,6 +230,18 @@ export const services = {
     digest: (a, d) => crypto.subtle.digest(a, d),
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
   },
+  // Walk alerts need a recording, which needs the phone's own location service.
+  'expo-notifications': {
+    AndroidImportance: { HIGH: 4 },
+    SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
+    setNotificationHandler: noop,
+    setNotificationChannelAsync: async () => null,
+    getPermissionsAsync: denied,
+    requestPermissionsAsync: denied,
+    getAllScheduledNotificationsAsync: async () => [],
+    scheduleNotificationAsync: unavailable,
+    cancelScheduledNotificationAsync: async () => {},
+  },
   'expo-local-authentication': {
     authenticateAsync: async () => ({ success: false, error: 'not_available' }),
     hasHardwareAsync: no,
@@ -272,5 +293,6 @@ export const services = {
     isEnabled: false,
     checkForUpdateAsync: async () => ({ isAvailable: false }),
   },
-  'pgmaps-ski-assets': SKI_ASSETS,
+  // Only older releases of Field ask for bundled hills. Today's reads them from PGMaps.
+  'pgmaps-ski-assets': {},
 };

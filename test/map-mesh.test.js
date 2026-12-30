@@ -8,12 +8,13 @@ import { installCampus } from '../scripts/apps/pgmaps/campus-loader.js';
 import { dispatchMapPress } from '../scripts/apps/pgmaps/source-hit.js';
 
 const repo = resolve(process.env.MOBILE_SOURCES || '.sources/mobile', 'pgmaps');
-const reader = resolve(process.env.PGMAPS_FIELD_READER || '.sources/field-update');
 const layers = 'apps/mobile/src/indoor/CampusLayers.tsx';
-const picker = join(repo, 'src/pages/dev-indoor-maps/floorOverlay.ts');
+const web = join(repo, 'src/pages/dev-indoor-maps');
+const picker = join(web, 'floorOverlay.ts');
+const paths = join(web, 'outdoorVisibility.ts');
 const pinned = {
   skip:
-    ![join(repo, layers), join(reader, layers), picker].every(existsSync) &&
+    ![join(repo, layers), picker, paths].every(existsSync) &&
     'Run scripts/apps/setup.sh to check the pinned PGMaps source',
 };
 
@@ -21,7 +22,7 @@ const pinned = {
 // source listeners. Keep PGMaps' original label and floor hit tester.
 async function campus() {
   const { outputFiles } = await build({
-    entryPoints: [join(repo, layers), picker],
+    entryPoints: [join(repo, layers), picker, paths],
     outdir: 'unused',
     write: false,
     bundle: true,
@@ -33,7 +34,7 @@ async function campus() {
       {
         name: 'campus',
         setup(build) {
-          installCampus(build, reader);
+          installCampus(build);
         },
       },
     ],
@@ -53,8 +54,8 @@ async function campus() {
       useWindowDimensions: () => ({ width: 402, height: 874 }),
       StyleSheet: { create: (s) => s },
     },
-    'apppath-campus-ground': { useCampusGround() {} },
     './FloorLayers': { FloorLayers: 'floor' },
+    '../maps/labelAnchor': { useRoadLabelAnchor() {} },
     './presentation': presentation,
     '@/pages/dev-indoor-maps/presentation': presentation,
   };
@@ -64,9 +65,14 @@ async function campus() {
     runInNewContext(code, { module, require: (id) => deps[id] ?? {} });
     return module.exports;
   };
+  deps['@/pages/dev-indoor-maps/outdoorVisibility'] = load('outdoorVisibility');
   const { CampusLayers } = load('CampusLayers');
   const { pointed } = load('floorOverlay');
-  return { render: (overlay) => CampusLayers({ overlay: { data: {}, ...overlay } }), nodes, pointed };
+  return {
+    render: (overlay) => CampusLayers({ overlay: { data: {}, labelsOff: new Set(), ...overlay } }),
+    nodes,
+    pointed,
+  };
 }
 
 test(
@@ -87,7 +93,9 @@ test(
       render({ ...overlay, path });
       const features = overlay.floor
         ? [{ source: 'campus', layer: { id: 'campus-buildings' }, properties: { kind: 'building' } }]
-        : [{ source: 'campus', layer: { id: 'campus-path-targets' }, properties: { edge: 'walk' } }];
+        : nodes.get('campus-path-targets').layout.visibility === 'visible'
+          ? [{ source: 'campus', layer: { id: 'campus-path-targets' }, properties: { edge: 'walk' } }]
+          : [];
       if (overlay.floor && !nodes.get('floor').covered)
         features.unshift({ source: 'unbc-floor', layer: { id: 'unbc-floor-rooms' } });
       const map = {
