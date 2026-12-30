@@ -1,0 +1,264 @@
+import { find, readScreen, tap } from './screen.js';
+
+const $ = (id) => document.getElementById(id);
+const width = 112,
+  column = 190,
+  row = 312,
+  edge = 28;
+let map,
+  current,
+  run = 0;
+
+const make = (tag, text) => {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const screen = (id) => map.screens.find((item) => item.id === id);
+const parent = (item) =>
+  map.links.find((link) => link.to === item.id && screen(link.from).path.length === item.path.length - 1);
+
+// The first screen is on the left. Each column is one more tap away.
+function layout() {
+  const children = new Map(map.screens.map((item) => [item.id, []]));
+  for (const item of map.screens.slice(1)) children.get(parent(item)?.from ?? map.screens[0].id).push(item);
+  let next = 0;
+  (function place(item, depth) {
+    const below = children.get(item.id);
+    item.x = edge + depth * column;
+    if (!below.length) item.y = edge + next++ * row;
+    else {
+      for (const child of below) place(child, depth + 1);
+      item.y = below[0].y;
+    }
+  })(map.screens[0], 0);
+  const board = $('board');
+  board.style.width = Math.max(...map.screens.map((item) => item.x)) + width + edge + 'px';
+  board.style.height = Math.max(...map.screens.map((item) => item.y)) + row + 'px';
+}
+function curve(link, extra) {
+  const from = screen(link.from),
+    to = screen(link.to);
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const x1 = from.x + width,
+    y1 = from.y + 122,
+    x2 = to.x,
+    y2 = to.y + 122;
+  const bend = Math.max(40, Math.abs(x2 - x1) / 2);
+  line.setAttribute('d', `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`);
+  if (extra) line.classList.add('extra');
+  return line;
+}
+function draw() {
+  layout();
+  const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  lines.setAttribute('width', '100%');
+  lines.setAttribute('height', '100%');
+  $('board').replaceChildren(
+    lines,
+    ...map.screens.map((item) => {
+      const button = make('button');
+      button.className = 'screen';
+      button.dataset.id = item.id;
+      button.style.cssText = `left:${item.x}px;top:${item.y}px`;
+      const img = make('img');
+      img.src = item.picture;
+      img.alt = '';
+      img.loading = 'lazy';
+      button.append(img, make('span', item.title));
+      button.onclick = () => show(item.id);
+      return button;
+    }),
+  );
+}
+function drawLines() {
+  const trail = new Set();
+  for (let item = current; item;) {
+    const link = parent(item);
+    if (link) trail.add(link);
+    item = link && screen(link.from);
+  }
+  const tree = map.screens.slice(1).map(parent).filter(Boolean);
+  $('board')
+    .querySelector('svg')
+    .replaceChildren(
+      ...tree.map((link) => {
+        const line = curve(link);
+        if (trail.has(link)) line.classList.add('on');
+        return line;
+      }),
+      ...map.links
+        .filter(
+          (link) =>
+            link.from === current.id && !tree.some(({ from, to }) => from === link.from && to === link.to),
+        )
+        .map((link) => curve(link, true)),
+    );
+}
+
+function list(node, rows) {
+  node.replaceChildren(...(rows.length ? rows : [make('li', 'Nothing')]));
+}
+function linkRow(link, target) {
+  const li = make('li');
+  const button = make('button', target.title);
+  button.onclick = () => show(target.id, true);
+  li.append(button, make('br'), make('small', 'Tap “' + link.name + '”'));
+  return li;
+}
+function show(id, scroll) {
+  stop();
+  current = screen(id);
+  for (const node of document.querySelectorAll('.screen'))
+    node.toggleAttribute('aria-current', node.dataset.id === id);
+  const node = document.querySelector('.screen[aria-current]');
+  if (scroll) node.scrollIntoView({ block: 'center', inline: 'center' });
+  $('name').textContent = current.title;
+  $('path').textContent = current.path.length
+    ? 'Tap ' + current.path.map((step) => '“' + step.name + '”').join(', then ')
+    : 'The first screen';
+  $('picture').src = current.picture;
+  $('picture').alt = 'Screenshot of ' + current.title;
+  const boxes = current.items.map(({ box: [x, y, w, h] }) => {
+    const mark = make('i');
+    mark.style.cssText = `left:${(x * 2) / 3}px;top:${(y * 2) / 3}px;width:${(w * 2) / 3}px;height:${(h * 2) / 3}px`;
+    return mark;
+  });
+  $('areas').replaceChildren(...boxes);
+  list(
+    $('items'),
+    current.items.map((item, i) => {
+      const li = make('li', item.name || 'No name');
+      li.append(' ', make('small', item.kind));
+      li.onpointerenter = () => boxes[i].classList.add('on');
+      li.onpointerleave = () => boxes[i].classList.remove('on');
+      return li;
+    }),
+  );
+  const unique = (links, key) =>
+    links.filter((link, i) => links.findIndex((other) => other[key] === link[key]) === i);
+  list(
+    $('out'),
+    unique(
+      map.links.filter((link) => link.from === id),
+      'to',
+    ).map((link) => linkRow(link, screen(link.to))),
+  );
+  list(
+    $('into'),
+    unique(
+      map.links.filter((link) => link.to === id),
+      'from',
+    ).map((link) => linkRow(link, screen(link.from))),
+  );
+  drawLines();
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ app: map.app, screen: id });
+  history.replaceState(null, '', url);
+}
+
+// Start the real app and repeat the recorded taps.
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function stop() {
+  run++;
+  document.querySelector('#phone iframe')?.remove();
+  $('live').hidden = false;
+  $('stop').hidden = true;
+  $('state').textContent = '';
+}
+async function live() {
+  stop();
+  const mine = run,
+    target = current;
+  $('live').hidden = true;
+  $('stop').hidden = false;
+  const frame = make('iframe');
+  frame.title = map.title + ', running';
+  frame.src = '../../' + map.url;
+  $('phone').append(frame);
+  $('state').textContent = 'Starting ' + map.title + '…';
+  const wait = async (ready) => {
+    for (let i = 0; i < 150; i++) {
+      if (run !== mine) return false;
+      const doc = frame.contentDocument;
+      if (doc?.readyState === 'complete' && ready(doc)) return true;
+      await pause(200);
+    }
+    return false;
+  };
+  const started = await wait(
+    (doc) =>
+      !doc.getElementById('status') &&
+      doc.documentElement.dataset.shortcut !== 'opening' &&
+      readScreen(doc).length > 3,
+  );
+  for (const step of started ? target.path : []) {
+    if (!(await wait((doc) => find(doc, step)))) break;
+    $('state').textContent = 'Tapping “' + step.name + '”';
+    // Leave time to follow each step, and for the last animation to end.
+    await pause(900);
+    if (run !== mine) return;
+    const { el } = find(frame.contentDocument, step) ?? {};
+    if (!el) break;
+    el.scrollIntoView({ block: 'nearest' });
+    const box = el.getBoundingClientRect(),
+      dot = frame.contentDocument.createElement('div');
+    dot.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;width:44px;height:44px;border-radius:50%;background:rgb(10 127 98/.4);left:${box.x + box.width / 2 - 22}px;top:${box.y + box.height / 2 - 22}px`;
+    frame.contentDocument.body.append(dot);
+    setTimeout(() => dot.remove(), 450);
+    tap(frame.contentDocument, step);
+    if (step === target.path.at(-1)) {
+      $('state').textContent = 'Running. You can use the phone.';
+      return;
+    }
+  }
+  if (run === mine)
+    $('state').textContent =
+      started && !target.path.length
+        ? 'Running. You can use the phone.'
+        : 'This screen did not open. The app may have changed since the map was made.';
+}
+$('live').onclick = live;
+$('stop').onclick = stop;
+
+$('search').oninput = () => {
+  const query = $('search').value.trim().toLowerCase();
+  let hits = 0;
+  for (const item of map.screens) {
+    const match =
+      !query ||
+      [item.title, ...item.items.map(({ name }) => name)].some((name) => name.toLowerCase().includes(query));
+    hits += match;
+    document.querySelector(`.screen[data-id="${item.id}"]`).toggleAttribute('data-dim', !match);
+  }
+  count(query ? hits : undefined);
+};
+function count(hits) {
+  $('count').textContent =
+    hits === undefined
+      ? `${map.screens.length} screens, ${map.links.length} links, ${map.screens.reduce((sum, item) => sum + item.items.length, 0)} controls${map.untried ? `, ${map.untried} taps not tried` : ''}`
+      : `${hits} of ${map.screens.length} screens`;
+}
+async function choose(id, selected) {
+  map = await (await fetch(id + '.json')).json();
+  // Several screens can open from a button with the same name.
+  const titles = map.screens.map(({ title }) => title);
+  for (const item of map.screens)
+    if (titles.filter((title) => title === item.title).length > 1 && item.path.length > 1)
+      item.title += ' in ' + item.path.at(-2).name;
+  for (const button of $('apps').children)
+    button.setAttribute('aria-pressed', String(button.dataset.app === id));
+  $('search').value = '';
+  draw();
+  count();
+  show(screen(selected) ? selected : map.screens[0].id, true);
+}
+const apps = { tcger: 'TCGer', pgmaps: 'PGMaps' };
+for (const [id, title] of Object.entries(apps)) {
+  const button = make('button', title);
+  button.dataset.app = id;
+  button.onclick = () => choose(id);
+  $('apps').append(button);
+}
+const start = new URLSearchParams(location.search);
+choose(Object.hasOwn(apps, start.get('app')) ? start.get('app') : 'tcger', start.get('screen'));

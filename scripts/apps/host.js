@@ -14,6 +14,8 @@ const iconData = Object.fromEntries(
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { buildAtlas } from './atlas/build.js';
+import { buildPlayground } from './playground/build.js';
 import { readFileSync as read, writeFileSync as write, copyFileSync as cp, mkdirSync } from 'node:fs';
 const base = process.env.APPPATH_HOST_OUT || 'dist/pages/lab',
   shared = base + '/mobile';
@@ -24,6 +26,17 @@ for (const file of ['sql-wasm.js', 'sql-wasm.wasm', 'maplibre-gl.js', 'maplibre-
     shared + '/' + file,
   );
 }
+// Canvas mode loads these only when someone chooses it.
+await build({
+  entryPoints:{skia:'scripts/apps/skia/screen.js'},
+  bundle:true,
+  target:'es2022',
+  format:'esm',
+  minify:true,
+  external:['node:fs'],
+  outdir:shared,
+});
+cp('scripts/apps/node_modules/canvaskit-wasm/bin/canvaskit.wasm',shared+'/canvaskit.wasm');
 cp('scripts/apps/uikit-boot.js', shared + '/uikit-boot.js');
 cp('scripts/apps/node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2',shared+'/Inter.woff2');
 await build({
@@ -142,6 +155,8 @@ for (const mode of ['uikit', 'web', 'peach']) {
     write(target + '/index.html', html);
   }
 }
+const playground = await buildPlayground(resolve(base, '..'), iconData);
+buildAtlas(resolve(base, '..'));
 write(shared + '/glass.css', read('scripts/apps/glass.css','utf8') + '\n' + read('scripts/apps/controls/controls.css','utf8'));
 // Keep notices beside the static application, including dependencies embedded by esbuild.
 const included = new Set([
@@ -152,8 +167,10 @@ const included = new Set([
   'scheduler',
   'lucide-react',
   'sql.js',
+  'canvaskit-wasm',
   'maplibre-gl',
   'pmtiles',
+  ...playground,
 ]);
 for (const id of ['tcger', 'pgmaps']) {
   const inputs = JSON.parse(read('dist/' + id + '-web-meta.json')).inputs;

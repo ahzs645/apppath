@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playground · AppPath</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="playground.css">
+</head>
+<body>
+<header>
+  <a href="../../">AppPath</a>
+  <h1>React Native playground</h1>
+  <label>Start from <select id="sample"></select></label>
+  <div id="renderer" role="group" aria-label="Screen renderer">
+    <button data-renderer="page">Page</button><button data-renderer="skia">Canvas</button>
+  </div>
+  <button id="restart">Restart app</button>
+</header>
+<main>
+  <section id="code" aria-label="Code">
+    <div id="editor"></div>
+    <p id="status" role="status"></p>
+  </section>
+  <section id="stage" aria-label="Phone"><div id="phone"></div></section>
+</main>
+<script type="module" src="editor.js"></script>
+</body>
+</html>
