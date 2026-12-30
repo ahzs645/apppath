@@ -20,8 +20,8 @@ export const postures = { closed: 0, partial: 120, open: 180 };
 export const postureOf = (angle) => (angle < 85 ? 'closed' : angle > 170 ? 'open' : 'partial');
 export const usesCover = (angle) => angle < 90;
 
-const clamp = (n) => Math.min(1, Math.max(0, n));
-const smooth = (n) => n * n * (3 - 2 * n);
+export const clamp = (n) => Math.min(1, Math.max(0, n));
+export const smooth = (n) => n * n * (3 - 2 * n);
 
 // The outline of a rounded box as many short lines. Corners run clockwise from
 // the top left.
@@ -111,11 +111,26 @@ const svg = (name, attributes) => {
   return el;
 };
 // The blur grows towards the edge that moves. Each layer starts further out.
-const blurs = [
+export const blurs = [
   [6, 0, 0.12],
   [16, 0.08, 0.5],
   [44, 0.3, 1],
 ];
+// Where each layer of blur starts and is full, from the hinge outward.
+export const blurFrom = (near, far, moving) => [
+  near + (1 - near) * (1 - moving) * 0.6,
+  far + (1 - moving) * 0.6,
+];
+// How dark the half that moves is, from the hinge outward.
+export const shadeStops = (away, moving) => [
+  [0, 0],
+  [clamp(away * (0.1 + 0.08 * moving)), 0.04],
+  [clamp(away * (0.16 + 0.29 * moving)), 0.5],
+  [clamp(0.2 * Math.min(1, away * 5) + away * (0.2 + 1.2 * moving)), 1],
+];
+// How dark the screen that comes on still is, so long after it turned to you.
+export const asleepAfter = (time, moving) =>
+  !moving ? 0 : time < 160 ? 1 : 0.55 * clamp(1 - (time - 160) / 280);
 // The picture reaches this far past the app's edges, where the panel is taller.
 const past = 110;
 
@@ -151,26 +166,23 @@ export function createShades(glass) {
         style.display = amount < 0.01 ? 'none' : '';
         if (amount < 0.01) return;
         style.backdropFilter = style.webkitBackdropFilter = `blur(${(size * amount * scale).toFixed(1)}px)`;
+        // It comes into focus from the hinge outward.
+        const [clear, full] = blurFrom(near, far, moving);
         style.maskImage = style.webkitMaskImage = gradient([
-          // It comes into focus from the hinge outward.
-          ['transparent', near + (1 - near) * (1 - moving) * 0.6],
-          ['#000', far + (1 - moving) * 0.6],
+          ['transparent', clear],
+          ['#000', full],
         ]);
       });
       shadow.style.display = away < 0.001 ? 'none' : '';
       const dark = (n) => `rgb(0 0 0/${clamp(n).toFixed(3)})`;
-      shadow.style.background = gradient([
-        ['transparent', 0],
-        [dark(away * (0.1 + 0.08 * moving)), 0.04],
-        [dark(away * (0.16 + 0.29 * moving)), 0.5],
-        [dark(0.2 * Math.min(1, away * 5) + away * (0.2 + 1.2 * moving)), 1],
-      ]);
+      shadow.style.background = gradient(
+        shadeStops(away, moving).map(([level, along]) => [dark(level), along]),
+      );
       // The other screen comes on once it faces you.
       const now = performance.now();
       if (lit !== undefined && lit !== onCover && moving) woke = now;
       lit = onCover;
-      const since = now - woke - 160;
-      const asleep = !moving ? 0 : since < 0 ? 1 : 0.55 * clamp(1 - since / 280);
+      const asleep = asleepAfter(now - woke, moving);
       wake.style.display = asleep ? '' : 'none';
       wake.style.background = dark(asleep);
     },

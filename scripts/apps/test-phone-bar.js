@@ -67,6 +67,14 @@ async function duo() {
   assert.equal(colours.corner, 0, 'nothing is drawn beside the phone');
   await page.locator('#shot-copy').click();
   await page.waitForFunction(() => document.querySelector('#shot-note').textContent);
+
+  // The fold as a video, with the live phone back where it was.
+  await page.getByRole('button', { name: 'Folding' }).click();
+  await page.waitForFunction(() => document.querySelector('#shot-note').textContent.startsWith('Making'));
+  const [film] = await Promise.all([page.waitForEvent('download'), page.locator('#shot-save').click()]);
+  assert.match(film.suggestedFilename(), /^iPhone Duo folding .*\.(mp4|webm)$/);
+  assert(readFileSync(await film.path()).length > 50000);
+  assert.equal(await page.locator('#hinge').inputValue(), '120');
   await page.getByRole('button', { name: 'Done' }).click();
   await button('Turn the phone').click();
   assert.equal(await page.locator('#turn [value=landscape]').getAttribute('aria-pressed'), 'true');

@@ -762,18 +762,31 @@ header #renderer {
   border-radius: 12px;
   background: var(--fill);
 }
-#shot-picture {
+#shot-picture,
+#shot-film {
   max-width: 100%;
   max-height: 100%;
   min-height: 0;
 }
-#shot[data-waiting] #shot-picture {
+#shot[data-waiting] :is(#shot-picture, #shot-film) {
   visibility: hidden;
 }
 #shot[data-waiting] #shot-view::before {
-  content: 'Taking the picture…';
+  content: 'One moment…';
   grid-area: 1 / 1;
   color: var(--muted);
+}
+#shot-film {
+  border-radius: 8px;
+}
+#shot-view:has(#shot-film:not([hidden])) {
+  padding: 0;
+  background: var(--canvas);
+  overflow: hidden;
+}
+#shot-kind {
+  width: 200px;
+  margin: 12px auto 0;
 }
 #shot-name {
   margin: 12px 4px 0;
@@ -798,6 +811,9 @@ header #renderer {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-top: 6px;
+}
+#shot form:has(> [hidden]) {
+  grid-template-columns: repeat(2, 1fr);
 }
 /* The phone */
 #stage {

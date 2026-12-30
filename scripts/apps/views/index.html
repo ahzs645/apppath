@@ -806,10 +806,21 @@
       </form>
     </dialog>
     <dialog id="shot" aria-labelledby="shot-name">
-      <div id="shot-view"><img id="shot-picture" alt="The picture" /></div>
+      <div id="shot-view">
+        <img id="shot-picture" alt="The picture" /><canvas
+          id="shot-film"
+          role="img"
+          aria-label="The phone folding"
+          hidden
+        ></canvas>
+      </div>
+      <div class="choice" id="shot-kind" role="group" aria-label="What to keep" hidden>
+        <button value="picture" aria-pressed="true">Picture</button
+        ><button value="film" aria-pressed="false">Folding</button>
+      </div>
       <h2 id="shot-name"></h2>
       <p><output id="shot-size"></output></p>
-      <label class="switch setting"
+      <label class="switch setting" id="shot-frame-row"
         >Include Device Frame<input type="checkbox" role="switch" id="shot-frame" checked
       /></label>
       <p id="shot-note" role="status"></p>

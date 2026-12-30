@@ -11,7 +11,11 @@ import {
   fitsApp,
   phoneAddress,
   phoneSize,
+  list,
+  canBe,
   readSettings,
+  settingsForAgent,
+  settingsTable,
   startsAgain,
   usual,
   usualFor,
@@ -19,6 +23,7 @@ import {
 } from '../scripts/apps/views/settings.js';
 import { installTimeZone } from '../scripts/apps/controls/locale.js';
 import { androids, deviceOf, devices, families, safeArea, screenOf } from '../scripts/apps/views/devices.js';
+import { filmAt, filmTime } from '../scripts/apps/views/fold-picture.js';
 import { foldShape, placeFold, postureOf } from '../scripts/apps/views/fold.js';
 import { findWords } from '../scripts/apps/views/source.js';
 
@@ -40,6 +45,24 @@ const steps = [
   },
 ];
 
+test('The guide and the agent have every setting of the one list', () => {
+  const cells = (row) =>
+    row
+      .split(/(?<!\\)\|/)
+      .map((cell) => cell.trim())
+      .join('|');
+  const guide = readFileSync('scripts/apps/TOOLS.md', 'utf8').split('\n').map(cells);
+  for (const row of settingsTable()) assert(guide.includes(cells(row)), `TOOLS.md needs: ${row}`);
+  const agent = settingsForAgent();
+  assert.deepEqual(
+    Object.keys(list).filter((key) => !agent[key]),
+    ['look'],
+  );
+  for (const [key, { usual, values }] of Object.entries(list))
+    if (values) assert(values.includes(usual), key);
+  assert(canBe('location', '53.9169,-122.7494') && canBe('location', 'off') && !canBe('location', 'Mars'));
+  assert.equal(readSettings(new URLSearchParams('hinge=999&tint=abc')).hinge, 180);
+});
 test('A link holds only settings that differ, and ignores unknown values', () => {
   const settings = readSettings(
     new URLSearchParams('scheme=dark&text=HUGE&turn=landscape&offline=1&motion=x'),
@@ -292,4 +315,15 @@ test('The deployment can check the site without npm packages', () => {
   };
   read(new URL('../scripts/apps/views/check-site.js', import.meta.url));
   assert(seen.size > 4);
+});
+
+test('The film of the fold goes from open to closed and back, and rests at each end', () => {
+  assert.deepEqual(filmAt(0), { angle: 180, moving: 0, asleep: 0 });
+  assert.deepEqual(filmAt(filmTime), { angle: 180, moving: 0, asleep: 0 });
+  const steps = Array.from({ length: 200 }, (_, i) => filmAt((filmTime * i) / 199));
+  assert(steps.some(({ angle, moving }) => angle === 0 && moving === 0));
+  assert(steps.every(({ moving, asleep }) => moving >= 0 && moving <= 1 && asleep >= 0 && asleep <= 1));
+  // The screen that comes on is dark just after it turned to you, both times.
+  assert.equal(steps.filter((step, i) => step.asleep === 1 && steps[i - 1].asleep === 0).length, 2);
+  for (let i = 1; i < steps.length; i++) assert(Math.abs(steps[i].angle - steps[i - 1].angle) < 8, String(i));
 });

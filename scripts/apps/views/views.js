@@ -335,7 +335,7 @@ const flowPanel = createFlowPanel({
   folder: () => document.documentElement.dataset.flows,
   recording: () => tools.recording(),
 });
-const shot = createShot({ settings, frame: () => phone.querySelector('iframe'), tell });
+const shot = createShot({ settings, hinge, frame: () => phone.querySelector('iframe'), tell });
 const phoneBar = createPhoneBar({
   settings,
   shot,
