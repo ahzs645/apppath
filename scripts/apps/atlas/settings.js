@@ -1,9 +1,10 @@
 // The settings of each app are in apps/. A new app needs one such file.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkPlan } from './plan.js';
 
 export const appFolder = fileURLToPath(new URL('apps', import.meta.url));
 const known = [
@@ -24,6 +25,7 @@ const known = [
   'languages',
   'names',
   'limits',
+  'plan',
   'session',
   'source',
 ];
@@ -56,6 +58,7 @@ export function readSettings(id, text) {
     assert(key in limits, `apps/${id}.json: unknown limit “${key}”`);
   for (const key of ['origins', 'paths', 'skip', 'allow', 'languages', 'ignore'])
     assert(!app[key] || Array.isArray(app[key]), `apps/${id}.json: “${key}” is a list`);
+  if (app.plan) checkPlan(app.plan, `apps/${id}.json: plan`);
   const windows = app.windows || [{ id: 'phone', width: 402, height: 874 }];
   assert(windows.length, `apps/${id}.json has no window`);
   for (const { id: name, width, height } of windows)
@@ -64,7 +67,16 @@ export function readSettings(id, text) {
     new Set(windows.map(({ id }) => id)).size === windows.length,
     `apps/${id}.json: two windows share an id`,
   );
-  return { id, title: id, kind: 'phone', first: '', ...app, windows, limits: { ...limits, ...app.limits } };
+  return {
+    id,
+    title: id,
+    kind: 'phone',
+    first: '',
+    plan: {},
+    ...app,
+    windows,
+    limits: { ...limits, ...app.limits },
+  };
 }
 export const appIds = (folder = appFolder) =>
   readdirSync(folder)
@@ -78,6 +90,21 @@ export function loadApp(id, folder = appFolder) {
     `There is no apps/${id}.json. The apps are ${appIds(folder).join(', ')}`,
   );
   return readSettings(id, readFileSync(file, 'utf8'));
+}
+// Keeps what a person chose on the map page. All else in the file stays.
+export async function savePlan(id, plan, folder = appFolder) {
+  const file = resolve(folder, id + '.json');
+  const { plan: _, ...app } = JSON.parse(readFileSync(file, 'utf8'));
+  let text =
+    JSON.stringify(Object.keys(plan).length ? { ...app, plan: checkPlan(plan) } : app, null, 2) + '\n';
+  try {
+    const { format } = await import('prettier');
+    text = await format(text, { parser: 'json', printWidth: 110 });
+  } catch {
+    // It is only less tidy.
+  }
+  writeFileSync(file, text);
+  return file;
 }
 
 // A saved sign-in is as good as a password. It has to stay out of the source

@@ -76,6 +76,7 @@
     "test:effects": "node scripts/apps/test-effects.js",
     "test:playground": "node scripts/apps/test-playground.js",
     "test:atlas": "node scripts/apps/test-atlas.js",
+    "test:crawl-plan": "node scripts/apps/test-crawl-plan.js",
     "hot": "node scripts/apps/hot/server.js",
     "test:workspace": "node scripts/apps/test-workspace.js",
     "pictures": "node scripts/apps/board/shoot.js",

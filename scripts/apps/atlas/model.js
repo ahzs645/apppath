@@ -7,6 +7,8 @@
 // of two crawls are adapted from AppScreenMap (explorer.py, model.py and
 // match.py), MIT, Copyright (c) 2026 MKS and AppScreenMap contributors.
 // See ../licenses/appscreenmap.txt.
+import { wishes } from './plan.js';
+
 const steady = (text) => text.replace(/\d[\d.,]*/g, '#');
 const plain = (text) => steady(text || '').toLowerCase();
 
@@ -217,7 +219,9 @@ export const remembers = (links, { kind, name }, to) =>
   links.some((one) => one.step.kind === 'tab' && one.step.name === name && !one.doubt && one.to !== to);
 
 // The controls of a screen that are worth a press, each with its state:
-// waiting, never (dangerous), outside, done or skipped (one more of a list).
+// waiting, never (dangerous), outside, done, blocked (by a person), deep (too
+// many presses away) or skipped, with the reason: same (one more of a list),
+// familiar (did the same on two screens) or left (others of its list are chosen).
 const pressed = ['button', 'tab', 'switch', 'link', 'menuitem', 'radio'];
 export function tasksOf(items, why = () => undefined) {
   return items
@@ -233,6 +237,27 @@ export function tasksOf(items, why = () => undefined) {
       };
     });
 }
+// What a person planned comes first, except that a dangerous control stays
+// alone. It can change while the crawler runs.
+export function planTasks(tasks, rule) {
+  const wanted = wishes(
+    tasks.map(({ item, state }) => ({
+      ...item,
+      tap: state,
+      list: item.row === undefined ? undefined : item.group,
+    })),
+    rule,
+    isBack,
+  );
+  tasks.forEach((task, i) => {
+    task.plan = wanted[i];
+    if (['done', 'busy', 'never'].includes(task.state)) return;
+    delete task.reason;
+    task.state = { block: 'blocked', follow: 'waiting', left: 'skipped' }[task.plan];
+    if (task.plan === 'left') task.reason = 'left';
+    task.state ||= task.deep ? 'deep' : 'waiting';
+  });
+}
 // Rows of one list lead to the same kind of screen. After the first few did,
 // the rest are left. A menu, whose rows lead to different screens, goes on.
 export function settleLists(tasks, { rows = 2, most = 8 } = {}) {
@@ -241,7 +266,9 @@ export function settleLists(tasks, { rows = 2, most = 8 } = {}) {
     const done = list.filter(({ state }) => state === 'done');
     const kinds = new Set(done.map(({ to }) => to));
     if (done.length < rows || (kinds.size > 1 && done.length < most)) continue;
-    for (const task of list) if (task.state === 'waiting') task.state = 'skipped';
+    for (const task of list)
+      if (task.state === 'waiting' && task.plan !== 'follow')
+        Object.assign(task, { state: 'skipped', reason: 'same' });
   }
 }
 // At most `rows` of a list are tried at once, so two workers do not both go on.
@@ -249,7 +276,8 @@ export function nextTask(tasks, { rows = 2, most = 8 } = {}) {
   settleLists(tasks, { rows, most });
   const waiting = tasks.filter(({ state }) => state === 'waiting');
   const free = waiting.filter(
-    ({ group }) =>
+    ({ group, plan }) =>
+      plan === 'follow' ||
       tasks.filter((task) => task.group === group && task.state === 'busy').length === 0 ||
       tasks.filter((task) => task.group === group && ['busy', 'done'].includes(task.state)).length < rows,
   );
@@ -262,7 +290,7 @@ export function nextTask(tasks, { rows = 2, most = 8 } = {}) {
 // each control, the screens it was pressed on and what came: [on, to].
 export const taskKey = ({ item: { kind, name } }) => kind + ' ' + plain(name);
 export function isFamiliar(task, seen, screenOf, times = 2) {
-  if (task.item.kind === 'tab' || isBack(task.item)) return false;
+  if (task.plan === 'follow' || task.item.kind === 'tab' || isBack(task.item)) return false;
   const found = (seen.get(taskKey(task)) || []).filter(([, to]) => to === 'outside' || screenOf(to));
   if (new Set(found.map(([on]) => on)).size < times) return false;
   const [[, first], ...rest] = found.map(([on, to]) => [on, on === to ? 'same' : to]);

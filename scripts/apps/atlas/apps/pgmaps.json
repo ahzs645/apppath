@@ -19,6 +19,16 @@
     "depth": 4,
     "seconds": 900
   },
+  "plan": {
+    "Projects": {
+      "follow": [
+        "Flight paths",
+        "Prince George Census Atlas",
+        "Climate and Health",
+        "Pedestrian Network Study"
+      ]
+    }
+  },
   "source": "pgmaps",
   "names": {
     "Field maps and packs": "Draw a line",
