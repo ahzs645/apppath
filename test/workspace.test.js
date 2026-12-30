@@ -240,6 +240,9 @@ test('finds what App Review can refuse in the source', (t) => {
   put('Widget/PrivacyInfo.xcprivacy', '<!-- NSPrivacyAccessedAPICategoryUserDefaults -->');
   put('Widget/B.swift', '@AppStorage("x") var x = 1\nview.perform(Selector(("_private")))\n');
   put('AppTests/C.swift', 'mach_absolute_time()');
+  put('expo/app.json', '{"expo":{"plugins":["./plugin.js"]}}');
+  put('expo/plugin.js', 'config.ios.privacyManifests = {}');
+  put('expo/D.swift', 'UserDefaults.standard');
   const found = reviewSource(root);
   assert.deepEqual(
     found.missing.map(({ manifest, category, places }) => [manifest, category, ...places]).sort(),
@@ -250,6 +253,7 @@ test('finds what App Review can refuse in the source', (t) => {
     ],
   );
   assert.deepEqual(found.hidden, [{ place: 'Widget/B.swift:2', why: 'calls a private function by name' }]);
+  assert.deepEqual(found.made, ['expo']);
   assert.match(sayReview(found), /NSPrivacyAccessedAPICategoryFileTimestamp/);
 });
 
