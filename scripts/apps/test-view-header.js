@@ -35,7 +35,7 @@ try {
           body: 'export const canOfferRideEngine=()=>true,requestRideAdapter=async()=>({});',
         });
       if (path === '/lab/pictures/list.json') return route.fulfill({ json: {} });
-      if (/^\/lab\/(?:views|board)\/[a-z-]+\.(css|js)$/.test(path))
+      if (/^\/lab\/(?:views|board|run)\/[a-z-]+\.(css|js)$/.test(path))
         return route.fulfill({ path: 'scripts/apps' + path.slice(4) });
       if (path === '/lab/atlas/screen.js') return route.fulfill({ path: 'scripts/apps/atlas/screen.js' });
       if (path.endsWith('.wasm.gz')) return route.fulfill({ status: 404, body: '' });

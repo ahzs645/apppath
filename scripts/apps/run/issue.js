@@ -7,8 +7,7 @@
 // This file was changed for AppPath: it follows apps/viewer/src/issueExport.ts
 // of Atlas Loop (github.com/metaforismo/atlas-loop), without types, with
 // AppPath's facts and only for GitHub.
-import { sayCode } from './format.js';
-import { isWrong, sayFacts, sayRequest } from './words.js';
+import { isWrong, sayCode, sayFacts, sayRequest } from './words.js';
 
 // GitHub refuses longer addresses. Half an issue is worse than none, so a
 // longer one can only be copied.

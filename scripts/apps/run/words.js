@@ -1,8 +1,18 @@
 // A run in words: for a person, for a coding agent and for the closing summary.
-import { sayCode } from './format.js';
 
 const wrongOnes = (run) => run.steps.flatMap(({ ok }, i) => (ok ? [] : [i]));
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+// The app's code in words: the repository, the branch and the commit.
+export const sayCode = ({ repo, branch, commit, changed } = {}, short) =>
+  commit
+    ? [
+        [repo, branch && 'branch ' + branch].filter(Boolean).join(', '),
+        'at ' + (short ? commit.slice(0, 7) : commit),
+        changed && 'with changes that are not committed',
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : '';
 export const isWrong = ({ status, failed }) => !!failed || status >= 400;
 
 export const sayRequest = ({ method, url, status, failed, ms }) =>
