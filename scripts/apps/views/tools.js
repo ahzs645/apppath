@@ -183,7 +183,7 @@ export function createTools({
     $('place-note').textContent =
       {
         browser:
-          'PGMaps opens as if location were off. Its campus map can ask this browser when you press the button.',
+          'PGMaps opens as if location were off. Its main and campus maps can ask this browser when you press the button.',
         off: 'The app is told that you did not allow it.',
       }[settings.location] || 'The app is allowed to know where it is, and is told this place.';
     $('locale').value = settings.locale;
