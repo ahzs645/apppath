@@ -14,6 +14,15 @@ The [renderer lab](https://projects.ahmadjalil.com/apppath/lab/) also compares R
 
 Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the UNBC floor picker. The [scrolling notes](scripts/apps/SCROLLING.md) cover scroll indicators, iPhone measurements and the two PeachSim web recordings.
 
+## Two renderers, a playground and an app map
+
+- **Page or Canvas:** switch how the phone is drawn in the view browser. [Canvas mode](scripts/apps/CANVAS.md) draws the whole screen with Skia.
+- **Touches and haptics:** the phone shows each one, and vibrates where the browser allows it.
+- **[Playground](scripts/apps/PLAYGROUND.md):** edit a React Native app beside a running phone.
+- **[App map](scripts/apps/ATLAS.md):** see the screens of both apps and the taps between them, and open any screen live.
+
+[The change notes](CHANGES.md) list the results, limits and checks. [Ideas and gaps](IDEAS.md) covers hot reload and what similar tools offer. The public site includes these features after its next publication.
+
 ## Explore PGMaps
 
 [Plan a walking loop](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#sample-loop) on the eight fictional trails included with PGMaps. Try **Loop 2** or tap the trail count to see the route. In [Wildlife collisions](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#mode-wars), open the legend and enable **Ungulate winter range** to compare reports with provincial boundaries.
