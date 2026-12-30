@@ -122,12 +122,17 @@ npm run test:views
 npm run test:view-programs
 npm run test:view-header
 npm run test:view-ride
+npm run test:effects
+npm run test:playground
+npm run test:atlas
 npm run test:views -- uikit-search-card project-example-sidecar-slideshow--chapter-1
 npm run test:views -- uikit-pick-1 uikit-pick-1-1 uikit-pick-1-8 uikit-pick-8-1
 npm run test:views -- project-score-preset-deprived-far-from-jobs project-score-preset-far-from-care-after-snow project-iea-data-centres
 ```
 
 `test:view-programs` checks fresh Swift state and counts module downloads across five visits. `test:view-header` tests the narrow header and confirmation dialog with empty phone frames. `test:view-ride` uses a simulated GPU adapter and blocks the graphics manifest to exercise the real Three.js fallback. Use the [separate online check](scripts/apps/pgmaps/RIDE.md) to test a real WebGPU frame.
+
+`test:effects` covers both renderers, the tab bar, edge bounce and haptics. `test:playground` edits the sample code and checks that state survives. `test:atlas` opens mapped screens live. All three need a site built with the current Swift modules.
 
 `test:views` uses Chromium by default. Add `-- --webkit` for a compatible Playwright WebKit installation. It opens the public HTML, checks the selected frame, verifies the direct link and inspects the narrow layout, filtering and playback controls. Use `PAGES_URL` with a trailing slash to test the deployed build. Use [the page test](scripts/apps/test-pgmaps.js), [reader checks](scripts/apps/test-chapters.js) and [control checks](scripts/apps/test-controls.js) for deeper assertions.
 
