@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { phoneSize, usual, usualFor } from '../views/settings.js';
 import { flowRows, readFlows } from './flows.js';
-import { pictureFile, pictureFolder } from './pack.js';
+import { pictureFile, pictureFolder, pinsOf } from './pack.js';
 
 const { values } = parseArgs({
   options: {
@@ -42,6 +42,11 @@ const startsFile = join(out, 'starts.json');
 const starts = existsSync(startsFile) ? JSON.parse(readFileSync(startsFile, 'utf8')) : {};
 const lookedFile = join(out, 'inspections.json');
 const looked = existsSync(lookedFile) ? JSON.parse(readFileSync(lookedFile, 'utf8')) : {};
+// Which commit of the app each picture shows. Without it, a picture that was
+// never retaken would look like a screen that did not change.
+const takenFile = join(out, 'taken.json');
+const taken = existsSync(takenFile) ? JSON.parse(readFileSync(takenFile, 'utf8')) : {};
+const pins = pinsOf(readFileSync(new URL('../setup.sh', import.meta.url), 'utf8'));
 const jobs = values.scheme
   .split(',')
   .flatMap((scheme) => rows.map((row) => ({ row, scheme })))
@@ -171,6 +176,7 @@ async function worker() {
       const png = await page.screenshot({ clip: { x: 0, y: 0, width, height } });
       const data = await page.evaluate((source) => shrink(source), png.toString('base64'));
       writeFileSync(join(out, pictureFile(row.id, scheme)), Buffer.from(data, 'base64'));
+      taken[row.id] = { ...taken[row.id], [scheme]: pins[row.app === 'PGMaps' ? 'PGMaps' : 'TCGer'] };
       done++;
       if (done % 25 === 0) console.log(done + ' of ' + total);
     } catch (error) {
@@ -182,6 +188,7 @@ async function worker() {
 await Promise.all(Array.from({ length: Number(values.workers) }, worker));
 await browser.close();
 writeFileSync(startsFile, JSON.stringify(starts));
+writeFileSync(takenFile, JSON.stringify(taken));
 writeFileSync(lookedFile, JSON.stringify(looked));
 console.log(done, values.look ? 'measured,' : 'pictures taken,', jobs.length, 'left');
 for (const problem of problems) console.log('  ' + problem);

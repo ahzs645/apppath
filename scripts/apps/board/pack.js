@@ -17,6 +17,14 @@ import { flowRows, readFlows, writeFlow } from './flows.js';
 export const pictureFolder = fileURLToPath(new URL('../../../.sources/pictures', import.meta.url));
 export const pictureFile = (id, scheme) => id + (scheme === 'dark' ? '.dark' : '') + '.webp';
 
+// The commits of the apps that a version of AppPath is built from.
+export function pinsOf(setup) {
+  const pins = {};
+  for (const [, repo, commit] of setup.matchAll(/ahzs645\/(TCGer|PGMaps) ([0-9a-f]{40})/g))
+    pins[repo] = commit;
+  return pins;
+}
+
 const programs = [
   'lab/mobile/uikit.js',
   'lab/mobile/uikit/AppPathUIKit.wasm.gz',

@@ -162,11 +162,15 @@ export function createPictures({ changed = () => {} } = {}) {
 
   return {
     ready,
+    // Set by inspect.js while the map shows how it was in an older version.
+    past: undefined,
     // The best picture there is. `exact` means that it has these settings.
     async find(row, settings, wanted = () => true, small = false) {
       const size = small ? tiny : '';
       await ready;
       const look = lookOf(row, settings, night.matches);
+      const old = this.past?.(row, look.scheme === 'dark');
+      if (old) return old;
       const mine = nameOf(row, look);
       const id = row.same || row.id;
       if (problems.has(mine)) return { exact: true, problem: problems.get(mine) };

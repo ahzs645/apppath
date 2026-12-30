@@ -31,6 +31,8 @@ export const controlsOf = (row, height = 874) =>
     box,
     below: box[1] >= height,
   }));
+// The phone draws its clock and battery itself. They are not part of the app.
+const statusBar = 50;
 const places = (n) => (n === 1 ? 'one place' : n + ' places');
 
 export async function compareFolders(from, to, { told = () => {} } = {}) {
@@ -74,7 +76,7 @@ export async function compareFolders(from, to, { told = () => {} } = {}) {
       });
       await page.goto(host);
       for (const [i, { id, scheme, files }] of pairs.entries()) {
-        const { boxes, share } = await page.evaluate(
+        const { boxes: all, share } = await page.evaluate(
           async (sources) => {
             const { findDifference } = await import('./difference.js');
             const pictures = await Promise.all(
@@ -92,6 +94,7 @@ export async function compareFolders(from, to, { told = () => {} } = {}) {
           },
           files.map((file) => file.toString('base64')),
         );
+        const boxes = all.filter(({ box }) => box[1] + box[3] > statusBar);
         told(i + 1, pairs.length);
         // Pictures are kept at the size of the phone, so a pixel is a point.
         if (boxes.length) {

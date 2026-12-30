@@ -4,26 +4,29 @@
 
 Added on December 30, 2026, after everything below. Not on the public site yet.
 
-| Feature              | What it does                                                                                                                              | Guide                                                  |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| New look             | A list, a toolbar, the map and the details of a screen, in light and dark, after ScreenAtlas.                                             | [Board](scripts/apps/BOARD.md)                         |
-| Map                  | Every view as a picture on one sheet that you move and zoom, with the open one live beside it.                                            | [Board](scripts/apps/BOARD.md)                         |
-| Way to a screen      | The shortest steps to any screen, which the live phone can show you.                                                                      | [Details](scripts/apps/BOARD.md#details)               |
-| Workflows            | Arrows between screens and states. The live phone goes along them, and your agent can record new ones.                                    | [Workflows](scripts/apps/BOARD.md#workflows)           |
-| Recording            | A bar with the time, checks, single steps and a video of the phone.                                                                       | [Record](scripts/apps/TOOLS.md#record)                 |
-| Watch your agent     | Your phone does what your coding agent does, step by step.                                                                                | [Agent](scripts/apps/AGENT.md#watch-it)                |
-| Runs                 | Each replay and agent session, step by step, with its screens, requests, console and stored data.                                         | [Runs](scripts/apps/RUNS.md)                           |
-| On your computer     | `apppath open` shows a checkout live. A workspace keeps your work, with its branch and commit.                                            | [Local use](scripts/apps/LOCAL.md)                     |
-| App tree             | The screens of an app from the top down, with a line from each control to what it opens.                                                  | [App tree](scripts/apps/BOARD.md#app-tree)             |
-| Redline              | What the design checks found on every screen, marked on the pictures.                                                                     | [Redline](scripts/apps/BOARD.md#redline)               |
-| Components           | The parts of both apps, where each is used, and its code.                                                                                 | [Components](scripts/apps/BOARD.md#components)         |
-| Your own links       | Draw a way between two screens, say what leads there, and try it.                                                                         | [Links](scripts/apps/BOARD.md#your-own-links)          |
-| Kept pictures        | Pictures of all views, read once and then kept by the browser. It takes new ones for other settings.                                      | [Pictures](scripts/apps/BOARD.md#pictures)             |
-| Notes                | Several notes on parts of the app, with pins, copied together for your coding agent.                                                      | [Notes](scripts/apps/BOARD.md#notes)                   |
-| Versions of a screen | Your own agent writes two or three versions of a TCGer screen, and you use them side by side.                                             | [Versions](scripts/apps/BOARD.md#versions-of-a-screen) |
-| Compare two versions | Any two versions of TCGer, screen by screen: what changed, marked and in words. Nothing is built.                                         | [Compare](scripts/apps/COMPARE.md)                     |
-| Animation frames     | `npm run frames` shows an animation as a row of pictures, with the place of each moving part.                                             | [Design](scripts/apps/DESIGN.md#see-an-animation)      |
-| Views at once        | Going back, and often going on, takes a few thousandths of a second, because phones wait ready out of sight. Other views open sooner too. | [Views](VIEWS.md)                                      |
+| Feature                | What it does                                                                                                                              | Guide                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| New look               | A list, a toolbar, the map and the details of a screen, in light and dark, after ScreenAtlas.                                             | [Board](scripts/apps/BOARD.md)                         |
+| Map                    | Every view as a picture on one sheet that you move and zoom, with the open one live beside it.                                            | [Board](scripts/apps/BOARD.md)                         |
+| Way to a screen        | The shortest steps to any screen, which the live phone can show you.                                                                      | [Details](scripts/apps/BOARD.md#details)               |
+| Workflows              | Arrows between screens and states. The live phone goes along them, and your agent can record new ones.                                    | [Workflows](scripts/apps/BOARD.md#workflows)           |
+| Recording              | A bar with the time, checks, single steps and a video of the phone.                                                                       | [Record](scripts/apps/TOOLS.md#record)                 |
+| Watch your agent       | Your phone does what your coding agent does, step by step.                                                                                | [Agent](scripts/apps/AGENT.md#watch-it)                |
+| Runs                   | Each replay and agent session, step by step, with its screens, requests, console and stored data.                                         | [Runs](scripts/apps/RUNS.md)                           |
+| On your computer       | `apppath open` shows a checkout live. A workspace keeps your work, with its branch and commit.                                            | [Local use](scripts/apps/LOCAL.md)                     |
+| App tree               | The screens of an app from the top down, with a line from each control to what it opens.                                                  | [App tree](scripts/apps/BOARD.md#app-tree)             |
+| Redline                | What the design checks found on every screen, marked on the pictures.                                                                     | [Redline](scripts/apps/BOARD.md#redline)               |
+| Components             | The parts of both apps, where each is used, and its code.                                                                                 | [Components](scripts/apps/BOARD.md#components)         |
+| Your own links         | Draw a way between two screens, say what leads there, and try it.                                                                         | [Links](scripts/apps/BOARD.md#your-own-links)          |
+| Kept pictures          | Pictures of all views, read once and then kept by the browser. It takes new ones for other settings.                                      | [Pictures](scripts/apps/BOARD.md#pictures)             |
+| Notes                  | Several notes on parts of the app, with pins, copied together for your coding agent.                                                      | [Notes](scripts/apps/BOARD.md#notes)                   |
+| Versions of a screen   | Your own agent writes two or three versions of a TCGer screen, and you use them side by side.                                             | [Versions](scripts/apps/BOARD.md#versions-of-a-screen) |
+| Compare two versions   | Any two versions of TCGer, screen by screen: what changed, marked and in words. Nothing is built.                                         | [Compare](scripts/apps/COMPARE.md)                     |
+| Animation frames       | `npm run frames` shows an animation as a row of pictures, with the place of each moving part.                                             | [Design](scripts/apps/DESIGN.md#see-an-animation)      |
+| History                | What each screen looked like in earlier versions, what changed since, and the map as it was.                                              | [History](scripts/apps/BOARD.md#history)               |
+| A strip for the list   | Screens, Redline, Components, Links and History have their own place at the left edge.                                                    | [Views](VIEWS.md)                                      |
+| Settings on one screen | The phone's settings as single lines in cards, all visible without scrolling.                                                             | [Device](scripts/apps/TOOLS.md#device)                 |
+| Views at once          | Going back, and often going on, takes a few thousandths of a second, because phones wait ready out of sight. Other views open sooner too. | [Views](VIEWS.md)                                      |
 
 ## PGMaps of late December, drawn as on a phone
 
