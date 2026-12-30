@@ -44,20 +44,21 @@ For a still screen, use `npm run pictures`, the agent's `take_screenshot`, or [c
 
 ## Where to change what
 
-| To change                                        | Look in                                                                                                                                        |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Speed or bounce of sheets, tabs, menus, keyboard | `profiles` in [motion.js](controls/motion.js)                                                                                                  |
-| A spring from Apple's three forms                | `spring()` in [springs.js](controls/springs.js)                                                                                                |
-| Pulling past an edge                             | `rubberBand` and `createBand` in [springs.js](controls/springs.js)                                                                             |
-| Sheets, tab bar, menus, pages                    | [sheet.jsx](controls/sheet.jsx), [tabbar.js](controls/tabbar.js), [picker.jsx](controls/picker.jsx), [navigation.jsx](controls/navigation.jsx) |
-| Glass                                            | [material.js](controls/material.js), [glass-optics.js](controls/glass-optics.js)                                                               |
-| Text sizes and spacing on the phone              | [typography.js](controls/typography.js)                                                                                                        |
-| Haptics, and the dots for touches                | [haptics.js](controls/haptics.js), [feedback.js](views/feedback.js)                                                                            |
-| Tab bar, edges and haptics in TCGer's Swift      | [ios-effects.patch](uikit/patches/ios-effects.patch), as the [app guide](README.md#rebuild-and-verify-on-linux) says                           |
-| Folding, and the phone in 3D                     | [fold.js](views/fold.js), [bend.js](views/bend.js), [solid.js](views/solid.js)                                                                 |
-| The viewer's colours, buttons and layout         | [views.css](views/views.css)                                                                                                                   |
-| The App map's page                               | [atlas.js](atlas/atlas.js) uses the viewer's parts. [atlas.css](atlas/atlas.css) has only what the crawler adds                                |
-| The map's frames, lines and flights              | [board.css](board/board.css), [arrows.js](board/arrows.js), `fly` in [board.js](board/board.js)                                                |
+| To change                                             | Look in                                                                                                                                        |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Speed or bounce of sheets, tabs, menus, keyboard      | `profiles` in [motion.js](controls/motion.js)                                                                                                  |
+| A spring from Apple's three forms                     | `spring()` in [springs.js](controls/springs.js)                                                                                                |
+| Pulling past an edge                                  | `rubberBand` and `createBand` in [springs.js](controls/springs.js)                                                                             |
+| Sheets, tab bar, menus, pages                         | [sheet.jsx](controls/sheet.jsx), [tabbar.js](controls/tabbar.js), [picker.jsx](controls/picker.jsx), [navigation.jsx](controls/navigation.jsx) |
+| Glass                                                 | [material.js](controls/material.js), [glass-optics.js](controls/glass-optics.js)                                                               |
+| Text sizes and spacing on the phone                   | [typography.js](controls/typography.js)                                                                                                        |
+| Haptics, and the dots for touches                     | [haptics.js](controls/haptics.js), [feedback.js](views/feedback.js)                                                                            |
+| Tab bar, edges and haptics in TCGer's Swift           | [ios-effects.patch](uikit/patches/ios-effects.patch), as the [app guide](README.md#rebuild-and-verify-on-linux) says                           |
+| Folding, and the phone in 3D                          | [fold.js](views/fold.js), [bend.js](views/bend.js), [solid.js](views/solid.js)                                                                 |
+| The colours, the font and the dark side of every page | [theme.css](views/theme.css)                                                                                                                   |
+| The viewer's buttons and layout                       | [views.css](views/views.css)                                                                                                                   |
+| The App map's page                                    | [atlas.js](atlas/atlas.js) uses the viewer's parts. [atlas.css](atlas/atlas.css) has only what the crawler adds                                |
+| The map's frames, lines and flights                   | [board.css](board/board.css), [arrows.js](board/arrows.js), `fly` in [board.js](board/board.js)                                                |
 
 Change what AppPath draws, never the source of TCGer or PGMaps. If the app itself is wrong, say so to its owner.
 
@@ -75,7 +76,7 @@ Change what AppPath draws, never the source of TCGer or PGMaps. If the app itsel
 ## Rules for the viewer
 
 - **One interface.** A page with screens in it uses [views.css](views/views.css), [board.js](board/board.js) and [panel.js](views/panel.js), as the App map does, and adds a small file for what only it has. Do not draw a second list, map or panel.
-- **Use its colours by name**, never a new hex value: `--canvas`, `--surface`, `--ink`, `--muted`, `--line`, `--fill`, `--tint`. They have a light and a dark side in [views.css](views/views.css). [run.css](run/run.css) and [compare.css](compare/compare.css) hold copies for their own pages, so change all three.
+- **Use its colours by name**, never a new hex value: `--canvas`, `--surface`, `--ink`, `--muted`, `--line`, `--fill`, `--tint`. They have a light and a dark side in [theme.css](views/theme.css), which every page loads first. Only [run.css](run/run.css) and [compare.css](compare/compare.css) hold copies, because a saved run is one file and the comparison can be used by itself. Change those too.
 - **One main button** in a group. Purple (`--own`) is only for what the person drew.
 - **Text** is 13 px, with 12 px for details and 11 px for labels. Say things in plain, short words. A button says what it does.
 - **Controls** have a corner of 7 or 8 px, panels 12 px. Use the shared `.choice` and `.switch` before making a new one.
@@ -98,19 +99,20 @@ Change what AppPath draws, never the source of TCGer or PGMaps. If the app itsel
 
 ## What was improved so far
 
-| Part                  | Before                             | Now                                                              | Source                                             |
-| --------------------- | ---------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------- |
-| Keyboard              | Slid up in 210 ms on a plain curve | A spring of 383 ms, and the sheet moves with it                  | Configuration in the supplied recordings           |
-| Sheets                | Stopped at their limits            | Resist past the edge and settle with the finger's speed          | Apple's scroll view formula, UiUi's spring         |
-| Tab bar and sliders   | Moved without changing shape       | The glass lengthens with speed and springs back                  | Apple's WWDC 2025 video. The amount is an estimate |
-| Menus and alerts      | Vanished                           | Shrink away as a copy, and focus returns at once                 | Estimate                                           |
-| Lists                 | Hard stop in desktop Chrome        | Bounce at the edge                                               | UiUi's estimate of iOS                             |
-| TCGer's Swift tab bar | Ignored the calls for it           | Shrinks while scrolling, content blurs under the bars, haptics   | Apple's documentation, else estimates              |
-| Touches and haptics   | Invisible                          | A dot for each touch and an arc for each haptic                  | Our own design                                     |
-| iPhone Duo            | A jump between two sizes           | Folds, goes out of focus and dark, and wakes on the other screen | A recording of iOS 27.1                            |
-| PGMaps' table and map | A flat sheet and a white fade      | A floating sheet, round buttons, no fade, the battery's number   | Two iPhone screenshots                             |
-| The viewer            | A list and a phone                 | List, toolbar, map and details, in light and dark                | ScreenAtlas                                        |
-| The App map           | A page with a look of its own      | The viewer's list, map, arrows and panel                         | The viewer                                         |
+| Part                                                        | Before                             | Now                                                              | Source                                             |
+| ----------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------- |
+| Keyboard                                                    | Slid up in 210 ms on a plain curve | A spring of 383 ms, and the sheet moves with it                  | Configuration in the supplied recordings           |
+| Sheets                                                      | Stopped at their limits            | Resist past the edge and settle with the finger's speed          | Apple's scroll view formula, UiUi's spring         |
+| Tab bar and sliders                                         | Moved without changing shape       | The glass lengthens with speed and springs back                  | Apple's WWDC 2025 video. The amount is an estimate |
+| Menus and alerts                                            | Vanished                           | Shrink away as a copy, and focus returns at once                 | Estimate                                           |
+| Lists                                                       | Hard stop in desktop Chrome        | Bounce at the edge                                               | UiUi's estimate of iOS                             |
+| TCGer's Swift tab bar                                       | Ignored the calls for it           | Shrinks while scrolling, content blurs under the bars, haptics   | Apple's documentation, else estimates              |
+| Touches and haptics                                         | Invisible                          | A dot for each touch and an arc for each haptic                  | Our own design                                     |
+| iPhone Duo                                                  | A jump between two sizes           | Folds, goes out of focus and dark, and wakes on the other screen | A recording of iOS 27.1                            |
+| PGMaps' table and map                                       | A flat sheet and a white fade      | A floating sheet, round buttons, no fade, the battery's number   | Two iPhone screenshots                             |
+| The viewer                                                  | A list and a phone                 | List, toolbar, map and details, in light and dark                | ScreenAtlas                                        |
+| Home, Renderer lab, UIKit support, Playground, Side by side | Green, and light only              | The viewer's colours, in light and dark                          | The viewer                                         |
+| The App map                                                 | A page with a look of its own      | The viewer's list, map, arrows and panel                         | The viewer                                         |
 
 [Change notes](../../CHANGES.md) has the features by date, and [ideas and gaps](../../IDEAS.md#reviewed-for-the-board-and-recording) what could come next: a sheet that changes shape while it is dragged, holding a menu and letting go on an item, and slow motion.
 

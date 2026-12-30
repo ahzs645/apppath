@@ -133,6 +133,7 @@ export function catalogue({ instant = false, android = false } = {}) {
 }
 
 export const viewerFiles = [
+  'theme.css',
   'views.css',
   'views.js',
   'ready.js',

@@ -9,25 +9,14 @@
     />
     <link rel="icon" href="data:," />
     <title>Mobile apps · AppPath</title>
+    <link rel="stylesheet" href="./lab/views/theme.css" />
     <style>
-      @font-face {
-        font-family: Inter;
-        src: url(./tcger/fonts/Inter-Variable.ttf) format('truetype');
-        font-display: swap;
-      }
       * {
         box-sizing: border-box;
       }
-      :root {
-        --ink: #162d35;
-        --muted: #566970;
-        --line: #d8e2e0;
-        --accent: #096953;
-        color: var(--ink);
-        font:
-          14px/1.55 Inter,
-          system-ui,
-          sans-serif;
+      body {
+        font-size: 14px;
+        line-height: 1.55;
       }
       body,
       h1,
@@ -36,7 +25,7 @@
         margin: 0;
       }
       body {
-        background: #f8faf9;
+        background: var(--canvas);
       }
       a,
       button,
@@ -53,10 +42,10 @@
       }
       a:hover,
       button:hover {
-        color: var(--accent);
+        color: var(--tint);
       }
       :focus-visible {
-        outline: 3px solid #e38536;
+        outline: 3px solid color-mix(in srgb, var(--tint) 60%, transparent);
         outline-offset: 3px;
       }
       header,
@@ -72,7 +61,7 @@
       header {
         justify-content: space-between;
         padding: 16px 4vw;
-        background: white;
+        background: var(--sidebar);
         border-bottom: 1px solid var(--line);
       }
       .brand {
@@ -114,7 +103,7 @@
       }
       .choice {
         isolation: isolate;
-        background: #e8eeec;
+        background: var(--fill);
         border-radius: 13px;
         padding: 4px;
         margin: 25px 0 16px;
@@ -127,11 +116,11 @@
         font-weight: 600;
         padding: 9px 0;
         border-radius: 9px;
-        color: #49615f;
+        color: var(--muted);
       }
       .choice a[aria-current='page'] {
-        background: white;
-        color: #0b5545;
+        background: var(--picked);
+        color: var(--ink);
         box-shadow: 0 1px 4px #1324211a;
       }
       label {
@@ -144,10 +133,10 @@
       select {
         min-width: 135px;
         padding: 9px 12px;
-        border: 1px solid #c1d1ce;
-        border-radius: 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
         font-weight: 600;
-        background: white;
+        background: var(--field);
       }
       .guide {
         border-top: 1px solid var(--line);
@@ -167,7 +156,7 @@
       }
       .guide a,
       .foot a {
-        color: var(--accent);
+        color: var(--tint);
         font-weight: 600;
         text-decoration: underline;
         text-underline-offset: 3px;
@@ -195,7 +184,7 @@
         color: var(--muted);
       }
       #map-credit a {
-        color: var(--accent);
+        color: var(--tint);
         text-decoration: underline;
         text-underline-offset: 2px;
       }
@@ -231,12 +220,12 @@
         width: 32px;
         height: 32px;
         border: 1px solid var(--line);
-        background: white;
-        border-radius: 10px;
+        background: var(--surface);
+        border-radius: 8px;
       }
       .tools button:hover,
       .tools a:hover {
-        border-color: var(--accent);
+        border-color: var(--tint);
       }
       .tools svg {
         height: 16px;
@@ -253,9 +242,9 @@
         border-radius: 11% / 5.06%;
         overflow: hidden;
         box-shadow:
-          0 0 0 6px #202830,
-          0 0 0 7.5px #788389,
-          0 18px 32px -10px #14282d44;
+          0 0 0 6px #101012,
+          0 0 0 7.5px #6e6e73,
+          var(--lift);
         background: #fff;
         isolation: isolate;
       }
@@ -267,6 +256,7 @@
         height: 874px;
         border: 0;
         transform-origin: 0 0;
+        color-scheme: normal;
       }
       .foot {
         font-size: 12px;
@@ -283,13 +273,13 @@
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #cb8928;
+        background: var(--warn);
       }
       .state[data-ready='true']:before {
-        background: #078361;
+        background: var(--ok);
       }
       .state[data-ready='false']:before {
-        background: #c04836;
+        background: var(--red);
       }
       .help {
         display: none;
@@ -420,8 +410,8 @@
         >AppPath</a
       >
       <nav>
-        <a href="./AppPath-Views.html">Browse views</a><a class="extra" href="./lab/">Renderer lab</a><a href="./lab/support/">UIKit support</a
-        ><a class="extra" href="./lab/atlas/">App map</a
+        <a href="./AppPath-Views.html">Browse views</a><a class="extra" href="./lab/">Renderer lab</a
+        ><a href="./lab/support/">UIKit support</a><a class="extra" href="./lab/atlas/">App map</a
         ><a class="extra" href="./lab/playground/">Playground</a
         ><a class="extra" href="./compare.html">Captures</a
         ><a class="extra" href="https://github.com/ahzs645/apppath">GitHub ↗</a>

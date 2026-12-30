@@ -22,7 +22,7 @@ import {
   uniqueNames,
   waysFrom,
 } from '../scripts/apps/atlas/model.js';
-import { checkPlan, cutOff, isNamed, ruleOf, wish } from '../scripts/apps/atlas/plan.js';
+import { checkPlan, cutOff, isNamed, ruleOf, unmatched, wish } from '../scripts/apps/atlas/plan.js';
 import { whyNever } from '../scripts/apps/atlas/never.js';
 import { appIds, loadApp, readSettings, savePlan, sessionFile } from '../scripts/apps/atlas/settings.js';
 import { isOwn } from '../scripts/apps/atlas/watch.js';
@@ -465,4 +465,19 @@ test('A component whose properties take several lines is found whole', () => {
     `export function Page({\n  title,\n}: {\n  title: string\n}) {\n  return <Text>{title}</Text>\n}\n`,
   );
   assert.deepEqual([name, from, to], ['Page', 1, 7]);
+});
+
+test('A plan says which of its names were not found', () => {
+  const screens = [{ title: 'Projects', items: [{ name: 'Network Study MI' }, { name: 'Flights' }] }];
+  const plan = {
+    Projects: { follow: ['Flights', 'Network Study'] },
+    '*': { block: ['Share'] },
+    Gone: { stop: true },
+  };
+  assert.deepEqual(unmatched(plan, screens), [
+    'no “Network Study” on “Projects”',
+    'no “Share” on any screen',
+    'no screen “Gone”',
+  ]);
+  assert.deepEqual(unmatched({ Projects: { follow: ['Network*'] } }, screens), []);
 });

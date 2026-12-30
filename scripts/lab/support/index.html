@@ -5,17 +5,15 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>UIKit support · AppPath</title>
     <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../views/theme.css" />
     <style>
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        background: #f8faf9;
-        color: #162d35;
-        font:
-          15px/1.55 system-ui,
-          sans-serif;
+        font-size: 14px;
+        line-height: 1.55;
       }
       nav,
       main {
@@ -28,17 +26,17 @@
         gap: 22px;
         align-items: center;
         flex-wrap: wrap;
-        border-bottom: 1px solid #cbdcd5;
+        border-bottom: 1px solid var(--line);
       }
       nav a:first-child {
         margin-right: auto;
         font-size: 21px;
         letter-spacing: -1px;
         font-weight: 750;
-        color: #162d35;
+        color: var(--ink);
       }
       a {
-        color: #08634d;
+        color: var(--tint);
         text-underline-offset: 3px;
         font-weight: 600;
       }
@@ -60,22 +58,22 @@
         font-size: 29px;
       }
       p {
-        color: #465f65;
+        color: var(--muted);
         max-width: 75ch;
       }
       .release-check,
       article,
       .table,
       aside {
-        border: 1px solid #d7e1de;
-        background: white;
+        border: 1px solid var(--line);
+        background: var(--surface);
         border-radius: 17px;
         padding: 20px;
       }
       .release-check summary {
         cursor: pointer;
         font-weight: 650;
-        color: #116458;
+        color: var(--tint);
       }
       .release-check p {
         overflow-wrap: anywhere;
@@ -91,7 +89,7 @@
         font-size: 14px;
       }
       article small {
-        color: #49726a;
+        color: var(--muted);
       }
       section {
         display: grid;
@@ -109,11 +107,11 @@
         padding: 10px 14px;
         text-decoration: none;
         border-radius: 10px;
-        background: #e1efe9;
+        background: var(--fill);
       }
       .links a:first-child {
-        color: white;
-        background: #096953;
+        color: var(--on-tint);
+        background: var(--tint);
       }
       .table {
         overflow: auto;
@@ -127,12 +125,12 @@
       }
       th,
       td {
-        border-bottom: 1px solid #e8eeec;
+        border-bottom: 1px solid var(--line);
         padding: 9px;
       }
       th {
         font-size: 13px;
-        background: #e9f1ee;
+        background: color-mix(in srgb, var(--ink) 6%, var(--surface));
       }
       th:first-child,
       td:first-child {
@@ -141,10 +139,10 @@
         min-width: 185px;
       }
       td {
-        color: #116c51;
+        color: var(--good);
       }
       td.fail {
-        color: #925115;
+        color: var(--warn);
       }
       td button {
         font: inherit;
@@ -152,11 +150,11 @@
         border: 0;
         cursor: pointer;
         text-align: left;
-        color: #162d35;
+        color: var(--ink);
       }
       tr[data-current],
       tbody tr:hover {
-        background: #e9f5f0;
+        background: color-mix(in srgb, var(--tint) 10%, var(--surface));
         cursor: pointer;
       }
       aside {
@@ -164,8 +162,8 @@
       }
       pre {
         overflow: auto;
-        background: #172e35;
-        color: white;
+        background: var(--fill);
+        color: var(--ink);
         padding: 15px;
         border-radius: 9px;
         font-size: 13px;
@@ -177,15 +175,6 @@
       [hidden] {
         display: none !important;
       }
-      @font-face {
-        font-family: Inter;
-        src: url('../mobile/Inter.woff2') format('woff2');
-        font-weight: 100 900;
-        font-display: swap;
-      }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
-      }
       nav,
       main {
         max-width: 1410px;
@@ -196,7 +185,7 @@
       }
       #matrix td:first-child,
       #matrix th:first-child {
-        background: #fff;
+        background: var(--surface);
         position: sticky;
         left: 0;
         z-index: 1;
@@ -205,11 +194,11 @@
         max-width: 240px;
       }
       #matrix thead th:first-child {
-        background: #e9f1ee;
+        background: color-mix(in srgb, var(--ink) 6%, var(--surface));
       }
       #matrix tr[data-current] td:first-child,
       #matrix tr:hover td:first-child {
-        background: #e9f5f0;
+        background: color-mix(in srgb, var(--tint) 10%, var(--surface));
       }
       #matrix th:not(:first-child) {
         min-width: 94px;
@@ -224,7 +213,7 @@
         color: inherit;
       }
       #matrix tr[data-current] button {
-        color: #08634d;
+        color: var(--tint);
         font-weight: 680;
       }
       #actions th:first-child {
@@ -249,8 +238,8 @@
       .toolbar select,
       #clear {
         padding: 10px 12px;
-        border: 1px solid #cbdbd5;
-        background: white;
+        border: 1px solid var(--line);
+        background: var(--surface);
         font: inherit;
         border-radius: 10px;
         min-width: 0;
@@ -282,7 +271,7 @@
         overflow-wrap: anywhere;
       }
       article:target {
-        outline: 2px solid #14816a;
+        outline: 2px solid var(--tint);
         outline-offset: 3px;
       }
       #catalogue small {
@@ -293,16 +282,16 @@
         gap: 10px;
       }
       #catalogue small strong {
-        color: #12634d;
+        color: var(--good);
       }
       #catalogue [data-evidence='review'] small strong {
-        color: #6b5a32;
+        color: var(--warn);
       }
       a:focus-visible,
       button:focus-visible,
       input:focus-visible,
       select:focus-visible {
-        outline: 2px solid #12634d;
+        outline: 2px solid var(--tint);
         outline-offset: 2px;
       }
       @media (max-width: 730px) {

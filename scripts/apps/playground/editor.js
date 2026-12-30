@@ -1,3 +1,5 @@
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 import { basicSetup, EditorView } from 'codemirror';
 import { keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
@@ -71,11 +73,21 @@ addEventListener('message', async ({ source, data }) => {
   } else if (data.type === 'error') report(String(data.message), true);
 });
 
+// The colours of the code, in light and dark.
+const words = HighlightStyle.define([
+  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: 'light-dark(#9b2393, #ff7ab2)' },
+  { tag: [tags.string, tags.special(tags.string)], color: 'light-dark(#c41a16, #ff8170)' },
+  { tag: [tags.number, tags.bool, tags.null], color: 'light-dark(#1c00cf, #d9c97c)' },
+  { tag: [tags.comment], color: 'light-dark(#5d6c79, #8fa0ae)' },
+  { tag: [tags.tagName, tags.typeName, tags.className], color: 'light-dark(#0b4f79, #6bdfff)' },
+  { tag: [tags.attributeName, tags.propertyName], color: 'light-dark(#326d74, #78c2b3)' },
+]);
 const view = new EditorView({
   doc: store.get('code') || samples.counter.code,
   parent: $('editor'),
   extensions: [
     basicSetup,
+    syntaxHighlighting(words),
     javascript({ jsx: true, typescript: true }),
     keymap.of([indentWithTab]),
     EditorView.contentAttributes.of({ 'aria-label': 'App.tsx' }),

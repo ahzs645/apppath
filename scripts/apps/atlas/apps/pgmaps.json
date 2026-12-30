@@ -25,7 +25,12 @@
         "Flight paths",
         "Prince George Census Atlas",
         "Climate and Health",
-        "Pedestrian Network Study"
+        "Pedestrian Network Study*"
+      ]
+    },
+    "*": {
+      "block": [
+        "Share"
       ]
     }
   },
