@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { beginEntrance } from './motion.js';
 
 const published = new Map();
 
@@ -119,8 +120,10 @@ export function MapInformation({ container, onClose }) {
     // React attempts autoFocus while the dialog is closed. Tell showModal
     // which control to focus before it selects the first external link.
     cancel.current.autofocus = true;
+    const finishEntry = beginEntrance(dialog, 'pg-credit-rise');
     dialog.showModal();
     return () => {
+      finishEntry?.();
       observer?.disconnect();
       dialog.close();
     };

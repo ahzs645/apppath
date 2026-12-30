@@ -16,7 +16,9 @@ const browser = await chromium.launch({
 });
 const errors = [];
 const page = await browser.newPage({ viewport: { width: 402, height: 874 }, hasTouch: true });
-page.setDefaultTimeout(60000);
+const scale = Number(process.env.PGMAPS_TEST_SCALE || 1);
+assert(scale >= 1 && scale <= 6);
+page.setDefaultTimeout(60000 * scale);
 page.on('pageerror', (error) => errors.push(error.message));
 const pause = (ms = 350) => page.waitForTimeout(ms);
 const save = async (name, clip) => {
@@ -40,8 +42,10 @@ async function tabs() {
   assert.equal(bar.height, 64);
   assert.equal(bar.y, 790);
   const resting = await lens.boundingBox();
-  assert.equal(resting.height, 56);
-  assert.equal(resting.y, 794);
+  // Full-width iPhone bars have a five-point rim around the selector.
+  assert.equal(resting.height, 54);
+  assert.equal(resting.y, 795);
+  assert.equal(resting.width, 98.5);
   await save('maps');
   const session = await page.context().newCDPSession(page);
   const send = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -86,7 +90,7 @@ async function tabs() {
   await selected('maps');
   await page.setViewportSize({ width: 320, height: 640 });
   await save('compact');
-  assert.equal((await track.boundingBox()).width, 278);
+  assert.equal((await track.boundingBox()).width, 280);
   await page.setViewportSize({ width: 402, height: 874 });
   for (const colorScheme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme });
@@ -142,7 +146,7 @@ async function samples() {
     document.body.append(root);
   });
   const scene = page.locator('#materials-test');
-  const sample = scene.locator('[data-ios-material=regular]');
+  const sample = scene.locator('[data-ios-material=regular][data-ios-interactive=true]');
   await scene.locator('[data-ios-material=sheet][data-ios-sampled=true]').waitFor();
   const clip = { x: 0, y: 0, width: 402, height: 504 };
   const capture = async (name) => {
@@ -221,14 +225,19 @@ async function samples() {
   assert.equal(await nested.getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected'), 'true');
   await page.mouse.move(90, 175);
   await page.mouse.down();
-  await pause(180);
+  // A fixed delay can expire before a loaded compositor draws its first
+  // frame. Wait for the actual press animation and verify the final scale.
+  await sample.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().filter((a) => a.transitionProperty === 'scale').map((a) => a.finished));
+  });
   assert.equal(await sample.getAttribute('data-ios-pressed'), 'true');
-  assert((await sample.boundingBox()).width > 360);
+  assert(Math.abs((await sample.boundingBox()).width - 360 * 1.075) < 1);
   await page.mouse.up();
   assert.equal(await sample.getAttribute('data-ios-pressed'), null);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.mouse.down();
-  await pause(180);
+  assert.equal(await sample.getAttribute('data-ios-pressed'), 'true');
+  assert.equal(await sample.evaluate((el) => el.getAnimations().some((a) => a.transitionProperty === 'scale')), false);
   assert.equal((await sample.boundingBox()).width, 360);
   await page.mouse.up();
   // The long PGMaps province and network band menus share the texture

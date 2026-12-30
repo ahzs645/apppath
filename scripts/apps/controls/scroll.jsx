@@ -1,5 +1,9 @@
 import React, {forwardRef, useImperativeHandle, useLayoutEffect, useRef} from 'react';
-import {ScrollView} from 'react-native-web';
+import {Animated, ScrollView} from 'react-native-web';
+import { withHorizontalMomentum } from './scroll-momentum.jsx';
+
+const Scroll=withHorizontalMomentum(ScrollView);
+export const AppAnimatedScrollView=withHorizontalMomentum(Animated.ScrollView);
 
 // React Native Web scrolls the content but does not send UIKit drag
 // boundaries or horizontal rubber-band offsets. Provide the missing events
@@ -105,7 +109,7 @@ const ReaderScroll=forwardRef(function ReaderScroll(
 
 export const AppScrollView=forwardRef(function AppScrollView(props,ref){
   const reader=props.alwaysBounceHorizontal && props.directionalLockEnabled && !props.horizontal;
-  const Component=reader?ReaderScroll:ScrollView;
+  const Component=reader?ReaderScroll:Scroll;
   const dataSet = {
     ...props.dataSet,
     ...(props.showsHorizontalScrollIndicator === false && {apHideHorizontal:'true'}),

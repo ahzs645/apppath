@@ -1,5 +1,8 @@
 /* 402-point keyboard geometry. Live text stays in an ordinary editor. */
 .ap-keyboard {
+  --ios-frost:22px;
+  --ios-saturation:158%;
+  --kb-solid:#dcdee3;
   --key: white;
   --kb-line:#cacbd0;
   --kb-canvas:rgb(220 222 227 / 89%);
@@ -25,6 +28,7 @@
   overscroll-behavior:none;
 }
 html[data-appearance=dark] .ap-keyboard {
+  --kb-solid:#26272b;
   --key: #55575c;
   --kb-canvas:rgb(38 39 43 / 91%);
   --kb-line:#55585d;
@@ -33,6 +37,12 @@ html[data-appearance=dark] .ap-keyboard {
   --kb-pop:#76777e;
 }
 .ap-keyboard[hidden]{display:none!important}
+.ap-keyboard:has(> .ap-frost) {
+  background:var(--kb-solid);
+  isolation:isolate;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
 .ap-keyboard .ap-key-preview[hidden]{display:none}
 .ap-keyboard .ap-key-preview {
   --ios-tint: color-mix(in srgb,var(--kb-pop) 90%,transparent);
@@ -136,11 +146,31 @@ html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{paddin
 .ap-keyboard .ap-key-foot button:disabled svg{width:calc(31 * var(--kb-size));height:calc(31 * var(--kb-size));translate:0 -.5px}
 .ap-keyboard .ap-key-foot [aria-pressed=true] svg{color:var(--ap-tint);fill:none}
 .ap-keyboard[data-mode=emoji] .ap-key-row div button{font-size:calc(20 * var(--kb-size))}
-html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard)}
-html[data-typing=true] .pg-sheet{max-height:calc(100vh - var(--ap-keyboard) - var(--ap-top)) !important}
+html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard,0px)}
+/* Let the animated layer define the available height at each instant.
+   Using the keyboard's final height here makes the form shrink in one frame. */
+html[data-device] .pg-sheet-layer > .pg-sheet {
+  max-height:calc(100% - var(--pg-reserve,0px));
+}
 html[data-typing=true] .ap-tabs{visibility:hidden}
 @media(prefers-reduced-motion:no-preference) {
-  .ap-keyboard:not([hidden]){animation:ap-key-show 210ms cubic-bezier(.2,.87,.37,1)}
-  @keyframes ap-key-show {from{translate:0 98%}to{translate:0 0}}
+  .ap-keyboard[data-entering]:not([hidden]) {
+    animation:ap-key-show var(--ap-keyboard-time,383.3ms) var(--ap-keyboard-spring,cubic-bezier(.24,.74,.26,1));
+  }
+  @keyframes ap-key-show {from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .ap-keyboard[data-entering=ap-key-return]:not([hidden]) {
+    animation-name:ap-key-return;
+    animation-duration:var(--ap-key-return);
+  }
+  @keyframes ap-key-return {from{transform:translateY(var(--ap-key-offset))}to{transform:translateY(0)}}
+  html[data-device] .pg-sheet-layer {
+    transition: bottom var(--ap-keyboard-time,383.3ms) var(--ap-keyboard-spring,cubic-bezier(.24,.74,.26,1));
+  }
 }
-@media(prefers-reduced-transparency:reduce) {.ap-keyboard{background:var(--kb-extra);backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce) {
+  html[data-device] .pg-sheet-layer {transition:none}
+}
+.ap-keyboard[data-closing] {pointer-events:none}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .ap-keyboard{background:var(--kb-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}

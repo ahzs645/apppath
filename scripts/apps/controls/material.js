@@ -1,8 +1,9 @@
 import {mapBacking,sampleBackdrop} from './backdrop.js';
+import { appendGlassOptics } from './glass-optics.js';
 // Keep live DOM, canvas and WebGL imagery in the compositor. Red and green
 // encode inward offsets, blue a sharpness mask. Refraction is composited
 // after frosting so sharp detail survives along the curved shoulder.
-const hosts =
+const materialHosts =
   '[data-ios-material], [data-testid="glass"], [data-testid="glass-clear"], [data-testid="glass-tabs"]';
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 function svg(name, props) {
@@ -65,12 +66,15 @@ function makeFilter(id, width, height, radius, kind, blur, dark, surface) {
     height: '100%',
     'color-interpolation-filters': 'sRGB',
   });
-  // The floor picker diffuses markers across the whole panel. A sharp
-  // refracted rim here would project pieces of the map labels onto it.
-  if(surface==='floor'){
+  // The floor picker and desktop keyboard diffuse the entire backdrop.
+  // A sharp rim here would project pieces of map labels into the keys.
+  if(surface==='floor'||surface==='keyboard'){
+    const keyboard=surface==='keyboard';
+    const tint=keyboard ? (dark?'#26272b':'#dcdee3') : (dark?'#232326':'#fff');
+    const opacity=keyboard ? (dark ? .91 : .89) : (dark ? .72 : .64);
     filter.append(
       svg('feGaussianBlur',{in:'SourceGraphic',stdDeviation:blur,edgeMode:'duplicate',result:'soft'}),
-      svg('feFlood',{'flood-color':dark?'#232326':'#fff','flood-opacity':dark ? .72 : .64,result:'tint'}),
+      svg('feFlood',{'flood-color':tint,'flood-opacity':opacity,result:'tint'}),
       svg('feComposite',{in:'tint',in2:'soft',operator:'over'}),
     );
     return filter;
@@ -127,6 +131,7 @@ function makeFilter(id, width, height, radius, kind, blur, dark, surface) {
     svg('feComposite', { in: 'smooth', in2: 'rim', operator: 'in', result: 'detail' }),
     svg('feComposite', { in: 'detail', in2: 'body', operator: 'over' }),
   );
+  appendGlassOptics(filter, svg, { width, height, radius, kind, surface, dark });
   return filter;
 }
 
@@ -147,12 +152,16 @@ export function installMaterials() {
   const software = !filters && /AppleWebKit/.test(navigator.userAgent) &&
     !/Chrom(e|ium)\//.test(navigator.userAgent) && CSS.supports('filter', 'url("#test")');
   const samplers = new Map();
+  // Some WebKit ports leave individual labels legible through a native
+  // backdrop blur. Reuse the single MapLibre copy on the desktop preview.
+  const hosts = software && document.documentElement.dataset.device==='pgmaps'
+    ? materialHosts+', .ap-keyboard' : materialHosts;
   let backing;
   function sampleMap(el){
     // The live ride is presented over MapLibre. Keep WebKit's native
     // backdrop blur so this sheet samples the foreground game instead.
     if(el.matches('.pg-sheet[data-ios-ride]'))return false;
-    if(el.matches('.pg-platter,.pg-sheet,.pg-credits > [data-ios-material="sheet"],.ap-popover[data-ios-surface="floor"]'))return true;
+    if(el.matches('.pg-platter,.pg-sheet,.pg-credits > [data-ios-material="sheet"],.ap-popover[data-ios-surface="floor"],.ap-keyboard'))return true;
     return el.matches('[data-testid="glass"],[data-testid="glass-clear"]') &&
       el.dataset.iosTinted!=='true' && !el.closest('.pg-sheet') &&
       !!el.closest('#mobile');
@@ -194,7 +203,8 @@ export function installMaterials() {
       return release(el);
     const isDark = css.getPropertyValue('--ios-dark').trim() === '1';
     const frost = clamp(parseFloat(css.getPropertyValue('--ios-frost')) || 0, 0, 26);
-    const surface=el.dataset.iosSurface || (kind==='sheet' && el.closest('[data-floating=true]') ? 'floating' : kind);
+    const surface=el.classList.contains('ap-keyboard') ? 'keyboard' :
+      el.dataset.iosSurface || (kind==='sheet' && el.closest('[data-floating=true]') ? 'floating' : kind);
     const key = [width, kind === 'sheet' ? 0 : height, radius, kind, frost, +isDark,surface].join('-');
     if (active.get(el) === key){
       if(map)backing?.schedule();

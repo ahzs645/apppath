@@ -1,0 +1,46 @@
+/* The iPhone's inner lip is brightest along the upper and lower arcs.
+   Reuse the masked edge on browsers without SVG backdrop sampling too.
+   Keep the controls' original geometry, tint, focus rings and hit areas. */
+:is(
+    [data-testid='glass'],
+    [data-testid='glass-clear'],
+    [data-ios-material='bar'],
+    [data-ios-material='lens'][data-held='true'],
+    [data-ios-material='regular'][data-ios-interactive='true']
+  ):not([data-ios-tinted='true'])::after {
+  padding: 1px;
+  opacity: min(1, calc(var(--ios-rim) * 1.4));
+  background:
+    radial-gradient(
+      ellipse 70px 44px at var(--ios-x, 50%) var(--ios-y, 50%),
+      rgb(255 255 255 / var(--ios-glow)),
+      transparent
+    ),
+    linear-gradient(
+      180deg,
+      var(--ios-light),
+      var(--ios-light) 12%,
+      transparent 48%,
+      transparent 53%,
+      var(--ios-light) 90%,
+      var(--ios-light)
+    );
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :is([data-testid='glass'], [data-testid='glass-clear'], [data-testid='glass-tabs'])::after {
+    content: none;
+  }
+}
+
+/* Give compact controls a solid backing at increased contrast.
+   The full opaque and forced-colour treatments take priority. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :is(
+    [data-testid='glass'],
+    [data-ios-material='bar'],
+    [data-ios-material='regular'][data-ios-interactive='true']
+  ):not([data-ios-tinted='true']) {
+    --ios-tint: var(--ios-solid);
+    --ios-ring: currentColor;
+  }
+}

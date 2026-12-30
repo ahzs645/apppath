@@ -1,6 +1,7 @@
 // Preview keyboard for desktop browsers. The input retains its real
 // selection and focus. Phones keep their native keyboard and IME.
 import {dismissOnEscape} from './escape.js';
+import {beginEntrance,profiles,slideOut} from './motion.js';
 const paths={
  shift:'<path d="M1.8 12.8q-1.2-.1-.3-1.3l9.6-9.2q.9-.8 1.8 0l9.6 9.2q.9 1.2-.3 1.3H17v6.7q0 1.3-1.2 1.3H8.2Q7 20.8 7 19.5v-6.7Z"/>',
  delete:'<path d="M1 12 7.5 4H20q3 0 3 3v10q0 3-3 3H7.5Z"/><path d="m11 9 6 6m0-6-6 6"/>',
@@ -55,6 +56,7 @@ export function attachKeyboard(forced=false) {
   if(!forced && mobile())return;
   let owner,shift=0,mode='abc',previous='',focusTimer,deleteTimer,deleteRepeat,drag,lastShift=-Infinity,requested;
   const panel=document.createElement('div');
+  let stopExit, stopEntry;
   panel.className='ap-keyboard';
   panel.hidden=true;
   panel.setAttribute('role','group');
@@ -179,8 +181,21 @@ export function attachKeyboard(forced=false) {
   }
   function dismiss(){
     cancel();
+    if(!owner && (panel.hidden || panel.inert))return;
     owner=null;
-    panel.hidden=true;
+    panel.inert=true;
+    panel.dataset.closing='true';
+    const hidden=()=>{
+      stopEntry?.();
+      stopEntry=undefined;
+      panel.hidden=true;
+      delete panel.dataset.closing;
+      panel.inert=false;
+      const stop=stopExit;
+      stopExit=undefined;
+      stop?.();
+    };
+    stopExit=slideOut(panel,'keyboard',hidden);
     previous='';
     suggestion.textContent='';
     suggestion.dataset.word='';
@@ -189,7 +204,11 @@ export function attachKeyboard(forced=false) {
   }
   function measure(){
     if(!owner)return;
-    const height=panel.offsetHeight;
+    // Use the layout height. While the keyboard is translating, WebKit
+    // can report 328.500061 instead of 328.5 from getBoundingClientRect().
+    // That tiny change restarts the sheet transition behind the keyboard.
+    const height=parseFloat(getComputedStyle(panel).height);
+    if(!Number.isFinite(height))return;
     document.documentElement.style.setProperty('--ap-keyboard',height+'px');
     const box=owner.getBoundingClientRect();
     if(box.bottom>innerHeight-height-10 && box.height>0)
@@ -197,6 +216,22 @@ export function attachKeyboard(forced=false) {
   }
   function show(input, initial='') {
     if(!isText(input)||(!forced && innerHeight<560))return;
+    if(stopExit) {
+      // Read the visible edge before cancelling the outgoing animation.
+      // The sheet's reversing CSS transition scales its time by distance.
+      const {bottom,height}=panel.getBoundingClientRect();
+      const offset=Math.max(0,Math.min(height,bottom-innerHeight));
+      stopEntry?.();
+      stopExit();
+      stopExit=undefined;
+      panel.inert=false;
+      delete panel.dataset.closing;
+      if(offset>0){
+        panel.style.setProperty('--ap-key-offset',offset+'px');
+        panel.style.setProperty('--ap-key-return',profiles.keyboard.duration*offset/height+'ms');
+        stopEntry=beginEntrance(panel,'ap-key-return');
+      }
+    }
     // The Swift field is created after startup. Set the field itself
     // before typing so desktop dictionaries leave partial names alone.
     if(document.documentElement.dataset.device==='tcger'&&input.tagName==='INPUT')
@@ -207,9 +242,12 @@ export function attachKeyboard(forced=false) {
     shift=0;
     build();
     update();
+    if(panel.hidden)stopEntry=beginEntrance(panel,'ap-key-show');
     panel.hidden=false;
-    document.documentElement.dataset.typing='true';
+    // Measure before changing the sheet's bottom. Transition directly
+    // from zero to the visible height, including subpixel edges.
     measure();
+    document.documentElement.dataset.typing='true';
     requestAnimationFrame(measure);
   }
   function type(value, remove=false) {

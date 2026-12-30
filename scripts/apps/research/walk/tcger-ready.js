@@ -2,7 +2,13 @@
 // the same short stability check as an earlier match, then re-read. Never
 // accept a transient match followed by a different screen.
 export async function readyState({stats,wait,errors,now=Date.now},yes=[],no=[],timeout=23000){
-  const matches=(v,s)=>v instanceof RegExp?s.labels.some(t=>v.test(t)):s.labels.includes(v);
+  // Older Swift menus can present the icon before (or without) its title.
+  // A control can identify that intermediate menu. The actual capture
+  // still requires the declared title markers at the destination.
+  const matches=(v,s)=>v instanceof RegExp?s.labels.some(t=>v.test(t)):
+    v?.label&&v?.icon?s.labels.includes(v.label)||s.icons.some(([src])=>src==='symbol:'+v.icon):
+    s.labels.includes(v);
+  const describe=v=>v?.label&&v?.icon?v.label+' or symbol:'+v.icon:String(v);
   const until=now()+timeout;
   let s,firstOk,attempts=0;
   do{
@@ -16,7 +22,7 @@ export async function readyState({stats,wait,errors,now=Date.now},yes=[],no=[],t
     await wait(210);
   }while(attempts<3||now()<until||firstOk!==undefined);
   const missing=yes.filter(v=>!matches(v,s)),extra=no.filter(v=>matches(v,s));
-  throw Error('Expected '+yes.map(String).join(', ')+' excluding '+no.map(String).join(', ')+
-    ' | missing '+missing.join(', ')+' | unexpected '+extra.join(', ')+
+  throw Error('Expected '+yes.map(describe).join(', ')+' excluding '+no.map(describe).join(', ')+
+    ' | missing '+missing.map(describe).join(', ')+' | unexpected '+extra.map(describe).join(', ')+
     ' | shown '+s.labels.slice(-14).join(' • ')+' '+s.errors.join(' ')+errors.join(' '));
 }

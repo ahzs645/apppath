@@ -35,7 +35,7 @@ await build({
   minify:true,
   outfile: shared+'/device.js',
 });
-write(shared+'/device.css',['controls/typography','controls/material','controls/device','controls/keyboard','controls/inset','controls/presentation','controls/pg-lists']
+write(shared+'/device.css',['controls/typography','controls/material','controls/device','controls/keyboard','controls/inset','controls/presentation','controls/pg-lists','controls/glass-optics']
   .map(name=>read('scripts/apps/'+name+'.css','utf8')).join('\n'));
 // The route planner and the terrain viewer read different portions of
 // each hill. Ship the full set of indexed geodata for both experiences.

@@ -165,7 +165,25 @@ import {pgState} from './pg-state.js';
       if(basemap&&target==='@area-counts')return 150000;
       return 50000;
     }
-    const find=target=>wait(()=>locate(target),target,waitLimit(target));
+    // The BCTS table slides over the project sheet. Its menu anchors once,
+    // so tapping a mounted but still moving header can leave it offscreen.
+    // The regular Table page has no intervening full-screen presentation.
+    const areaTable=recipe.actions.some(step=>step.action==='tap'&&step.target==='@area-table');
+    const find=target=>{
+      if(!areaTable||target!=='!Table options')return wait(()=>locate(target),target,waitLimit(target));
+      let previous;
+      return wait(()=>{
+        const button=locate(target);
+        const prior=previous;
+        previous=null;
+        if(!button?.closest('[aria-modal="true"][role="dialog"]:not(.pg-sheet)'))return;
+        const r=button.getBoundingClientRect();
+        if(!r.width||!r.height||r.top<0||r.bottom>innerHeight||
+           !button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))return;
+        previous={button,top:r.top,left:r.left};
+        if(prior?.button===button&&prior.top===r.top&&prior.left===r.left)return button;
+      },target,waitLimit(target));
+    };
     // ProjectComparison can finish with a failed pair while Explorer's
     // original map is still rendered underneath. Only retry that panel,
     // once, before moving the divider. Never repeat a gesture or a jump.

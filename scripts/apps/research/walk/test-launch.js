@@ -1,6 +1,9 @@
 // Replay compiled paths from the same origin and through the same mechanism
 // as Live. A fresh sandboxed app is created for each case. The parent only
 // retains compressed immutable resources. No browser storage is carried over.
+// For the two Swift walkthroughs --require-png also captures each successful
+// launch, checks its dimensions and pixels, and records its digest. Use the
+// same flag with verify-swift.js to validate a folder again offline.
 import {chromium,webkit} from 'playwright-core';
 import {mkdirSync,writeFileSync,renameSync,existsSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -12,7 +15,7 @@ import source from './launches.cjs';
 import {pgState} from './pg-state.js';
 import {sheetFrame} from './tcger-sheet.js';
 import {swiftLabels} from './launch-swift.js';
-import {checkSwiftEvidence,swiftCameraSize,swiftCaptures} from './swift-evidence.js';
+import {checkSwiftEvidence,swiftCameraSize,swiftCaptures,swiftPNG} from './swift-evidence.js';
 import scanMatch from './scan-match.cjs';
 import money from './tcger-prices.cjs';
 import {checkControls,checkPosition,counterpart} from './uikit-state.js';
@@ -21,6 +24,7 @@ const origin=new URL(process.env.PREVIEW_URL||'http://127.0.0.1:4834/');
 assert(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 const args=process.argv.slice(2);
 const wk=args.includes('--webkit'),all=args.includes('--probe');
+const requirePNG=args.includes('--require-png');
 const root=resolve(process.env.LAUNCH_OUT||'dist/new/walk/launch-'+(wk?'wk':'chrome'));
 mkdirSync(root,{recursive:true});
 const {known}=source.launches({probe:all});
@@ -55,8 +59,16 @@ if(args.includes('--resume')&&existsSync(root+'/results.json')){
     if(entry.passed&&!entry.icons?.length&&(!needsShell||entry.shared===true)&&
        rows.some(row=>row.id===entry.id&&row.build===entry.build&&row.token===entry.token)){
       if(swift.has(entry.id)){
-        try{checkSwiftEvidence(entry,swift.get(entry.id))}
-        catch{continue} // Revisit old passes missing foreground or camera evidence.
+        try{
+          if(entry.id!==entry.build+'-dashboard'&&entry.state!=='ready')continue;
+          checkSwiftEvidence(entry,swift.get(entry.id));
+          if(requirePNG){
+            // A legacy PNG may pass an offline review, but only a fresh
+            // launch can associate its digest with this exact browser run.
+            if(!entry.picture)continue;
+            swiftPNG(entry,readFileSync(resolve(root,entry.id+'.png')));
+          }
+        }catch{continue} // Revisit passes missing foreground, camera or requested PNG evidence.
       }
       previous.set(entry.id,entry);
       report.items.push(entry);
@@ -199,7 +211,7 @@ async function checkSwift(frame,id,item){
  // The sample backdrop may paint after the scanner controls. Wait for
  // the real image operation and store dimensions only.
  if(desired.camera){
-   const size=await frame.waitForFunction(swiftCameraSize,null,{polling:300,timeout:15000});
+   const size=await frame.waitForFunction(swiftCameraSize,null,{polling:300,timeout:requirePNG?45000:15000});
    try{item.camera=await size.jsonValue()}finally{await size.dispose()}
  }
  const state=await frame.evaluate(()=>{
@@ -362,7 +374,16 @@ try{
      }
      assert.deepEqual(await frame.evaluate(()=>[innerWidth,innerHeight,document.documentElement.dataset.appFont]),[w,h,'sf-pro']);
      if(example)await checkExample(frame,example,item);
-     else if(companion)await checkSwift(frame,id,item);
+     else if(companion){
+       await checkSwift(frame,id,item);
+       if(requirePNG){
+         const file=resolve(root,id+'.png');
+         const bytes=await page.screenshot({scale:'css'});
+         item.picture=swiftPNG(item,bytes);
+         writeFileSync(file+'.next',bytes,{mode:0o600});
+         renameSync(file+'.next',file);
+       }
+     }
      else if(map)await checkMap(frame,id,item);
      else {
        await checkUIKit(frame,id,item);
@@ -381,7 +402,7 @@ try{
    if(!browser.isConnected())throw Error('Browser closed. Resume this run with --resume.');
    item.ms=Math.round(performance.now()-start);
    const capture=example || args.includes('--capture')&&!item.returned;
-   if(!item.passed || (capture&&!item.matchCards))
+   if(!item.passed || (capture&&!item.matchCards&&!item.picture))
      await page?.screenshot({path:root+'/'+id+'.png',scale:'css',timeout:16000}).catch(()=>{});
    if(!item.passed){
      await page?.close().catch(()=>{});

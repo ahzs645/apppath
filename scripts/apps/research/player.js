@@ -318,8 +318,31 @@
         if(parent.hasAsset(key))guideBytes.set(key,await read(key));
       }
     }
+    // The Province's BCTS layers reply with an invalid "(null)" CORS
+    // origin when the private viewer omits Referer. Only for the pinned
+    // reader's two live boundary queries, send the loopback origin already
+    // present in Origin. Never send a page path, view ID, cookie or file URL.
+    function bctsBoundary(address, url, options) {
+      if(!maps || address.origin!=='https://maps.gov.bc.ca' || url!==address.href ||
+         address.username || address.password || address.hash ||
+         !/^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/.test(window.origin) ||
+         !(options?.signal instanceof AbortSignal) || Object.keys(options).some(key=>key!=='signal'))return false;
+      const root='/arcgis/rest/services/whse/bcgw_pub_whse_';
+      const operating=address.pathname===root+'forest_tenure/MapServer/24/query';
+      if(!operating&&address.pathname!==root+'admin_boundaries/MapServer/15/query')return false;
+      const query=address.search;
+      if(operating&&/^\?where=BCTS_OA_SYSID%3D\d+&outFields=BCTS_OA_SYSID&outSR=4326&geometryPrecision=6&f=geojson$/.test(query))return true;
+      const field=operating?'BCTS_OA_SYSID':'BUSINESS_AREA_DIVISION_CODE';
+      const offset=operating?'0.001':'0.002';
+      const prefix='?where=1%3D1&outFields='+field+'&outSR=4326&maxAllowableOffset='+offset+'&geometryPrecision=4&f=';
+      return query.startsWith(prefix) && /^(?:json&returnIdsOnly=true|geojson&objectIds=\d+(?:%2C\d+)*)$/.test(query.slice(prefix.length));
+    }
     window.fetch = async function(url, options) {
       const address = new URL(url instanceof Request ? url.url : String(url), base);
+      if(bctsBoundary(address, url, options))return fetchRemote(url,{
+        signal:options.signal,mode:'cors',credentials:'omit',redirect:'error',
+        referrer:window.origin+'/',referrerPolicy:'origin',
+      });
       // Use the app's original Terrarium PNGs only in the starting area.
       // A retry that explicitly requests a reload still asks the service.
       if(maps&&(address.href.startsWith(terrain)||route==='open-cloudburst'&&address.href.startsWith(planet))&&

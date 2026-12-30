@@ -3,7 +3,7 @@ import React, * as R from 'react';
 import * as jsx from 'react/jsx-runtime';
 import * as Native from 'react-native-web';
 import { createRoot } from 'react-dom/client';
-import { AppScrollView } from './controls/scroll.jsx';
+import { AppScrollView, AppAnimatedScrollView } from './controls/scroll.jsx';
 import { presentAlert } from './controls/alert.js';
 import { createOpenURL } from './controls/linking.js';
 import { withCreditMotion } from './controls/credit-motion.js';
@@ -110,6 +110,7 @@ const rn = {
   useColorScheme: !PEACH && document.documentElement.dataset.storeView
     ? ()=>document.documentElement.dataset.appearance : Native.useColorScheme,
   ScrollView: PEACH ? Native.ScrollView : AppScrollView,
+  ...(!PEACH && mapsApp && { Animated: { ...Native.Animated, ScrollView: AppAnimatedScrollView } }),
   LayoutAnimation: Native.LayoutAnimation || {
     configureNext: noop,
     create: noop,
@@ -234,7 +235,10 @@ function nativeVisibility(render) {
   return (type, props, key) => {
     if (props?.['aria-hidden'] == null &&
         (props?.accessibilityElementsHidden || props?.importantForAccessibility === 'no-hide-descendants')) {
-      props = { ...props, 'aria-hidden': true };
+      // A warm page must also leave the tab order. Captions and
+      // decorative wrappers can be aria-hidden while still accepting taps.
+      props = { ...props, 'aria-hidden': true,
+        ...(props.pointerEvents === 'none' ? { inert:true } : {}) };
     }
     return render(type, props, key);
   };

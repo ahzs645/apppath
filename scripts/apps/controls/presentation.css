@@ -62,7 +62,7 @@ dialog.ap-alert::backdrop{background:rgb(0 0 0 / 34%)}
 .ap-alert-actions button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:2px}
 .ap-alert-actions button:active{scale:.97;filter:brightness(.93)}
 @media (prefers-reduced-motion:no-preference){
-  .ap-alert[open]{animation:ap-alert-in 235ms cubic-bezier(.22,1.08,.34,1)}
+  .ap-alert[open][data-entering]{animation:ap-alert-in var(--ap-popover-time,235ms) var(--ap-popover-spring,cubic-bezier(.22,1.08,.34,1))}
   @keyframes ap-alert-in{from{opacity:0;scale:1.09}to{opacity:1;scale:1}}
 }
 @media (prefers-reduced-transparency:reduce){dialog.ap-alert{background-color:var(--ios-solid)!important}}
@@ -98,7 +98,7 @@ dialog.ap-choice-host{
 .ap-choice-list button:enabled:is(:active,:hover){background:var(--ios-selection)}
 .ap-picker:focus-visible,.ap-choice-list button:focus-visible{outline-offset:-2px;outline:2px solid var(--ap-tint)}
 @media (prefers-reduced-motion:no-preference){
-  .ap-choice-list{animation:ap-choice-in 215ms cubic-bezier(.22,1.15,.33,1)}
+  .ap-choice-list[data-entering]{animation:ap-choice-in var(--ap-popover-time,235ms) var(--ap-popover-spring,cubic-bezier(.22,1.15,.33,1))}
   @keyframes ap-choice-in{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
 }
 

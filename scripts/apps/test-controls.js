@@ -15,7 +15,9 @@ const browser = await chromium.launch({
 const errors = [];
 const p = await browser.newPage({ viewport: {width:402,height:874},hasTouch:true });
 p.on('pageerror', (error) => errors.push(error.message));
-p.setDefaultTimeout(30000);
+const timeoutScale = Number(process.env.PGMAPS_TEST_SCALE || 1);
+assert(timeoutScale >= 1 && timeoutScale <= 6);
+p.setDefaultTimeout(30000 * timeoutScale);
 const pause = (ms=350) => p.waitForTimeout(ms);
 const capture = async (name) => { await pause(); await p.screenshot({path: out+'/'+name+'.png'}); };
 const tab = (name) => p.getByRole('tab',{name,exact:true});
@@ -40,8 +42,14 @@ async function swipe(from,to,method='touch') {
 }
 const dialog = p.locator('[data-detent]');
 const waitDetent = async (key) => {
-  await p.locator('[data-detent="'+key+'"]').waitFor({timeout:7000});
-  await pause();
+  const panel = p.locator('[data-detent="'+key+'"]');
+  await panel.waitFor();
+  await panel.evaluate(async (element) => {
+    // Wait for the actual spring on admission and on detent changes.
+    // Map layers and loading spinners may run indefinitely.
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await Promise.allSettled(element.getAnimations().map(effect=>effect.finished));
+  });
 };
 async function testTabs() {
   await p.goto(base+'?page=maps',{waitUntil:'domcontentloaded'});
@@ -86,7 +94,8 @@ async function testTabs() {
   await p.setViewportSize({width:320,height:640});
   await pause();
   const bar = await p.getByRole('tablist').boundingBox();
-  assert.ok(Math.abs(bar.width - 278)<1 && Math.abs(bar.x-21)<1);
+  // Fill positioning retains a 20pt inset on each side at this size.
+  assert.deepEqual({ x:bar.x, width:bar.width },{ x:20, width:280 });
   await capture('narrow');
   await p.setViewportSize({width:402,height:874});
   console.log('OK tap, touch slide, mouse slide, cancellation, keyboard wrap and compact width');
@@ -94,7 +103,7 @@ async function testTabs() {
 async function testSheets() {
   await p.goto(base+'?page=search',{waitUntil:'domcontentloaded'});
   await waitDetent('medium');
-  await p.getByText(/results ·/).first().waitFor({ timeout: 60000 });
+  await p.getByText(/results ·/).first().waitFor({ timeout: 60000 * timeoutScale });
   assert.equal(await dialog.getAttribute('aria-modal'),'false');
   const m = await dialog.boundingBox();
   assert.deepEqual(m,{x:8,y:411,width:386,height:455});
@@ -107,13 +116,15 @@ async function testSheets() {
   assert.match(initialScale, /^Map scale,/);
   await p.mouse.move(180,275);
   await p.mouse.wheel(0,-550);
-  await p.waitForFunction((old) => document.querySelector('[data-testid=map-scale]')?.ariaLabel?.startsWith('Map scale,') && document.querySelector('[data-testid=map-scale]').ariaLabel !== old,initialScale,{timeout:6000});
+  await p.waitForFunction((old) => document.querySelector('[data-testid=map-scale]')?.ariaLabel?.startsWith('Map scale,') && document.querySelector('[data-testid=map-scale]').ariaLabel !== old,initialScale,{timeout:6000 * timeoutScale});
   await waitDetent('medium');
   await capture('zoom');
   await swipe(before,{x:before.x,y:92});
   await waitDetent('large');
   assert.equal(await dialog.getAttribute('aria-modal'),'true');
-  assert.deepEqual(await dialog.boundingBox(),{x:0,y:52,width:402,height:822});
+  // Search Explorer and Explorer share the portrait status area.
+  assert.equal(await dialog.getAttribute('aria-label'),'Search Explorer');
+  assert.deepEqual(await dialog.boundingBox(),{x:0,y:62,width:402,height:812});
   assert.equal(await p.locator('#mobile').evaluate(n=>n.inert),true);
   await capture('expanded');
   await handle.press('ArrowDown');
@@ -122,8 +133,19 @@ async function testSheets() {
   await waitDetent('large');
   await handle.press('Home');
   await waitDetent('medium');
+  await dialog.evaluate(node=>{
+    const layer = node.closest('.pg-sheet-layer');
+    const watch = new MutationObserver(()=>{
+      if (!layer.dataset.closing) return;
+      window.heightOnDismiss = node.getBoundingClientRect().height;
+      watch.disconnect();
+    });
+    watch.observe(layer,{attributes:true,attributeFilter:['data-closing']});
+  });
   await swipe(await center(handle),{x:192,y:811},'mouse');
-  await dialog.waitFor({state:'hidden',timeout:6000});
+  await dialog.waitFor({state:'hidden',timeout:6000 * timeoutScale});
+  const releasedHeight = await p.evaluate(()=>window.heightOnDismiss);
+  assert.ok(releasedHeight >= 60 && releasedHeight < 120, 'Sheet jumped to ' + releasedHeight + 'pt on release');
   assert.equal(await p.locator('#mobile').evaluate(n=>n.inert),false);
   await selected('Explore');
   await capture('dismissed');
@@ -131,7 +153,7 @@ async function testSheets() {
 }
 async function testLocked() {
   await p.goto(base+'?page=project-where-is-north-bc',{waitUntil:'domcontentloaded'});
-  await dialog.waitFor({timeout:50000});
+  await dialog.waitFor({timeout:50000 * timeoutScale});
   const handle=p.locator('.pg-handle');
   const compact=async()=>{
     await waitDetent('144');

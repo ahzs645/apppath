@@ -271,10 +271,14 @@ function researchTools(flow){
     await c.capture('atlas-pin','Pinned census area','Datasets',{check:async()=>{
       assert((await c.body()).includes(row.replace(/^DA /,'')));
     }});
-    await c.tap(/↗ Household income/,'Tap Household income to enlarge that map.');
-    await c.capture('atlas-income','Single indicator map',/↙ Household income/);
+    // LinkedAtlas hides the decorative arrow caption from accessibility.
+    // Record the actual named button, including the selected area's value.
+    const expand=c.p.getByRole('button',{name:/^Expand Household income, /});
+    const collapse=c.p.getByRole('button',{name:/^Collapse Household income, /});
+    await c.tap(expand,'Tap Household income to enlarge that map.');
+    await c.capture('atlas-income','Single indicator map',collapse);
     await c.tap('+','Zoom in once.');
-    await c.capture('atlas-zoom','Zoomed census area',/↙ Household income/);
+    await c.capture('atlas-zoom','Zoomed census area',collapse);
   });
   research('timeline','nechako-watershed-research-portal','Show timeline',async c=>{
     await c.tap('Show timeline','Open Show timeline.');
