@@ -18,9 +18,15 @@ async function open(query, viewport) {
   await page.locator('.screen[aria-current]').waitFor();
   return { page, errors };
 }
-async function desktop(app, query) {
+async function desktop(app, query, size) {
   const { page, errors } = await open('?app=' + app, { width: 1280, height: 900 });
-  const map = await page.evaluate((app) => fetch(app + '.json').then((r) => r.json()), app);
+  const all = await page.evaluate((app) => fetch(app + '.json').then((r) => r.json()), app);
+  if (size) await page.locator(`#windows [data-id="${size}"]`).click();
+  const window = size || all.windows[0].id;
+  const screens = all.screens.filter((screen) => screen.window === window);
+  const links = all.links.filter(({ from }) => screens.some(({ id }) => id === from));
+  const map = { screens, links };
+  await page.locator(`.screen[data-id="${screens[0].id}"][aria-current]`).waitFor();
   assert.equal(await page.locator('.screen').count(), map.screens.length);
   assert(
     map.links.every(
@@ -30,7 +36,9 @@ async function desktop(app, query) {
   );
   if (out) await page.screenshot({ path: out + '/atlas-' + app + '.png' });
   // The deepest screen needs the most taps to reach.
-  const deepest = map.screens.reduce((a, b) => (b.path.length > a.path.length ? b : a));
+  const deepest = map.screens
+    .filter(({ outside, unsure }) => !outside && !unsure)
+    .reduce((a, b) => (b.path.length > a.path.length ? b : a));
   await page.locator(`.screen[data-id="${deepest.id}"]`).click();
   assert(page.url().includes('screen=' + deepest.id));
   await page.locator('#live').click();
@@ -42,8 +50,8 @@ async function desktop(app, query) {
   await page.locator('#stop').click();
   assert.equal(await page.locator('#phone iframe').count(), 0);
   await page.locator('#search').fill(query);
-  const [dim, all] = [await page.locator('.screen[data-dim]').count(), await page.locator('.screen').count()];
-  assert(dim > 0 && dim < all, 'Search keeps some screens and dims others');
+  const dim = await page.locator('.screen[data-dim]').count();
+  assert(dim > 0 && dim < screens.length, 'Search keeps some screens and dims others');
   assert.deepEqual(errors, []);
 }
 async function phone() {
@@ -54,6 +62,9 @@ async function phone() {
   );
   if (out) await page.screenshot({ path: out + '/atlas-phone.png' });
 }
-await Promise.all([desktop('tcger', 'New Binder'), desktop('pgmaps', 'legend'), phone()]);
+// Two pages at a time.
+await Promise.all([desktop('tcger', 'New Binder'), phone()]);
+await Promise.all([desktop('pgmaps', 'legend'), desktop('tcger-web', 'Pokédex', 'desktop')]);
+await desktop('tcger-instant', 'Wishlist');
 await browser.close();
 console.log('The app map opens recorded screens live');

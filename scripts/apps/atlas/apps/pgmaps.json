@@ -1,0 +1,33 @@
+{
+  "title": "PGMaps",
+  "first": "Maps",
+  "url": "lab/pgmaps-uikit/?page=maps",
+  "board": "maps",
+  "windows": [
+    {
+      "id": "phone",
+      "width": 402,
+      "height": 874
+    }
+  ],
+  "ready": {
+    "hide": "#status, [data-shortcut=opening]",
+    "controls": 4
+  },
+  "limits": {
+    "screens": 110,
+    "depth": 4,
+    "seconds": 900
+  },
+  "source": "pgmaps",
+  "names": {
+    "Field maps and packs": "Draw a line",
+    "Streets": "Basemap detail",
+    "There is no single Canadian ‘second…": "How Canada Divides Itself",
+    "Map panel": "Where Does Northern B.C. Begin?",
+    "UNBC campus, map marker": "UNBC campus, inside a building",
+    "UNBC campus, map marker 2": "UNBC campus, another building",
+    "UNBC campus, map marker, prince george": "UNBC campus, make default",
+    "Explore in Projects": "Map of all projects"
+  }
+}

@@ -101,6 +101,7 @@
     "build:host": "node scripts/apps/host.js",
     "build:swift-words": "node scripts/apps/views/swift-index.js",
     "atlas": "node scripts/apps/atlas/crawl.js",
+    "atlas:coverage": "node scripts/apps/views/component-index.js --coverage",
     "compare:renderers": "node scripts/apps/compare-renderers.js",
     "test:mini-local": "node scripts/apps/test-mini-local.js",
     "test:public-reader": "node scripts/apps/test-public-reader.js",

@@ -1,15 +1,17 @@
 // What a screen offers, read from the names the app gives assistive
 // technology. The crawler and the map page both use this file.
 const controls =
-  'button,a[href],input:not([type=hidden]),textarea,select,[role=button],[role=tab],[role=switch],[role=slider],[role=searchbox],[role=textbox],[role=link],[role=menuitem],[role=radio],[role=checkbox]';
+  'button,summary,a[href],input:not([type=hidden]),textarea,select,[role=button],[role=tab],[role=switch],[role=slider],[role=searchbox],[role=textbox],[role=link],[role=menuitem],[role=radio],[role=checkbox]';
 const kinds = {
   a: 'link',
+  summary: 'button',
   input: 'field',
   textarea: 'field',
   select: 'choice',
   searchbox: 'field',
   textbox: 'field',
 };
+const pressed = /^(?:submit|button|reset|image)$/;
 const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
 
 // Android's app draws on a canvas. It keeps what a screen reader needs inside
@@ -24,11 +26,18 @@ export function readScreen(page) {
     el.getClientRects().length > 0 && !el.closest('[aria-hidden=true],[inert],[hidden]');
   const modal = [...doc.querySelectorAll('dialog[open],[aria-modal=true]')].filter(visible).at(-1);
   return [...(modal || doc).querySelectorAll(controls)].filter(visible).map((el) => {
-    const role = el.getAttribute('role') || el.localName;
-    const name = clean(el.getAttribute('aria-label') || el.innerText || el.placeholder || el.value).slice(
-      0,
-      90,
-    );
+    const role =
+      el.getAttribute('role') ||
+      (el.localName === 'input' && pressed.test(el.type) ? 'button' : el.localName);
+    const name = clean(
+      el.getAttribute('aria-label') ||
+        el.innerText ||
+        el.placeholder ||
+        el.value ||
+        el.querySelector('img[alt]')?.alt ||
+        el.alt ||
+        el.title,
+    ).slice(0, 90);
     const kind = kinds[role] || role;
     const key = kind + '\n' + name;
     const nth = seen.get(key) || 0;
