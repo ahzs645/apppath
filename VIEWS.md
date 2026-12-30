@@ -7,7 +7,7 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 - Use **Play** to step through the filtered list. It waits for the current screen to open. A tap, keypress or scroll in the phone pauses playback. **Check view** means the viewer could not confirm readiness. Inspect the phone and use Reload to retry.
 - Use the arrows to step manually. Outside the embedded app, `/` focuses search, Enter opens the first result, and Escape closes the mobile list.
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
-- **Board** shows [all views of the list on one sheet](scripts/apps/BOARD.md) and plays one of them in its place.
+- **Map** shows [all views of the list on one sheet](scripts/apps/BOARD.md), with the live phone and the details of its screen beside it. **Phone** shows only the phone. Without a view in the address, the map comes first.
 - **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, design and VoiceOver checks, record and replay, code and network. Its choices and recordings can be shared as links.
 - To compare renderers side by side, use the [renderer lab](https://projects.ahmadjalil.com/apppath/lab/). The [PGMaps guide](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) also includes captured starting screens.
 

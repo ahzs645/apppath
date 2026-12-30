@@ -325,11 +325,17 @@ export function createSolid(stage, host, glass, reduced) {
       return [Math.round(yaw), Math.round(pitch)];
     },
     // `size` is the app's, and the stage's own size comes from its box.
-    draw(device, angle, isTurned, size, { moving = 0, still = true, level = false } = {}) {
+    draw(
+      device,
+      angle,
+      isTurned,
+      size,
+      { moving = 0, still = true, level = false, room = stage.clientWidth } = {},
+    ) {
       build(device);
       const folds = !!device.screens;
       const onCover = folds && usesCover(angle);
-      const width = stage.clientWidth,
+      const width = room,
         height = stage.clientHeight;
       if (!canvas.isConnected) {
         stage.append(canvas, ground);

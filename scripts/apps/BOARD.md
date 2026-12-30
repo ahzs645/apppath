@@ -1,6 +1,8 @@
 # The board
 
-**Board** in the [viewer](../../VIEWS.md) puts every view of the list on one sheet. The views are still pictures. The one that you play is the viewer's own phone, standing in its place on the sheet, so taps, checks, recordings and the code panel all work on it.
+**Map** in the [viewer](../../VIEWS.md) puts every view of the list on one sheet. The views are still pictures. The open one is live: the viewer's own phone stands in the details on the right, or in its place on the sheet when the details are closed. Taps, checks, recordings and the code panel all work on it.
+
+The look follows [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas) by Ryan San Juan, and so does the way the lines are drawn. It has a light and a dark side, which your system chooses. Without a view in the address, the viewer opens on the app tree. `board=0` in the address opens the phone.
 
 [Open the board of TCGer's instant screens](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#instant-home). A link with `board=1` opens it.
 
@@ -8,15 +10,27 @@
 
 | Do                                             | To                                        |
 | ---------------------------------------------- | ----------------------------------------- |
-| Click a picture                                | Go there and start that app               |
+| Click a picture                                | Open that screen                          |
+| Click the empty board                          | Show every screen at full strength again  |
 | Drag, or use the wheel                         | Move the board                            |
 | Pinch, or hold Control or Command on the wheel | Zoom, also over the live app              |
-| **Overview** or Escape                         | See the whole board                       |
+| **Fit**, `F` or Escape                         | See the whole board                       |
+| `J` and `K`, or the arrow keys                 | Open the next or the previous screen      |
 | `+` and `-`                                    | Zoom                                      |
 | Hold Shift and click                           | Choose several screens for one agent note |
 | Search or choose a section                     | Show only those views                     |
 
 The wheel over the live app scrolls the app. Far out, below 42%, a click on the live phone goes to it and presses nothing in it. A starting app shows its picture until it is ready. The board uses the flat phone, so choosing 3D closes it.
+
+## Details
+
+The panel on the right is about the open screen. The button at the end of the toolbar opens and closes it.
+
+- **How to get here** has the shortest way from the start of the app, or from another screen that you choose. **Show me the way** goes there on the live phone and marks the way on the map.
+- **Goes to** and **Comes from** name the screens after and before it, with the control to press.
+- **Details** has its findings, components, links and source.
+
+The panel makes room for **Tools** while those are open. On a phone it covers the lower part of the page.
 
 ## Pictures
 
@@ -30,7 +44,7 @@ A picture taken in the browser is a copy of the page drawn into an image ([captu
 
 A workflow is a set of screens with an arrow for each step between them. Choose one in the section menu, such as **Workflow: Add a binder**, or in **Tools**, **Record**.
 
-- Press the name on an arrow, or the next screen. The live phone does that step without starting again.
+- Press the name on a line, or the next screen. The live phone does that step without starting again.
 - Press the control in the app itself, and the board goes along with it.
 - Point at a screen to see every arrow to and from it. The other screens fade.
 - A state is a screen too, such as "No results". Lines can branch and come back.
@@ -65,7 +79,7 @@ The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter
 
 ## App tree
 
-**App tree** on the board shows the screens of an app from left to right, each beside the one that leads to it. Every other way between them shows when you point at a screen. Under the list of views, **Reachable from** and **Leads to** name the screens before and after the open one.
+**App tree** shows the screens of an app from the top down, each below the one that leads to it. A line starts at the control that opens the next screen, leaves through the nearer side of the phone and goes down the gap beside it. The controls of the open screen are lit. A dotted line goes back, and a purple one is yours. Every other way shows when you point at a screen.
 
 ## Redline
 

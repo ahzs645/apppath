@@ -505,39 +505,6 @@ export function createInspector(viewer) {
     }
   }
 
-  // Under the list of screens: how the open one is connected.
-  function facts() {
-    const all = rowsNow();
-    const into = all.filter(({ links: out }) => out?.some(({ to }) => to === row.id));
-    const out = [...new Set((row.links || []).map(({ to }) => to))]
-      .map((id) => all.find((item) => item.id === id))
-      .filter(Boolean);
-    const found = findingsOf(row.id).length;
-    const side = (title, list, sayFor) =>
-      list.length
-        ? [
-            make('h3', {}, title, make('small', { textContent: String(list.length) })),
-            ...list.map((item) => screenButton(item, sayFor(item))),
-          ]
-        : [];
-    const box = $('facts');
-    box.hidden = lens !== 'screens' || (!into.length && !out.length);
-    if (box.hidden) return;
-    box.replaceChildren(
-      ...side('Reachable from', into, (item) => item.links.find(({ to }) => to === row.id).label),
-      ...side('Leads to', out, (item) => row.links.find(({ to }) => to === item.id).label),
-      ...(found
-        ? [
-            make('button', {
-              className: 'lens-button',
-              textContent: many(found, 'finding') + ' on this screen',
-              onclick: () => choose('redline'),
-            }),
-          ]
-        : []),
-    );
-  }
-
   function show() {
     if (!row) return;
     for (const button of $('lens').children)
@@ -557,8 +524,8 @@ export function createInspector(viewer) {
         if (open.has(summary.textContent)) summary.parentElement.open = true;
       panel.scrollTop = top;
     } else if (lens !== 'screens') panel.replaceChildren(about('Loading…'));
-    facts();
     marksChanged();
+    viewer.drawn();
   }
   async function choose(next) {
     lens = next;
@@ -583,6 +550,12 @@ export function createInspector(viewer) {
       return lens;
     },
     choose,
+    // What is known about a screen, for the details beside it.
+    about: (id) => ({
+      findings: findingsOf(id),
+      parts: partsOf(id),
+      measured: !!live(id) || !!data?.screens[id],
+    }),
     marks: (item) => (lens === 'screens' || item.id === row?.id ? [] : draw(item.id)),
     // Where the arrow of an added link begins.
     starts(item) {
@@ -594,7 +567,17 @@ export function createInspector(viewer) {
           const found = data.screens[item.id]?.controls?.find((one) => one[1] === name && one[2] === nth);
           if (!found) return [];
           const [x, y, width, height] = found[3];
-          return [[to, [(100 * (x + width / 2)) / w, (100 * (y + height / 2)) / h]]];
+          return [
+            [
+              to,
+              [
+                (100 * (x + width / 2)) / w,
+                (100 * (y + height / 2)) / h,
+                (100 * width) / w,
+                (100 * height) / h,
+              ],
+            ],
+          ];
         }),
       );
     },
