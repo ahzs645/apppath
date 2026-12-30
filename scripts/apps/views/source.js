@@ -1,0 +1,132 @@
+// Finds the code behind something on the phone.
+import { readScreen } from '../atlas/screen.js';
+
+const load = (name) =>
+  fetch(new URL(name, import.meta.url)).then((r) => (r.ok ? r.json() : Promise.reject(r)));
+let pins, swift;
+
+const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
+const area = (box) => box.width * box.height;
+
+// PGMaps' elements carry their own place, set when the app was built.
+function fromReact(view, x, y) {
+  const hit = view.document.elementFromPoint(x, y);
+  if (!hit) return null;
+  const found = view.appPathSource(hit);
+  if (!found.length) return null;
+  const el = found.find(({ node }) => node)?.node;
+  return {
+    box: (el && el.contains(hit) && area(el.getBoundingClientRect()) < 90000
+      ? el
+      : hit
+    ).getBoundingClientRect(),
+    label: clean(
+      hit.closest('[aria-label]')?.getAttribute('aria-label') || hit.innerText || hit.localName,
+    ).slice(0, 80),
+    places: () => found.slice(0, 12).map(({ place }) => place),
+    exact: true,
+  };
+}
+
+// Swift keeps no such record, so look up what the control says. A file which
+// has more of the screen's other words is more likely to have drawn it.
+export function findWords(label, others, { files, words }) {
+  const wanted = label.toLowerCase();
+  const all = others.join('\n').toLowerCase();
+  const weight = new Map();
+  const matches = [];
+  for (const [text, places] of Object.entries(words)) {
+    const plain = text.replaceAll(/\\\((?:[^()]|\([^()]*\))*\)/g, '\0').toLowerCase();
+    const parts = plain
+      .split('\0')
+      .map((part) => part.trim())
+      .filter((part) => /[a-z]{2}/.test(part));
+    if (!parts.length) continue;
+    const known = parts.every((part) => all.includes(part));
+    if (known) for (const [file] of places) weight.set(file, (weight.get(file) || 0) + 1);
+    const at = wanted.indexOf(parts[0]);
+    if (at < 0 || !parts.every((part) => wanted.includes(part))) continue;
+    // Whole words only, so that “Set” does not match “Settings”.
+    const edge = (i) => !/[a-z0-9]/.test(wanted[i] || ' ');
+    if (!edge(at - 1) || (!plain.includes('\0') && !edge(at + parts[0].length))) continue;
+    matches.push({ size: parts.join('').length, places });
+  }
+  return matches
+    .flatMap(({ size, places }) => places.map(([file, line]) => ({ size, file, line })))
+    .sort((a, b) => b.size - a.size || weight.get(b.file) - weight.get(a.file))
+    .slice(0, 8)
+    .map(({ file, line }) => files[file] + ':' + line);
+}
+function fromSwift(view, x, y) {
+  const doc = view.document;
+  const rows = [...doc.querySelectorAll('#app [aria-label], #app [role], #app button')]
+    .map((el) => ({
+      el,
+      box: el.getBoundingClientRect(),
+      text: clean(el.getAttribute('aria-label') || el.innerText),
+    }))
+    .filter(({ box, text }) => text && text !== 'SwiftUI content' && box.width > 1);
+  const tabs = readScreen(doc)
+    .filter(({ kind }) => kind === 'tab')
+    .map(({ el, name }) => ({ el, box: el.getBoundingClientRect(), text: name }));
+  const item = [...rows, ...tabs]
+    .filter(({ box }) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
+    .sort((a, b) => area(a.box) - area(b.box))[0];
+  if (!item) return null;
+  return {
+    box: item.box,
+    label: item.text.slice(0, 80),
+    places: async () =>
+      findWords(
+        item.text,
+        rows.map(({ text }) => text),
+        await (swift ||= load('swift-words.json')),
+      ),
+    exact: false,
+  };
+}
+export const sourceAt = (view, x, y) => (view.appPathSource ? fromReact : fromSwift)(view, x, y);
+
+export async function describePlace(place, app) {
+  pins ||= await load('sources.json');
+  const [, path, line] = place.match(/^(.*):(\d+)$/);
+  const id = app === 'TCGer' ? 'tcger' : 'pgmaps';
+  let from = pins[id],
+    file = path,
+    root = id;
+  if (path.startsWith('apppath/')) {
+    root = 'apppath';
+    from = pins.apppath;
+    file = path.slice(8);
+  } else if (path.startsWith('newer/')) {
+    file = path.slice(6);
+    from = { ...from, sha: pins.newer.find(({ match }) => new RegExp(match).test(file)).sha };
+  }
+  const nested = pins.nested.find(({ folder }) => root === 'pgmaps' && file.startsWith(folder));
+  if (nested) {
+    file = file.slice(nested.folder.length);
+    from = nested;
+  }
+  const local = pins.local?.roots[root];
+  // The computer that runs the hot reload server has the file itself.
+  const live =
+    local && (root === 'apppath' || pins.local.live.includes(id)) && !path.startsWith('newer/') && !nested;
+  return {
+    name: file,
+    line: Number(line),
+    href: live
+      ? `${pins.local.editor}://file${encodeURI(local + '/' + file)}:${line}`
+      : `https://github.com/${from.repo}/blob/${from.sha}/${encodeURI(file)}#L${line}`,
+    text: live
+      ? './lab/hot/source?' + new URLSearchParams({ app: id, path })
+      : `https://raw.githubusercontent.com/${from.repo}/${from.sha}/${encodeURI(file)}`,
+    live,
+  };
+}
+export async function readLines({ text, line }, around = 4) {
+  const response = await fetch(text);
+  if (!response.ok) throw Error('The code could not be loaded');
+  const lines = (await response.text()).split('\n');
+  const first = Math.max(1, line - around);
+  return lines.slice(first - 1, line + around).map((value, i) => ({ number: first + i, value }));
+}

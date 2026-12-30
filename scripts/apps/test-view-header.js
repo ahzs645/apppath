@@ -33,6 +33,7 @@ try {
         });
       if (/^\/lab\/views\/[a-z-]+\.(css|js)$/.test(path))
         return route.fulfill({ path: 'scripts/apps' + path.slice(4) });
+      if (path === '/lab/atlas/screen.js') return route.fulfill({ path: 'scripts/apps/atlas/screen.js' });
       if (path.endsWith('.wasm.gz')) return route.fulfill({ status: 404, body: '' });
       if (path === '/lab/pgmaps-uikit/' || path === '/lab/tcger-ios/')
         return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Fixture</title>' });

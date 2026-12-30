@@ -19,7 +19,9 @@ async function compile(url) {
 
 export function galleryPrograms(load = compile) {
   const pending = new Map();
-  return function prepare(frame, app) {
+  prepare.forget = (app) => pending.delete(app);
+  return prepare;
+  function prepare(frame, app) {
     const path = programs.get(app);
     if (!path || typeof structuredClone !== 'function' || typeof WebAssembly !== 'object') return;
     if (!pending.has(app)) {
@@ -32,5 +34,5 @@ export function galleryPrograms(load = compile) {
       pending.set(app, program);
     }
     frame.appPathSwift = { app, program: pending.get(app) };
-  };
+  }
 }

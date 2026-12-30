@@ -1,22 +1,11 @@
-import * as icons from 'lucide-react';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-const names =
-  'Album ArrowLeft ArrowUpRight BookOpen Camera Check ChevronRight CirclePlus Ellipsis Heart House Layers Library Pencil RefreshCw Search Settings SlidersHorizontal X Compass Map Grid2x2 Bookmark LocateFixed Plus Info ChevronDown Ruler Route List Folder Bus Utensils Trees Zap Mountain School Wind Sun Droplet Globe Minus MapPin Download ChartBar Share Navigation Scan Crosshair Circle SquareParking CircleX Trash2 Clock Star Footprints Image Inbox HardDrive CloudRain Building2'.split(
-    ' ',
-  );
-import { symbols } from './symbols.js';
-const iconNames = [...new Set([...names, ...Object.values(symbols)])];
-for (const name of iconNames) if (!icons[name]) throw Error('Missing Lucide icon ' + name);
-const iconData = Object.fromEntries(
-  iconNames.map((name) => [name, renderToStaticMarkup(createElement(icons[name], { size: 72 }))]),
-);
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { deviceBundle, deviceStyles, glassStyles, hostBundle, iconData } from './host-bundle.js';
 import { buildAtlas } from './atlas/build.js';
 import { buildPlayground } from './playground/build.js';
 import { readFileSync as read, writeFileSync as write, copyFileSync as cp, mkdirSync } from 'node:fs';
+
 const base = process.env.APPPATH_HOST_OUT || 'dist/pages/lab',
   shared = base + '/mobile';
 mkdirSync(shared, { recursive: true });
@@ -39,17 +28,8 @@ await build({
 cp('scripts/apps/node_modules/canvaskit-wasm/bin/canvaskit.wasm',shared+'/canvaskit.wasm');
 cp('scripts/apps/uikit-boot.js', shared + '/uikit-boot.js');
 cp('scripts/apps/node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2',shared+'/Inter.woff2');
-await build({
-  entryPoints:['scripts/apps/controls/device.js'],
-  bundle:true,
-  target:'es2022',
-  format:'iife',
-  globalName:'AppPathDevice',
-  minify:true,
-  outfile: shared+'/device.js',
-});
-write(shared+'/device.css',['controls/typography','controls/material','controls/device','controls/keyboard','controls/inset','controls/presentation','controls/pg-lists','controls/glass-optics']
-  .map(name=>read('scripts/apps/'+name+'.css','utf8')).join('\n'));
+await build({ ...deviceBundle, outfile: shared + '/device.js' });
+write(shared + '/device.css', deviceStyles());
 // The route planner and the terrain viewer read different portions of
 // each hill. Ship the full set of indexed geodata for both experiences.
 const pgSource = resolve(process.env.MOBILE_SOURCES || '.sources/mobile', 'pgmaps');
@@ -74,55 +54,13 @@ for (const name of ['NOTICE.md', 'LICENSE'])
 for (const mode of ['uikit', 'web', 'peach']) {
   const op = mode === 'peach',
     kit = mode === 'uikit';
-  await build({
-    entryPoints: ['scripts/apps/host.jsx'],
-    outfile: shared + '/' + mode + '.js',
-    format: 'iife',
-    bundle: true,
-    jsx: 'automatic',
-    minify: true,
-    define: {
-      global: 'globalThis',
-      ICON_DATA: JSON.stringify(iconData),
-      SKI_ASSETS: JSON.stringify(skiAssets),
-      PEACH: String(op),
-      'process.env.NODE_ENV': '"production"',
-    },
-    plugins: op
-      ? [
-          {
-            name: 'peach',
-            setup(b) {
-              b.onResolve(
-                { filter: /^(react|react\/jsx-runtime|react-native-web|react-dom|react-dom\/client)$/ },
-                ({ path }) => ({ path, namespace: 'op' }),
-              );
-              b.onLoad({ filter: /.*/, namespace: 'op' }, ({ path }) => ({
-                contents:
-                  'module.exports=globalThis.__OPENPEACH_HOST_MODULES__[' +
-                  JSON.stringify(path === 'react-native-web' ? 'react-native' : path) +
-                  ']||{}',
-              }));
-            },
-          },
-        ]
-      : kit
-        ? [
-            {
-              name: 'uikitweb',
-              setup(b) {
-                b.onResolve({ filter: /^react-native-web$/ }, ({ importer }) => {
-                  if (!importer.endsWith('/uikit.jsx')) return { path: resolve('scripts/apps/uikit.jsx') };
-                });
-              },
-            },
-          ]
-        : [],
-  });
+  await build({ ...hostBundle(mode, skiAssets), outfile: shared + '/' + mode + '.js' });
   for (const app of ['tcger', 'pgmaps']) {
     const target = base + '/' + app + '-' + mode;
     mkdirSync(target, { recursive: true });
     const tags =
+      // The phone's settings wrap matchMedia, fetch and Worker, so they come first.
+      (kit ? '<script src="../mobile/device.js"></script>' : '') +
       '<link rel="stylesheet" href="../material.css"><link rel="stylesheet" href="../mobile/glass.css"><script>window.mobileBase=new URL("../' +
       app +
       '-web/",location.href).href</script>' +
@@ -131,7 +69,7 @@ for (const mode of ['uikit', 'web', 'peach']) {
           '<link rel="stylesheet" href="../mobile/maplibre-gl.css"><script src="../mobile/maplibre-gl.js"></script>'
         : '') +
       (kit
-        ? '<link rel="stylesheet" href="../mobile/device.css"><div id="status" role="status">Starting UIKitWeb…</div><script src="../mobile/device.js"></script><script type="module" src="../mobile/uikit-boot.js"></script>'
+        ? '<link rel="stylesheet" href="../mobile/device.css"><div id="status" role="status">Starting UIKitWeb…</div><script type="module" src="../mobile/uikit-boot.js"></script>'
         : '<script src="../mobile/' + mode + '.js"></script>');
     let html =
       '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
@@ -157,7 +95,7 @@ for (const mode of ['uikit', 'web', 'peach']) {
 }
 const playground = await buildPlayground(resolve(base, '..'), iconData);
 buildAtlas(resolve(base, '..'));
-write(shared + '/glass.css', read('scripts/apps/glass.css','utf8') + '\n' + read('scripts/apps/controls/controls.css','utf8'));
+write(shared + '/glass.css', glassStyles());
 // Keep notices beside the static application, including dependencies embedded by esbuild.
 const included = new Set([
   '@fontsource-variable/inter',

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { catalogue, launchers } from './build.js';
+import { catalogue, launchers, variantFiles, viewerFiles } from './build.js';
 import inventory from '../pgmaps/inventory.cjs';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
@@ -24,12 +24,9 @@ assert.deepEqual(load('lab/views/catalogue.json'), expected, 'Reassemble the pub
 assert.match(read('index.html').toString(), /href="\.\/AppPath-Views\.html"/);
 for (const [publicFile, original] of [
   ['AppPath-Views.html', 'index.html'],
-  ['lab/views/views.css', 'views.css'],
-  ['lab/views/views.js', 'views.js'],
-  ['lab/views/ready.js', 'ready.js'],
-  ['lab/views/credits.js', 'credits.js'],
-  ['lab/views/programs.js', 'programs.js'],
-  ['lab/views/ride.js', 'ride.js'],
+  ...viewerFiles.map((file) => ['lab/views/' + file, file]),
+  ...variantFiles.map((file) => ['lab/variants/' + file, '../variants/' + file]),
+  ['lab/atlas/screen.js', '../atlas/screen.js'],
   ['lab/pgmaps/ride-support.js', '../pgmaps/ride-support.js'],
   ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
   ['lab/tcger-ios/index.html', '../ios/index.html'],

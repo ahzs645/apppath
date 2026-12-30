@@ -8,6 +8,8 @@ export function isVisible(doc, row) {
   if (shortcut === 'manual') return 'manual';
   if (row.id.startsWith('ski-last-spike') && doc.querySelector('[data-testid="ride-graphics-error"]')) return 'manual';
   if (row.url.includes('ap-view=') && shortcut !== 'ready') return;
+  // Its React Native app, which only the hot reload server lists.
+  if (row.id === 'tcger-native') return doc.getElementById('mobile')?.childElementCount && 'ready';
   if (row.app === 'TCGer') return doc.querySelector('#app canvas') && 'ready';
   const root = doc.getElementById('mobile');
   if (!root?.childElementCount || doc.defaultView.appPathUIKit?.name !== 'UIKitWeb') return;

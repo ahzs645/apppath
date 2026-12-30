@@ -104,8 +104,25 @@ function OnlineDocument({ source, style, onMessage }) {
     </Native.View>
   );
 }
+// iOS scales text with the reader's setting. React Native reports the scale
+// with the window's size.
+const phone = PEACH ? undefined : window.AppPathDevice?.settings;
+const withScale = (size) => (phone ? { ...size, fontScale: phone.fontScale() } : size);
+function useWindowDimensions() {
+  R.useSyncExternalStore(phone?.subscribe ?? (() => noop), phone?.fontScale ?? (() => 1));
+  return withScale(Native.useWindowDimensions());
+}
 const rn = {
   ...Native,
+  ...(phone && {
+    useWindowDimensions,
+    Dimensions: Object.assign(Object.create(Native.Dimensions), {
+      get: (name) => withScale(Native.Dimensions.get(name)),
+    }),
+    PixelRatio: class extends Native.PixelRatio {
+      static getFontScale = phone.fontScale;
+    },
+  }),
   ...(!PEACH && mapsApp && { findNodeHandle: findTerrainHandle }),
   useColorScheme: !PEACH && document.documentElement.dataset.storeView
     ? ()=>document.documentElement.dataset.appearance : Native.useColorScheme,
@@ -261,14 +278,35 @@ function StatusBar({style='auto',hidden=false}){
   },[style,hidden]);
   return <span hidden data-ios-status={hidden?'hidden':style}/>;
 }
+// The bundles name the place in the source of each element. Remember it by
+// the element's props, which React keeps on the fibre behind a DOM node.
+const places = new WeakMap();
+const render = !PEACH && mapsApp
+  ? { ...jsx, jsx: nativeVisibility(jsx.jsx), jsxs: nativeVisibility(jsx.jsxs) }
+  : jsx;
+function jsxDEV(type, props, key, many, place) {
+  const element = (many ? render.jsxs : render.jsx)(type, props, key);
+  if (place && element?.props) places.set(element.props, place);
+  return element;
+}
+// The elements around a DOM node, nearest first.
+if (!PEACH)
+  window.appPathSource = (node) => {
+    const key = Object.keys(node).find((name) => name.startsWith('__reactFiber$'));
+    const found = [];
+    for (let fibre = node[key]; fibre; fibre = fibre.return) {
+      const place = fibre.memoizedProps && places.get(fibre.memoizedProps);
+      if (place && found.at(-1)?.place !== place) found.push({ place, node: fibre.stateNode });
+    }
+    return found.map(({ place, node }) => ({ place, node: node instanceof Element ? node : null }));
+  };
 window.AppPathModules = {
   ...services,
   'expo-status-bar': { StatusBar },
   'lucide-react-native': lucide,
   react: R,
-  'react/jsx-runtime': !PEACH && mapsApp
-    ? { ...jsx, jsx: nativeVisibility(jsx.jsx), jsxs: nativeVisibility(jsx.jsxs) }
-    : jsx,
+  'react/jsx-runtime': render,
+  'react/jsx-dev-runtime': { Fragment: jsx.Fragment, jsxDEV },
   'react-native': rn,
   'react-native-safe-area-context': safeModule,
   'react-native-svg': Object.assign(Svg, svg, { __esModule: true, default: Svg, Svg }),

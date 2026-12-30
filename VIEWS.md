@@ -7,19 +7,20 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 - Use **Play** to step through the filtered list. It waits for the current screen to open. A tap, keypress or scroll in the phone pauses playback. **Check view** means the viewer could not confirm readiness. Inspect the phone and use Reload to retry.
 - Use the arrows to step manually. Outside the embedded app, `/` focuses search, Enter opens the first result, and Escape closes the mobile list.
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
+- **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, record and replay, code and network. Its choices and recordings can be shared as links.
 - To compare renderers side by side, use the [renderer lab](https://projects.ahmadjalil.com/apppath/lab/). The [PGMaps guide](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) also includes captured starting screens.
 
 ## What the catalogue counts
 
-| Public target | Destinations | How they are reached |
-| --- | ---: | --- |
-| PGMaps app and catalogue | 105 | 75 app destinations including 44 views opened from a parent, plus 30 map choices |
-| PGMaps projects | 159 | 63 stories, 10 research packs, 1 climate map and 85 Index Lab presets |
-| PGMaps story modes | 63 | 62 full maps and one flat flight map |
-| PGMaps chapters | 329 | Numbered destinations across the 62 chapter readers |
-| TCGer iOS preview | 80 | 36 sample screens, 15 navigation paths and 29 additional search cases |
-| TCGer card picker | 72 | 8 first choices and 64 ordered pairs, including 8 repeated choices |
-| **Total** | **808** | **656 PGMaps and 152 TCGer** |
+| Public target            | Destinations | How they are reached                                                             |
+| ------------------------ | -----------: | -------------------------------------------------------------------------------- |
+| PGMaps app and catalogue |          105 | 75 app destinations including 44 views opened from a parent, plus 30 map choices |
+| PGMaps projects          |          159 | 63 stories, 10 research packs, 1 climate map and 85 Index Lab presets            |
+| PGMaps story modes       |           63 | 62 full maps and one flat flight map                                             |
+| PGMaps chapters          |          329 | Numbered destinations across the 62 chapter readers                              |
+| TCGer iOS preview        |           80 | 36 sample screens, 15 navigation paths and 29 additional search cases            |
+| TCGer card picker        |           72 | 8 first choices and 64 ordered pairs, including 8 repeated choices               |
+| **Total**                |      **808** | **656 PGMaps and 152 TCGer**                                                     |
 
 A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 
@@ -69,7 +70,7 @@ for (const { id, title, url } of rows) {
 JS
 ```
 
-For a local checkout use `catalogue()` from [build.js](scripts/apps/views/build.js). The generator combines the [PGMaps inventory](scripts/apps/pgmaps/inventory.cjs), [chapter titles](scripts/apps/views/story-titles.json) and [TCGer samples](scripts/apps/views/library.json). The app accepts fixed starter actions for known IDs. The address cannot supply arbitrary JavaScript, tap coordinates or an external frame URL.
+For a local checkout use `catalogue()` from [build.js](scripts/apps/views/build.js). The generator combines the [PGMaps inventory](scripts/apps/pgmaps/inventory.cjs), [chapter titles](scripts/apps/views/story-titles.json) and [TCGer samples](scripts/apps/views/library.json). The app accepts fixed starter actions for known IDs. The address cannot supply arbitrary JavaScript or an external frame URL. A [recording link](scripts/apps/TOOLS.md#record) can hold taps and text, which run only after the person presses Play.
 
 ### Check a section in batches
 
@@ -159,11 +160,11 @@ The [live verifier](scripts/pages/verify-live.py) compares public responses with
 
 The [research guide](scripts/apps/research/README.md) describes the larger local viewer, recorded actions, shortest paths, isolated SwiftUI samples and build instructions. Its HTML has the same name as the public entry point. Keep generated research builds, raw app sources, captures, archives, reference fonts and trace data outside the Pages tree. The published viewer builds directly from public metadata and openable app routes.
 
-| Question | Evidence and reproduction |
-| --- | --- |
-| Where do fonts and glass still differ? | [Label bounds, frame colours and release comparisons](scripts/apps/research/appearance.md) |
-| Which controls lead to other screens? | [Exploration research](scripts/apps/research/walk/RELATED.md), [SwiftUI interaction audit](scripts/apps/research/walk/IOS-COVERAGE.md) |
-| What has only been found in source or compiled? | [Source inventory](scripts/apps/research/walk/source-swift.md), [view availability](scripts/apps/research/walk/source-availability.md) |
-| Which inputs yield different results? | [TCGer search cases](scripts/apps/research/walk/uikit-search.md), [PGMaps gestures and well filters](scripts/apps/research/walk/pg-coverage.md) |
+| Question                                        | Evidence and reproduction                                                                                                                       |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where do fonts and glass still differ?          | [Label bounds, frame colours and release comparisons](scripts/apps/research/appearance.md)                                                      |
+| Which controls lead to other screens?           | [Exploration research](scripts/apps/research/walk/RELATED.md), [SwiftUI interaction audit](scripts/apps/research/walk/IOS-COVERAGE.md)          |
+| What has only been found in source or compiled? | [Source inventory](scripts/apps/research/walk/source-swift.md), [view availability](scripts/apps/research/walk/source-availability.md)          |
+| Which inputs yield different results?           | [TCGer search cases](scripts/apps/research/walk/uikit-search.md), [PGMaps gestures and well filters](scripts/apps/research/walk/pg-coverage.md) |
 
 A source declaration, a linked Swift body, an isolated sample, a captured session and a successful live launch are different evidence. The local tools track those distinctions. Use real hardware for final sign-off on native appearance, hardware access and system services.

@@ -1,0 +1,17 @@
+{
+  "tcger": { "repo": "ahzs645/TCGer", "sha": "4a67a93699ebf881eafa8128bb114947e2b3d329" },
+  "pgmaps": { "repo": "ahzs645/PGMaps", "sha": "b861bd0c742815acb2d022b53928dec94282ca4c" },
+  "apppath": { "repo": "ahzs645/apppath", "sha": "main" },
+  "newer": [
+    {
+      "match": "^(apps/mobile/src/projects/(book|explorerData)\\.ts|src/maps/project-explorer/|src/lib/projectTypes|scripts/)",
+      "sha": "98737b46e63b1fbe61480222046eab83a78585af"
+    },
+    { "match": "", "sha": "125fe8ab9d2ff4c1beb94cf38fb18b33f5cfea97" }
+  ],
+  "nested": [
+    { "folder": "packages/geo-toolkit/", "repo": "ahzs645/geo-toolkit", "sha": "bc68d0942ff3e59bb4ca4cf6c2ee047d3d560fb9" },
+    { "folder": "vendor/hart-ski-hill/", "repo": "ahzs645/hart-ski-hill", "sha": "fb8fd136023233b9b58d4a59156f05483c442d8a" },
+    { "folder": "vendor/spinnerwheel/", "repo": "ahzs645/spinnerwheel-demo", "sha": "d6cf0491b96395c401fd4ed8743be5c158886a51" }
+  ]
+}

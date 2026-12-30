@@ -42,7 +42,8 @@ function Text({style,...props}){
   const inset=React.useContext(SheetScale)<1;
   const heading=inset && props.dataSet?.iosHeading;
   const bar=React.useContext(ToolbarContext);
-  return <SystemText {...props} style={adaptive ? [{color:palette.ink,fontSize:17},style,
+  // iOS keeps the text of a bar at its usual size.
+  return <SystemText allowFontScaling={bar?false:undefined} {...props} style={adaptive ? [{color:palette.ink,fontSize:17},style,
     heading && {fontSize:17,fontWeight:'500'},inset && bar && {fontWeight:'600'}]:style}/>;
 }
 const ToolbarContext=React.createContext(false);
@@ -774,7 +775,7 @@ function InlineNavigation({controls,name}) {
       minHeight:44,marginHorizontal:16,marginBottom:2}}>
       {side(true)}
       <View style={{flex:1,minWidth:0,alignItems:'center',justifyContent:'center'}}>
-        {principal || (!!name && <Text numberOfLines={1} style={{fontSize:17,fontWeight:'600',textAlign:'center',letterSpacing:inset?undefined:-.52}}>{name}</Text>)}
+        {principal || (!!name && <Text numberOfLines={1} allowFontScaling={false} style={{fontSize:17,fontWeight:'600',textAlign:'center',letterSpacing:inset?undefined:-.52}}>{name}</Text>)}
       </View>
       {side(false)}
     </View>

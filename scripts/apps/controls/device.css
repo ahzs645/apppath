@@ -387,10 +387,10 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-heading] {
   margin: 0 20px !important;
   color: var(--catalogue-heading) !important;
-  font-size: 17px !important;
+  font-size: calc(17px * var(--ap-text, 1)) !important;
   font-weight: 500 !important;
   letter-spacing: -.23px !important;
-  line-height: calc(61px / 3) !important;
+  line-height: calc(61px / 3 * var(--ap-text, 1)) !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-group] {
   gap: 0 !important;

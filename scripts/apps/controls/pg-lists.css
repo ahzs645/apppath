@@ -31,9 +31,9 @@ html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[
     margin: 0 20px !important;
     top: 2px;
     color: var(--list-secondary) !important;
-    font-size: 19px !important;
+    font-size: calc(19px * var(--ap-text, 1)) !important;
     font-weight: 600 !important;
-    line-height: 24px !important;
+    line-height: calc(24px * var(--ap-text, 1)) !important;
     letter-spacing: var(--list-heading-spacing) !important;
   }
   & [data-ios-group]:not(:has(> [data-ios-bare])) {
@@ -49,20 +49,20 @@ html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[
   & [data-ios-row][data-ios-subtitle] > div {gap: 2px !important}
   & [data-ios-row] > div > [dir]:first-child,
   & [data-ios-group] > [dir] {
-    font-size: 19px !important;
-    line-height: 24px !important;
+    font-size: calc(19px * var(--ap-text, 1)) !important;
+    line-height: calc(24px * var(--ap-text, 1)) !important;
     letter-spacing: var(--list-spacing) !important;
   }
   & [data-ios-group] > [dir] {
     padding-block: 14.5px;
-    line-height: 26px !important;
+    line-height: calc(26px * var(--ap-text, 1)) !important;
     text-wrap: pretty;
   }
   & [data-ios-footer] {margin-top: -4px}
   & [data-ios-footer] > [dir] {
     color: var(--list-secondary) !important;
-    font-size: 15px !important;
-    line-height: 22px !important;
+    font-size: calc(15px * var(--ap-text, 1)) !important;
+    line-height: calc(22px * var(--ap-text, 1)) !important;
     letter-spacing: -.18px !important;
   }
   & [data-ios-group] > :is([data-ios-row], .ap-picker):not(:last-child)::after {
@@ -159,8 +159,8 @@ html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"]
     justify-content: flex-start;
     gap: 6px;
     color: var(--list-accent);
-    font-size: 19px;
-    line-height: 24px;
+    font-size: calc(19px * var(--ap-text, 1));
+    line-height: calc(24px * var(--ap-text, 1));
     letter-spacing: var(--list-spacing);
   }
   & .ap-picker > svg {opacity: 1}

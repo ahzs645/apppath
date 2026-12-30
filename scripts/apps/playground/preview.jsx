@@ -1,6 +1,6 @@
 // Runs inside a sandboxed frame without an origin. It cannot read the site's
 // storage or the page around it. Code arrives by message.
-import { Refresh } from './refresh.js';
+import { Refresh, sign } from './refresh.js';
 import * as React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { createRoot } from 'react-dom/client';
@@ -73,12 +73,7 @@ function run(code) {
         .join(', ')}.`,
     );
   };
-  const register = (type, name, hooks) => {
-    if (typeof type !== 'function' && typeof type !== 'object') return;
-    Refresh.register(type, name);
-    if (typeof type === 'function') Refresh.setSignature(type, hooks);
-  };
-  new Function('require', 'exports', 'module', '$refresh', code)(require, exports, { exports }, register);
+  new Function('require', 'exports', 'module', '$refresh', code)(require, exports, { exports }, sign);
   const App = exports.default;
   if (!App) throw Error('Export a component: export default function App() { … }');
   const known =
