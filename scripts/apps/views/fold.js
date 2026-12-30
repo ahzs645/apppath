@@ -1,15 +1,19 @@
-// Draws a phone that folds round a live app. The app stays flat and facing you,
-// so it keeps working at every angle, while the phone's outline, a blur and a
-// shadow turn with the half that moves. The way of showing this comes from
-// jadon7's iphone-duo (MIT, https://github.com/chuspeeism/iphone-duo). This is
-// our own drawing of it, without its model or pictures. In a recording of iOS
-// 27.1 the picture is blurred only while the phone moves, so it is here too.
+import { createBend } from './bend.js';
+
+// Draws a phone that folds round a live app, as a recording of iOS 27.1 shows
+// it. While the hinge moves, the app stays flat and facing you, like a view
+// through a window. The half that moves is out of focus and dark towards its
+// outer edge, and the screen that comes on wakes from black. At rest the app
+// comes into focus from the hinge outward and lies on the tilted panel.
+// The flat picture with a blur and a shade was first seen in jadon7's iphone-duo
+// (MIT, https://github.com/chuspeeism/iphone-duo). This is our own drawing,
+// without its code, model or pictures.
 //
 // Points here have the hinge at 0, 0. With the phone open the half with the
 // rear camera is on the right and stays still. `angle` is 0 closed, 180 open.
-const body = { half: 497, height: 710, corner: 74, spine: 7 };
+export const body = { half: 497, height: 710, corner: 74, spine: 7 };
 // The cover screen starts this far from the hinge.
-const coverAt = 17;
+export const coverAt = 17;
 // Your eye is this many points away.
 const eye = 497 * 7;
 export const postures = { closed: 0, partial: 120, open: 180 };
@@ -21,7 +25,7 @@ const smooth = (n) => n * n * (3 - 2 * n);
 
 // The outline of a rounded box as many short lines. Corners run clockwise from
 // the top left.
-function outline(x, y, width, height, [a, b, c, d]) {
+export function outline(x, y, width, height, [a, b, c, d]) {
   const points = [];
   const corner = (cx, cy, r, from) => {
     const steps = r ? 12 : 0;
@@ -86,6 +90,15 @@ export function foldShape(device, angle, turned = false) {
     leaf: leaf.map(place),
     spine: spine.map(place),
     away,
+    // Where the half that moves lies, for bend.js.
+    lie: {
+      turn,
+      eye: [0, 0, eye],
+      turned,
+      hinge: onCover ? -coverAt : w / 2,
+      sign: onCover ? 1 : -1,
+      middle: (onCover ? ch : h) / 2,
+    },
     // In points from the app's left edge, or its top edge when it is turned.
     shade: { from: start, to: start + edge - (onCover ? coverAt : 0) },
   };
@@ -99,14 +112,79 @@ const svg = (name, attributes) => {
 };
 // The blur grows towards the edge that moves. Each layer starts further out.
 const blurs = [
-  [4, 0, 0.45],
-  [14, 0.18, 0.7],
-  [40, 0.42, 1],
+  [6, 0, 0.12],
+  [16, 0.08, 0.5],
+  [44, 0.3, 1],
 ];
+// The picture reaches this far past the app's edges, where the panel is taller.
+const past = 110;
+
+// The blur, the shade and the waking screen, over the app in `glass`.
+export function createShades(glass) {
+  const layers = blurs.map(() => document.createElement('i'));
+  const shadow = document.createElement('i');
+  const wake = document.createElement('i');
+  const all = [...layers, shadow, wake];
+  for (const el of all) {
+    el.className = 'fold-shade';
+    el.setAttribute('aria-hidden', 'true');
+  }
+  let lit,
+    woke = -1000;
+  return {
+    // `shade` says where the half that moves starts and ends, in points.
+    draw({ shade: { from, to, room: most = past }, away, onCover }, turned, scale, moving) {
+      if (!glass.contains(shadow)) glass.append(...all);
+      const direction = turned ? 'to bottom' : 'to right';
+      // Turned round, the bent half can be seen far outside the app's own box.
+      const room = Math.max(most, past - from, past - to) * scale;
+      // Gradients run from the left or the top, so swap one that runs back.
+      const gradient = (stops) => {
+        const list = stops.map(([colour, along]) => [colour, (from + (to - from) * along) * scale + room]);
+        if (to < from) list.reverse();
+        return `linear-gradient(${direction},${list.map(([c, at]) => c + ' ' + at.toFixed(1) + 'px').join(',')})`;
+      };
+      for (const el of all) el.style.inset = -room + 'px';
+      blurs.forEach(([size, near, far], i) => {
+        const { style } = layers[i];
+        const amount = away * moving;
+        style.display = amount < 0.01 ? 'none' : '';
+        if (amount < 0.01) return;
+        style.backdropFilter = style.webkitBackdropFilter = `blur(${(size * amount * scale).toFixed(1)}px)`;
+        style.maskImage = style.webkitMaskImage = gradient([
+          // It comes into focus from the hinge outward.
+          ['transparent', near + (1 - near) * (1 - moving) * 0.6],
+          ['#000', far + (1 - moving) * 0.6],
+        ]);
+      });
+      shadow.style.display = away < 0.001 ? 'none' : '';
+      const dark = (n) => `rgb(0 0 0/${clamp(n).toFixed(3)})`;
+      shadow.style.background = gradient([
+        ['transparent', 0],
+        [dark(away * (0.1 + 0.08 * moving)), 0.04],
+        [dark(away * (0.16 + 0.29 * moving)), 0.5],
+        [dark(0.2 * Math.min(1, away * 5) + away * (0.2 + 1.2 * moving)), 1],
+      ]);
+      // The other screen comes on once it faces you.
+      const now = performance.now();
+      if (lit !== undefined && lit !== onCover && moving) woke = now;
+      lit = onCover;
+      const since = now - woke - 160;
+      const asleep = !moving ? 0 : since < 0 ? 1 : 0.55 * clamp(1 - since / 280);
+      wake.style.display = asleep ? '' : 'none';
+      wake.style.background = dark(asleep);
+    },
+    remove() {
+      lit = undefined;
+      for (const el of all) el.remove();
+    },
+  };
+}
 
 // `host` is the box of the app's screen and `glass` the element that holds it.
 // The layers sit beside the app inside `glass`, whose outline clips them all.
 export function createFold(host, glass) {
+  const bend = createBend(glass);
   const picture = svg('svg', { class: 'fold-body', 'aria-hidden': 'true' });
   const parts = Object.fromEntries(
     ['half', 'spine', 'leaf'].map((name) => [
@@ -114,26 +192,20 @@ export function createFold(host, glass) {
       picture.appendChild(svg('path', { class: 'fold-' + name })),
     ]),
   );
-  const layers = blurs.map(() => document.createElement('i'));
-  const shadow = document.createElement('i');
+  const shades = createShades(glass);
   const crease = document.createElement('i');
-  const wake = document.createElement('i');
-  const shades = [...layers, shadow, crease, wake];
-  for (const el of shades) {
-    el.className = 'fold-shade';
-    el.setAttribute('aria-hidden', 'true');
-  }
-  let lit,
-    woke = -1000;
+  crease.className = 'fold-shade';
+  crease.setAttribute('aria-hidden', 'true');
   return {
     // `moving` runs from 1, on the way, to 0, at rest. `flat` lays a phone that
-    // is partly open out, with the fold marked as Apple's diagrams do.
-    draw(device, angle, turned, scale, { moving = 0, flat = false } = {}) {
+    // is partly open out, with the fold marked as Apple's diagrams do. `level`
+    // keeps the picture as the app has it, for marks that are drawn over it.
+    draw(device, angle, turned, scale, { moving = 0, still = true, flat = false, level = false } = {}) {
       const bent = flat && postureOf(angle) === 'partial';
       const shape = foldShape(device, bent ? 180 : angle, turned);
       if (!host.contains(picture)) {
         host.prepend(picture);
-        glass.append(...shades);
+        glass.append(crease);
       }
       const middle = shape.size[turned ? 1 : 0] / 2;
       crease.style.display = bent ? '' : 'none';
@@ -165,47 +237,21 @@ export function createFold(host, glass) {
           .map(([x, y]) => (x * scale).toFixed(2) + 'px ' + (y * scale).toFixed(2) + 'px')
           .join(',') +
         ')';
-      const { from, to } = shape.shade;
-      const direction = turned ? 'to bottom' : 'to right';
-      // Gradients run from the left or the top, so swap one that runs back.
-      const gradient = (stops) => {
-        const list = stops.map(([colour, along]) => [colour, (from + (to - from) * along) * scale]);
-        if (to < from) list.reverse();
-        return `linear-gradient(${direction},${list.map(([c, at]) => c + ' ' + at.toFixed(1) + 'px').join(',')})`;
-      };
       glass.style.clipPath = clip;
-      blurs.forEach(([size, near, far], i) => {
-        const { style } = layers[i];
-        const amount = shape.away * moving;
-        style.display = amount < 0.01 ? 'none' : '';
-        if (amount < 0.01) return;
-        style.backdropFilter = style.webkitBackdropFilter = `blur(${(size * amount * scale).toFixed(1)}px)`;
-        style.maskImage = style.webkitMaskImage = gradient([
-          ['transparent', near],
-          ['#000', far],
-        ]);
-      });
-      shadow.style.display = shape.away < 0.001 ? 'none' : '';
-      const dark = (n) => `rgb(0 0 0/${clamp(n).toFixed(3)})`;
-      shadow.style.background = gradient([
-        ['transparent', 0],
-        [dark(shape.away * (0.1 + 0.08 * moving)), 0.04],
-        [dark(shape.away * (0.16 + 0.29 * moving)), 0.5],
-        [dark(0.2 * Math.min(1, shape.away * 5) + shape.away * (0.2 + 1.2 * moving)), 1],
-      ]);
-      // The other screen comes on once it faces you.
-      const now = performance.now();
-      if (lit !== undefined && lit !== shape.onCover && moving) woke = now;
-      lit = shape.onCover;
-      const asleep = moving ? clamp(1 - (now - woke - 120) / 300) : 0;
-      wake.style.display = asleep ? '' : 'none';
-      wake.style.background = dark(asleep);
+      const tilted = !flat && shape.away > 0.001;
+      const eased = smooth(1 - moving);
+      const side = -past * scale + 'px';
+      const half = shape.onCover ? side : turned ? `${side} ${side} 50%` : `${side} 50% ${side} 0`;
+      bend.draw(shape.lie, shape.size, half, scale, tilted && !level && (still || moving) ? eased : 0, still);
+      shades.draw(shape, turned, scale, moving);
       return shape;
     },
     remove() {
       if (!host.contains(picture)) return;
-      lit = undefined;
-      for (const el of [picture, ...shades]) el.remove();
+      picture.remove();
+      crease.remove();
+      shades.remove();
+      bend.remove();
       delete host.dataset.fold;
       glass.style.clipPath = '';
     },
@@ -231,6 +277,7 @@ export function createHinge(step, reduced) {
     calm,
     moved = 0,
     moving = 0,
+    still = true,
     playing = false;
   const stop = () => {
     cancelAnimationFrame(frame);
@@ -238,13 +285,15 @@ export function createHinge(step, reduced) {
   };
   // The picture clears once the phone rests.
   function settle(now) {
-    if (now - moved > 120) moving = reduced() ? 0 : Math.min(moving, clamp(1 - (now - moved - 120) / 380));
+    still = now - moved > 120;
+    if (still) moving = reduced() ? 0 : Math.min(moving, clamp(1 - (now - moved - 120) / 380));
     step(at);
-    calm = moving ? requestAnimationFrame(settle) : undefined;
+    calm = moving || !still ? requestAnimationFrame(settle) : undefined;
   }
   const show = (angle) => {
     if (at !== undefined && angle !== at) {
       moved = performance.now();
+      still = false;
       moving = reduced() ? 0 : Math.min(1, moving + 0.12);
       calm ??= requestAnimationFrame(settle);
     }
@@ -268,6 +317,9 @@ export function createHinge(step, reduced) {
     },
     get moving() {
       return moving;
+    },
+    get still() {
+      return still;
     },
     get playing() {
       return playing;

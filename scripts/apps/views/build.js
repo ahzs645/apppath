@@ -1,5 +1,6 @@
 // This build has no dependency on dist/new, device captures or account data.
 // The public phone loads real app routes. Only reviewed IDs select a shortcut.
+import { buildSync } from 'esbuild';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -60,7 +61,13 @@ export function catalogue({ instant = false } = {}) {
   if (instant)
     for (const name of sampleScreens())
       add({
-        id: 'instant-' + name.normalize('NFD').replace(/[^\w ]/g, '').toLowerCase().replaceAll(' ', '-'),
+        id:
+          'instant-' +
+          name
+            .normalize('NFD')
+            .replace(/[^\w ]/g, '')
+            .toLowerCase()
+            .replaceAll(' ', '-'),
         title: name === 'TCGer' ? 'Whole app' : name,
         group: 'Instant Swift preview',
         app: 'TCGer',
@@ -123,6 +130,8 @@ export const viewerFiles = [
   'recorder.js',
   'export-test.js',
   'devices.js',
+  'bend.js',
+  'place-map.js',
   'fold.js',
   'checks.js',
   'accessibility.js',
@@ -132,11 +141,26 @@ export const viewerFiles = [
 ];
 export const variantFiles = ['index.html', 'variants.css', 'variants.js'];
 
+// The solid phone is the only part with a library in it.
+export const solidBundle = {
+  entryPoints: [join(root, 'solid.js')],
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  target: 'es2022',
+  legalComments: 'none',
+  banner: { js: '/* Includes three.js, MIT, Copyright 2010-2026 three.js authors. See three-LICENSE. */' },
+  // The viewer has these already.
+  external: ['./bend.js', './fold.js'],
+};
+
 export function buildViews(site) {
   const rows = catalogue({ instant: hasInstant(site) });
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
   for (const name of viewerFiles) copyFileSync(join(root, name), join(dir, name));
+  buildSync({ ...solidBundle, outfile: join(dir, 'solid.js') });
+  copyFileSync(join(root, '../node_modules/three/LICENSE'), join(dir, 'three-LICENSE'));
   mkdirSync(join(site, 'lab/variants'), { recursive: true });
   for (const name of variantFiles)
     copyFileSync(join(root, '../variants', name), join(site, 'lab/variants', name));
@@ -145,7 +169,13 @@ export function buildViews(site) {
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));
   writeFileSync(join(dir, 'catalogue.json'), JSON.stringify(rows) + '\n');
   for (const [file, source] of Object.entries(launchers())) writeFileSync(join(dir, file), source);
-  console.log('Published view catalogue', rows.length, 'including', rows.filter(({ app }) => app === 'TCGer').length, 'TCGer destinations');
+  console.log(
+    'Published view catalogue',
+    rows.length,
+    'including',
+    rows.filter(({ app }) => app === 'TCGer').length,
+    'TCGer destinations',
+  );
 }
 
 export function launchers() {

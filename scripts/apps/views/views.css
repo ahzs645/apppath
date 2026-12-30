@@ -90,6 +90,23 @@ iframe{width:var(--phone-w,402px);height:var(--phone-h,874px);display:block;tran
 .fold-body{position:absolute;overflow:visible;pointer-events:none;filter:drop-shadow(0 20px 26px #132e2b33)}
 .fold-body path{fill:#101718;stroke:#5d6968;stroke-width:4;stroke-linejoin:round}
 .fold-body .fold-spine{fill:#5d6968;stroke:#3d4847;stroke-width:1.5}
+.device[data-fold] #phone{overflow:visible}
+#place-map{height:220px;margin:8px 0 4px;border-radius:12px;overflow:hidden;background:var(--field,#8882)}
+#place-map svg{width:auto;height:auto;stroke:none;fill:revert-layer}
+#place-map .maplibregl-ctrl-attrib{font-size:10.5px;line-height:1.35}
+/* The phone in 3D is drawn by solid.js, over the app. */
+#stage[data-solid]{cursor:grab;touch-action:none}
+#stage[data-turning]{cursor:grabbing}
+.device[data-solid]{position:absolute;left:0;top:0;transform-origin:0 0;background:none;box-shadow:none;border-radius:0;pointer-events:none}
+.device[data-solid] #phone{overflow:visible;pointer-events:auto;cursor:auto}
+.device[data-solid] #picker{pointer-events:auto}
+.device[data-solid] iframe{background:#000}
+.solid-body{position:absolute;inset:0;z-index:3;pointer-events:none}
+.solid-ground{position:absolute;z-index:-1;height:26px;border-radius:50%;background:radial-gradient(closest-side,#132e2b59,transparent);pointer-events:none}
+#turns{display:grid;gap:8px}
+#turns[hidden]{display:none}
+.fold-filter{position:absolute}
+.fold-touch{position:absolute;touch-action:none;cursor:default}
 .fold-shade{position:absolute;inset:0;pointer-events:none}
 #fold{display:grid;gap:12px}
 #fold[hidden]{display:none}

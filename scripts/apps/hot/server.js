@@ -14,7 +14,7 @@ import { createServer } from 'node:http';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
-import { packSource, pageName, swiftFiles } from '../instant/pack.js';
+import { localSource, pageName, swiftFiles } from '../instant/pack.js';
 import { asScript, createModules } from './modules.js';
 
 const { values } = parseArgs({
@@ -340,7 +340,7 @@ const server = createServer((request, response) => {
       : send('Not found', 'text/plain', 404);
   }
   if (path === '' || path.endsWith('/')) path += 'index.html';
-  if (instant && path === 'lab/instant/source.json.gz') return send(packSource(1), types['.gz']);
+  if (instant && path === 'lab/instant/source.json') return send(localSource(), types['.json']);
   let body = memory.get(path);
   if (body === undefined) {
     const file = resolve(site, path);

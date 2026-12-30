@@ -206,7 +206,7 @@ function allowCapture(view) {
     };
   }
 }
-function pointer(view, touch) {
+export function pointer(view, touch) {
   allowCapture(view);
   const doc = view.document;
   const swift = !!doc.querySelector('#app canvas');

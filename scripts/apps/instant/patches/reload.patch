@@ -1,0 +1,40 @@
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index 23de2de..bca3ab8 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -644,6 +644,8 @@ impl Session {
+     /// sheet driven by `@State` comes back with that state. Call it before the first render;
+     /// [`Self::adopted_state`] reports what was restored.
+     pub fn adopt_state(&mut self, old: &Session) {
++        // Views that hold something which cannot be moved load it again, as if they appeared.
++        let mut lost: Vec<&str> = Vec::new();
+         let mut seed: BTreeMap<String, Vec<(Rc<str>, String, Value)>> = BTreeMap::new();
+         for (path, cells) in &old.store {
+             let Some(initials) = old.ui.initials.get(path) else {
+@@ -657,7 +659,10 @@ impl Session {
+                 let value = cell.borrow().clone();
+                 match self.interp.port_value(&value) {
+                     Some(v) => entries.push((Rc::clone(name), initial.clone(), v)),
+-                    None => self.ui.adopted.1 += 1,
++                    None => {
++                        self.ui.adopted.1 += 1;
++                        lost.push(path.as_str());
++                    }
+                 }
+             }
+             if !entries.is_empty() {
+@@ -678,7 +683,13 @@ impl Session {
+         self.ui.scroll_offsets = old.ui.scroll_offsets.clone();
+         self.ui.focus = old.ui.focus.clone();
+         self.ui.carets = old.ui.carets.clone();
+-        self.ui.appeared = old.ui.appeared.clone();
++        self.ui.appeared = old
++            .ui
++            .appeared
++            .iter()
++            .filter(|key| !lost.iter().any(|path| key.starts_with(path)))
++            .cloned()
++            .collect();
+         self.ui.serial = old.ui.serial;
+     }
+ 

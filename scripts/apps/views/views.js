@@ -106,10 +106,55 @@ const hinge = createHinge(
   },
   () => stillness.matches || settings.motion === 'reduce',
 );
+// The solid phone and its drawing code load when they are first asked for.
+let solid, solidLoading;
+async function loadSolid() {
+  solidLoading ||= import('./solid.js').then(({ createSolid }) => {
+    solid = createSolid($('stage'), device, phone, () => stillness.matches || settings.motion === 'reduce');
+    solid.repaint = fit;
+    // Where the bent half lies, for a check of the touches on it.
+    Object.defineProperty(window, 'appPathBent', { get: () => (settings.look === '3d' ? solid : undefined) });
+    solid.look('angle', true);
+  });
+  try {
+    await solidLoading;
+  } catch (error) {
+    console.error(error);
+    settings.look = 'flat';
+    tell('This browser could not draw the phone in 3D.');
+    tools.draw();
+    fit();
+  }
+}
+function fitSolid(model, angle) {
+  if (!solid) return void loadSolid();
+  const size = phoneSize({ ...settings, hinge: angle });
+  const { style } = $('stage');
+  fold.remove();
+  device.style.left = device.style.top = '';
+  for (const [name, value] of Object.entries({
+    '--w': size[0] + 'px',
+    '--h': size[1] + 'px',
+    '--phone-w': size[0] + 'px',
+    '--phone-h': size[1] + 'px',
+    '--scale': 1,
+    '--corner': '0px',
+  }))
+    style.setProperty(name, value);
+  solid.draw(model, angle, settings.turn === 'landscape', size, {
+    moving: hinge.moving,
+    still: hinge.still,
+    level: tools?.marking,
+  });
+}
 function fit() {
   const stage = $('stage');
   const model = deviceOf(settings.device);
   const angle = hinge.angle ?? settings.hinge;
+  if (settings.look === '3d') {
+    fitSolid(model, angle);
+    if (solid) return;
+  } else solid?.remove();
   const [width, height] = phoneSize({ ...settings, hinge: angle });
   const room = [stage.clientWidth - 36, stage.clientHeight - 40];
   let scale = Math.max(0.1, Math.min(1, room[0] / width, room[1] / height)),
@@ -123,7 +168,12 @@ function fit() {
       foldShape(model, flat && postureOf(angle) === 'partial' ? 180 : angle, turned),
       ...room,
     ));
-    fold.draw(model, angle, turned, scale, { moving: hinge.moving, flat });
+    fold.draw(model, angle, turned, scale, {
+      moving: hinge.moving,
+      still: hinge.still,
+      flat,
+      level: tools?.marking,
+    });
   } else fold.remove();
   device.style.left = model.screens ? (stage.clientWidth - width * scale) / 2 + x + 'px' : '';
   device.style.top = model.screens ? (stage.clientHeight - height * scale) / 2 + y + 'px' : '';
@@ -150,6 +200,7 @@ function tell(text, ms = 3700) {
 tools = createTools({
   settings,
   hinge,
+  turnTo: (side) => solid?.look(side),
   fit,
   tell,
   remember: (name) => saved('tools', name),
@@ -177,6 +228,8 @@ tools = createTools({
     if (frame && selected) $('open-app').href = phoneAddress(selected, settings, renderer);
   },
 });
+// The first press has to know where the hinge is to move from there.
+if (deviceOf(settings.device).screens) hinge.set(settings.hinge, true);
 if (saved('tools') && !small.matches) {
   tools.show(saved('tools'));
   tools.toggle(true);
@@ -330,6 +383,7 @@ function open(row, preference) {
   // The fold keeps its shades in here too.
   phone.querySelector('iframe')?.remove();
   phone.prepend(iframe);
+  if (deviceOf(settings.device).screens) fit();
   tools.opened(iframe, row);
   const started = Date.now();
   let listening,

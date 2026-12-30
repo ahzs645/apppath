@@ -3,14 +3,21 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { sampleScreens } from './instant/pack.js';
+import { answerForGithub } from './instant/test-github.js';
 
 const base = process.env.PAGES_URL;
 if (!base) throw Error('Set PAGES_URL to a built Pages site');
 const only = process.argv[2];
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--mute-audio'] });
 const errors = [];
-async function open(query, size = { width: 402, height: 874 }) {
-  const page = await browser.newPage({ viewport: size });
+// The pages share one browser, so TCGer's files are read once. A check of where
+// they come from has a browser of its own.
+const shared = await browser.newContext();
+await answerForGithub(shared);
+async function open(query, size = { width: 402, height: 874 }, github) {
+  const page = await (github ? browser : shared).newPage({ viewport: size });
+  if (github) page.asked = await answerForGithub(page, github);
+  else await page.setViewportSize(size);
   page.setDefaultTimeout(20000);
   page.on('pageerror', (error) => errors.push(query + ' ' + error.message));
   await page.goto(new URL('lab/instant/?' + query, base).href);
@@ -39,7 +46,7 @@ const checks = {
         await page.close();
       }
     };
-    await Promise.all([work(), work(), work()]);
+    await Promise.all([work(), work()]);
   },
   async touch() {
     const page = await open('view=TCGer');
@@ -140,13 +147,72 @@ const checks = {
     assert.match(found.source.lines[0], /^TCGer\/Views\/.+\.swift:\d+$/);
     await page.close();
   },
+  // TCGer comes from its own repository: its newest release, else the commit
+  // that this site was tested with.
+  async versions() {
+    const phone = { width: 402, height: 874 };
+    const version = (page) => page.evaluate(() => window.appPathInstant.version());
+    const tested = await open('view=TCGer', phone, {});
+    assert.match((await version(tested)).name, /^TCGer [0-9a-f]{7}$/);
+    const count = tested.asked.filter((path) => path.endsWith('.swift')).length;
+    assert(count > 100, count + ' Swift files');
+    // A second visit has them already.
+    tested.asked.length = 0;
+    await tested.reload();
+    await tested.locator('html[data-instant=ready]').waitFor({ timeout: 40000 });
+    assert.deepEqual(tested.asked, []);
+    await tested.close();
+
+    const edit = (name, text) =>
+      name.endsWith('/CollectionsView.swift')
+        ? text.replaceAll('.navigationTitle("Binders")', '.navigationTitle("My shelves")')
+        : text;
+    const released = await open('view=TCGer', phone, { release: 'v2.0', edit });
+    assert.equal((await version(released)).name, 'TCGer v2.0');
+    assert.match((await version(released)).url, /\/releases\/tag\/v2\.0$/);
+    await released.mouse.click(145, 820);
+    await released.waitForFunction(() => document.documentElement.dataset.screenTitle === 'My shelves');
+    await released.close();
+
+    // A release that this engine cannot draw.
+    const broken = await open('view=TCGer', phone, { release: 'v3.0', edit: () => 'struct {' });
+    assert.match((await version(broken)).name, /^TCGer [0-9a-f]{7}$/);
+    assert((await drawn(broken)) > 5);
+    await broken.close();
+
+    const page = await browser.newPage({ viewport: phone });
+    await answerForGithub(page, { down: true });
+    await page.goto(new URL('lab/instant/?view=TCGer', base).href);
+    await page.locator('#status[data-error]').waitFor();
+    assert.match(await page.locator('#status').textContent(), /Could not load TCGer's source from GitHub/);
+    await page.close();
+  },
   async edits() {
     const page = await open('view=TCGer');
+    const worth = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll('#controls *')].filter((el) =>
+            /\$[1-9]/.test(el.ariaLabel || el.textContent),
+          ).length,
+      );
+    const before = await worth();
+    assert(before > 0);
+    const kept = await page.evaluate(async () => {
+      const { own } = await (await fetch('./source.json')).json();
+      const [[path, text]] = Object.entries(own);
+      return window.appPathInstant.update({ [path]: text + '\n// An edit' });
+    });
+    assert(!kept.error, kept.error);
+    await page.waitForTimeout(600);
+    assert.equal(await worth(), before, 'The edit lost the sample cards');
     await page.mouse.click(145, 820);
     const result = await page.evaluate(async () => {
-      const response = await fetch('./source.json.gz');
-      const files = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
-      const path = Object.keys(files).find((name) => name.endsWith('/CollectionsView.swift'));
+      const { repo, path: folder, commit, files: names } = await (await fetch('./source.json')).json();
+      const name = names.find((name) => name.endsWith('/CollectionsView.swift'));
+      const path = 'TCGer/' + name;
+      const address = `https://raw.githubusercontent.com/${repo}/${commit}/${folder}/${name}`;
+      const files = { [path]: await (await fetch(address)).text() };
       const { update } = window.appPathInstant;
       const good = update({
         [path]: files[path].replace('.navigationTitle("Binders")', '.navigationTitle("My shelves")'),
@@ -167,16 +233,20 @@ const checks = {
   },
 };
 try {
-  await Promise.all(
-    Object.entries(checks)
-      .filter(([name]) => !only || name === only)
-      .map(async ([name, check]) => {
-        await check().catch((error) => {
-          throw Object.assign(error, { message: name + ': ' + error.message });
-        });
-        console.log('OK', name);
-      }),
-  );
+  // The first page keeps the files for the others.
+  await (await open('view=Home')).close();
+  const waiting = Object.entries(checks).filter(([name]) => !only || name === only);
+  const run = async () => {
+    for (let next; (next = waiting.shift());) {
+      const [name, check] = next;
+      await check().catch((error) => {
+        throw Object.assign(error, { message: name + ': ' + error.message });
+      });
+      console.log('OK', name);
+    }
+  };
+  // Each page runs an engine, so only a few are open at once.
+  await Promise.all([run(), run()]);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

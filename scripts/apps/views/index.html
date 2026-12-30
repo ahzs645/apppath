@@ -97,13 +97,22 @@
       <div role="tabpanel" id="panel-device" aria-labelledby="tab-device">
         <h3><label for="model">iPhone</label><output id="model-size" for="model"></output></h3>
         <select id="model"></select>
+        <div class="choice" id="look" role="group" aria-label="How the phone is shown">
+          <button value="flat">Flat</button><button value="3d">3D</button>
+        </div>
+        <div id="turns" hidden>
+          <div class="choice" id="sides" role="group" aria-label="Turn the phone to">
+            <button value="front">Front</button><button value="angle">Angle</button><button value="side">Side</button><button value="back">Back</button>
+          </div>
+          <p>Drag beside the phone to turn it. The app on it still works.</p>
+        </div>
         <div id="fold" hidden>
           <h3><label for="hinge">Hinge</label><output id="hinge-angle" for="hinge"></output></h3>
           <div class="choice" id="posture" role="group" aria-label="Posture">
             <button value="closed">Closed</button><button value="partial">Partial</button><button value="open">Open</button>
           </div>
           <input type="range" id="hinge" min="0" max="180" step="1">
-          <label class="switch">Lay it flat, with the fold marked<input type="checkbox" role="switch" id="flat"></label>
+          <label class="switch" id="flat-row">Lay it flat, with the fold marked<input type="checkbox" role="switch" id="flat"></label>
           <button class="tool-button" id="fold-play" aria-pressed="false">Play folding</button>
         </div>
         <h3>Appearance</h3>
@@ -168,6 +177,8 @@
       <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden>
         <h3><label for="place">Location</label></h3>
         <select id="place"></select>
+        <div id="place-map" role="group" aria-label="Map of where the phone is"></div>
+        <p id="map-note" role="status">Loading the map</p>
         <form id="spot" hidden>
           <label for="spot-text">Latitude, longitude</label>
           <div class="tool-field"><input id="spot-text" autocomplete="off" placeholder="53.9169, -122.7494"><button class="tool-button">Set</button></div>
@@ -194,6 +205,12 @@
         <div class="tool-actions"><button class="tool-button main" id="pick" aria-pressed="false">Pick on the phone</button></div>
         <p id="code-note" role="status">Pick something on the phone to see the code that draws it.</p>
         <div id="places" class="rows"></div>
+        <form id="hand-over" hidden>
+          <h3><label for="ask">For your coding agent</label></h3>
+          <textarea id="ask" rows="3" maxlength="2000" placeholder="What should change here?"></textarea>
+          <button class="tool-button main">Copy for your agent</button>
+          <p>Copies your note with the place in the code, this view and the phone's settings. Nothing is sent.</p>
+        </form>
       </div>
       <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
         <label class="switch">Offline<input type="checkbox" role="switch" id="offline"></label>
