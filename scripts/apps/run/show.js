@@ -1,10 +1,9 @@
 // Draws a run: the steps, a playhead, the screen before and after a step, and
 // what the app asked for, said and stored in it. The saved file has this code
 // too, so it uses nothing of the site. Everything from a run is set as text.
-import { sayCode } from './format.js';
 import { momentAt, nextMark, placeOf, playedTo, sayTime, scrubber } from './scrub.js';
 import { issueLink, issueOf, repositoryOf } from './issue.js';
-import { forAgent, isWrong, sayFacts, sayStored, screenChanges } from './words.js';
+import { forAgent, isWrong, sayCode, sayFacts, sayStored, screenChanges } from './words.js';
 
 const element = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
