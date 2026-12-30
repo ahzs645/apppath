@@ -64,17 +64,30 @@ export function reviewSource(root) {
       };
     })
     .sort((a, b) => b.folder.length - a.folder.length);
+  // An Expo app has its file made during the build, from what its settings say.
+  const builds = all
+    .filter((path) => /[\\/]app\.(?:json|config\.[cm]?[jt]s)$/.test(path))
+    .map(dirname)
+    .filter((folder) =>
+      all.some(
+        (path) =>
+          !relative(folder, path).startsWith('..') &&
+          /\.(?:json|[cm]?[jt]s)$/.test(path) &&
+          readFileSync(path, 'utf8').includes('privacyManifests'),
+      ),
+    );
   const code = all.filter((path) => /\.(?:swift|mm?|h)$/.test(path));
   const missing = new Map();
   const found = [];
   for (const path of code) {
     const lines = withoutComments(readFileSync(path, 'utf8')).split('\n');
     const target = targets.find(({ folder }) => !relative(folder, path).startsWith('..'));
+    const made = !target && builds.some((folder) => !relative(folder, path).startsWith('..'));
     lines.forEach((line, i) => {
       const place = `${relative(root, path)}:${i + 1}`;
       for (const [use, why] of hidden) if (use.test(line)) found.push({ place, why });
       for (const [category, { uses }] of Object.entries(reasons)) {
-        if (!uses.test(line) || target?.has.has(category)) continue;
+        if (!uses.test(line) || made || target?.has.has(category)) continue;
         const key = (target ? relative(root, target.path) : '') + '\n' + category;
         if (!missing.has(key)) missing.set(key, []);
         missing.get(key).push(place);
@@ -84,6 +97,7 @@ export function reviewSource(root) {
   return {
     files: code.length,
     manifests: targets.length,
+    made: builds.map((folder) => relative(root, folder) || '.'),
     missing: [...missing].map(([key, places]) => {
       const [manifest, category] = key.split('\n');
       return { manifest, category, title: reasons[category].title, places };
@@ -92,7 +106,7 @@ export function reviewSource(root) {
   };
 }
 
-export function sayReview({ files, manifests, missing, hidden }) {
+export function sayReview({ files, manifests, made = [], missing, hidden }) {
   if (!files) return 'There is no Swift or Objective-C source here.';
   const list = (places) =>
     places
@@ -102,11 +116,14 @@ export function sayReview({ files, manifests, missing, hidden }) {
       .join('\n');
   const parts = missing.map(
     ({ manifest, category, title, places }) =>
-      `The app reads ${title}, but ${manifest ? manifest + ' does not say why' : 'no PrivacyInfo.xcprivacy covers this code. One that a build makes is not seen here'}.\n  It needs NSPrivacyAccessedAPICategory${category} with a reason.\n${list(places)}`,
+      `The app reads ${title}, but ${manifest ? manifest + ' does not say why' : 'no PrivacyInfo.xcprivacy covers this code'}.\n  It needs NSPrivacyAccessedAPICategory${category} with a reason.\n${list(places)}`,
   );
   parts.push(...hidden.map(({ place, why }) => `${place} ${why}.`));
   return [
     ...(parts.length ? parts : ['Nothing found.']),
+    ...(made.length
+      ? [`The build makes the privacy file of ${made.join(' and ')}, so look at the built app for that one.`]
+      : []),
     `Read ${files} source files and ${manifests} privacy files. Libraries and the built app are not covered. On a Mac, sdk-surface checks those.`,
   ].join('\n\n');
 }
