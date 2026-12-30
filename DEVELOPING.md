@@ -1,0 +1,93 @@
+# Work on AppPath
+
+For changing AppPath itself. To use it on your app, start with [local use](scripts/apps/LOCAL.md).
+
+## Set up
+
+Node 22.14 or later, npm, Git, Python 3 and Chromium.
+
+```sh
+npm ci
+git fetch origin gh-pages
+npm run setup:mobile-lab
+npm run build:mobile-lab
+python3 -m http.server 4677 -b 127.0.0.1 -d dist/pages
+```
+
+`setup:mobile-lab` fetches TCGer and PGMaps at fixed commits into `.sources/mobile`. The compiled Swift, Android and instant preview programs come from the published site, so most work needs no Swift or Kotlin. [The app guide](scripts/apps/README.md#rebuild-and-verify-on-linux) says how to rebuild them.
+
+After a change, build only what it touches:
+
+| Changed                                   | Run                                                       |
+| ----------------------------------------- | --------------------------------------------------------- |
+| Viewer, map, tools, runs, comparison      | `npm run assemble:lab`                                    |
+| App map, playground, page around the apps | `npm run build:host`, then `npm run assemble:lab`         |
+| PGMaps, controls, Skia                    | `npm run build:mobile-lab`                                |
+| TCGer's SwiftUI host or UIKitWeb          | `npm run build:uikitweb`, then `npm run build:mobile-lab` |
+| The instant preview's engine              | [`npm run build:instant`](scripts/apps/INSTANT.md)        |
+| TCGer for Android                         | [`npm run build:android`](scripts/apps/ANDROID.md)        |
+| The list of components, or Swift words    | `npm run build:components`, `npm run build:swift-words`   |
+| Pictures on the map                       | [`npm run pictures`](scripts/apps/BOARD.md#pictures)      |
+
+## Where things are
+
+| Folder                                    | Holds                                                                | Guide                                                                                                |
+| ----------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `scripts/apps/views`                      | The viewer, its phone tools and the list of files that are published | [Views](VIEWS.md), [tools](scripts/apps/TOOLS.md)                                                    |
+| `scripts/apps/board`                      | The map, pictures, workflows, links, notes, Redline and components   | [Board](scripts/apps/BOARD.md)                                                                       |
+| `scripts/apps/run`                        | Runs and their page                                                  | [Runs](scripts/apps/RUNS.md)                                                                         |
+| `scripts/apps/compare`                    | Two versions of TCGer side by side                                   | [Compare](scripts/apps/COMPARE.md)                                                                   |
+| `scripts/apps/workspace`, `hot`           | `apppath open`, the workspace and hot reload                         | [Local use](scripts/apps/LOCAL.md), [hot reload](scripts/apps/HOT-RELOAD.md)                         |
+| `scripts/apps/agent`                      | The tools for coding agents                                          | [Agent](scripts/apps/AGENT.md)                                                                       |
+| `scripts/apps/atlas`                      | The crawler and the app map                                          | [App map](scripts/apps/ATLAS.md)                                                                     |
+| `scripts/apps/pgmaps`, `controls`, `skia` | PGMaps' maps, its iOS controls and the canvas renderer               | [Maps](scripts/apps/MAPLIBRE.md), [motion](scripts/apps/MOTION.md), [canvas](scripts/apps/CANVAS.md) |
+| `scripts/apps/ios`, `uikit`               | TCGer's Swift host and the changes to UIKitWeb                       | [App guide](scripts/apps/README.md)                                                                  |
+| `scripts/apps/instant`, `variants`        | The instant Swift preview, and versions of a screen                  | [Instant](scripts/apps/INSTANT.md)                                                                   |
+| `scripts/apps/android-ui`                 | TCGer's Compose screens                                              | [Android](scripts/apps/ANDROID.md)                                                                   |
+| `scripts/apps/playground`                 | The React Native editor                                              | [Playground](scripts/apps/PLAYGROUND.md)                                                             |
+| `scripts/lab`, `scripts/pages`            | The renderer lab, and putting the site together and publishing it    | [Renderers](RENDERERS.md), [publish](VIEWS.md#verify-and-publish)                                    |
+| `src`, `examples`, `showcase`             | The recorder and viewer of saved journeys                            | [README](README.md#open-the-included-journeys)                                                       |
+| `scripts/apps/research`                   | Private local builds and measurements, never published               | [Research](scripts/apps/research/README.md)                                                          |
+
+The viewer is plain JavaScript modules without a build step. A new file must be added to a list in [views/build.js](scripts/apps/views/build.js), or it is not published. [check-site.js](scripts/apps/views/check-site.js) refuses files that it does not know.
+
+## Check
+
+`npm test` needs no browser. The others need the built site, with `CHROME_PATH` and `PAGES_URL=http://127.0.0.1:4677/`.
+
+| Changed               | Run                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| Anything              | `npm test`, `npm run check:site`                                                                     |
+| Viewer                | `npm run test:view-header`, `npm run test:views -- uikit-home explore`                               |
+| Phone tools           | `npm run test:tools`, `npm run test:devices`                                                         |
+| Map                   | `npm run test:board`. Add names to run a part, such as `-- links notes`                              |
+| Runs, agent tools     | `npm run test:runs`, `npm run test:agent`                                                            |
+| Comparison            | `npm run test:compare`                                                                               |
+| Hot reload, workspace | `npm run test:hot`, `npm run test:workspace`                                                         |
+| PGMaps, controls      | `npm run test:pgmaps`, `npm run test:controls`, `npm run test:maplibre`, `npm run test:navigation`   |
+| TCGer                 | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android` |
+
+Each guide names the tests of its part. [Before publishing](VIEWS.md#verify-and-publish), run the whole list there. GitHub runs only the check of the finished site, so run the tests yourself.
+
+## Settings
+
+| Variable                          | What it does                                                           |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `CHROME_PATH`                     | The browser that tests and agent tools use                             |
+| `PAGES_URL`                       | The site that tests open, with a slash at the end                      |
+| `SCREENSHOTS`                     | A folder for pictures from the board, app map and playground tests     |
+| `MOBILE_SOURCES`                  | Another folder that holds `tcger` and `pgmaps`                         |
+| `APPPATH_TCGER`, `APPPATH_PGMAPS` | One checkout, whatever its folder is called                            |
+| `APPPATH_HOME`                    | Where workspaces are kept, `~/AppPath` by default                      |
+| `APPPATH_RUNS`                    | Where the runs of an agent are kept                                    |
+| `APPPATH_URL`, `APPPATH_SHOW`     | [The agent tools'](scripts/apps/AGENT.md) site, and whether to show it |
+| `TCGER_ANDROID`                   | A TCGer checkout for the Android build                                 |
+
+## Rules
+
+- **Keep private things out of Git and the site:** network recordings (HAR), other people's screenshots and videos, access tokens, and the research builds. A run or its pictures can hold private data too.
+- **TCGer's source is not published here.** It has no licence for reuse. The instant preview and the comparison read it from GitHub.
+- **No fonts, images or models from Apple.** Inter stands in for San Francisco.
+- **Nothing is written to an app's repository** unless the person asks for it.
+- **Code by others needs its licence** in [scripts/apps/licenses](scripts/apps/licenses), its notice in the site, and a row in the [credits](CREDITS.md).
+- **Say in the guide what was tested and where the limits are**, and add new features to the [change notes](CHANGES.md). `npm test` checks the links, commands and agent tools in all guides.

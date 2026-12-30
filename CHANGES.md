@@ -2,7 +2,7 @@
 
 ## The board
 
-Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+Added on December 30, 2026, after everything below. Not on the public site yet.
 
 | Feature              | What it does                                                                                           | Guide                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
@@ -25,7 +25,7 @@ Added on December 30, 2026, after everything below. The public site shows it aft
 
 ## PGMaps of late December, drawn as on a phone
 
-Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+Added on December 30, 2026, after everything below. Not on the public site yet.
 
 | Feature       | What it does                                                                                                                     | Guide                                                         |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -39,7 +39,7 @@ Compared with two iPhone screenshots in desktop Chromium on Linux. Inter stands 
 
 ## TCGer for Android, a phone in 3D and a location map
 
-Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+Added on December 30, 2026, after everything below. On the public site since the same day.
 
 | Feature              | What it does                                                                                             | Guide                                          |
 | -------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -54,7 +54,7 @@ Pressing Open or Closed on a Duo that was opened from a link now moves it. It us
 
 ## iPhone Duo, more iPhones and more settings
 
-Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+Added on December 30, 2026, after everything below. On the public site since the same day.
 
 | Feature                | What it does                                                                                          | Guide                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -69,7 +69,7 @@ Tested in desktop Chromium on Linux. The measurements of the Duo come from a rec
 
 ## Instant Swift preview, iPhones and checks
 
-Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+Added on December 30, 2026, after everything below. On the public site since the same day.
 
 | Feature                 | What it does                                                                                                              | Guide                                  |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -84,7 +84,7 @@ Tested in desktop Chromium on Linux with `npm test`, `test:instant`, `test:devic
 
 ## Hot reload and phone tools
 
-Added after the changes below, on December 30, 2026. The public site shows them after its next publication. Hot reload runs on your own computer only.
+Added after the changes below, on December 30, 2026. On the public site since the same day. Hot reload runs on your own computer only.
 
 | Feature             | What it does                                                                                                                                                             | Guide                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
@@ -99,7 +99,7 @@ Tested in desktop Chromium on Linux with `npm test`, `npm run test:hot` and `npm
 
 ## December 30, 2026
 
-These changes are in the source on `main`. The [public site](https://projects.ahmadjalil.com/apppath/) shows them after its next [publication](VIEWS.md#verify-and-publish).
+On the [public site](https://projects.ahmadjalil.com/apppath/) since the same day.
 
 ### What is new
 

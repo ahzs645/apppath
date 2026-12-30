@@ -1,0 +1,37 @@
+# Credits and licences
+
+AppPath itself has no licence file yet, so nobody else has permission to reuse its own code.
+
+## In the site and the viewer
+
+| Work                                                                                                                                                                                  | Licence           | Used for                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------ |
+| [PGMaps](https://github.com/ahzs645/PGMaps)                                                                                                                                           | MIT               | The app. Its data has sources and terms of its own                 |
+| [TCGer](https://github.com/ahzs645/TCGer)                                                                                                                                             | No licence file   | Compiled screens. Its source is read from GitHub and not published |
+| [SwiftUIWeb](https://github.com/iamcgn/swiftui-web) with UIKitWeb, [JavaScriptKit](https://github.com/swiftwasm/JavaScriptKit)                                                        | Apache 2.0, MIT   | TCGer's Swift screens and PGMaps' controls                         |
+| [SwiftPeek](https://github.com/Michalogene/swiftpeek)                                                                                                                                 | MIT or Apache 2.0 | The engine of the instant preview                                  |
+| [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), Jetpack Compose, Material                                                                                | Apache 2.0        | TCGer for Android                                                  |
+| [React](https://react.dev), [React Native Web](https://github.com/necolas/react-native-web)                                                                                           | MIT               | PGMaps, the React Native previews and the playground               |
+| [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js)                                                                                                                          | BSD 3-Clause      | Maps                                                               |
+| [Skia](https://skia.org) as CanvasKit                                                                                                                                                 | BSD 3-Clause      | Canvas mode                                                        |
+| [three.js](https://threejs.org)                                                                                                                                                       | MIT               | The phone in 3D and the ski ride                                   |
+| [CodeMirror](https://codemirror.net), [Sucrase](https://github.com/alangpierce/sucrase)                                                                                               | MIT               | The playground                                                     |
+| [Lucide](https://lucide.dev), [Phosphor](https://phosphoricons.com)                                                                                                                   | ISC, MIT          | Icons                                                              |
+| [Inter](https://rsms.me/inter/), Roboto, Noto, Mona Sans                                                                                                                              | SIL OFL 1.1       | Text                                                               |
+| [UI Journey Review](https://github.com/OffloopHQ/ui-journey-review), [OpenPeach](https://github.com/Indosaram/openpeach), [Web Sim](https://github.com/nearbycoder/web-sim)'s samples | MIT               | Saved journeys, and one of the compared renderers                  |
+
+The published site keeps the full texts, with every package inside the apps: [apps](https://projects.ahmadjalil.com/apppath/lab/mobile/NOTICES.txt), [Android](https://projects.ahmadjalil.com/apppath/lab/tcger-android/licenses/NOTICES.txt), and a `LICENSE` or `NOTICES` file beside each other program. The build collects them and stops if a package without a licence file changes version.
+
+Map data and tiles have credits of their own. The app shows them, and the [MapLibre guide](scripts/apps/MAPLIBRE.md) lists them.
+
+## Code and design adapted here
+
+| Work                                                                             | Licence    | What was adapted                                                                                                                   |
+| -------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas), © 2026 Ryan San Juan | MIT        | The look of the viewer, and the lines of the [map](scripts/apps/board/arrows.js). [Notice](scripts/apps/licenses/screen-atlas.txt) |
+| [Screenmap](https://github.com/aleqsio/screenmap), © 2026 Aleksander Mikucki     | MIT        | The [picture comparison](scripts/apps/compare/difference.js). [Notice](scripts/apps/licenses/screenmap.txt)                        |
+| [Atlas Loop](https://github.com/metaforismo/atlas-loop), Francesco Giannicola    | Apache 2.0 | The shape of [runs](scripts/apps/RUNS.md), hiding secrets and the text of an issue. [Notice](scripts/apps/licenses/atlas-loop.txt) |
+
+## Ideas only
+
+[Ideas and gaps](IDEAS.md) lists every project that was studied, what came from it and what was left. No code was taken from the proprietary ones (PeachSim, Vibeview, Dessn and Revyl) or from GPL projects such as Darwin Maps.
