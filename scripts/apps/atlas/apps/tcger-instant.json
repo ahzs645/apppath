@@ -4,8 +4,28 @@
   "url": "lab/instant/?view=TCGer",
   "board": "instant-tcger",
   "workflow": "App map of the instant preview",
-  "windows": [{ "id": "phone", "width": 402, "height": 874 }],
-  "ready": { "show": "[data-instant=ready]", "controls": 4 },
-  "limits": { "screens": 76, "depth": 5 },
-  "source": "tcger"
+  "windows": [
+    {
+      "id": "phone",
+      "width": 402,
+      "height": 874
+    }
+  ],
+  "ready": {
+    "show": "[data-instant=ready]",
+    "controls": 4
+  },
+  "limits": {
+    "screens": 76,
+    "depth": 5
+  },
+  "source": "tcger",
+  "skip": ["Connect to a Server"],
+  "names": {
+    "Selected": "Select cards",
+    "Selected, select all": "All cards selected",
+    "Selected, collector consolidated": "Select cards, consolidated",
+    "Selected, select all copies of blue-eyes white…": "All cards selected",
+    "Favorites Binder, collector consolidated": "Favorites Binder, consolidated"
+  }
 }

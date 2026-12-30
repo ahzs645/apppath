@@ -145,7 +145,7 @@ npm run build:components               # after the source of an app changed
 npm run test:board
 ```
 
-The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. The browser never takes pictures of the train ride, because it is a whole game.
+The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. A screen of the App map that has none yet shows the smaller picture that the crawler took. The browser never takes pictures of the train ride, because it is a whole game.
 
 | File                                                                                           | What it does                                  |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |

@@ -50,8 +50,8 @@ async function desktop(app, query, size) {
   await page.locator('#stop').click();
   assert.equal(await page.locator('#phone iframe').count(), 0);
   await page.locator('#search').fill(query);
-  const [dim, all] = [await page.locator('.screen[data-dim]').count(), await page.locator('.screen').count()];
-  assert(dim > 0 && dim < all, 'Search keeps some screens and dims others');
+  const dim = await page.locator('.screen[data-dim]').count();
+  assert(dim > 0 && dim < screens.length, 'Search keeps some screens and dims others');
   assert.deepEqual(errors, []);
 }
 async function phone() {

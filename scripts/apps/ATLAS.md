@@ -60,11 +60,11 @@ A word can be missing from the list, and an icon can have no name at all. Use an
 
 ## How it goes about it
 
-- **Same screen or not.** Two readings are one screen if they share 80% of their controls and do not have different headings. In a web app they also need the same address, where `/users/42` counts as `/users/:id`.
+- **Same screen or not.** Two readings are one screen if they share 80% of their controls and do not have different headings. In a web app they also need the same address, where `/users/42` counts as `/users/:id`. A sheet that opens over two screens is one screen.
 - **States.** A sheet pulled higher, or a list that is filtered, has almost nothing new. It is saved with `state: true` and `of`, the screen it belongs to. States have a limit of their own.
 - **Names.** The heading or title of the screen comes first, then the control that led there. "Close" or "Change panel height" is never a name.
 - **Loading.** It waits up to ten seconds while a screen says that it is loading. A screen that never finished is marked `loading`.
-- **Walking.** It goes on from the screen it is on, along the shortest way it knows, and starts the app again only when that is faster. At the end it tries the way to every screen from a fresh start and takes the picture there. A way that did not work again is marked `unsure`.
+- **Walking.** It goes on from the screen it is on, along the shortest way it knows, and starts the app again only when that is faster. At the end it tries the way to every screen from a fresh start and takes the picture there. A way that did not work again is marked `unsure`. A tab can remember where you were in it, so only the first place it showed counts.
 - **Lists.** After two rows led to the same kind of screen the rest are left. A menu goes on to eight. A control that did the same on two screens, such as "Add" on every map, is left on the others.
 - **Other sites.** All links that leave the app lead to one screen, "Outside the app", with the addresses. They are not opened.
 - **Ids.** A new map is compared with the saved one, and a screen that is still there keeps its id and its name. Your notes and links stay valid. `--rename` makes new names. The id of a screen that is gone is not used again.
