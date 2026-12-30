@@ -162,6 +162,7 @@ export const boardFiles = [
   'board.js',
   'camera.js',
   'capture.js',
+  'changes.js',
   'flow-panel.js',
   'flows.js',
   'keep-canvas.js',
@@ -175,6 +176,23 @@ export const boardFiles = [
   'versions.js',
 ];
 export const variantFiles = ['index.html', 'variants.css', 'variants.js'];
+export const compareFiles = [
+  'index.html',
+  'compare.css',
+  'compare.js',
+  'difference.js',
+  'github.js',
+  'phones.js',
+  'words.js',
+];
+// Code and design by others that the comparison is made after.
+export const compareNotices = () =>
+  [
+    ['difference.js is made after visualDiff.js of https://github.com/aleqsio/screenmap', 'screenmap'],
+    ['The design is made after https://github.com/rio-sanjuan/screen-atlas', 'screen-atlas'],
+  ]
+    .map(([title, name]) => title + '\n\n' + read('../licenses/' + name + '.txt'))
+    .join('\n\n');
 
 // The solid phone is the only part with a library in it.
 export const solidBundle = {
@@ -201,6 +219,13 @@ export async function buildViews(site) {
   mkdirSync(join(site, 'lab/variants'), { recursive: true });
   for (const name of variantFiles)
     copyFileSync(join(root, '../variants', name), join(site, 'lab/variants', name));
+  mkdirSync(join(site, 'lab/compare'), { recursive: true });
+  for (const name of compareFiles)
+    copyFileSync(join(root, '../compare', name), join(site, 'lab/compare', name));
+  writeFileSync(join(site, 'lab/compare/NOTICES.txt'), compareNotices());
+  // It reads TCGer the way that the instant preview does.
+  mkdirSync(join(site, 'lab/instant/page'), { recursive: true });
+  copyFileSync(join(root, '../instant/page/source.js'), join(site, 'lab/instant/page/source.js'));
   // The viewer reads screens with the app map's own code.
   mkdirSync(join(site, 'lab/atlas'), { recursive: true });
   copyFileSync(join(root, '../atlas/screen.js'), join(site, 'lab/atlas/screen.js'));
