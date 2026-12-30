@@ -1,6 +1,8 @@
 // The panel beside the phone: device settings, recordings, the code behind the
 // screen, and what the app asks of other servers.
 import { flowOfRecording, requestNames } from '../board/flows.js';
+import { listen } from '../run/phone.js';
+import { keepReplay } from '../run/replay.js';
 import { canFilm, film } from './film.js';
 import {
   cleanSteps,
@@ -358,7 +360,8 @@ export function createTools({
     recordedOn,
     stopReplay,
     began,
-    ticking;
+    ticking,
+    heard = [];
   const recorder = createRecorder(() => {
     if (state !== 'recording') return;
     recording = recorder.steps();
@@ -401,7 +404,12 @@ export function createTools({
       (state === 'recording' && $('steps').lastElementChild)
     )?.scrollIntoView?.({ block: 'nearest' });
   }
-  const note = (text) => ($('record-note').textContent = text);
+  const seeRun = make('p', { hidden: true });
+  $('record-note').after(seeRun);
+  const note = (text) => {
+    $('record-note').textContent = text;
+    seeRun.hidden = true;
+  };
   // On the stage, so that it is in sight without the panel.
   function drawLive() {
     const on = state === 'recording' || state === 'watching';
@@ -452,19 +460,36 @@ export function createTools({
     };
     restart(row);
   };
-  async function run(steps, quick) {
+  async function run(steps, { quick, keep = true } = {}) {
     state = 'replaying';
     stopReplay = new AbortController();
     note('Playing…');
+    drawSteps();
+    // What the app shows at each step is kept, to look at afterwards.
+    const kept =
+      keep &&
+      (await keepReplay({
+        ...{ frame, settings, row: recordedOn, messages: heard },
+        phone: describeSettings(settings),
+      }).catch(() => undefined));
     const { done, problem, at } = await replay(frame, steps, {
       signal: stopReplay.signal,
       quick,
       onstep: drawSteps,
+      ...(kept && { around: kept.step }),
     });
     state = 'idle';
     drawSteps(problem ? at : -1);
     note(done ? 'Every step worked' : problem ? `Step ${at + 1}: ${problem}` : 'Stopped');
     $('panel-record').dataset.result = done ? 'done' : problem ? 'problem' : 'stopped';
+    const said = $('record-note').firstChild;
+    const page = await kept?.finish().catch(() => undefined);
+    // Unless something else has been said since.
+    if (!page || !said.isConnected) return;
+    seeRun.replaceChildren(
+      make('a', { id: 'see-run', href: page, target: '_blank', textContent: 'See what happened' }),
+    );
+    seeRun.hidden = false;
   }
   $('replay').onclick = () => {
     if (state === 'replaying') return stopReplay.abort();
@@ -483,7 +508,7 @@ export function createTools({
         new Promise((done) => {
           state = 'opening';
           drawSteps();
-          phoneReady = () => run(recording).then(done, done);
+          phoneReady = () => run(recording, { keep: false }).then(done, done);
           restart(recordedOn);
         }),
     });
@@ -848,6 +873,8 @@ export function createTools({
       }
       frame = nextFrame;
       row = nextRow;
+      // A map has to keep its picture for the run. This is before the app starts.
+      if (state === 'opening') frame.appPathPictures = true;
       drawSettings();
       drawSteps();
       $('marks').replaceChildren();
@@ -859,6 +886,11 @@ export function createTools({
         frame.contentDocument.addEventListener(type, checkSoon, { capture: true, passive: true });
       recorder.start();
       recorder.attach(frame);
+      if (
+        state === 'opening' &&
+        listen(frame.contentWindow, (item) => heard.length < 500 && heard.push(item))
+      )
+        heard = [];
       const network = frame.contentWindow.AppPathDevice?.settings?.network;
       if (!network) return false;
       unlisten = network.subscribe(drawNetwork);
