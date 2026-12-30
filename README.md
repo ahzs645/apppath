@@ -19,7 +19,7 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 - **Page or Canvas:** switch how the phone is drawn in the view browser. [Canvas mode](scripts/apps/CANVAS.md) draws the whole screen with Skia.
 - **Touches and haptics:** the phone shows each one, and vibrates where the browser allows it.
 - **[Playground](scripts/apps/PLAYGROUND.md):** edit a React Native app beside a running phone.
-- **[App map](scripts/apps/ATLAS.md):** see the screens of both apps and the taps between them, and open any screen live.
+- **[App map](scripts/apps/ATLAS.md):** see the screens of both apps and the taps between them, and open any screen live. The crawler behind it can map your own web app too.
 
 ## Work on the apps
 

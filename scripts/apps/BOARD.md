@@ -52,7 +52,7 @@ A workflow is a set of screens with an arrow for each step between them. Choose 
 
 [Open "Find a card" on the board](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#flow-tcger-find-a-card-home).
 
-The site has three workflows that a coding agent recorded by using the apps. **Workflow: App map** shows every screen that the [crawler](ATLAS.md) reached. A large map always shows the shortest way to each screen, and the other arrows of the screen that is live.
+The site has three workflows that a coding agent recorded by using the apps. **Workflow: App map** shows every screen that the [crawler](ATLAS.md) reached. The instant preview of TCGer has one of its own. States, such as a search sheet pulled higher, are left out to keep the map readable. If a screen is only reached through one, its arrow has both taps. A large map always shows the shortest way to each screen, and the other arrows of the screen that is live.
 
 ### Get workflows from your agent
 
@@ -182,7 +182,7 @@ npm run build:components               # after the source of an app changed
 npm run test:board
 ```
 
-The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. The browser never takes pictures of the train ride, because it is a whole game.
+The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. A screen of the App map that has none yet shows the smaller picture that the crawler took. The browser never takes pictures of the train ride, because it is a whole game.
 
 | File                                                                                           | What it does                                  |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |

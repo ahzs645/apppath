@@ -1,21 +1,107 @@
 # App map
 
-`lab/atlas/` shows the screens of TCGer and PGMaps, the taps between them and the controls on each. **Open it live** starts the app in the phone and repeats the taps, so you arrive at the running screen. The search field finds a screen or a button by name.
+`lab/atlas/` shows the screens of each app, the taps between them and the controls on each. **Open it live** starts the app and repeats the taps, so you arrive at the running screen. The search field finds a screen or a button by name. The same maps are on the [board](BOARD.md#workflows) as **Workflow: App map**.
 
-[The crawler](atlas/crawl.js) makes the map from a built site. It opens the app, reads the names that the controls give to screen readers, taps each one and records where it leads. Two screens that share at least 80% of their controls count as one. Of several rows with the same shape it tries two.
+[The crawler](atlas/crawl.js) makes a map from a running app. It opens the app, reads the names that the controls give to screen readers, presses each one and records where it leads. It works on the phones here and on any web app.
 
 ```sh
 export PAGES_URL=http://127.0.0.1:4677/
-npm run atlas -- --app pgmaps --screens 60 --seconds 540
-npm run atlas -- --check
+npm run atlas -- --app pgmaps                  # map one app again
+npm run atlas -- --app apppath --window phone  # only one window size
+npm run atlas -- --app tcger --seconds 60 --screens 20 --out /tmp/try
+npm run atlas -- --check                       # replay the saved maps
 npm run atlas -- --check --app pgmaps --only s36,s37
+npm run atlas:coverage                         # compare with the source again
 ```
 
-`--check` replays the recorded path to every screen. It fails when a screen cannot be reached or its controls have changed, which makes the map a navigation test as well.
+It uses two pages at a time (`--workers`). `--verbose` names each screen as it is found. `--check` replays the way to every screen. It fails when a screen cannot be reached or its controls have changed, which makes the map a navigation test as well.
 
-- The map covers what was reached within the limits on screens, depth and time. The page shows the number of taps that were not tried.
+## Add an app
+
+Write a file `atlas/apps/<name>.json`. Only `url` is needed.
+
+```json
+{
+  "title": "My shop",
+  "kind": "web",
+  "url": "https://localhost:3000/",
+  "windows": [
+    { "id": "phone", "width": 390, "height": 844, "touch": true },
+    { "id": "desktop", "width": 1280, "height": 800 }
+  ],
+  "skip": ["Start import"]
+}
+```
+
+| Setting            | What it says                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `title`, `first`   | The name of the app and of its first screen                                                                                      |
+| `kind`             | `phone` (the usual) or `web`. A web app's screens are known by their address too                                                 |
+| `url`              | Where it starts, from `PAGES_URL` or as a whole address                                                                          |
+| `windows`          | The sizes to map. Each has an `id`                                                                                               |
+| `ready`            | When it has started: `show` and `hide` are selectors, `controls` is the least number of controls                                 |
+| `origins`, `paths` | Other sites that belong to the app, and the pages to stay on. `lab/*` means all below `lab/`                                     |
+| `ignore`, `hash`   | Parts of the query that do not matter, and `"hash": true` if the part after # is a page                                          |
+| `skip`, `allow`    | Controls never to press, by words, and controls to press although a [dangerous word](#what-it-never-presses) is in them, by name |
+| `languages`        | The languages of the app, such as `["de"]`, if the page does not say                                                             |
+| `names`            | Better names: `{ "Add a sample card": "Add card" }`                                                                              |
+| `limits`           | `screens`, `states`, `depth`, `seconds`, `rows`, `most` and `loading`. [settings.js](atlas/settings.js) explains each            |
+| `session`          | A [saved sign-in](#apps-with-a-sign-in)                                                                                          |
+| `board`            | The view that the workflow on the board starts from. Without it, the map stays out of the board                                  |
+| `source`           | `pgmaps` or `tcger`, to compare the map with that source                                                                         |
+
+Map only apps that are yours or that you may test. The crawler presses every button it does not know to be dangerous.
+
+## What it never presses
+
+Controls with words such as delete, remove, erase, sign out, pay, buy, send, invite or call are left alone. [The list](atlas/never.js) is compared by whole words with the label, the id and the address that a form goes to. It also covers links that phone or write to somebody, and downloads. Other languages are used when the page or `languages` names them. Each screen in the map lists what was left alone and why.
+
+A word can be missing from the list, and an icon can have no name at all. Use an account and data that you can lose.
+
+## How it goes about it
+
+- **Same screen or not.** Two readings are one screen if they share 80% of their controls and do not have different headings. In a web app they also need the same address, where `/users/42` counts as `/users/:id`. A sheet that opens over two screens is one screen.
+- **States.** A sheet pulled higher, or a list that is filtered, has almost nothing new. It is saved with `state: true` and `of`, the screen it belongs to. States have a limit of their own.
+- **Names.** The heading or title of the screen comes first, then the control that led there. "Close" or "Change panel height" is never a name.
+- **Loading.** It waits up to ten seconds while a screen says that it is loading. A screen that never finished is marked `loading`.
+- **Walking.** It goes on from the screen it is on, along the shortest way it knows, and starts the app again only when that is faster. At the end it tries the way to every screen from a fresh start and takes the picture there. A way that did not work again is marked `unsure`. A tab can remember where you were in it, so only the first place it showed counts.
+- **Lists.** After two rows led to the same kind of screen the rest are left. A menu goes on to eight. A control that did the same on two screens, such as "Add" on every map, is left on the others.
+- **Other sites.** All links that leave the app lead to one screen, "Outside the app", with the addresses. They are not opened.
+- **Ids.** A new map is compared with the saved one, and a screen that is still there keeps its id and its name. Your notes and links stay valid. `--rename` makes new names. The id of a screen that is gone is not used again.
+
+## Apps with a sign-in
+
+Sign in once in a browser window and save it. The file is as good as your password.
+
+```sh
+mkdir -p .sessions
+npx playwright-core open --save-storage=.sessions/shop.json https://localhost:3000/
+```
+
+Put `"session": ".sessions/shop.json"` in the settings. Git leaves out `.sessions/` and `*.session.json`, and the crawler stops if Git would keep the file. The map and its pictures show what is in that account, so nothing is saved without `--save-signed-in`.
+
+## What the source has besides
+
+PGMaps and TCGer's instant preview say which components are on the screen. [component-index.js](views/component-index.js) looks in the source for every view that is opened as a sheet, a page or a tab, and `npm run atlas:coverage` prints those that no screen shows. The map file has the count in `coverage`. Ways that are only in the code are in `codeLinks`, each with `code: true`, because nobody has seen them work.
+
+## The map file
+
+`atlas/data/<name>.json`, with the pictures in a folder beside it.
+
+| Part        | What is in it                                                                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `windows`   | `id`, `width`, `height`, the `first` screen, and how many taps were not tried (`untried`), left as more of the same (`skipped`) or dangerous (`never`)                                                                                                  |
+| `screens`   | `id`, `title`, `window`, `picture`, `path` (the taps from the start) and `items` (the controls with their places). `more` counts controls left out of a long list. Maybe `address`, `heading`, `state` with `of`, `never`, `views`, `loading`, `unsure` |
+| `pair`      | On a screen in the second window: the same screen in the first                                                                                                                                                                                          |
+| `links`     | `from`, `to` and the control: `kind`, `name`, `nth`, `box`. `address` for another site. `doubt` if it did not lead there from a fresh start                                                                                                             |
+| `coverage`  | `opened`, `onMap` and the list `missing`                                                                                                                                                                                                                |
+| `codeLinks` | `from`, maybe `to`, `view`, `how` and `place` in the source                                                                                                                                                                                             |
+
+## What it does not do
+
+- The map covers what was reached within the limits. The page shows the number of taps that were not tried.
 - Text entry, holds, swipes and gestures on a map are not explored.
-- A control without a name cannot be tapped by the crawler, or found with a screen reader.
+- A control without a name cannot be pressed by the crawler, or found with a screen reader.
 - PGMaps uses live public data, so the names on a screen can change between runs.
 
-The idea of a map of screens and paths comes from [Revyl Atlas](https://revyl.com/platform/atlas/), which records hosted builds. This version runs on the two apps here and uploads nothing.
+The idea of a map of screens and paths comes from [Revyl Atlas](https://revyl.com/platform/atlas/), which records hosted builds. This version runs on your computer and uploads nothing. The same-screen test, the walk over known links, the rule for lists, the match of two crawls and part of the list of dangerous words are adapted from [AppScreenMap](https://github.com/MKS-01/appscreenmap), and the look into the source from [app-map](https://github.com/qaulv/app-map-skill). Both are under the MIT licence ([1](licenses/appscreenmap.txt), [2](licenses/app-map-skill.txt)).
