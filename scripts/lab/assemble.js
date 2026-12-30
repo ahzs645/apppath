@@ -46,7 +46,7 @@ if (!process.env.APPPATH_SITE_OUT && existsSync('dist/pgmaps-views'))
   cpSync('dist/pgmaps-views', guide + '/views', { recursive: true });
 await buildInstant(site);
 packAndroid(site);
-if (hasKit) buildViews(site);
+if (hasKit) await buildViews(site);
 const legacy = page.replace(
   '<nav>',
   '<nav><a class="link" href="./">Mobile apps</a><a class="link" href="./lab/">Renderer lab</a>',
