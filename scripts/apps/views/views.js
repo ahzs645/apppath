@@ -17,6 +17,8 @@ import { deviceOf, isAndroid } from './devices.js';
 import { createTools } from './tools.js';
 import { handOverScreens } from './source.js';
 import { createBoard } from '../board/board.js';
+import { createPhoneBar } from './phone-bar.js';
+import { createShot } from './shot.js';
 import { createPictures } from '../board/pictures.js';
 import { createCamera } from '../board/camera.js';
 import { createNotes } from '../board/notes.js';
@@ -135,6 +137,8 @@ function arrange() {
     steppers.append($('next'));
   }
   $('stage').toggleAttribute('data-docked', docked());
+  if (docked()) $('details-phone').after($('phone-bar'));
+  else $('live-bar').before($('phone-bar'));
 }
 function showDetails(on) {
   wantsDetails = on ? 'show' : 'hide';
@@ -253,7 +257,9 @@ function fit() {
   const slot = inDetails && $('details-phone').getBoundingClientRect();
   const edge = slot && stage.getBoundingClientRect();
   const [left, top] = slot ? [slot.left - edge.left, slot.top - edge.top] : [0, 0];
-  const whole = slot ? [slot.width, slot.height] : [beside(), stage.clientHeight];
+  // The buttons are below the phone.
+  const below = $('phone-bar').clientHeight + 18;
+  const whole = slot ? [slot.width, slot.height] : [beside(), stage.clientHeight - below];
   const room = slot ? [slot.width - 8, slot.height - 8] : [whole[0] - 36, whole[1] - 40];
   let scale = Math.max(0.1, Math.min(1, room[0] / width, room[1] / height)),
     x = 0,
@@ -329,7 +335,26 @@ const flowPanel = createFlowPanel({
   folder: () => document.documentElement.dataset.flows,
   recording: () => tools.recording(),
 });
+const shot = createShot({ settings, frame: () => phone.querySelector('iframe'), tell });
+const phoneBar = createPhoneBar({
+  settings,
+  shot,
+  tell,
+  frame: () => phone.querySelector('iframe'),
+  dark: () =>
+    settings.scheme === 'dark' ||
+    (settings.scheme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches),
+  home() {
+    pause();
+    navigate(shipped.find(({ app }) => app === selected?.app));
+  },
+  openRecord() {
+    tools.show('record');
+    tools.toggle(true);
+  },
+});
 tools = createTools({
+  drawn: () => phoneBar.draw(),
   settings,
   link,
   picks: versionPanel.picked,
@@ -875,6 +900,8 @@ function open(row, preference, fresh = true) {
   prepareSwift(iframe, programOf(row.view || row));
   prepareRide(iframe, row, preference);
   feedback.clear();
+  // So that a picture of the screen has the map in it. This is before the app starts.
+  if (matchMedia('(hover: hover)').matches) iframe.appPathPictures = true;
   iframe.appPathFeedback = feedback.send;
   // The hot reload server has new code, which can be a new Swift program.
   iframe.appPathReload = () => {

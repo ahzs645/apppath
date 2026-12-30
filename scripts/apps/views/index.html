@@ -63,6 +63,47 @@
       <symbol id="history-icon" viewBox="0 0 24 24">
         <path d="M3.5 4v5h5M4 9a8.5 8.5 0 1 1-.4 5M12 7.5V12l3 2" />
       </symbol>
+      <symbol id="back-icon" viewBox="0 0 24 24"><path d="M16.5 4.5 6 12l10.5 7.500Z" /></symbol>
+      <symbol id="home-icon" viewBox="0 0 24 24">
+        <path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.500h-13A1.5 1.5 0 0 1 4 19Zm5.5 9.500v-6h5v6" />
+      </symbol>
+      <symbol id="shot-icon" viewBox="0 0 24 24">
+        <path
+          d="M4 8.500V6a2 2 0 0 1 2-2h2.500m7 0H18a2 2 0 0 1 2 2v2.500m0 7V18a2 2 0 0 1-2 2h-2.500m-7 0H6a2 2 0 0 1-2-2v-2.5"
+        />
+        <circle cx="12" cy="12" r="3" />
+      </symbol>
+      <symbol id="record-icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="turn-icon" viewBox="0 0 24 24">
+        <rect x="3" y="8" width="10" height="13" rx="2.5" />
+        <path d="M9 4h7a4 4 0 0 1 4 4v7m-3-2.5 3 3 3-3" />
+      </symbol>
+      <symbol id="fold-closed-icon" viewBox="0 0 24 24">
+        <rect x="7" y="3.5" width="10" height="17" rx="2.5" />
+        <path d="M9.8 3.500v17" />
+      </symbol>
+      <symbol id="fold-partial-icon" viewBox="0 0 24 24">
+        <path
+          d="M12 5.500v15M12 5.500h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-6M12 5.5 6 3.200a1.4 1.4 0 0 0-2 1.300v11.800a2 2 0 0 0 1.2 1.800L12 20.5"
+        />
+      </symbol>
+      <symbol id="fold-open-icon" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2.5" />
+        <path d="M12 5v14" />
+      </symbol>
+      <symbol id="dark-icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 3.500a8.5 8.5 0 0 1 0 17Z" fill="currentColor" />
+      </symbol>
+      <symbol id="solid-icon" viewBox="0 0 24 24">
+        <path d="m12 3 8 4.500v9L12 21l-8-4.500v-9Zm0 9 8-4.500M12 12 4 7.500M12 12v9" />
+      </symbol>
+      <symbol id="bell-icon" viewBox="0 0 24 24">
+        <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.500H4S6 15 6 10m4 9.500a2.2 2.2 0 0 0 4 0" />
+      </symbol>
       <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
       <symbol id="play-icon" viewBox="0 0 24 24">
         <path fill="currentColor" stroke-linejoin="round" d="M6 4v16l13-8Z" />
@@ -308,6 +349,73 @@
           <div id="details-phone"></div>
           <div id="details-body"></div>
         </section>
+        <div id="phone-bar" role="toolbar" aria-label="Phone">
+          <div>
+            <button type="button" data-act="back" data-only="android" hidden aria-label="Back" title="Back">
+              <svg><use href="#back-icon" /></svg></button
+            ><button
+              type="button"
+              data-act="home"
+              aria-label="First screen of the app"
+              title="First screen of the app"
+            >
+              <svg><use href="#home-icon" /></svg></button
+            ><button type="button" data-act="shot" aria-label="Take a picture" title="Take a picture">
+              <svg><use href="#shot-icon" /></svg></button
+            ><button
+              type="button"
+              data-act="record"
+              aria-label="Record what you do"
+              title="Record what you do"
+            >
+              <svg><use href="#record-icon" /></svg>
+            </button>
+          </div>
+          <div>
+            <button
+              type="button"
+              data-act="rotate"
+              aria-pressed="false"
+              aria-label="Turn the phone"
+              title="Turn the phone"
+            >
+              <svg><use href="#turn-icon" /></svg></button
+            ><button type="button" data-posture="closed" hidden aria-label="Closed" title="Closed">
+              <svg><use href="#fold-closed-icon" /></svg></button
+            ><button type="button" data-posture="partial" hidden aria-label="Partly open" title="Partly open">
+              <svg><use href="#fold-partial-icon" /></svg></button
+            ><button type="button" data-posture="open" hidden aria-label="Open" title="Open">
+              <svg><use href="#fold-open-icon" /></svg>
+            </button>
+          </div>
+          <div>
+            <button
+              type="button"
+              data-act="scheme"
+              aria-pressed="false"
+              aria-label="Dark appearance"
+              title="Dark appearance"
+            >
+              <svg><use href="#dark-icon" /></svg></button
+            ><button
+              type="button"
+              data-act="look"
+              aria-pressed="false"
+              aria-label="Show in 3D"
+              title="Show in 3D"
+            >
+              <svg><use href="#solid-icon" /></svg></button
+            ><button
+              type="button"
+              data-act="notify"
+              data-only="ios"
+              aria-label="Show a notification"
+              title="Show a notification"
+            >
+              <svg><use href="#bell-icon" /></svg>
+            </button>
+          </div>
+        </div>
         <div id="live-bar" hidden>
           <span id="live-dot"></span><b id="live-name"></b><span id="live-note"></span>
           <button id="live-check" aria-pressed="false">Add a check</button
@@ -695,6 +803,20 @@
       <form method="dialog">
         <button class="small" autofocus>Cancel</button>
         <button class="small" type="button" id="restart-ride">Restart ride</button>
+      </form>
+    </dialog>
+    <dialog id="shot" aria-labelledby="shot-name">
+      <div id="shot-view"><img id="shot-picture" alt="The picture" /></div>
+      <h2 id="shot-name"></h2>
+      <p><output id="shot-size"></output></p>
+      <label class="switch setting"
+        >Include Device Frame<input type="checkbox" role="switch" id="shot-frame" checked
+      /></label>
+      <p id="shot-note" role="status"></p>
+      <form method="dialog">
+        <button class="tool-button" type="button" id="shot-copy">Copy</button>
+        <button class="tool-button" type="button" id="shot-save">Download</button>
+        <button class="tool-button main">Done</button>
       </form>
     </dialog>
     <noscript>JavaScript is required to run the previews.</noscript>
