@@ -346,6 +346,16 @@ window.appPathInstant = {
       lines: [...new Set(lines)].filter((line) => !line.startsWith(samples)),
     };
   },
+  // The views on the screen, each with its line and box.
+  tree() {
+    const short = (node) => ({
+      ...node,
+      source: node.source?.replace(/:\d+$/, ''),
+      children: node.children?.map(short),
+    });
+    const { elements = [] } = engine.call('get_ui_tree', { include: ['frames', 'source'] }).data;
+    return elements.map(short);
+  },
   // Which TCGer this is, and where to read it.
   version: () => ({ name: version.name, url: version.url, ref: version.ref }),
   // What could not be drawn, for an honest label.

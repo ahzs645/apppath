@@ -306,6 +306,44 @@ if (!PEACH)
     }
     return found.map(({ place, node }) => ({ place, node: node instanceof Element ? node : null }));
   };
+// Each component on the screen: where it is used, where its own code starts
+// and the boxes of its elements.
+if (!PEACH)
+  window.appPathParts = () => {
+    const root = document.getElementById('mobile');
+    const key = Object.keys(root).find((name) => name.startsWith('__reactContainer$'));
+    const placeOf = (fibre) => fibre?.memoizedProps && places.get(fibre.memoizedProps);
+    const found = [];
+    const elements = (fibre) => {
+      if (fibre.stateNode instanceof Element) return [fibre.stateNode];
+      const list = [];
+      for (let child = fibre.child; child; child = child.sibling) list.push(...elements(child));
+      return list;
+    };
+    const stack = [root[key]?.stateNode?.current || root[key]];
+    while (stack.length) {
+      const fibre = stack.pop();
+      if (!fibre) continue;
+      if (fibre.sibling) stack.push(fibre.sibling);
+      // Pages that are kept behind the front one do not count.
+      if (fibre.stateNode instanceof Element && fibre.stateNode.closest('[aria-hidden=true],[inert],[hidden]')) continue;
+      if (fibre.child) stack.push(fibre.child);
+      const used = typeof fibre.type !== 'string' && placeOf(fibre);
+      if (!used) continue;
+      // The first element of its own code. One of React Native has none.
+      let inner = fibre.child;
+      while (inner && !placeOf(inner) && !(inner.stateNode instanceof Element)) inner = inner.child;
+      const body = placeOf(inner);
+      if (!body || body === used) continue;
+      const boxes = elements(fibre)
+        .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+        .map((el) => el.getBoundingClientRect())
+        .filter(({ width, height }) => width > 1 && height > 1)
+        .map(({ x, y, width, height }) => [x, y, width, height]);
+      if (boxes.length) found.push({ used, body, boxes });
+    }
+    return found;
+  };
 window.AppPathModules = {
   ...services,
   'expo-status-bar': { StatusBar },

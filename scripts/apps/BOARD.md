@@ -63,6 +63,41 @@ Search -> Home: tap "Cancel"
 
 The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter`, `press Escape`, `tap at 50% 40%`, `scroll down 400` and `see "text"`, which checks that the text is there. Join several with `, then `. Write `#2` after a name for the second control with that name. To put a workflow on the site, save it in [flows](board/flows) and run `npm run pictures -- --match '^flow-'`.
 
+## App tree
+
+**App tree** on the board shows the screens of an app from left to right, each beside the one that leads to it. Every other way between them shows when you point at a screen. Under the list of views, **Reachable from** and **Leads to** name the screens before and after the open one.
+
+## Redline
+
+**Redline**, above the list, marks what the [design checks](TOOLS.md#checks) found: small touch targets, low contrast, cut-off text, overlaps, things almost in line and uneven spacing. The numbers on the phone are those of the list.
+
+Below that are the findings of all measured screens, by kind. A finding that is on several screens is listed once with its screens. **Copy for your agent** takes them all as text. The measurements are hints: they are made on the usual phone, and text over a map or glass is not measured.
+
+## Components
+
+**Components** shows the parts that an app is built from, each cut out of a real screen. Choose one to mark it wherever it is used, to see which screens have it and to open its code.
+
+PGMaps names its components itself. TCGer's come from the [instant Swift preview](INSTANT.md), because the compiled app does not say which component drew what. That preview joins a button with what is in it, so a component that is only used inside buttons is missing. The Android app has none.
+
+## Your own links
+
+**Links** adds a way between any two screens of an app.
+
+- Drag from the + beside a screen to another one on the board. Or choose both in the list.
+- Say what leads there: a control of the first screen, a text to type, or a note such as "After sign-in" if nothing is pressed.
+- **Try** does it on the phone and compares the screen it ends on with the one you chose.
+
+An added link is violet, and dashed if it is a note. The live phone goes along it like any other arrow. Links stay in your browser. **All links as text** shows them in a form that you can edit, share and give to your agent:
+
+```
+=== Links
+uikit-home -> uikit-settings: tap "Settings"
+uikit-home -> uikit-search: tap "Collections", then tap "Search Cards"
+explore -> saved: note "After a place is saved"
+```
+
+The steps are those of [workflows](#get-workflows-from-your-agent). With the [agent server](AGENT.md), your agent adds one with `add_link`, which only keeps steps that worked. Links in [flows/links.txt](board/flows/links.txt) are on the site for everyone.
+
 ## Notes
 
 In **Tools**, **Code**, pick something on the phone, write what should change and press **Keep as a note**. The note gets a numbered pin on the board and stays in this browser. **Copy all** gives your coding agent every note with its place in the code. The site has no AI key and sends nothing.
@@ -105,19 +140,23 @@ npm run pictures                       # take the pictures that are missing
 npm run pictures -- --match '^uikit-'  # only these views
 npm run pictures -- --again            # after an app changed
 npm run pictures -- --pull             # copy the published ones
+npm run pictures -- --look --again     # measure again without new pictures
+npm run build:components               # after the source of an app changed
 npm run test:board
 ```
 
 The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. The browser never takes pictures of the train ride, because it is a whole game.
 
-| File                                                                                           | What it does                                |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| [board.js](board/board.js), [layout.js](board/layout.js)                                       | The sheet, its camera and where screens lie |
-| [pictures.js](board/pictures.js)                                                               | The kept pictures                           |
-| [camera.js](board/camera.js), [capture.js](board/capture.js)                                   | Pictures taken in the browser               |
-| [versions.js](board/versions.js), [panel.js](board/panel.js)                                   | An agent's versions and their panel         |
-| [flows.js](board/flows.js), [arrows.js](board/arrows.js), [flow-panel.js](board/flow-panel.js) | Workflows, their arrows and their panel     |
-| [notes.js](board/notes.js)                                                                     | Notes and pins                              |
-| [shoot.js](board/shoot.js), [pack.js](board/pack.js)                                           | The site's own pictures                     |
+| File                                                                                           | What it does                                  |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| [board.js](board/board.js), [layout.js](board/layout.js)                                       | The sheet, its camera and where screens lie   |
+| [pictures.js](board/pictures.js)                                                               | The kept pictures                             |
+| [camera.js](board/camera.js), [capture.js](board/capture.js)                                   | Pictures taken in the browser                 |
+| [versions.js](board/versions.js), [panel.js](board/panel.js)                                   | An agent's versions and their panel           |
+| [flows.js](board/flows.js), [arrows.js](board/arrows.js), [flow-panel.js](board/flow-panel.js) | Workflows, their arrows and their panel       |
+| [inspect.js](board/inspect.js), [measure.js](board/measure.js), [parts.js](views/parts.js)     | Redline, components and links beside the list |
+| [links.js](board/links.js)                                                                     | Links as text                                 |
+| [notes.js](board/notes.js)                                                                     | Notes and pins                                |
+| [shoot.js](board/shoot.js), [pack.js](board/pack.js)                                           | The site's own pictures                       |
 
 The ideas come from the public pages of [Dessn](https://dessn.ai) and [PeachSim](https://peachsim.com/docs/peach/guides/canvas). The code is AppPath's own.

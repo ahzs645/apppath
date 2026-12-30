@@ -24,6 +24,7 @@ It opens the built site in `dist/pages`. To see edits as they are saved, run `np
 | `find_source`     | Names the lines of code behind a place                                                                                 |
 | `show_versions`   | Draws [versions of a screen](BOARD.md#versions-of-a-screen) from code that the agent wrote, with a picture of each     |
 | `mark_screen`     | Records a [workflow](BOARD.md#workflows): each call draws an arrow from the last marked screen, with the steps between |
+| `add_link`        | Draws a [link](BOARD.md#your-own-links) between two views, after trying its steps                                      |
 | `read_network`    | Lists what the app asked of other servers                                                                              |
 
 ## Watch it

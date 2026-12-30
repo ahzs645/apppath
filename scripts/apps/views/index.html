@@ -42,6 +42,9 @@
       <div id="apps" role="group" aria-label="Choose app">
         <button data-app="PGMaps">PGMaps</button><button data-app="TCGer">TCGer</button><button data-app="Android" title="TCGer for Android" hidden>Android</button>
       </div>
+      <div id="lens" role="group" aria-label="What the list shows">
+        <button value="screens">Screens</button><button value="redline">Redline</button><button value="components">Components</button><button value="links">Links</button>
+      </div>
       <label class="search">
         <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
         <input type="search" id="search" aria-label="Search views" placeholder="Search views" autocomplete="off">
@@ -49,6 +52,8 @@
       <select id="group" aria-label="Section"><option value="">All sections</option></select>
     </div>
     <nav id="items" aria-label="Views"></nav>
+    <div id="facts" hidden></div>
+    <section id="lens-panel" aria-label="About the screens" hidden></section>
     <div id="nothing" hidden><p>No views match your search.</p><button id="clear">Clear filters</button></div>
     <footer>
       <a href="https://github.com/ahzs645/apppath/blob/main/VIEWS.md" target="_blank" rel="noopener">View guide</a>
@@ -82,7 +87,7 @@
       </div>
     </header>
     <section id="stage" aria-label="UIKitWeb preview">
-      <div class="device"><div id="phone"></div><img id="poster" alt="" hidden><div id="picker" hidden><div id="outline" hidden></div></div><div id="marks" hidden></div></div>
+      <div class="device"><div id="phone"></div><img id="poster" alt="" hidden><div id="picker" hidden><div id="outline" hidden></div></div><div id="marks" hidden></div><div id="lens-marks"></div></div>
       <div id="board-bar" hidden>
         <form class="board-row" id="chosen" hidden>
           <input id="chosen-ask" maxlength="2000" autocomplete="off" aria-label="What should change on the chosen screens" placeholder="What should change here?">
@@ -90,6 +95,7 @@
           <button type="button" id="clear-chosen">Clear</button>
         </form>
         <div class="board-row" role="group" aria-label="Board">
+          <button id="board-tree" aria-pressed="false" title="The app as a tree of screens" hidden>App tree</button>
           <button id="board-overview" title="Show the whole board (Escape)">Overview</button>
           <button id="board-out" aria-label="Zoom out">−</button>
           <output id="board-zoom"></output>

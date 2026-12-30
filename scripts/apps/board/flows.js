@@ -118,7 +118,9 @@ export function readFlows(text) {
   for (const raw of text.replaceAll('\r', '').split('\n')) {
     const line = raw.trim().replace(/^(?:[-*]|\d+[.)]) +/, '');
     let match;
-    if ((match = line.match(/^\W*=== *Flow: *(.+?)[\s*=]*$/i))) {
+    // Links between views follow, which links.js reads.
+    if (/^\W*=== *Links\b/i.test(line)) flow = undefined;
+    else if ((match = line.match(/^\W*=== *Flow: *(.+?)[\s*=]*$/i))) {
       flow = { name: match[1].replace(/^[\s*]+/, '').slice(0, 60), start: undefined, links: [] };
       flows.push(flow);
     } else if (flow && (match = line.match(/^\W*=== *Start: *([\w-]+)/i))) flow.start = match[1];

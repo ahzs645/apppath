@@ -3,6 +3,7 @@
 //   npm run pictures                       what is missing
 //   npm run pictures -- --pull             start from the published pictures
 //   npm run pictures -- --match ^uikit --again
+//   npm run pictures -- --look             measure again without new pictures
 import assert from 'node:assert/strict';
 import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,6 +22,8 @@ const { values } = parseArgs({
     seconds: { type: 'string', default: '0' },
     again: { type: 'boolean', default: false },
     pull: { type: 'boolean', default: false },
+    // Only look for findings, components and controls, without new pictures.
+    look: { type: 'boolean', default: false },
   },
 });
 const base = process.env.PAGES_URL;
@@ -37,6 +40,8 @@ assert.deepEqual(flows.problems, []);
 const rows = [...views, ...flowRows(flows.flows, views)];
 const startsFile = join(out, 'starts.json');
 const starts = existsSync(startsFile) ? JSON.parse(readFileSync(startsFile, 'utf8')) : {};
+const lookedFile = join(out, 'inspections.json');
+const looked = existsSync(lookedFile) ? JSON.parse(readFileSync(lookedFile, 'utf8')) : {};
 const jobs = values.scheme
   .split(',')
   .flatMap((scheme) => rows.map((row) => ({ row, scheme })))
@@ -47,7 +52,9 @@ const jobs = values.scheme
       // much the same in dark mode, so they only come in light.
       !row.id.startsWith('ski-last-spike') &&
       (scheme === 'light' || row.group !== 'Map stories') &&
-      (values.again || !existsSync(join(out, pictureFile(row.id, scheme)))),
+      (values.look
+        ? existsSync(join(out, pictureFile(row.id, scheme))) && (values.again || !looked[row.id]?.[scheme])
+        : values.again || !existsSync(join(out, pictureFile(row.id, scheme)))),
   );
 const total = jobs.length;
 const until = values.seconds > 0 ? Date.now() + values.seconds * 1000 : Infinity;
@@ -73,10 +80,26 @@ async function worker() {
     await page.goto(host);
     await page.evaluate(async () => {
       const load = (name) => import(new URL('../views/' + name, location.href).href);
-      const [{ isVisible }, { galleryPrograms, programOf }, { phoneAddress }, { replay }, { startsOf }] =
-        await Promise.all(
-          ['ready.js', 'programs.js', 'settings.js', 'recorder.js', '../board/flows.js'].map(load),
-        );
+      const [
+        { isVisible },
+        { galleryPrograms, programOf },
+        { phoneAddress },
+        { replay },
+        { startsOf },
+        { measure },
+      ] = await Promise.all(
+        [
+          'ready.js',
+          'programs.js',
+          'settings.js',
+          'recorder.js',
+          '../board/flows.js',
+          '../board/measure.js',
+        ].map(load),
+      );
+      const parts = await (await fetch(new URL('../views/components.json', location.href))).json();
+      globalThis.look = (settings) =>
+        measure(document.querySelector('iframe').contentWindow, settings, parts);
       globalThis.follow = async ({ steps = [], links = [] }) => {
         const frame = document.querySelector('iframe');
         const { problem } = await replay(frame, steps, { quick: true });
@@ -136,6 +159,15 @@ async function worker() {
       // Then the map's tiles, and the end of the opening animation.
       await page.waitForTimeout(row.app === 'PGMaps' ? 1300 : 700);
       for (let i = 0; i < 80 && Date.now() - asked < 900; i++) await page.waitForTimeout(100);
+      const { parts, controls, ...findings } = await page.evaluate((settings) => look(settings), settings);
+      looked[row.id] = { ...looked[row.id], parts, controls, [scheme]: findings };
+      if (values.look) {
+        if (++done % 25 === 0) {
+          console.log(done + ' of ' + total);
+          writeFileSync(lookedFile, JSON.stringify(looked));
+        }
+        continue;
+      }
       const png = await page.screenshot({ clip: { x: 0, y: 0, width, height } });
       const data = await page.evaluate((source) => shrink(source), png.toString('base64'));
       writeFileSync(join(out, pictureFile(row.id, scheme)), Buffer.from(data, 'base64'));
@@ -150,7 +182,8 @@ async function worker() {
 await Promise.all(Array.from({ length: Number(values.workers) }, worker));
 await browser.close();
 writeFileSync(startsFile, JSON.stringify(starts));
-console.log(done, 'pictures taken,', jobs.length, 'left');
+writeFileSync(lookedFile, JSON.stringify(looked));
+console.log(done, values.look ? 'measured,' : 'pictures taken,', jobs.length, 'left');
 for (const problem of problems) console.log('  ' + problem);
 // Views which are no longer in the list lose their picture in pack.js.
 if (problems.length) process.exitCode = 1;

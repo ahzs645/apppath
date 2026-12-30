@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { androids, colourFilters, devices, isSpot, locales, places, timeZones } from '../views/devices.js';
 import { startsAgain, textSizes, usual } from '../views/settings.js';
 import { readFlows, slug, writeFlow } from '../board/flows.js';
+import { readLinks, writeLinks } from '../board/links.js';
 import { format, readVersions } from '../board/versions.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -526,6 +527,43 @@ const tools = {
       mkdirSync(folder, { recursive: true });
       writeFileSync(join(folder, slug(title) + '.txt'), answer);
       return `Saved in .flows/${slug(title)}.txt\n` + answer;
+    },
+  },
+  add_link: {
+    description:
+      'Draw a link between two views on the person’s board: what leads from one screen to the other. Give steps that the phone can do, or a note if nothing is pressed. With steps, the phone tries them first and the link is only added if they work. The person sees it if the viewer runs from the hot reload server. For a whole path of screens use mark_screen.',
+    input: {
+      from: text('The id of the first view, such as uikit-home'),
+      to: text('The id of the view that it leads to'),
+      steps: text('Steps such as: tap "Settings". Join several with “, then ”.'),
+      note: text('Instead of steps: what happens, such as After sign-in'),
+    },
+    need: ['from', 'to'],
+    async run({ from, to, steps, note }) {
+      if (!steps === !note) throw Error('Give either steps or a note.');
+      const { views } = await start();
+      const [first, last] = [from, to].map((id) => views.find((view) => view.id === id));
+      if (!first || !last) throw Error(`There is no view “${first ? to : from}”. Use list_views.`);
+      if (first.app !== last.app) throw Error('Both views have to be of one app.');
+      const line = `${from} -> ${to}: ${note ? 'note ' + JSON.stringify(note) : steps}`;
+      const { links, problems } = readLinks('=== Links\n' + line);
+      if (problems.length) throw Error(problems.join('\n'));
+      let tried = '';
+      if (!note) {
+        await openView(from);
+        try {
+          for (const step of links[0].steps) tried = await perform(step);
+        } catch (error) {
+          throw Error(error.message + '\nThe link was not added.');
+        }
+        tried = `\nThe steps work. Check that this is “${last.title}”:\n` + tried;
+      }
+      const folder = join(root, '.flows');
+      const file = join(folder, 'links.txt');
+      mkdirSync(folder, { recursive: true });
+      const before = existsSync(file) ? readLinks(readFileSync(file, 'utf8')).links : [];
+      writeFileSync(file, writeLinks([...before, ...links]));
+      return `Added to .flows/links.txt: ${line}${tried}`;
     },
   },
   show_versions: {

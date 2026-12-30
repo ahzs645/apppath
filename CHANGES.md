@@ -10,6 +10,10 @@ Added on December 30, 2026, after everything below. The public site shows it aft
 | Workflows            | Arrows between screens and states. The live phone goes along them, and your agent can record new ones. | [Workflows](scripts/apps/BOARD.md#workflows)           |
 | Recording            | A bar with the time, checks, single steps and a video of the phone.                                    | [Record](scripts/apps/TOOLS.md#record)                 |
 | Watch your agent     | Your phone does what your coding agent does, step by step.                                             | [Agent](scripts/apps/AGENT.md#watch-it)                |
+| App tree             | The screens of an app from left to right, with the ways between them.                                  | [App tree](scripts/apps/BOARD.md#app-tree)             |
+| Redline              | What the design checks found on every screen, marked on the pictures.                                  | [Redline](scripts/apps/BOARD.md#redline)               |
+| Components           | The parts of both apps, where each is used, and its code.                                              | [Components](scripts/apps/BOARD.md#components)         |
+| Your own links       | Draw a way between two screens, say what leads there, and try it.                                      | [Links](scripts/apps/BOARD.md#your-own-links)          |
 | Kept pictures        | Pictures of all views, read once and then kept by the browser. It takes new ones for other settings.   | [Pictures](scripts/apps/BOARD.md#pictures)             |
 | Notes                | Several notes on parts of the app, with pins, copied together for your coding agent.                   | [Notes](scripts/apps/BOARD.md#notes)                   |
 | Versions of a screen | Your own agent writes two or three versions of a TCGer screen, and you use them side by side.          | [Versions](scripts/apps/BOARD.md#versions-of-a-screen) |
