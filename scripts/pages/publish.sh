@@ -3,7 +3,8 @@
 set -euo pipefail
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
-test "$(git remote get-url origin)" = "https://github.com/ahzs645/apppath.git"
+origin="$(git remote get-url origin)"
+test "${origin%.git}" = "https://github.com/ahzs645/apppath"
 test -s dist/pages/compare.html
 test -s dist/pages/index.html
 if [[ -f dist/pages/lab/mobile/uikit/AppPathUIKit.wasm.gz ]]; then
