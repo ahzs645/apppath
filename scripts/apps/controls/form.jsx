@@ -1,5 +1,6 @@
 import React,{useRef,useState} from 'react';
 import {Text} from 'react-native-web';
+import {trackStretch} from './motion.js';
 
 // Track the pointer on the original control at any phone zoom. Let
 // vertical gestures scroll. Cancelling a drag leaves app data alone.
@@ -48,8 +49,8 @@ function useScrub(selected,count,commit,disabled){
     onPointerCancel:event=>finish(event,true),onLostPointerCapture:event=>finish(event,true)
   }};
 }
-function Lens({held}){
-  return <span aria-hidden="true" className="pg-form-thumb" data-ios-material="lens" data-held={held}/>;
+function Lens({held,node}){
+  return <span ref={node} aria-hidden="true" className="pg-form-thumb" data-ios-material="lens" data-held={held}/>;
 }
 export function Toggle({label,accessibilityLabel,accessibilityHint,testID,value,onValueChange,disabled,ink}){
   const commit=index=>onValueChange?.(!!index);
@@ -100,15 +101,20 @@ export function Segments({choices,selected,pick,label,disabled,testID,ink}){
 }
 export function Range({min,max,step,value,label,onValueChange,testID,disabled}){
   const [held,setHeld]=useState(false);
+  const lens=useRef(null),stretch=useRef(null);
+  const release=()=>{setHeld(false);stretch.current?.reset()};
   const fraction=max>min?Math.max(0,Math.min(1,(value-min)/(max-min))):0;
   return <div className="pg-range" aria-disabled={!!disabled} style={{'--fraction':fraction}}>
     <div className="pg-range-track" aria-hidden="true"/>
-    <Lens held={held}/>
+    <Lens held={held} node={lens}/>
     <input type="range" min={min} max={max} step={step} value={value}
       data-testid={testID} aria-label={label} disabled={disabled}
       onChange={event=>onValueChange?.(event.target.valueAsNumber)}
-      onPointerDown={()=>setHeld(true)} onPointerUp={()=>setHeld(false)}
-      onLostPointerCapture={()=>setHeld(false)} onPointerCancel={()=>setHeld(false)}
-      onBlur={()=>setHeld(false)} onKeyDown={()=>setHeld(true)} onKeyUp={()=>setHeld(false)}/>
+      onPointerDown={()=>setHeld(true)} onPointerUp={release}
+      onPointerMove={event=>{
+        if(held)(stretch.current??=trackStretch(lens.current)).move(event.clientX,event.timeStamp);
+      }}
+      onLostPointerCapture={release} onPointerCancel={release}
+      onBlur={release} onKeyDown={()=>setHeld(true)} onKeyUp={()=>setHeld(false)}/>
   </div>;
 }

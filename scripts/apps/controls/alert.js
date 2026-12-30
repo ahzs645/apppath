@@ -1,4 +1,4 @@
-import { beginEntrance } from './motion.js';
+import { beginEntrance, leave } from './motion.js';
 // React Native Alert.alert is imperative and can be called outside React.
 // Keep each request and its closures local to the phone that created it.
 const queue=[];
@@ -36,6 +36,7 @@ function nextAlert(){
   const close=button=>{
     if(dialog!==current)return;
     current=null;
+    if(dialog.open)leave(dialog);
     finishEntry?.();
     if(dialog.open)dialog.close();
     dialog.remove();

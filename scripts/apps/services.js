@@ -1,4 +1,5 @@
 import { files } from './memory-files.js';
+import { haptics } from './controls/haptics.js';
 
 // Per-frame, in-memory services. This comparison must never write to a device or a real account.
 const dbs = new Map(),
@@ -245,13 +246,7 @@ export const services = {
     hasServicesEnabledAsync: no,
     getLastKnownPositionAsync: async () => null,
   },
-  'expo-haptics': {
-    impactAsync: async () => {},
-    selectionAsync: async () => {},
-    notificationAsync: async () => {},
-    ImpactFeedbackStyle: {},
-    NotificationFeedbackType: {},
-  },
+  'expo-haptics': haptics,
   'expo-task-manager': { defineTask: noop, isTaskRegisteredAsync: no },
   'expo-constants': { expoConfig: { version: 'AppPath' }, executionEnvironment: 'browser' },
   'expo-splash-screen': { hide: noop, hideAsync: async () => {}, preventAutoHideAsync: async () => {} },

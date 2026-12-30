@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SymbolView } from '../icons.jsx';
+import { releaseCurve, sampleDrag, trackStretch } from './motion.js';
 
 import { Glyph, glyphSource } from './glyphs.jsx';
 
@@ -7,6 +8,8 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
   const host = useRef(null);
   const track = useRef(null);
   const drag = useRef(null);
+  const lens = useRef(null);
+  const stretch = useRef(null);
   const [width, measure] = useState(0);
   const [scrub, setScrub] = useState(null);
   useLayoutEffect(() => {
@@ -31,6 +34,7 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
   const offset = scrub?.offset ?? selected * pitch;
   function cancel() {
     drag.current = null;
+    stretch.current?.reset();
     setScrub(null);
   }
   function choose(index) {
@@ -55,7 +59,12 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
     if (!button) return;
     button.setPointerCapture(e.pointerId);
     const index = Array.from(track.current.querySelectorAll('button')).indexOf(button);
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, index };
+    drag.current = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, index,
+      lastY: -e.clientX, lastTime: e.timeStamp, velocity: 0,
+    };
+    stretch.current ??= trackStretch(lens.current);
+    lens.current.style.removeProperty('--ap-release');
     setScrub({ index, offset: index * pitch, rise: 0 });
   }
   function move(e) {
@@ -63,6 +72,8 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
     if (d?.id !== e.pointerId) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
     d.moved = true;
+    sampleDrag(d, -e.clientX, e.timeStamp);
+    stretch.current.move(e.clientX, e.timeStamp);
     const rect = track.current.getBoundingClientRect();
     const x = ((e.clientX - rect.left) * plateWidth) / rect.width - inset;
     const nearest = Math.floor(x / pitch);
@@ -74,6 +85,7 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
     d.index = outside ? null : Math.max(0, Math.min(tabs.length - 1, nearest));
     const offset = Math.max(0, Math.min((tabs.length - 1) * pitch, x - pitch / 2));
     const rise = Math.max(-6, Math.min(6, (e.clientY - d.y) * 0.15));
+    d.offset = offset;
     setScrub(outside ? null : { index: d.index, offset, rise });
   }
   function up(e) {
@@ -82,6 +94,8 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
     move(e);
     cancel();
     if (!d.moved) return;
+    const curve = releaseCurve('lens', (d.index ?? selected) * pitch - d.offset, d.velocity);
+    if (curve) lens.current.style.setProperty('--ap-release', curve);
     // Pointer capture produces a click on the original button after a drag.
     // Ignore just that click. Keyboard and assistive activation still work.
     const swallow = (event) => {
@@ -120,7 +134,7 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
           }}
         >
           <span className="pg-platter" data-ios-material="bar" data-ios-surface={tabs[selected]?.id==='explore'?'map':'bar'} data-testid="glass-tabs" aria-hidden="true" />
-          <span className="pg-selector" data-ios-material="lens" data-held={!!scrub} aria-hidden="true" />
+          <span ref={lens} className="pg-selector" data-ios-material="lens" data-held={!!scrub} aria-hidden="true" />
           {tabs.map((t, i) => (
             <button
               type="button"

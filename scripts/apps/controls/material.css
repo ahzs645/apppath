@@ -1,3 +1,10 @@
+/* Registered so a glass thumb can ease its stretch separately from its
+   position, which follows the finger without any transition. */
+@property --ap-stretch {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
 /* Each surface samples what the app is showing now. Keep native backdrop
    blur, tint and lighting available when no image can be sampled. */
 :root,
@@ -183,15 +190,18 @@ html[data-device] .pg-tab-host:has([data-testid='current-maps'], [data-testid='c
   width: var(--slot);
   transform: translate(var(--offset), var(--rise));
   scale: 1;
-  transition: transform var(--ap-lens-time,330ms) var(--ap-lens-spring,cubic-bezier(0.2,0.85,0.32,1.16));
+  transition:
+    transform var(--ap-lens-time,330ms) var(--ap-release,var(--ap-lens-spring,cubic-bezier(0.2,0.85,0.32,1.16))),
+    --ap-stretch 160ms ease-out;
 }
 .pg-tabs[data-held='true'] .pg-selector {
   scale: 1;
-  transform: translate(var(--offset), var(--rise)) scale(1.15, 1.27);
-  transition-duration: 165ms;
+  transform: translate(var(--offset), var(--rise))
+    scale(calc(1.15 * var(--ap-stretch, 1)), calc(1.27 / var(--ap-stretch, 1)));
+  transition-duration: 165ms, 160ms;
 }
 .pg-tabs[data-dragging='true'] .pg-selector {
-  transition-duration: 0ms;
+  transition-duration: 0ms, 160ms;
 }
 .pg-tabs[data-held='true'] button[data-active='true'] svg {
   scale: 1.16;

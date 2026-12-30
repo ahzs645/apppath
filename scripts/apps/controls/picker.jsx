@@ -1,7 +1,7 @@
 import React,{useId,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {dismissOnEscape} from './escape.js';
-import {beginEntrance} from './motion.js';
+import {beginEntrance,leave} from './motion.js';
 
 // The portal avoids the sheet's clipped, scrolling content area.
 export function ChoiceMenu({choices,selected,pick,label,testID,disabled,caption}){
@@ -103,6 +103,7 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
     if(!popover&&focus)panel.scrollTop=Math.max(0,focus.offsetTop-(panel.clientHeight-focus.offsetHeight)/2);
     window.addEventListener('resize',position);
     return ()=>{
+      if(outer.open)leave(outer,panel);
       finishEntry?.();
       window.removeEventListener('resize',position);
       outer.close();

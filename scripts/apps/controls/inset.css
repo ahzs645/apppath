@@ -228,7 +228,7 @@ html[data-app-font=inter] .pg-sheet[data-ios-ride] [data-ios-heading] {letter-sp
 .pg-sheet[data-ios-ride] .pg-toggle {width:63px;height:28px;margin-right:-2px;background:var(--ride-off)}
 .pg-sheet[data-ios-ride] .pg-toggle[data-on=true] {background:var(--ride-tint)}
 .pg-sheet[data-ios-ride] .pg-toggle .pg-form-thumb {width:37px;height:24px;top:2px;left:2px}
-.pg-sheet[data-ios-ride] .pg-toggle[data-on=true] .pg-form-thumb {transform:translateX(22px)}
+.pg-sheet[data-ios-ride] .pg-toggle[data-on=true] .pg-form-thumb {translate:22px 0}
 .pg-sheet[data-ios-ride] .ap-picker {
   position:relative;min-height:71.667px;padding-inline:12px;justify-content:flex-start;gap:6px;
   color:var(--ride-tint);font-size:19px;line-height:24px;letter-spacing:-.49px;
