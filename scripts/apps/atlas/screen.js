@@ -12,7 +12,12 @@ const kinds = {
 };
 const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
 
-export function readScreen(doc) {
+// Android's app draws on a canvas. It keeps what a screen reader needs inside
+// one element of its own.
+export const inside = (doc) => doc.querySelector('compose-component > div')?.shadowRoot || doc;
+
+export function readScreen(page) {
+  const doc = inside(page);
   const seen = new Map();
   // The front modal hides what is behind it, as it does for VoiceOver.
   const visible = (el) =>

@@ -1,0 +1,11 @@
+--- a/ui/TCGerApp.kt	2026-12-30 17:41:53.848565009 +0000
++++ b/ui/TCGerApp.kt	2026-12-30 17:41:53.851050422 +0000
+@@ -168,7 +168,7 @@
+     TCGerTheme(state.preferences.themeMode, state.preferences.accent) {
+         val context = LocalContext.current
+         val scope = rememberCoroutineScope()
+-        val navController = rememberNavController()
++        val navController = rememberNavController().also { com.ahmadjalil.tcger.preview.navigation = it }
+         val backStack by navController.currentBackStackEntryAsState()
+         val route = backStack?.destination?.route
+         if (!state.preferencesLoaded) {

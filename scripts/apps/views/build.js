@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sampleScreens } from '../instant/pack.js';
+import { screens as androidScreens } from '../android-ui/screens.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -25,7 +26,9 @@ const panels = Object.fromEntries(
 // The instant preview needs its engine, which is built on its own.
 export const hasInstant = (site) => existsSync(join(site, 'lab/instant/engine.wasm.gz'));
 
-export function catalogue({ instant = false } = {}) {
+export const hasAndroid = (site) => existsSync(join(site, 'lab/tcger-android/app.wasm.gz'));
+
+export function catalogue({ instant = false, android = false } = {}) {
   const rows = [],
     ids = new Set();
   function add(row) {
@@ -73,6 +76,15 @@ export function catalogue({ instant = false } = {}) {
         app: 'TCGer',
         url: 'lab/instant/?' + new URLSearchParams({ view: name }),
         note: 'Drawn from the Swift source without compiling it. An estimate.',
+      });
+  if (android)
+    for (const [id, title, view] of androidScreens)
+      add({
+        id,
+        title,
+        group: 'TCGer for Android',
+        app: 'Android',
+        url: 'lab/tcger-android/?' + new URLSearchParams({ view }),
       });
   const pg = (id, title, group, query, extra = {}) =>
     add({
@@ -138,6 +150,7 @@ export const viewerFiles = [
   'source.js',
   'sources.json',
   'swift-words.json',
+  'kotlin-words.json',
 ];
 export const variantFiles = ['index.html', 'variants.css', 'variants.js'];
 
@@ -155,7 +168,7 @@ export const solidBundle = {
 };
 
 export function buildViews(site) {
-  const rows = catalogue({ instant: hasInstant(site) });
+  const rows = catalogue({ instant: hasInstant(site), android: hasAndroid(site) });
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
   for (const name of viewerFiles) copyFileSync(join(root, name), join(dir, name));

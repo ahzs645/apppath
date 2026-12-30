@@ -38,7 +38,7 @@
     <div class="filters">
       <div class="label-line"><h1>Browse views</h1><output id="count"></output></div>
       <div id="apps" role="group" aria-label="Choose app">
-        <button data-app="PGMaps">PGMaps</button><button data-app="TCGer">TCGer</button>
+        <button data-app="PGMaps">PGMaps</button><button data-app="TCGer">TCGer</button><button data-app="Android" title="TCGer for Android" hidden>Android</button>
       </div>
       <label class="search">
         <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
@@ -64,7 +64,7 @@
           <span>Prefer SmartImposter</span><span>GPU</span>
         </button>
         <div class="screen-options">
-          <div id="renderer" role="group" aria-label="Screen renderer">
+          <div id="renderer" class="ios-only" role="group" aria-label="Screen renderer">
             <button data-renderer="page" title="Page elements with live glass">Page</button>
             <button data-renderer="skia" title="One Skia canvas draws the whole screen">Canvas</button>
           </div>
@@ -88,14 +88,14 @@
           <button role="tab" data-panel="device" aria-selected="true" aria-controls="panel-device" id="tab-device">Device</button>
           <button role="tab" data-panel="checks" aria-selected="false" aria-controls="panel-checks" id="tab-checks">Checks</button>
           <button role="tab" data-panel="record" aria-selected="false" aria-controls="panel-record" id="tab-record">Record</button>
-          <button role="tab" data-panel="send" aria-selected="false" aria-controls="panel-send" id="tab-send">Send</button>
+          <button role="tab" data-panel="send" aria-selected="false" class="ios-only" aria-controls="panel-send" id="tab-send">Send</button>
           <button role="tab" data-panel="code" aria-selected="false" aria-controls="panel-code" id="tab-code">Code</button>
-          <button role="tab" data-panel="network" aria-selected="false" aria-controls="panel-network" id="tab-network">Network</button>
+          <button role="tab" data-panel="network" aria-selected="false" class="ios-only" aria-controls="panel-network" id="tab-network">Network</button>
         </div>
         <button id="close-tools" class="small" aria-label="Close tools"><svg><use href="#x"/></svg></button>
       </div>
       <div role="tabpanel" id="panel-device" aria-labelledby="tab-device">
-        <h3><label for="model">iPhone</label><output id="model-size" for="model"></output></h3>
+        <h3><label for="model" id="model-kind">iPhone</label><output id="model-size" for="model"></output></h3>
         <select id="model"></select>
         <div class="choice" id="look" role="group" aria-label="How the phone is shown">
           <button value="flat">Flat</button><button value="3d">3D</button>
@@ -125,12 +125,15 @@
         <div class="choice" id="turn" role="group" aria-label="Orientation">
           <button value="portrait">Portrait</button><button value="landscape">Landscape</button>
         </div>
+        <div class="ios-only">
         <h3><label for="locale">Language and region</label></h3>
         <select id="locale"></select>
         <p id="locale-note" hidden>These apps are written in English. Dates, numbers and the direction change, and the app starts again.</p>
         <h3><label for="zone">Time zone</label></h3>
         <select id="zone"></select>
+        </div>
         <label class="switch">Clean status bar, 9:41<input type="checkbox" role="switch" id="clock"></label>
+        <div class="ios-only">
         <h3>Liquid Glass</h3>
         <div class="choice" id="glass" role="group" aria-label="Liquid Glass">
           <button value="clear">Clear</button><button value="tinted">Tinted</button>
@@ -146,13 +149,14 @@
         <label class="switch">Reduce Transparency<input type="checkbox" role="switch" id="transparency"></label>
         <label class="switch">Increase Contrast<input type="checkbox" role="switch" id="contrast"></label>
         <label class="switch">Show borders<input type="checkbox" role="switch" id="borders"></label>
+        </div>
         <div class="tool-actions">
-          <a class="tool-button" id="compare" href="./lab/variants/">Compare side by side</a>
+          <a class="tool-button ios-only" id="compare" href="./lab/variants/">Compare side by side</a>
           <button class="tool-button" id="usual">Usual settings</button>
         </div>
       </div>
       <div role="tabpanel" id="panel-checks" aria-labelledby="tab-checks" hidden>
-        <div class="choice" id="check-kind" role="group" aria-label="What to check">
+        <div class="choice ios-only" id="check-kind" role="group" aria-label="What to check">
           <button value="design" aria-pressed="true">Design</button><button value="speech" aria-pressed="false">VoiceOver</button>
         </div>
         <div class="tool-line"><output id="check-count"></output><button id="check-again">Check again</button></div>

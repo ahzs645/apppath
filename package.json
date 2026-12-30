@@ -77,6 +77,8 @@
     "test:hot": "node scripts/apps/test-hot.js",
     "test:tools": "node scripts/apps/test-tools.js",
     "build:instant": "bash scripts/apps/instant/build.sh && node scripts/apps/instant/pack.js",
+    "build:android": "bash scripts/apps/android-ui/build.sh",
+    "test:android": "node scripts/apps/test-android.js",
     "test:instant": "node scripts/apps/test-instant.js",
     "test:agent": "node scripts/apps/test-agent.js",
     "test:devices": "node scripts/apps/test-devices.js",

@@ -7,17 +7,19 @@ import { describePlace, handOver, readLines, sourceAt } from './source.js';
 import { readAloud } from './accessibility.js';
 import { checkScreen, kinds } from './checks.js';
 import {
+  androids,
   colourFilters,
   deviceOf,
   devices,
   families,
+  isAndroid,
   isSpot,
   locales,
   places as spots,
   timeZones,
 } from './devices.js';
 import { postureOf, postures } from './fold.js';
-import { describeSettings, phoneSize, textSizes, usual, writeSettings } from './settings.js';
+import { describeSettings, phoneSize, textSizes, usual, usualFor, writeSettings } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -64,7 +66,8 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
       if (!step) return;
       event.stopPropagation();
-      show(tabs.at((tabs.indexOf(tab) + step) % tabs.length).dataset.panel, true);
+      const shown = tabs.filter((item) => item.getClientRects().length);
+      show(shown.at((shown.indexOf(tab) + step) % shown.length).dataset.panel, true);
     };
   }
 
@@ -82,13 +85,28 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
   };
   const size = $('text-size');
   size.max = textSizes.length - 1;
-  $('model').append(
+  const iPhones = () => [
     ...families.map(([label, ids]) =>
       ids.length > 1
         ? make('optgroup', { label }, ...ids.map((id) => new Option(devices[id].name, id)))
         : new Option(devices[ids[0]].name, ids[0]),
     ),
-  );
+  ];
+  const androidPhones = () => Object.entries(androids).map(([id, { name }]) => new Option(name, id));
+  // Android's app takes fewer settings, because the rest belong to iOS.
+  function showKind() {
+    const android = isAndroid(settings.device);
+    const kind = android ? 'android' : 'ios';
+    if (document.body.dataset.kind === kind) return;
+    document.body.dataset.kind = kind;
+    $('model').replaceChildren(...(android ? androidPhones() : iPhones()));
+    $('model-kind').textContent = android ? 'Phone' : 'iPhone';
+    if (android) {
+      if (tabs.some((tab) => tab.ariaSelected === 'true' && tab.classList.contains('ios-only')))
+        show('device');
+      $('check-kind').querySelector('[value=speech]').click();
+    }
+  }
   const list = (id, first, rows) =>
     $(id).append(new Option(...first), ...Object.entries(rows).map(([key, name]) => new Option(name, key)));
   const firstOf = (rows) => Object.fromEntries(Object.entries(rows).map(([key, [name]]) => [key, name]));
@@ -115,6 +133,12 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     $('tint-row').hidden = settings.glass !== 'tinted';
     $('tint').value = settings.tint;
     $('tint-amount').textContent = settings.tint + '%';
+    showKind();
+    // Seen beside the app where a flat picture does not cover the bent half.
+    const dark =
+      settings.scheme === 'dark' ||
+      (settings.scheme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    $('phone').style.setProperty('--behind', dark ? '#000' : '#fff');
     $('model').value = settings.device;
     const folds = !!deviceOf(settings.device).screens;
     $('fold').hidden = !folds;
@@ -140,11 +164,12 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       }[settings.location] || 'The app is allowed to know where it is, and is told this place.';
     $('locale').value = settings.locale;
     $('locale-note').hidden = settings.locale === 'auto';
-    $('usual').disabled = Object.keys(usual).every((key) => settings[key] === usual[key]);
+    $('usual').disabled = Object.entries(usualNow()).every(([key, value]) => settings[key] === value);
     const query = new URLSearchParams({ view: row?.id || 'explore' });
     writeSettings(query, settings);
     $('compare').href = './lab/variants/?' + query;
   }
+  const usualNow = () => ({ ...usual, device: usualFor(row || {}) });
   function showHinge(angle) {
     const at = Math.round(angle);
     $('hinge').value = at;
@@ -226,7 +251,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       link: $('notice-link').value.trim(),
     });
   };
-  $('usual').onclick = () => set(usual);
+  $('usual').onclick = () => set(usualNow());
 
   // Checks
   let checking = false,
@@ -254,7 +279,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     if (speech) {
       list = readAloud(view).map(({ box, speech: text, issues }) => ({ box, title: text, issues }));
       notes.push(
-        'Read from the names and roles in the app. A real iPhone can group or order them another way.',
+        `Read from the names and roles in the app. ${isAndroid(settings.device) ? 'TalkBack on a real phone' : 'A real iPhone'} can group or order them another way.`,
       );
     } else {
       const found = checkScreen(view, settings);

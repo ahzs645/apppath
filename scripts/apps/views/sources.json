@@ -1,5 +1,6 @@
 {
   "tcger": { "repo": "ahzs645/TCGer", "sha": "4a67a93699ebf881eafa8128bb114947e2b3d329" },
+  "android": { "repo": "ahzs645/TCGer", "sha": "33e53f52b67bf8fec9c873a4473b85427585f510" },
   "pgmaps": { "repo": "ahzs645/PGMaps", "sha": "b861bd0c742815acb2d022b53928dec94282ca4c" },
   "apppath": { "repo": "ahzs645/apppath", "sha": "main" },
   "newer": [

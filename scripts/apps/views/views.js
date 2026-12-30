@@ -3,9 +3,17 @@ import { createMapCredits } from './credits.js';
 import { galleryPrograms, programOf } from './programs.js';
 import { galleryRide } from './ride.js';
 import { createFeedback } from './feedback.js';
-import { phoneAddress, phoneSize, readSettings, startsAgain, writeSettings } from './settings.js';
+import {
+  fitsApp,
+  phoneAddress,
+  phoneSize,
+  readSettings,
+  startsAgain,
+  usualFor,
+  writeSettings,
+} from './settings.js';
 import { createFold, createHinge, foldShape, placeFold, postureOf } from './fold.js';
-import { deviceOf } from './devices.js';
+import { deviceOf, isAndroid } from './devices.js';
 import { createTools } from './tools.js';
 
 const $ = (id) => document.getElementById(id);
@@ -333,7 +341,9 @@ function phase(key, label) {
       ? label
       : label === 'Estimate'
         ? 'Drawn from the Swift source without compiling it. Fonts, spacing and animation can differ from the app.'
-        : 'UIKitWeb · Fresh session for each view';
+        : selected?.app === 'Android'
+          ? 'TCGer’s Compose screens · Fresh session for each view'
+          : 'UIKitWeb · Fresh session for each view';
 }
 
 function pause() {
@@ -356,11 +366,25 @@ function schedule() {
   advance = setTimeout(() => navigate(filtered[currentIndex + 1], 'replace'), selected.chapter ? 7000 : 4700);
 }
 
+// TCGer's Android app needs an Android phone. The phone that was chosen for the
+// other kind of app comes back with it.
+const kept = {};
+function takePhone(row) {
+  if (fitsApp(settings.device, row)) return;
+  kept[isAndroid(settings.device)] = settings.device;
+  settings.device = kept[row.app === 'Android'] || usualFor(row);
+  const url = new URL(location.href);
+  writeSettings(url.searchParams, settings);
+  history.replaceState(history.state, '', url);
+  hinge.stop();
+  if (deviceOf(settings.device).screens) hinge.set(settings.hinge, true);
+}
 function open(row, preference) {
   clearInterval(wait);
   clearTimeout(advance);
   tell('');
   phase('loading', 'Opening…');
+  takePhone(row);
   document.title = row.title + ' · ' + row.app + ' · AppPath';
   $('title').textContent = row.title;
   $('title').title = row.title;
@@ -383,7 +407,7 @@ function open(row, preference) {
   // The fold keeps its shades in here too.
   phone.querySelector('iframe')?.remove();
   phone.prepend(iframe);
-  if (deviceOf(settings.device).screens) fit();
+  fit();
   tools.opened(iframe, row);
   const started = Date.now();
   let listening,
@@ -534,10 +558,15 @@ try {
   if (!res.ok) throw Error('Catalogue unavailable');
   catalogue = await res.json();
   for (const row of catalogue) {
-    if (!/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit|instant)\/\?/.test(row.url) || !/^[\w-]+$/.test(row.id))
+    if (
+      !/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit|tcger-android|instant)\/\?/.test(row.url) ||
+      !/^[\w-]+$/.test(row.id)
+    )
       throw Error('Invalid preview');
     row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' '));
   }
+  // Only a site with the Android build has its button.
+  $('apps').querySelector('[data-app=Android]').hidden = !catalogue.some(({ app }) => app === 'Android');
   followHash();
   addEventListener('hashchange', followHash);
 } catch {

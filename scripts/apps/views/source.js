@@ -1,9 +1,10 @@
 // Finds the code behind something on the phone.
-import { readScreen } from '../atlas/screen.js';
+import { inside, readScreen } from '../atlas/screen.js';
 
 const load = (name) =>
   fetch(new URL(name, import.meta.url)).then((r) => (r.ok ? r.json() : Promise.reject(r)));
-let pins, swift;
+let pins;
+const words = {};
 
 const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
 const area = (box) => box.width * box.height;
@@ -57,9 +58,27 @@ export function findWords(label, others, { files, words }) {
     .slice(0, 8)
     .map(({ file, line }) => files[file] + ':' + line);
 }
+// Kotlin's templates are written another way.
+const sameTemplates = (text) =>
+  text.replace(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g, '\\(x)').replace(/\$[a-z]\w*|%(?:\d\$)?[ds]/g, '\\(x)');
+const loadWords = async (name) => {
+  const { files, words } = await load(name);
+  return name[0] === 'k'
+    ? {
+        files,
+        words: Object.fromEntries(Object.entries(words).map(([text, at]) => [sameTemplates(text), at])),
+      }
+    : { files, words };
+};
 function fromSwift(view, x, y) {
   const doc = view.document;
-  const rows = [...doc.querySelectorAll('#app [aria-label], #app [role], #app button')]
+  const android = !!view.tcgerAndroid;
+  const list = android ? 'kotlin-words.json' : 'swift-words.json';
+  const rows = [
+    ...(android
+      ? inside(doc).querySelectorAll('#cmp_a11y_root *')
+      : doc.querySelectorAll('#app [aria-label], #app [role], #app button')),
+  ]
     .map((el) => ({
       el,
       box: el.getBoundingClientRect(),
@@ -80,7 +99,7 @@ function fromSwift(view, x, y) {
       findWords(
         item.text,
         rows.map(({ text }) => text),
-        await (swift ||= load('swift-words.json')),
+        await (words[list] ||= loadWords(list)),
       ),
     exact: false,
   };
@@ -105,7 +124,7 @@ export const sourceAt = (view, x, y) =>
 export async function describePlace(place, app, version) {
   pins ||= await load('sources.json');
   const [, path, line] = place.match(/^(.*):(\d+)$/);
-  const id = app === 'TCGer' ? 'tcger' : 'pgmaps';
+  const id = { TCGer: 'tcger', Android: 'android' }[app] || 'pgmaps';
   let from = pins[id],
     file = path,
     root = id;

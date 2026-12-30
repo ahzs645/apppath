@@ -219,6 +219,12 @@ export function createSolid(stage, host, glass, reduced) {
       turned.add(lit);
       screens.inner = [lit];
       cameras(turned, wide / 2 - 130, high / 2 - 90, -thick, 2);
+      // Most Android phones have all their buttons on the right.
+      if (device.maker === 'android') {
+        button(turned, wide / 2 + 1, 210, 120, -thick / 2);
+        button(turned, wide / 2 + 1, 95, 60, -thick / 2);
+        return;
+      }
       button(turned, wide / 2 + 1, 150, 100, -thick / 2);
       for (const [y, long] of [
         [245, 34],
@@ -414,8 +420,12 @@ export function createSolid(stage, host, glass, reduced) {
       };
 
       const blur = Math.max(moving, swinging);
+      // The app is a rectangle. A little less round than the opening before it,
+      // it stays behind the frame and does not stick out at the corners.
+      const less = (r) => Math.max(0, r - 3);
       if (!folds || onCover) {
-        glass.style.clipPath = 'inset(0)';
+        const corners = folds ? device.screens.cover.corners : [device.corner];
+        glass.style.clipPath = `inset(0 round ${(isTurned && folds ? [0] : corners).map((r) => less(r) + 'px').join(' ')})`;
         bend.draw({ turn: 0, eye: [0, 0, 1], sign: 1 }, size, '0', 1, 0, true);
         const away = onCover ? smooth(clamp(angle / 90)) : 0;
         shades.draw({ shade: { from: 0, to: size[isTurned ? 1 : 0] }, away, onCover }, isTurned, 1, moving);
@@ -445,14 +455,24 @@ export function createSolid(stage, host, glass, reduced) {
         if (isTurned) point.reverse();
         return point.map((n) => n.toFixed(1) + 'px').join(' ');
       };
-      const outline = [
-        [-w / 2, -h / 2],
-        [0, -h / 2],
-      ];
-      if (seen) outline.push(seenAt(lie, w / 2, -h / 2), seenAt(lie, w / 2, h / 2));
-      outline.push([0, h / 2], [-w / 2, h / 2]);
-      glass.style.clipPath = away ? `polygon(${outline.map(place).join()})` : 'inset(0)';
-      const corners = seen ? outline.slice(2, 4) : [[w / 2, 0]];
+      const r = less(device.corner);
+      // A round corner from its middle, from one angle on for a quarter turn.
+      const round = (along, across, from) =>
+        Array.from({ length: 7 }, (_, i) => {
+          const at = from + (i * Math.PI) / 12;
+          return [along * (w / 2 - r) + r * Math.cos(at), across * (h / 2 - r) + r * Math.sin(at)];
+        });
+      const quarter = Math.PI / 2;
+      const outline = [...round(-1, -1, 2 * quarter), [0, -h / 2]];
+      if (seen)
+        outline.push(
+          ...[...round(1, -1, 3 * quarter), ...round(1, 1, 0)].map(([along, across]) =>
+            seenAt(lie, along, across),
+          ),
+        );
+      outline.push([0, h / 2], ...round(-1, 1, quarter));
+      glass.style.clipPath = away ? `polygon(${outline.map(place).join()})` : `inset(0 round ${r}px)`;
+      const corners = seen ? [seenAt(lie, w / 2, -h / 2), seenAt(lie, w / 2, h / 2)] : [[w / 2, 0]];
       const far = Math.max(...corners.map(([along]) => along));
       const side = Math.max(h / 2, ...corners.map(([, y]) => Math.abs(y))) - h / 2 + 2;
       const inset = isTurned

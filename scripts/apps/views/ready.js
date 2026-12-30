@@ -11,6 +11,7 @@ export function isVisible(doc, row) {
   // Its React Native app, which only the hot reload server lists.
   if (row.id === 'tcger-native') return doc.getElementById('mobile')?.childElementCount && 'ready';
   if (row.id.startsWith('instant-')) return doc.documentElement.dataset.instant;
+  if (row.app === 'Android') return doc.documentElement.dataset.android;
   if (row.app === 'TCGer') return doc.querySelector('#app canvas') && 'ready';
   const root = doc.getElementById('mobile');
   if (!root?.childElementCount || doc.defaultView.appPathUIKit?.name !== 'UIKitWeb') return;
