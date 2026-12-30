@@ -3,6 +3,7 @@ import { installMaterials } from './material.js';
 import { swiftTabs, tabBar } from './tabbar.js';
 import { attachKeyboard } from './keyboard.js';
 import { installScrollIndicators } from './scroll-indicators.js';
+import { installMotion } from './motion.js';
 
 export { tabBar };
 window.AppPathFont = typography;
@@ -81,6 +82,7 @@ async function start(mode,options) {
   }
   const font=await typography.installTypography(fonts);
   if(mode==='classic')return font;
+  installMotion(page);
   page.dataset.device=mode;
   if(mode==='pgmaps'){
     // A modal focuses its first action as it appears. Reserve the focus

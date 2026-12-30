@@ -333,16 +333,33 @@ const Presenter = PEACH
   : Modal;
 function Sheet({ isPresented, onIsPresentedChange, onDismiss, children }) {
   const shown = React.useRef(false);
+  const group = React.Children.toArray(children)[0];
+  const nativeSheet = !!(adaptive && mod(group?.props?.modifiers, 'presentationDetents')?.length);
+  // PGMaps retains the presenting controller until onDismiss. Keep the
+  // last visible contents and detent through the exit, including tables
+  // whose data source is already switching to a new selection.
+  const retained = React.useRef(group);
+  const [mounted, setMounted] = React.useState(isPresented && nativeSheet);
+  const exiting = !isPresented && mounted;
+  React.useLayoutEffect(() => {
+    if (isPresented) {
+      retained.current = group;
+      setMounted(nativeSheet);
+    } else if (!mounted) {
+      retained.current = null;
+    }
+  }, [group, isPresented, nativeSheet, mounted]);
   React.useEffect(() => {
+    if (exiting) return;
     if (!isPresented && shown.current) onDismiss?.();
     shown.current = !!isPresented;
-  }, [isPresented]);
+  }, [isPresented, exiting]);
+  if (exiting) return <MapSheet group={retained.current} closing onExit={() => setMounted(false)} />;
   if (!isPresented) return null;
   const close = () => {
     onIsPresentedChange?.(false);
   };
-  const group = React.Children.toArray(children)[0];
-  if (adaptive && mod(group?.props?.modifiers, 'presentationDetents')?.length)
+  if (nativeSheet)
     return <MapSheet group={group} close={close} />;
   return (
     <Presenter visible transparent onRequestClose={close}>
@@ -685,11 +702,13 @@ function Slider(props) {
 }
 function NavigationStack({ path = [], onPathChange, children }) {
   const parts = React.Children.toArray(children);
+  const previousDepth = React.useRef(path.length);
+  React.useLayoutEffect(() => { previousDepth.current = path.length; }, [path.length]);
   if (adaptive) {
     const base = parts.filter(p=>p.type!==ui.NavigationDestination);
     const item = name=>parts.find(p=>p.type===ui.NavigationDestination && p.props.value===name)?.props.children;
     if(!path.length)return <BackAction.Provider value={null}><View style={{flex:1}}>{base}</View></BackAction.Provider>;
-    return <PushedPage key={path.join('/')} onBack={()=>onPathChange(path.slice(0,-1))}
+    return <PushedPage key={path.join('/')} enter={path.length>=previousDepth.current} onBack={()=>onPathChange(path.slice(0,-1))}
       underneath={path.length>1?item(path.at(-2)):base}>
       {item(path.at(-1))}
     </PushedPage>;

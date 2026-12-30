@@ -12,6 +12,8 @@ The homepage defaults to **UIKitWeb**. TCGer hosts its SwiftUI dashboard and bin
 
 The [renderer lab](https://projects.ahmadjalil.com/apppath/lab/) also compares RN Web, OpenPeach, SwiftUI, Web Sim, WasmAny and Liquid Glass examples. See the [Linux build instructions](RENDERERS.md) and [original OpenPeach journeys](PREVIEWS.md). Hardware, system services and native fidelity require device testing.
 
+Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the UNBC floor picker. The [scrolling notes](scripts/apps/SCROLLING.md) cover scroll indicators, iPhone measurements and the two PeachSim web recordings.
+
 ## Explore PGMaps
 
 [Plan a walking loop](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#sample-loop) on the eight fictional trails included with PGMaps. Try **Loop 2** or tap the trail count to see the route. In [Wildlife collisions](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#mode-wars), open the legend and enable **Ungulate winter range** to compare reports with provincial boundaries.

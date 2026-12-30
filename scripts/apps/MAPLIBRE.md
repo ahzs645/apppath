@@ -30,6 +30,8 @@ On Floor 1, open **Map information** and turn on **Use WebGL for 3D floors**. Wh
 
 PGMaps includes [Sample loops](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#sample-loop), a small map of eight fictional trails. Choose a different loop or open the list of trails to see its route. The planner reads the sample archive in memory. The distances and elevation profiles belong to the example.
 
+In [Mini maps](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#mini), tap **Open ZIP** to choose a PGMaps package from the device. A [worker](pgmaps/mini-worker.js) validates the package. The [local reader](pgmaps/mini-local.js) supplies tile ranges and an optional search index to Field. This map is temporary. It can show its own features, trail data, legend and table. Online street tiles, weather and location stay off for the local map. The surrounding app can still load its usual public maps. A shared link prompts you to save the ZIP first. The web preview never fetches the pasted URL.
+
 On a mini map, the legend looks at features currently drawn on screen. The trail profile reader can also request [loaded vector tile geometry](pgmaps/source-ref.js) by layer and feature ID. It needs the individual pieces even when a display filter hides a line. For eligible trails without a packaged profile, PGMaps first checks that the data covers the trail. It can then send points along the line to Open-Meteo for an elevation estimate. A short fragment or an empty tile set cannot supply a complete profile.
 
 In [Wildlife collisions](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#mode-wars), open the map legend and turn on **Ungulate winter range**. This downloads the provincial boundary data. The [browser reader](pgmaps/winter-range-loader.js) feeds PGMaps’ own overlap calculations while it decodes the polygons. Leaving this map releases the temporary file.
@@ -89,6 +91,8 @@ npm run test:uikit-button
 npm run test:maplibre -- outdoors campus terrain
 npm run test:map-linking
 npm run test:map-trails
+npm run test:mini-local
+node scripts/apps/test-story-retry.js
 npm run test:winter-range
 npm run test:ski-overlay
 npm run test:attribution
@@ -97,6 +101,8 @@ npm run test:pgmaps-returns
 npm run test:pgmaps -- unbc-library-desk
 PGMAPS_CAPTURE_SCALE=3 PGMAPS_AUDIT=1 npm run test:pgmaps -- unbc-floor-picker
 ```
+
+The [local file test](test-mini-local.js) checks cancellation, a pasted link, a damaged file and the upstream eight-trail ZIP with network access blocked. The [Prague comparison](test-story-retry.js) interrupts one layer request in a local build. It checks the real Retry button, drags the map divider and returns to Story. The [browser adapter](pgmaps/story-loader.js) keeps the covered article mounted but inert in Full map so it cannot intercept the divider or Retry.
 
 Change `PAGES_URL` to check another deployment. Set `CHROME_PATH` if Chromium is outside the default search path. Slow software-rendering hosts can set `PGMAPS_TEST_SCALE` from 1 to 6 for driver timeouts. The map check writes screenshots and a JSON report to `dist/maplibre` or `MAPLIBRE_OUT`. It records the camera, rendered features, credits and response codes. It cancels the location prompt without reading the device position.
 

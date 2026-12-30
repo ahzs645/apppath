@@ -92,7 +92,7 @@ test('an empty layer or real gesture cannot select a parcel by mistake',async()=
 // A sheet and familiar controls can already be mounted underneath a
 // loading view. Advance the clock without making a browser request.
 function startingPhone({shown={},disabledUntil=0,loaderUntil=0,openingUntil=0,interruptAt=Infinity,
-                        movingUntil=0,idleAt=0,tilesAt=0,afterTap=[],flight}={}){
+                        movingUntil=0,idleAt=0,tilesAt=0,afterTap=[],modal}={}){
   let now=0;
   const actions=[],handlers={},window={},points=[];
   const canvas={
@@ -104,13 +104,13 @@ function startingPhone({shown={},disabledUntil=0,loaderUntil=0,openingUntil=0,in
   let stall=0,position=50;
   const button={
     getClientRects:()=>[{}],getBoundingClientRect:()=>{
-      const top=now<flight?.onscreenAt?900:80;
+      const top=now<modal?.onscreenAt?900:now<modal?.movingUntil?500-now/100:80;
       return {top,bottom:top+44,left:40,width:140,height:44};
     },
     contains:node=>node===button,
     closest:selector=>{
-      if(flight&&selector==='[aria-label="Projection"] button')return button;
-      if(flight&&selector==='[aria-modal="true"][role="dialog"]:not(.pg-sheet)')return now>=flight.dialogAt?overlay:null;
+      if(modal&&selector==='[aria-label="Projection"] button')return button;
+      if(modal&&selector==='[aria-modal="true"][role="dialog"]:not(.pg-sheet)')return now>=modal.dialogAt?overlay:null;
       return selector.includes('[disabled]')&&now<disabledUntil?button:null;
     },
     querySelector:()=>null,matches:()=>false,getAttribute:name=>name==='aria-valuenow'?String(position):null,
@@ -127,9 +127,12 @@ function startingPhone({shown={},disabledUntil=0,loaderUntil=0,openingUntil=0,in
   };
   const sheet={...button,dataset:{detent:'medium'},querySelector:key=>key==='.pg-handle'?button:null};
   const overlay={...button,getBoundingClientRect:()=>({top:0,bottom:874,width:402,height:874})};
+  // The opener stays on the sheet while the table header slides above it.
+  const areaButton={...button,getBoundingClientRect:()=>({top:480,bottom:524,width:360,height:44})};
   const query=key=>{
     if(key==='[role="progressbar"]')return now<loaderUntil?overlay:null;
     if(key==='[data-detent]'||key==='[data-detent="large"]'&&sheet.dataset.detent==='large')return sheet;
+    if(key==='[data-testid="area-table"]'&&now>=shown[key])return areaButton;
     return now>=shown[key]?button:null;
   };
   runInNewContext(source,{
@@ -139,7 +142,7 @@ function startingPhone({shown={},disabledUntil=0,loaderUntil=0,openingUntil=0,in
     KeyboardEvent:class {constructor(type,{key}){this.type=type;this.key=key}},
     MouseEvent:class {constructor(type,options){this.type=type;Object.assign(this,options)}},
     getComputedStyle:()=>({visibility:'visible'}),
-    document:{elementFromPoint:()=>now>=flight?.exposedAt?button:canvas,
+    document:{elementFromPoint:()=>now>=modal?.exposedAt?button:canvas,
       querySelector:query,querySelectorAll:key=>query(key)?[query(key)]:[],
       createTreeWalker(){
         const lines=Object.keys(shown).filter(key=>!key.startsWith('[')&&query(key));
@@ -324,14 +327,33 @@ test('Flat map waits for the active flight dialog and a visible projection butto
   const shown={'Flat map':0,'Display settings':0};
   for(const delay of [{dialogAt:73000},{onscreenAt:81000},{exposedAt:94000}]){
     const flight={dialogAt:0,onscreenAt:0,exposedAt:0,...delay};
-    const phone=startingPhone({shown,flight});
+    const phone=startingPhone({shown,modal:flight});
     assert(await phone.open('project-flight-paths',['Flat map','Display settings']));
     assert.deepEqual(phone.actions.map(([type])=>type),['tap','tap']);
     assert(phone.actions[0][1]>=Math.max(...Object.values(flight)));
   }
-  const covered=startingPhone({shown,flight:{dialogAt:0,onscreenAt:0,exposedAt:Infinity}});
+  const covered=startingPhone({shown,modal:{dialogAt:0,onscreenAt:0,exposedAt:Infinity}});
   await assert.rejects(covered.open('project-flight-paths',['Flat map']),/Waiting for Flat map/);
   assert.deepEqual(covered.actions,[]);
+});
+test('BCTS table options wait for a settled modal header without scrolling the underlying project',async()=>{
+  const shown={'[data-testid="area-table"]':0,'[aria-label="Table options"]':0};
+  const page='project-bcts-operating-areas-lidar';
+  const steps=['expand','@area-table','!Table options'];
+  for(const delay of [{dialogAt:12000},{onscreenAt:12000},{exposedAt:12000},{movingUntil:12000}]){
+    const phone=startingPhone({shown,modal:{dialogAt:0,onscreenAt:0,exposedAt:0,...delay}});
+    assert(await phone.open(page,steps));
+    assert.deepEqual(phone.actions.map(([type])=>type),['End','tap','tap']);
+    assert(phone.actions[2][1]>12000);
+  }
+  for(const blocked of [{exposedAt:Infinity},{movingUntil:Infinity}]){
+    const phone=startingPhone({shown,modal:{dialogAt:0,onscreenAt:0,exposedAt:0,...blocked}});
+    await assert.rejects(phone.open(page,steps),/Waiting for !Table options/);
+    assert.deepEqual(phone.actions.map(([type])=>type),['End','tap']);
+  }
+  const standard=startingPhone({shown});
+  assert(await standard.open('table',['!Table options']));
+  assert.deepEqual(standard.actions,[['tap',0]]);
 });
 test('a chapter jump waits for the fourth chapter selection before opening Full map',async()=>{
   const phone=startingPhone({shown:{'[data-testid="story-mode"]':0,

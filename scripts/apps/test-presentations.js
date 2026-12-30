@@ -1,7 +1,8 @@
 // Runs the real PGMaps pickers and the invalid-link paths of Mini maps.
 // All requests to external files, downloads and writes are disabled.
 import {chromium,webkit} from 'playwright-core';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {chromePath} from '../../src/runtimes/web.js';
 import assert from 'node:assert/strict';
@@ -84,7 +85,8 @@ try{
  for(const action of ['Escape','Cancel']){
    await download.tap();
    await panel.waitFor();
-   assert.match(await panel.innerText(),/Download mini map\?/);
+   assert.match(await panel.innerText(),/Open a local ZIP\?/);
+   assert.match(await panel.innerText(),/cannot download links/);
    assert.equal(await panel.getByRole('button').count(),2);
    const cancel=panel.getByRole('button',{name:'Cancel'});
    assert(await cancel.evaluate(el=>document.activeElement===el));
@@ -95,8 +97,9 @@ try{
  }
  console.log('Mini maps, rejection and confirmation paths passed without a download');
  // Also exercise callback ordering and multi-action semantics independently.
- const js=readFileSync('scripts/apps/controls/alert.js','utf8').replace('export function presentAlert','window.testAlert=function presentAlert');
- await page.addScriptTag({content:'(()=>{'+js+'})();'});
+ const bundle=await build({entryPoints:['scripts/apps/controls/alert.js'],bundle:true,
+   write:false,format:'iife',globalName:'testAlerts'});
+ await page.addScriptTag({content:bundle.outputFiles[0].text+'\nwindow.testAlert=testAlerts.presentAlert;'});
  await page.evaluate(()=>{
   window.responses=[];
   const act=(text,style)=>({text,style,onPress:()=>window.responses.push(text)});
@@ -116,7 +119,7 @@ try{
    const entries=[
      ['kinds','Pick a library filter','library',['Tap Every kind.']],
      ['error','Invalid mini map link','mini',['Enter “not-a-link” in the link field.','Tap Open link.']],
-     ['confirmation','Review a mini map download','mini',['Enter “https://example.invalid/demo.zip” in the link field.','Tap Open link.','Use Cancel to return.']]
+     ['confirmation','Review a local ZIP','mini',['Enter “https://example.invalid/demo.zip” in the link field.','Tap Open link.','Use Cancel to return.']]
    ].map(([name,title,page,steps])=>({id:'control-'+name,title,steps,app:'PGMaps',build:'current',
      group:page==='library'?'Library':'Mini maps',url:'?page='+page+'&focus=1',image:name+'.png',
      note:page==='mini'?'This example does not point to a real file. No download is needed.':undefined}));

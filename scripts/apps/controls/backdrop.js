@@ -7,8 +7,7 @@ export function mapBacking(){
   const copy=document.createElement('canvas');
   const ctx=copy.getContext('2d',{alpha:false});
   let source,frame;
-  function refresh(){
-    frame=0;
+  function render(painters){
     // PGMaps deliberately keeps the map and both library lists mounted.
     // Only the list in front should pass through the glass above it.
     const selected=document.querySelector('.pg-tabs [aria-selected="true"]')?.dataset.testid;
@@ -17,19 +16,23 @@ export function mapBacking(){
     const page=Array.from(document.querySelectorAll('[data-ios-page=pushed]')).find(el=>
       !el.closest('[aria-hidden=true]') && el.getClientRects().length);
     if(page){
-      for(const paint of members)paint(null,page,'page');
+      for(const paint of painters)paint(null,page,'page');
       return;
     }
     if(selected==='current-maps'||selected==='current-saved'){
-      for(const paint of members)paint(null,null,selected.slice(8));
+      for(const paint of painters)paint(null,null,selected.slice(8));
       return;
     }
     if(!source?.isConnected){
-      for(const paint of members)paint(null);
+      for(const paint of painters)paint(null);
       return;
     }
     const bounds=source.getBoundingClientRect();
-    for(const paint of members)paint(copy,bounds);
+    for(const paint of painters)paint(copy,bounds);
+  }
+  function refresh(){
+    frame=0;
+    render(members);
   }
   function schedule(){
     if(!frame)frame=requestAnimationFrame(refresh);
@@ -80,6 +83,10 @@ export function mapBacking(){
   return {
     add(paint){
       members.add(paint);
+      // A change of width or corner radius replaces the sheet filter
+      // during a drag. Seed it from the last valid map before the browser
+      // can show one frame of unblurred labels through the new surface.
+      if(source?.isConnected)render([paint]);
       if(members.size===1)requestMapFrame();
       schedule();
       return ()=>{

@@ -1,3 +1,4 @@
+import { beginEntrance } from './motion.js';
 // React Native Alert.alert is imperative and can be called outside React.
 // Keep each request and its closures local to the phone that created it.
 const queue=[];
@@ -31,9 +32,11 @@ function nextAlert(){
     (buttons.length===1?buttons[0]:buttons.length===2?buttons.find(b=>b!==cancel&&b.style!=='destructive'):null);
   const focus=cancel||preferred||buttons.find(b=>b.style!=='destructive');
   const returnTo=document.activeElement;
+  const finishEntry=beginEntrance(dialog,'ap-alert-in');
   const close=button=>{
     if(dialog!==current)return;
     current=null;
+    finishEntry?.();
     if(dialog.open)dialog.close();
     dialog.remove();
     if(returnTo?.isConnected&&returnTo!==document.body&&!returnTo.matches('input,textarea'))returnTo.focus({preventScroll:true});

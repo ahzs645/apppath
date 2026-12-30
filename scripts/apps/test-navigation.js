@@ -7,6 +7,8 @@ import {chromium,webkit} from 'playwright-core';
 import {chromePath} from '../../src/runtimes/web.js';
 
 const wk=process.argv.includes('--webkit');
+const scale=Number(process.env.PGMAPS_TEST_SCALE || 1);
+assert(scale>=1 && scale<=6);
 const base=process.env.PAGES_URL||'http://127.0.0.1:4677/';
 const out=process.env.NAV_OUT||'dist/navigation'+(wk?'-webkit':'');
 mkdirSync(out,{recursive:true});
@@ -14,7 +16,7 @@ const browser=await (wk?webkit:chromium).launch({
  ...(wk?{executablePath:process.env.WEBKIT_PATH}:{executablePath:chromePath(),args:['--enable-unsafe-swiftshader']}),
  ...(process.env.LAB_PROXY?{proxy:{server:process.env.LAB_PROXY,bypass:'127.0.0.1,localhost'}}:{})});
 const page=await browser.newPage({viewport:{width:402,height:874},hasTouch:true});
-page.setDefaultTimeout(55000);
+page.setDefaultTimeout(55000 * scale);
 const errors=[];
 const metrics=[];
 page.on('pageerror',error=>errors.push(error.message));
@@ -37,7 +39,7 @@ const check=async(name,title,landscape=false)=>{
   console.log(name,JSON.stringify(record));
   await shot(name);
   metrics.push({name,...record});
-  assert.equal(record.safe.top,landscape?10:59);
+  assert.equal(record.safe.top,landscape?10:62);
   assert.equal(record.safe.bottom,landscape?14:34);
   assert.equal(record.documentWidth,record.viewport);
   assert(record.y>=record.safe.top && record.y>=record.clock);
@@ -51,7 +53,7 @@ const slide=async(x,name)=>{
   await page.mouse.move(7,475);
   await page.mouse.down();
   await page.mouse.move(x,480,{steps:7});
-  await page.locator('[data-sliding=true]').waitFor({timeout:3000});
+  await page.locator('[data-sliding=true]').waitFor({timeout:3000 * scale});
   if(name)await shot(name);
   await page.mouse.up();
   await page.waitForTimeout(700);
@@ -108,16 +110,31 @@ async function checkMapNavigation(){
   await slide(33);
   await check('cancel','Settings');
   await slide(260,'edge');
-  await back.waitFor({state:'hidden',timeout:6500});
-  await page.getByTestId('mode-parks').waitFor({timeout:5000});
+  await back.waitFor({state:'hidden',timeout:6500 * scale});
+  await page.getByTestId('mode-parks').waitFor({timeout:5000 * scale});
   await shot('library');
   console.log('OK cancelled and committed edge pop');
   await start('project-where-is-north-bc');
   await page.getByTestId('story-mode').first().waitFor();
   await page.getByLabel('Close',{exact:true}).first().tap();
   await check('projects','Projects');
+  await panel.evaluate(stack=>{
+    const watcher = new MutationObserver(()=>{
+      if (stack.dataset.sliding!=='true') return;
+      const under=stack.querySelector('.pg-page-under');
+      const slide=node=>node?.getAnimations().some(a=>
+        a.effect.getKeyframes().some(frame=>'transform' in frame));
+      window.backMotion={underInert:under?.inert,background:slide(under),
+        outgoing:slide(stack.querySelector('.pg-page-front'))};
+      watcher.disconnect();
+    });
+    watcher.observe(stack,{attributes:true,attributeFilter:['data-sliding']});
+  });
   await back.tap();
-  await back.waitFor({state:'hidden',timeout:6500});
+  await back.waitFor({state:'hidden',timeout:6500 * scale});
+  const motion=await page.evaluate(()=>window.backMotion);
+  assert.deepEqual(motion,{underInert:true,background:true,outgoing:true});
+  metrics.push({name:'back-motion',...motion});
   await page.waitForTimeout(850);
   await shot('map');
   assert.equal(await page.locator('[data-ios-page=pushed]').count(),0);

@@ -1,8 +1,11 @@
+import { installLocalMiniMaps, localMiniSource } from './pgmaps/mini-loader.js';
+import { installMiniWorker } from './pgmaps/mini-worker-loader.js';
 import {campusAliases,installCampus,mapControlType} from './pgmaps/campus-loader.js';
 import { widgets, rideScreenErrors } from './pgmaps/widget-loader.js';
 import { installLabExport } from './pgmaps/lab-export-loader.js';
 import { installParcelReads } from './pgmaps/parcel-loader.js';
 import { installTableBounds } from './pgmaps/table-loader.js';
+import { installStoryMap } from './pgmaps/story-loader.js';
 import { installWheel } from './pgmaps/wheel-loader.js';
 import { installWinterRange } from './pgmaps/winter-range-loader.js';
 import { installRideSchool } from './pgmaps/ride-school-loader.js';
@@ -156,7 +159,12 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
             if (!snapshot) installParcelReads(b, root);
             if (!snapshot) installTableBounds(b, root);
             if (!snapshot) installWheel(b, root);
-            if (!snapshot) installWinterRange(b, root);
+            if (!snapshot) {
+              installWinterRange(b, root);
+              installStoryMap(b, root);
+              installMiniWorker(b, repo);
+              installLocalMiniMaps(b, root);
+            }
             // Notice is an ordinary View, not a glass control. Include it
             // in the map attribution layout just like the position banner.
             b.onLoad({filter:/\/apps\/mobile\/src\/components\/MapChrome\.tsx$/},({path})=>{
@@ -182,7 +190,8 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
               };
             });
             b.onLoad({filter:/\/apps\/mobile\/src\/miniapps\/files\.ts$/},({path})=>{
-              const code=read(path,'utf8');
+              const original=read(path,'utf8');
+              const code=snapshot ? original : localMiniSource(path, original);
               const fn='export async function readMiniMapIndex(app: SavedMiniApp) {';
               if(code.split(fn).length!==2)throw Error('Check PGMaps sample trail index hook');
               return {
@@ -201,7 +210,8 @@ for (const id of snapshot ? ['pgmaps-store'] : process.argv.includes('--pgmaps')
                 .replace('<Animated.View pointerEvents="box-none"','<Animated.View testID="map-scale-reading" pointerEvents="box-none"'),loader:'tsx'};
             });
             b.onLoad({filter:/\/apps\/mobile\/src\/miniapps\/MiniAppViewer\.tsx$/},({path})=>{
-              const code=read(path,'utf8');
+              const original=read(path,'utf8');
+              const code=snapshot ? original : localMiniSource(path, original);
               const anchor='  const { trace, controller } = useTrailCursor(';
               const open='pending ??= openSavedTrailTiles(app.uri)';
               if(code.split(anchor).length!==2 || code.split(open).length!==2)throw Error('Check PGMaps sample trail hooks');

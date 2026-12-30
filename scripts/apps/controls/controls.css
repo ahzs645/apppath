@@ -137,9 +137,15 @@
 .pg-handle:focus-visible span, .pg-handle:active span { background: #116bc0; }
 .pg-handle:disabled { cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
-  .pg-sheet[data-dragging=false] { transition: height 240ms cubic-bezier(.21,.87,.2,1); }
-  .pg-sheet { animation: pg-show 220ms ease-out; }
-  @keyframes pg-show { from { transform: translateY(15%); opacity: .3; } }
+  .pg-sheet[data-dragging=false] {
+    transition-property:height,border-radius,background-color;
+    transition-duration:var(--ap-panel-time,350ms);
+    transition-timing-function:var(--ap-release,var(--ap-panel-spring,cubic-bezier(.21,.87,.2,1)));
+  }
+  .pg-sheet[data-entering] {animation:pg-show var(--ap-panel-time,350ms) var(--ap-panel-spring,cubic-bezier(.21,.87,.2,1))}
+  .pg-dim[data-entering] { animation: pg-dim-in 250ms ease-out }
+  @keyframes pg-show { from { transform: translateY(calc(100% + 20px)); } to { transform: translateY(0); } }
+  @keyframes pg-dim-in { from { opacity:0; } }
 }
 .device-status {
   background: #153c35;
@@ -180,13 +186,19 @@
   flex-direction:column;
 }
 .pg-page-under { transform:translate3d(calc((var(--progress) - 1) * 22%),0,0);pointer-events:none }
-.pg-page[data-sliding="true"] .pg-page-front {
+.pg-page[data-sliding="true"] > .pg-page-front {
   transform:translate3d(calc(var(--progress) * 100%),0,0);
   box-shadow:-6px 0 22px rgb(0 0 0 / 14%);
   pointer-events:none;
 }
 .pg-page-edge { position:absolute; inset:0 auto 0 0; width:16px; touch-action:pan-y;z-index:1 }
 .pg-page-edge,.pg-page[data-sliding="true"] { -webkit-user-select:none; user-select:none; }
+@media (prefers-reduced-motion: no-preference) {
+  .pg-page[data-enter=true] > .pg-page-front:not(.pg-page-under *) {
+    animation: pg-forward var(--ap-push-time,330ms) var(--ap-push-spring,cubic-bezier(.2,.75,.25,1));
+  }
+  @keyframes pg-forward { from { transform:translate3d(100%,0,0) } to { transform:translate3d(0,0,0) } }
+}
 
 /* Match UIKit's compact controls. A selected pill lifts into the same
    optical material as the tab selector while the pointer is down. */
@@ -272,7 +284,11 @@
 [data-appearance=dark] .pg-segments {--control-thumb:#636366}
 [data-appearance=dark] .pg-segments .pg-form-thumb[data-held=true] {--ios-tint:rgb(118 118 128 / 55%)}
 @media(prefers-reduced-motion:no-preference) {
-  .pg-form-thumb {transition:translate .22s cubic-bezier(.18,.92,.22,1.1),scale .15s,transform .2s cubic-bezier(.18,.92,.22,1.1)}
+  .pg-form-thumb {
+    transition-property: translate,scale,transform;
+    transition-duration: var(--ap-press-time,.22s);
+    transition-timing-function: var(--ap-press-spring,cubic-bezier(.18,.92,.22,1.1));
+  }
   .pg-toggle{transition:background-color .22s}
 }
 @media(forced-colors:active) {
@@ -359,7 +375,7 @@ dialog.pg-credits {
    Preserve focus and the ring whenever input comes from a keyboard. */
 html[data-input=pointer] .pg-credits :is(a,button):focus {outline:none}
 @media (prefers-reduced-motion:no-preference) {
-  dialog.pg-credits[open] {animation:pg-credit-rise .28s cubic-bezier(.18,.8,.24,1)}
+  dialog.pg-credits[open][data-entering] {animation:pg-credit-rise var(--ap-panel-time,.28s) var(--ap-panel-spring,cubic-bezier(.18,.8,.24,1))}
   @keyframes pg-credit-rise {from {transform:translateY(105%)} to {transform:translateY(0)}}
 }
 @media (min-width:700px) and (min-height:600px) {

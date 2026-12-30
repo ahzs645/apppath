@@ -41,13 +41,23 @@ await page.addInitScript(()=>{
     for(const media of queries)media.dispatchEvent(new Event('change'));
   };
 });
-page.setDefaultTimeout(50000);
+const scale=Number(process.env.PGMAPS_TEST_SCALE||1);
+assert(scale>=1 && scale<=6);
+page.setDefaultTimeout(50000*scale);
 const errors=[],results={};
 page.on('pageerror',e=>errors.push(e.message));
 const wait=ms=>page.waitForTimeout(ms);
 const shot=name=>page.screenshot({path:out+'/'+name+'.png'});
 const inspect=async name=>{
   await wait(480);
+  // Include compositor frames after the detent animation, even on a
+  // software renderer. A visible sheet must still have a painted sampler.
+  if (name==='medium' || name==='large' || name==='dark') {
+    await page.locator('.pg-sheet').evaluate(async el => {
+      await Promise.allSettled(el.getAnimations().map(a=>a.finished));
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
+  }
   // A theme change replaces the samplers. Read membership and bounds in
   // the same task so the old nodes cannot detach between the two calls.
   const items=await page.evaluate(()=>[...document.querySelectorAll('.ap-frost:not([hidden])')].map(el=>{
@@ -66,7 +76,7 @@ const open=async (route,platform)=>{
   await page.goto(target.href,{waitUntil:'domcontentloaded'});
   if(platform)assert.equal(await page.evaluate(()=>navigator.platform),platform);
   await page.getByText(/results ·/).first().waitFor();
-  const state=await settleMaps(page,'explore');
+  const state=await settleMaps(page,'explore',scale);
   assert(state.maps.some(m=>m.ready&&m.overlays>0),'Missing map data');
 };
 const drag=async(x,y,dx,dy)=>{
@@ -80,7 +90,7 @@ try {
   const mapSample=page.locator('.pg-platter .ap-frost[data-source=map]');
   assert.equal(await page.locator('.ap-frost').count(),0);
   await page.evaluate(()=>window.setReducedForTest(false));
-  await mapSample.waitFor({timeout:7000});
+  await mapSample.waitFor({timeout:7000*scale});
   const items=await inspect('rest');
   assert(items.some(([kind])=>kind==='bar'));
   assert(items.some(([kind])=>kind==='glass'));
@@ -88,7 +98,7 @@ try {
   const sampled=async()=>page.locator(selector).evaluate(c=>c.toDataURL());
   const before=await sampled();
   await drag(132,366,110,74);
-  await settleMaps(page,'explore');
+  await settleMaps(page,'explore',scale);
   await inspect('panned');
   assert.notEqual(before,await sampled(),'Map moved but the bar stayed frozen');
   // Unlike the tab bar, the toolbar does not shrink during a pan.
@@ -99,9 +109,9 @@ try {
   await page.evaluate(()=>window.setReducedForTest(true));
   assert.equal(await page.locator('.ap-frost').count(),0);
   await drag(242,440,-110,-74);
-  await settleMaps(page,'explore');
+  await settleMaps(page,'explore',scale);
   await page.evaluate(()=>window.setReducedForTest(false));
-  await mapSample.waitFor({timeout:7000});
+  await mapSample.waitFor({timeout:7000*scale});
   const restored=await toolbar();
   assert(restored.length>0);
   assert(!restored.every((image,i)=>image===previous[i]),'Restored glass retained the pre-pan camera');
@@ -109,7 +119,7 @@ try {
   await page.getByTestId('tab-maps').tap();
   await page.getByTestId('current-maps').waitFor();
   await inspect('library');
-  await page.locator('.pg-platter .ap-frost[data-source=maps]').waitFor({timeout:5000});
+  await page.locator('.pg-platter .ap-frost[data-source=maps]').waitFor({timeout:5000*scale});
   assert.equal(await page.locator('.ap-frost[data-source=map]:visible').count(),0);
   const library=await sampled();
   await page.mouse.move(153,453);
@@ -118,10 +128,10 @@ try {
   await inspect('library-scroll');
   assert.notEqual(library,await sampled(),'The visible library did not scroll behind the bar');
   await page.getByTestId('tab-saved').tap();
-  await page.locator('.pg-platter .ap-frost[data-source=saved]').waitFor({timeout:5000});
+  await page.locator('.pg-platter .ap-frost[data-source=saved]').waitFor({timeout:5000*scale});
   await inspect('saved');
   await page.getByTestId('tab-explore').tap();
-  await page.locator('.pg-platter .ap-frost[data-source=map]').waitFor({timeout:5000});
+  await page.locator('.pg-platter .ap-frost[data-source=map]').waitFor({timeout:5000*scale});
   await inspect('reopened');
   await open('search','iPhone');
   const sheet=page.locator('.pg-sheet[data-ios-material=sheet]');
@@ -135,13 +145,13 @@ try {
   assert(large.some(([kind,,,,h])=>kind==='sheet'&&h>800));
   await page.emulateMedia({colorScheme:'dark'});
   await page.locator('html[data-appearance=dark] .pg-sheet .ap-frost[data-source=map]').waitFor();
-  await settleMaps(page,'explore');
+  await settleMaps(page,'explore',scale);
   const dark=await inspect('dark');
   assert(dark.some(([kind])=>kind==='sheet'));
   await page.emulateMedia({colorScheme:'light'});
   await open('explore','MacIntel');
   await page.evaluate(()=>window.setReducedForTest(false));
-  await mapSample.waitFor({timeout:7000});
+  await mapSample.waitFor({timeout:7000*scale});
   const desktop=await inspect('desktop');
   assert(desktop.some(([kind])=>kind==='bar'));
   assert(desktop.some(([kind])=>kind==='glass'));

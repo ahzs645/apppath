@@ -440,7 +440,7 @@ Object.assign(flows,{
 });
 
 Object.assign(flows,{
-  async scanner({capture,tap,textTap,ready,stats,iconTap}){
+  async scanner({capture,tap,textTap,ready,iconTap}){
     const path=['More','Scan'],group='Scanner';
     await tap(372,905);
     await ready(more);
@@ -453,9 +453,8 @@ Object.assign(flows,{
     await textTap('MTG');
     await ready(['MTG',...idle],['Yu-Gi-Oh!']);
     await tap(64,824,1100);
-    const picker=await stats();
+    const picker=await ready([{label:'Binder',icon:'square.grid.3x3'}]);
     const labeled=picker.labels.includes('Binder');
-    if(!labeled&&!picker.icons.some(i=>i[0]==='symbol:square.grid.3x3'))throw Error('Scanner mode menu is unavailable');
     await capture('scanner-mode','Select a scanning mode',group,[...path,'Game','MTG','Card'],
       labeled?[...idle,'Binder']:[...idle,'MTG'],[],
       labeled?'':'In this browser, the picker displays icons. The grid opens the binder scanner.');
@@ -465,12 +464,16 @@ Object.assign(flows,{
     const mode=['Roughly fit the page · Tap to scan','Binder'];
     await capture('scanner-binder','Binder scanner',group,binder,mode,[],note);
     await tap(348,94,1080);
-    const menu=await stats();
+    // The stack icon belongs to bulk import. Only the CPU symbol or
+    // Recognition Engine label identifies the engine picker.
+    const menu=await ready([{label:'Recognition Engine',icon:'cpu'},
+      {label:'Load Photos in Bulk',icon:'photo.stack'}]);
     const labels=menu.labels.filter(t=>['Load Photo','Demo Binder Page','Save Page Photos','Replace Photos on Retake'].includes(t));
     if(!labels.length&&!menu.icons.some(i=>i[0]==='symbol:photo.stack'))throw Error('Scanner options are unavailable');
     await capture('scanner-options','Scanner options',group,[...binder,'Options'],
       [...mode,...labels],[],'The preview shows the scanner menu. No photos are imported and the camera stays off.');
-    await textTap('Recognition Engine');
+    if(menu.labels.includes('Recognition Engine'))await textTap('Recognition Engine');
+    else await iconTap('cpu');
     await capture('scanner-engine','Recognition engine',group,[...binder,'Options','Recognition Engine'],
       ['Automatic','On-Device'],['Hash','Embedding'],
       'Only the choices available without a server are shown. The selected engine is unchanged.');
@@ -650,8 +653,12 @@ Object.assign(flows,{
     const detail=[scope,'Search this set','Blue-Eyes White Dragon'];
     await ready(detail);
     await iconTap('ellipsis.circle');
-    await ready([option,'Track this set in a wishlist']);
-    await textTap(option);
+    // Some SwiftAnywhere builds paint these two menu rows as symbols.
+    // Wait for both actions so a camera icon alone cannot match the menu.
+    const menu=await ready([{label:option,icon:'viewfinder'},
+      {label:'Track this set in a wishlist',icon:'heart.text.square'}]);
+    if(menu.labels.includes(option))await textTap(option);
+    else await iconTap('viewfinder');
     // The scope pill is 117 points wide on this phone. SwiftUI truncates
     // the title even though the underlying set was verified in full.
     await capture('set-scanner','Scan a specific set','Scanner',['Sets',scope,'More (…)',option],

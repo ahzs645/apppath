@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { checkSwiftEvidence, swiftCameraSize, swiftCaptures } from './swift-evidence.js';
+import { checkSwiftEvidence, swiftCameraSize, swiftCaptures, swiftPNG } from './swift-evidence.js';
 import { verifySwiftResults } from './verify-swift.js';
 
 function sample(id = 'project-binder-rescan') {
@@ -64,6 +68,7 @@ test('older sheet references need all expected labels and only approved prices a
 
 test('the serialized camera probe accepts only a full-size SwiftAnywhere sample image', () => {
   const image = { op: 'image', src: 'surface:sc-camera-2', w: 402, h: 874 };
+  assert.equal(runInNewContext('(' + swiftCameraSize + ')()', { window: {} }), undefined);
   const inspect = (...ops) => {
     const host = {
       renderer: { _backdropList: { ops } },
@@ -128,6 +133,38 @@ test('rerun targets only current failures and unmeasured scanners, and drops pas
   ]);
   assert.deepEqual(rerun(failed, failure.item, { ...pending.item, camera: undefined }), [pending.item.id]);
   assert.deepEqual(rerun(failed, failure.item, pending.item), []);
+});
+
+test('strict PNG mode checks dimensions, body pixels, digest and the latest report directory', {
+  skip: !existsSync(new URL('../../node_modules/fast-png', import.meta.url)) && 'Run scripts/apps/setup.sh first',
+}, (t) => {
+  const { encode } = createRequire(import.meta.url)('fast-png');
+  const folder = mkdtempSync(join(tmpdir(), 'swift-checks-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const { item, desired } = sample();
+  const width = 402, height = 874, channels = 3;
+  const data = new Uint8Array(width * height * channels).fill(175);
+  const make = () => Buffer.from(encode({ data, width, height, channels }));
+  data[13] = 0;
+  assert.throws(() => swiftPNG(item, make()), /Blank/);
+  data[width * 105 * channels] = 0;
+  const bytes = make();
+  assert.throws(() => swiftPNG(item, bytes.subarray(0, 32)), /incomplete/);
+  assert.throws(() => swiftPNG({ build: 'release' }, bytes), /dimensions/);
+  const current = { ...item, picture: swiftPNG(item, bytes) };
+  const captures = new Map([[item.id, desired]]);
+  const run = (row, dir = folder) => ({ engine: 'Chromium', items: [row], folder: dir });
+  const review = (...runs) => verifySwiftResults(runs, [item], captures, { requirePNG: true });
+  assert.equal(review(run(item)).issues[0].reason, 'Missing Swift PNG');
+  const target = join(folder, item.id + '.png');
+  writeFileSync(target, bytes);
+  assert.equal(review(run(item)).pictures, 1);
+  assert.equal(review(run(item)).digests, 0);
+  assert.equal(review(run(item), run(current)).digests, 1);
+  assert.equal(review(run(item), run(current, join(folder, 'later'))).verified, 0);
+  data[width * 210 * channels] = 23;
+  writeFileSync(target, make());
+  assert.match(review(run(current)).issues[0].reason, /changed after capture/);
 });
 
 test('offline verification handles a partial run, stale launches and a later targeted retry', () => {

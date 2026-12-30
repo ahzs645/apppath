@@ -68,6 +68,8 @@
     "test:map-linking": "node scripts/apps/test-map-linking.js",
     "test:map-trails": "node scripts/apps/test-map-trails.js",
     "test:ios-scroll": "node scripts/apps/test-ios-scroll.js",
+    "test:ios-motion": "node scripts/apps/test-ios-motion.js",
+    "test:mini-local": "node scripts/apps/test-mini-local.js",
     "test:public-reader": "node scripts/apps/test-public-reader.js",
     "test:winter-range": "node scripts/apps/test-winter-range.js",
     "test:ski-overlay": "node scripts/apps/test-ski-overlay.js",

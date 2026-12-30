@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dismissOnEscape } from './escape.js';
+import { beginEntrance, landing, profiles, sampleDrag, slideOut, springCurve } from './motion.js';
 
 // An inset iPhone sheet projects its content into a narrower viewport.
 // Pass that ratio to UILabel so it measures its own text at the final size.
@@ -19,7 +20,7 @@ function sheetSize(detent, maximum) {
 // Keep sheet heights, selection callbacks, and dismissal rules from the
 // source Group. Neither a transparent overlay nor a modal focus lock should
 // intercept gestures on the exposed map at an interactive detent.
-export function MapSheet({ group, close }) {
+export function MapSheet({ group, close, closing, onExit }) {
   // React Native Web puts a full-screen Modal into a separate stacking
   // context and traps focus there. Present a nested sheet inside its own
   // modal. A sheet on the map must stay below any subsequently opened modal.
@@ -30,11 +31,11 @@ export function MapSheet({ group, close }) {
   }, []);
   return <>
     <span ref={anchor} hidden aria-hidden="true" />
-    {host && <SheetPanel host={host} group={group} close={close} />}
+    {host && <SheetPanel host={host} group={group} close={close} closing={closing} onExit={onExit} />}
   </>;
 }
 
-function SheetPanel({ host, group, close }) {
+function SheetPanel({ host, group, close, closing, onExit }) {
   const prop = (name) => group.props.modifiers.find((m) => m?.name === name)?.args ?? [];
   const [sizes, options = {}] = prop('presentationDetents');
   const [locked] = prop('interactiveDismissDisabled');
@@ -45,6 +46,7 @@ function SheetPanel({ host, group, close }) {
   const [changed, commit] = useState(null);
   const [tracking, follow] = useState(null);
   const pointer = useRef(null);
+  const release = useRef(null);
   const frame = useRef(null);
   const latest = useRef({});
   // Take the name from the same navigationTitle that the source passed
@@ -71,7 +73,9 @@ function SheetPanel({ host, group, close }) {
   // The ride's resting edge bisects the area clear of the 44pt bar.
   const medium=ride ? height-44 : max;
   const size=value=>{
-    if(value==='large' && title==='Explorer' && height>width && width<700)
+    // Standard forms share the large presentation edge. On iPhone the
+    // status area stays above both the results and search controllers.
+    if(value==='large' && (form || title==='Explorer') && height>width && width<700)
       return Math.max(1,height-(window.appPathSafeArea?.top ?? top));
     return form && value==='medium'?height-gap-sheetSize(value,medium):sheetSize(value,max);
   };
@@ -92,8 +96,25 @@ function SheetPanel({ host, group, close }) {
     background?.type === 'enabled' ||
     (background?.type === 'enabledUpThrough' && current.height <= size(background.detent) + 0.1);
   const geometry = { x: inset, y: height - current.height-inset, width: width-2*inset, height: current.height };
-  latest.current = { onLayout, close, locked };
+  latest.current = { onLayout, close, locked: locked || closing, onExit };
   const hasSteps = stops.length > 1;
+
+  useLayoutEffect(() => beginEntrance(frame.current, 'pg-show'), []);
+  useLayoutEffect(() => {
+    if (interactive) return;
+    return beginEntrance(frame.current.parentElement.querySelector('.pg-dim'), 'pg-dim-in');
+  }, [interactive]);
+
+  useLayoutEffect(() => {
+    if (!closing) {
+      release.current = null;
+      return;
+    }
+    pointer.current = null;
+    const panel = frame.current;
+    return slideOut(panel, 'panel', () => latest.current.onExit?.(),
+      panel.parentElement.querySelector('.pg-dim'), release.current?.speed);
+  }, [closing]);
 
   useLayoutEffect(() => {
     const update = () => resize(previous=>{
@@ -151,7 +172,14 @@ function SheetPanel({ host, group, close }) {
       for (const node of enabled) node.inert = false;
     };
   }, [host, interactive]);
-  function select(next) {
+  function select(next, speed = 0) {
+    const node = frame.current;
+    node.style.removeProperty('--ap-release');
+    if (next && speed && CSS.supports('transition-timing-function','linear(0,1)')) {
+      const distance = next.height - node.getBoundingClientRect().height;
+      if (Math.abs(distance) > 4)
+        node.style.setProperty('--ap-release',springCurve(profiles.panel,clamp(speed*1000/distance,-8,12)));
+    }
     if (!next || next.id === current.id) return;
     commit(next.id);
     options.onSelectionChange?.(next.value);
@@ -159,12 +187,16 @@ function SheetPanel({ host, group, close }) {
   function down(e) {
     if (e.button !== 0 || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    pointer.current = { id: e.pointerId, start: e.clientY, from: current.height };
-    follow(current.height);
+    // Capture the visible presentation height if a previous detent is
+    // still settling. Grabbing the handle should never cause a jump.
+    const from = frame.current.getBoundingClientRect().height;
+    pointer.current = { id: e.pointerId, start: e.clientY, from, lastY:e.clientY, lastTime:e.timeStamp, velocity:0 };
+    follow(from);
   }
   function move(e) {
     const p = pointer.current;
     if (p?.id !== e.pointerId) return;
+    sampleDrag(p, e.clientY, e.timeStamp);
     const next = p.from + p.start - e.clientY;
     follow(clamp(next, locked ? first.height : Math.min(60, first.height), last.height));
   }
@@ -172,7 +204,7 @@ function SheetPanel({ host, group, close }) {
     const p = pointer.current;
     if (p?.id !== e.pointerId) return;
     const distance = p.start - e.clientY;
-    const next = p.from + distance;
+    sampleDrag(p, e.clientY, e.timeStamp);
     pointer.current = null;
     follow(null);
     if (Math.abs(distance) < 5) return;
@@ -183,15 +215,13 @@ function SheetPanel({ host, group, close }) {
     };
     el.addEventListener('click', skip, { capture: true, once: true });
     setTimeout(() => el.removeEventListener('click', skip, true), 0);
-    if (!locked && next < first.height - Math.min(100, first.height * 0.35)) {
+    const target=landing(stops,index,p.from,distance,p.velocity,locked);
+    if (target < 0) {
+      // Begin the dismissal at the visible height. Restoring the detent
+      // here would pull the handle back up as the card slides down.
+      release.current = {height:frame.current.getBoundingClientRect().height, speed:-p.velocity};
       close();
-      return;
-    }
-    const nearest = stops.reduce((best, stop) =>
-      Math.abs(stop.height - next) < Math.abs(best.height - next) ? stop : best,
-    );
-    if (nearest !== current || Math.abs(distance) < 48) select(nearest);
-    else select(stops[index + Math.sign(distance)]);
+    } else select(stops[target],p.velocity);
   }
   function keyboard(event) {
     const positions = { ArrowUp: index + 1, ArrowDown: index - 1, Home: 0, End: stops.length - 1 };
@@ -200,7 +230,8 @@ function SheetPanel({ host, group, close }) {
     select(stops[positions[event.key]]);
   }
   return createPortal(
-    <div className="pg-sheet-layer" data-blocked={!interactive} data-floating={floating} data-form={form} style={{padding:inset}}>
+    <div className="pg-sheet-layer" inert={closing || undefined} data-closing={closing || undefined}
+      data-blocked={!interactive} data-floating={floating} data-form={form} style={{padding:inset}}>
       {!interactive && (
         <div
           className="pg-dim"
@@ -225,7 +256,8 @@ function SheetPanel({ host, group, close }) {
         data-locked={!!locked}
         style={{
           '--ride-tint': tint,
-          height: tracking ?? current.height,
+          '--pg-reserve': Math.max(0, Math.min(window.appPathSafeArea?.top ?? top, height-2*inset-last.height))+'px',
+          height: (closing ? release.current?.height : null) ?? tracking ?? current.height,
           backgroundColor: typeof surface === 'string' ? surface : undefined,
         }}
       >
