@@ -8,6 +8,7 @@
 export PAGES_URL=http://127.0.0.1:4677/
 npm run atlas -- --app pgmaps --screens 60 --seconds 540
 npm run atlas -- --check
+npm run atlas -- --check --app pgmaps --only s36,s37
 ```
 
 `--check` replays the recorded path to every screen. It fails when a screen cannot be reached or its controls have changed, which makes the map a navigation test as well.

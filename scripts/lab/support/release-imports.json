@@ -1,6 +1,6 @@
 {
   "tcger": "320fdd093431665e543a8b31ff8a112778ecba46",
-  "swiftUIWeb": "987c6bd89042acd31d147f297898a1fbb6a173c6",
+  "swiftUIWeb": "46bd8402fa113ff47eda08cf617eb8f2b33592f1",
   "sdk": "swift-6.4.4-RELEASE_wasm",
   "sources": 148,
   "imports": {
@@ -9,7 +9,7 @@
     "Combine": "ok",
     "CoreGraphics": "ok",
     "CoreImage": "ok",
-    "CoreImage.CIFilterBuiltins": "missing",
+    "CoreImage.CIFilterBuiltins": "ok",
     "CoreML": "missing",
     "CoreMedia": "missing",
     "CoreMotion": "ok",
@@ -31,5 +31,11 @@
     "WebKit": "ok",
     "WidgetKit": "ok"
   },
-  "typechecked": false
+  "typechecked": false,
+  "withStubs": {
+    "errors": 0,
+    "files": 0,
+    "edited": 2,
+    "typechecked": true
+  }
 }

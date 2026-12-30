@@ -67,7 +67,10 @@ export function releaseCurve(kind, distance, velocity) {
   const profile = profiles[kind];
   // A sheet thrown at 1,000 points a second or faster lands with a small bounce.
   const thrown = kind === 'panel' && Math.abs(velocity) >= 1;
-  return springCurve(thrown ? { ...profile, damping: 0.8 } : profile, Math.max(-8, Math.min(12, (velocity * 1000) / distance)));
+  return springCurve(
+    thrown ? { ...profile, damping: 0.8 } : profile,
+    Math.max(-8, Math.min(12, (velocity * 1000) / distance)),
+  );
 }
 
 // Liquid Glass thumbs lengthen in the direction of travel and recover when

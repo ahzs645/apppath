@@ -27,7 +27,8 @@ If Skia cannot start or fails while drawing, the phone returns to the page rende
 - Mesh gradients in Swift display lists are skipped.
 - Every frame copies the map into Skia, so moving a map costs more than in page mode.
 - A WebGPU widget needs its canvas copied while its frame is current.
-- Compared in desktop Chromium with software rendering. It has not been run in WebKit or on a phone.
+- Slower without a GPU. Scrolling on a computer that rendered in software reached 5 frames a second in canvas mode against 21 in page mode for TCGer, and 10 against 33 for the Maps list. A real GPU has not been measured.
+- Compared in desktop Chromium. It has not been run in WebKit or on a phone.
 
 ## Compare the two
 

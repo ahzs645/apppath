@@ -32,10 +32,9 @@ try {
   assert.equal(await page.locator('#catalogue article').count(), projects.length);
   assert.equal(await page.locator('#actions tbody tr').count(), 4);
   const imports = page.locator('#import-summary');
-  assert.equal(await imports.innerText(), '20 of 26 imports passed');
+  assert.equal(await imports.innerText(), '21 of 26 imports passed');
   await imports.click();
   assert.deepEqual((await page.locator('#unavailable').innerText()).split(', '), [
-    'CoreImage.CIFilterBuiltins',
     'CoreML',
     'CoreMedia',
     'CoreVideo',

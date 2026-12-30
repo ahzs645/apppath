@@ -18,6 +18,7 @@ const { values } = parseArgs({
     workers: { type: 'string', default: '3' },
     out: { type: 'string', default: fileURLToPath(new URL('data', import.meta.url)) },
     check: { type: 'boolean', default: false },
+    only: { type: 'string', default: '' },
   },
 });
 const base = process.env.PAGES_URL;
@@ -81,6 +82,9 @@ async function session(app) {
     );
     let items = await settle();
     for (const step of path) {
+      // The control can depend on data that is still loading.
+      const ready = (step) => !!AppPathScreen.find(document, step) && !AppPathScreen.find(document, step).off;
+      await page.waitForFunction(ready, step, { timeout: 15000 }).catch(() => {});
       if (!(await page.evaluate((step) => AppPathScreen.tap(document, step), step))) return null;
       items = await settle();
     }
@@ -220,8 +224,10 @@ async function crawl(id) {
 async function check(id) {
   const map = JSON.parse(readFileSync(values.out + '/' + id + '.json', 'utf8'));
   const known = map.screens.map((screen) => ({ ...screen, keys: signature(screen.items) }));
-  const jobs = [...known],
-    broken = [];
+  const only = values.only.split(',').filter(Boolean);
+  const jobs = known.filter((screen) => !only.length || only.includes(screen.id));
+  const total = jobs.length;
+  const broken = [];
   await Promise.all(
     Array.from({ length: values.workers }, async () => {
       const tab = await session(apps[id]);
@@ -238,7 +244,7 @@ async function check(id) {
       await tab.close();
     }),
   );
-  console.log(map.title, known.length - broken.length, 'of', known.length, 'screens reached');
+  console.log(map.title, total - broken.length, 'of', total, 'screens reached');
   for (const { screen, title, score } of broken)
     console.log('  ', screen, title, score ? 'changed, ' + score + ' alike' : 'cannot be reached');
   return broken.length;
