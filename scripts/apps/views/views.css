@@ -56,6 +56,15 @@ h2{font-size:20px;font-weight:660;letter-spacing:-.6px;margin-top:1px}
 .actions{gap:4px}
 .small{min-width:44px;height:44px;padding:0 11px;gap:8px;border-radius:10px;justify-content:center;font-size:13px;font-weight:550}
 .small:focus-visible{outline-offset:1px}
+#renderer{display:flex;background:#eff2f1;border-radius:11px;margin-right:2px}
+#renderer button{height:44px;min-width:44px;padding:0 13px;border:3px solid transparent;border-radius:11px;background-clip:padding-box;color:var(--muted);font-size:13px;font-weight:570}
+#renderer [aria-pressed=true]{color:var(--ink);background-color:#fff}
+.screen-options{display:flex;align-items:center;gap:4px}
+#touches{color:var(--muted)}
+.filters .screen-options{display:flex;justify-content:space-between;gap:8px}
+.filters .screen-options #renderer{flex:1}
+.filters .screen-options #renderer button{flex:1}
+#touches[aria-pressed=true]{color:var(--teal);background:var(--wash)}
 #open-app{border:1px solid var(--line);margin-left:6px}
 #prefer-smartimposter{border:1px solid var(--line);color:var(--teal);white-space:nowrap}
 #prefer-smartimposter span:last-child{display:none}

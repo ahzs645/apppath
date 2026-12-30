@@ -18,11 +18,11 @@ test('scrolling a list moves a proportional thumb without overrunning a safe-are
   assert.deepEqual(scrollThumb(760, 1900, 0, track), { start: 0, length: 272 });
   assert.deepEqual(scrollThumb(760, 1900, 570, track), { start: 204, length: 272 });
   assert.deepEqual(scrollThumb(760, 1900, 1140, track), { start: 408, length: 272 });
-  assert.deepEqual(scrollThumb(250, 18000, 17750, 244), { start: 226, length: 18 });
+  assert.deepEqual(scrollThumb(250, 18000, 17750, 244), { start: 208, length: 36 });
 });
 
 test('WebKit bounce shrinks the thumb at its respective edge', () => {
   assert.deepEqual(scrollThumb(100, 200, -12, 90), { start: 0, length: 33 });
   assert.deepEqual(scrollThumb(100, 200, 112, 90), { start: 57, length: 33 });
-  assert.deepEqual(scrollThumb(100, 200, 1000, 90), { start: 84, length: 6 });
+  assert.deepEqual(scrollThumb(100, 200, 1000, 90), { start: 83, length: 7 });
 });

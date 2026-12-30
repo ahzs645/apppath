@@ -57,6 +57,34 @@ function optics(width, height, radius, kind) {
   return { href: canvas.toDataURL(), x: 0, y: 0, width, height: rows };
 }
 
+// The veil over a blurred backdrop. Its opacity runs from `intercept` over
+// black by `slope` to white, which raises the tint under high-contrast
+// backgrounds so large areas of solid colour do not bleach the icons.
+// The floor picker and desktop keyboard have one flat tint.
+export function materialTone(kind, dark, surface) {
+  if (surface === 'keyboard')
+    return { rgb: dark ? [0.149, 0.153, 0.169] : [0.863, 0.871, 0.89], slope: 0, intercept: dark ? 0.91 : 0.89 };
+  if (surface === 'floor')
+    return { rgb: dark ? [0.137, 0.137, 0.149] : [1, 1, 1], slope: 0, intercept: dark ? 0.72 : 0.64 };
+  const tones = {
+    regular: dark ? [0.65, 0.9] : [0.88, 0.56],
+    bar: dark ? [0.58, 0.89] : [0.935, 0.79],
+    sheet: dark ? [0.64, 0.86] : [0.86, 0.38],
+    floating: dark ? [0.44,0.54] : [0.65,0.42],
+    map: dark ? [0.65,0.87] : [0.89,0.49],
+    clear: [0.08, 0.08],
+    lens: dark ? [0.46, 0.67] : [0.53, 0.3],
+  };
+  const [intercept, white] = tones[surface] || tones[kind] || tones.regular;
+  const darkTint = surface==='floating'?[.36,.36,.369]
+    : surface==='map'||kind==='sheet'||kind==='regular'?[.255,.255,.272]:[.085,.085,.095];
+  return { rgb: dark ? darkTint : [.986,.986,.99], slope: white - intercept, intercept };
+}
+
+// Canvas mode draws the same material with Skia, from these values.
+const drawn = new WeakMap();
+export const drawnMaterial = (el) => drawn.get(el);
+
 function makeFilter(id, width, height, radius, kind, blur, dark, surface) {
   const filter = svg('filter', {
     id,
@@ -79,22 +107,7 @@ function makeFilter(id, width, height, radius, kind, blur, dark, surface) {
     );
     return filter;
   }
-  // Opacity at black and white. Raise the tint under high-contrast
-  // backgrounds so large areas of solid colour do not bleach the icons.
-  const tones = {
-    regular: dark ? [0.65, 0.9] : [0.88, 0.56],
-    bar: dark ? [0.58, 0.89] : [0.935, 0.79],
-    sheet: dark ? [0.64, 0.86] : [0.86, 0.38],
-    floating: dark ? [0.44,0.54] : [0.65,0.42],
-    map: dark ? [0.65,0.87] : [0.89,0.49],
-    clear: [0.08, 0.08],
-    lens: dark ? [0.46, 0.67] : [0.53, 0.3],
-  };
-  const [intercept, white] = tones[surface] || tones[kind] || tones.regular;
-  const slope = white - intercept;
-  const darkTint = surface==='floating'?[.36,.36,.369]
-    : surface==='map'||kind==='sheet'||kind==='regular'?[.255,.255,.272]:[.085,.085,.095];
-  const [r,g,b]=dark?darkTint:[.986,.986,.99];
+  const { rgb: [r, g, b], slope, intercept } = materialTone(kind, dark, surface);
   filter.append(
     svg('feImage', { ...optics(width, height, radius, kind), result: 'field' }),
     svg('feDisplacementMap', {
@@ -137,7 +150,7 @@ function makeFilter(id, width, height, radius, kind, blur, dark, surface) {
 
 let installed;
 // Standalone previews call this once when the phone's document is ready.
-export function installMaterials() {
+export function installMaterials({ skia = false } = {}) {
   if (installed) return installed;
   const root = document.body;
   const defs = svg('svg', { 'aria-hidden': 'true', width: 0, height: 0, focusable: 'false' });
@@ -149,7 +162,7 @@ export function installMaterials() {
   // backdrop. WebKit can instead run the same filter on a regular canvas.
   // This works with both desktop and mobile WebKit platform identifiers.
   const filters = !!window.chrome && CSS.supports('backdrop-filter', 'blur(1px) url("#test")');
-  const software = !filters && /AppleWebKit/.test(navigator.userAgent) &&
+  const software = !skia && !filters && /AppleWebKit/.test(navigator.userAgent) &&
     !/Chrom(e|ium)\//.test(navigator.userAgent) && CSS.supports('filter', 'url("#test")');
   const samplers = new Map();
   // Some WebKit ports leave individual labels legible through a native
@@ -171,21 +184,22 @@ export function installMaterials() {
   function release(el) {
     const key = active.get(el);
     if (!key) return;
-    const entry = pool.get(key);
+    const entry = pool.get(key) || { uses: 0 };
     samplers.get(el)?.();
     samplers.delete(el);
     if (--entry.uses === 0) {
-      entry.filter.remove();
+      entry.filter?.remove();
       pool.delete(key);
     }
     active.set(el, null);
     el.style.removeProperty('--ios-lens');
     delete el.dataset.iosSampled;
+    drawn.delete(el);
   }
   function apply(el) {
     if (!active.has(el)) return;
     const map=software&&sampleMap(el);
-    if (reduced.matches || (!filters && !map && !(software && el.matches('.ap-tabs')))) return release(el);
+    if (reduced.matches || (!skia && !filters && !map && !(software && el.matches('.ap-tabs')))) return release(el);
     const css = getComputedStyle(el);
     const requested =
       el.dataset.iosMaterial ||
@@ -211,6 +225,13 @@ export function installMaterials() {
       return;
     }
     release(el);
+    if (skia) {
+      active.set(el, key);
+      drawn.set(el, { kind, radius, frost, dark: isDark, surface, tone: materialTone(kind, isDark, surface) });
+      el.style.setProperty('--ios-lens', 'opacity(1)');
+      el.dataset.iosSampled = 'true';
+      return;
+    }
     let entry = pool.get(key);
     if (!entry) {
       // Excess controls keep the CSS material. Detached and resized views

@@ -1,3 +1,5 @@
+import { overscroll } from './scroll-bounce.js';
+
 // Leave momentum, wheel and keyboard scrolling to the browser. The phone
 // paints only the position indicator, without consuming any layout width.
 export function scrollThumb(viewport, content, offset, track) {
@@ -5,8 +7,8 @@ export function scrollThumb(viewport, content, offset, track) {
   const extent = content - viewport;
   const position = Math.min(extent, Math.max(0, offset));
   // Safari can report offsets outside the range during rubber banding.
-  const original = Math.min(track, Math.max(18, (track * viewport) / content));
-  const length = Math.max(6, original - Math.abs(offset - position));
+  const original = Math.min(track, Math.max(36, (track * viewport) / content));
+  const length = Math.max(7, original - Math.abs(offset - position));
   return { start: ((track - length) * position) / extent, length };
 }
 
@@ -32,7 +34,7 @@ function draw(el, axis, bar) {
   const pos = scrollThumb(
     vertical ? el.clientHeight : el.clientWidth,
     vertical ? el.scrollHeight : el.scrollWidth,
-    vertical ? el.scrollTop : rtl ? -el.scrollLeft : el.scrollLeft,
+    vertical ? el.scrollTop + overscroll(el) : (rtl ? -1 : 1) * (el.scrollLeft + overscroll(el, 'x')),
     (vertical ? height : width) - 2 * inset,
   );
   if (!pos) return false;
@@ -101,11 +103,14 @@ export function installScrollIndicators() {
     target = el;
     if (!frame) frame = requestAnimationFrame(paint);
   }
+  const bounce = (event) => show({ target: event.detail });
   document.addEventListener('scroll', show, { capture: true, passive: true });
+  document.addEventListener('apppath-overscroll', bounce);
   window.addEventListener('resize', clear);
   return () => {
     clear();
     window.removeEventListener('resize', clear);
     document.removeEventListener('scroll', show, true);
+    document.removeEventListener('apppath-overscroll', bounce);
   };
 }

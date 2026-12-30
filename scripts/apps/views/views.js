@@ -2,6 +2,7 @@ import { isVisible } from './ready.js';
 import { createMapCredits } from './credits.js';
 import { galleryPrograms } from './programs.js';
 import { galleryRide } from './ride.js';
+import { createFeedback } from './feedback.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
@@ -19,6 +20,56 @@ const prepareRide = galleryRide({
     $('title').focus({ preventScroll: true });
   },
 });
+const device = phone.parentElement;
+const feedback = createFeedback(device, { shake: device });
+const saved = (key, value) => {
+  try {
+    if (value === undefined) return localStorage.getItem('apppath-' + key);
+    localStorage.setItem('apppath-' + key, value);
+  } catch {
+    // Storage can be off. The switches then last until the page closes.
+  }
+};
+// Both renderers run the same app. A link carries the choice, and the browser
+// remembers it for links without one.
+let renderer = new URLSearchParams(location.search).get('renderer') || saved('renderer');
+if (renderer !== 'skia') renderer = 'page';
+function showRenderer() {
+  for (const button of $('renderer').children)
+    button.setAttribute('aria-pressed', String(button.dataset.renderer === renderer));
+}
+$('renderer').onclick = (event) => {
+  const next = event.target.closest('button')?.dataset.renderer;
+  if (!next || next === renderer) return;
+  renderer = next;
+  saved('renderer', next);
+  const url = new URL(location.href);
+  if (next === 'skia') url.searchParams.set('renderer', next);
+  else url.searchParams.delete('renderer');
+  history.replaceState(null, '', url);
+  showRenderer();
+  pause();
+  if (selected) open(selected);
+};
+function showTouches(shown) {
+  feedback.enabled = shown;
+  $('touches').setAttribute('aria-pressed', String(shown));
+}
+$('touches').onclick = () => {
+  showTouches(!feedback.enabled);
+  saved('touches', feedback.enabled ? 'show' : 'hide');
+};
+// A narrow header has no room for the screen options, so they move to the list.
+const options = document.querySelector('.screen-options');
+const narrow = matchMedia('(max-width: 960px)');
+function placeOptions() {
+  if (narrow.matches) document.querySelector('.filters').append(options);
+  else $('reload').before(options);
+}
+narrow.addEventListener('change', placeOptions);
+placeOptions();
+showRenderer();
+showTouches(saved('touches') !== 'hide');
 const menu = $('items');
 const group = $('group');
 const search = $('search');
@@ -186,7 +237,11 @@ function open(row, preference) {
   const iframe = document.createElement('iframe');
   prepareSwift(iframe, row.app);
   prepareRide(iframe, row, preference);
-  iframe.src = row.url;
+  const url = new URL(row.url, location.href);
+  if (renderer === 'skia') url.searchParams.set('ap-renderer', 'skia');
+  feedback.clear();
+  iframe.appPathFeedback = feedback.send;
+  iframe.src = url.href;
   iframe.title = row.app + ' · ' + row.title;
   $('open-app').href = iframe.src;
   setCreditFrame(row.app === 'PGMaps' ? iframe : null);

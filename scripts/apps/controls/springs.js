@@ -54,3 +54,34 @@ export function rubberBand(distance, extent, constant = 0.55) {
   const travel = Math.abs(distance);
   return Math.sign(distance) * (1 - 1 / ((travel * constant) / extent + 1)) * extent;
 }
+
+// One axis of a scroll view pulled past its edge. Matches RubberBand in
+// uikit/patches: a critically damped spring (response 0.575 s)
+// solved exactly, so the return does not depend on the frame rate.
+export function createBand() {
+  const frequency = spring({ response: 0.575 }).omega;
+  let travel = 0,
+    velocity = 0;
+  return {
+    get active() {
+      return travel !== 0 || velocity !== 0;
+    },
+    pull(delta) {
+      // Pushing the other way first returns the content to its edge.
+      travel = travel && Math.sign(delta) !== Math.sign(travel) && Math.abs(delta) > Math.abs(travel) ? 0 : travel + delta;
+    },
+    distance: (extent) => rubberBand(travel, extent),
+    advance(seconds) {
+      const b = velocity + frequency * travel;
+      const decay = Math.exp(-frequency * seconds);
+      const next = (travel + b * seconds) * decay;
+      velocity = (b - frequency * (travel + b * seconds)) * decay;
+      if ((Math.abs(next) < 0.25 && Math.abs(velocity) < 12) || next * travel < 0) travel = velocity = 0;
+      else travel = next;
+      return travel !== 0;
+    },
+    reset() {
+      travel = velocity = 0;
+    },
+  };
+}

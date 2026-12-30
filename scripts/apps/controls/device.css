@@ -217,6 +217,23 @@ html[data-device=tcger] #app:has(~ .ap-tabs:not([hidden])) {
 html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden])) {
   background:#000;
 }
+.ap-tab-small {
+  position:fixed;
+  bottom:27px;
+  inset-inline-start:max(20px,50% - 256px);
+  width:50px;
+  height:50px;
+  padding:0;
+  border:0;
+  border-radius:25px;
+  display:grid;
+  place-items:center;
+  z-index:120;
+  color:var(--ap-tint);
+  cursor:pointer;
+}
+.ap-tab-small[hidden]{display:none}
+.ap-tab-small svg{width:26px;height:26px;fill:currentColor;pointer-events:none}
 .ap-tab-track {position:relative;display:flex;height:100%;touch-action:none;cursor:pointer}
 .ap-tab-lens {
   position:absolute;
@@ -284,6 +301,7 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
  .ap-status{display:none}
  .ap-home{bottom:4px;height:3px}
  .ap-tabs{bottom:11px;height:51px}
+ .ap-tab-small{bottom:11.5px}
  .ap-tabs svg{width:22px;height:22px}
  .ap-tab-track button{gap:1px}
 }
@@ -422,3 +440,24 @@ html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role
 @media (prefers-reduced-motion:reduce) {
   [data-testid=ride-progress] > div {animation-play-state:paused}
 }
+
+/* Canvas mode paints the phone with Skia. The page under it keeps its layout,
+   focus and accessibility, and shows nothing itself. Top-layer views ignore
+   the body's opacity. A mask hides them without disturbing their children. */
+[data-ap-skia] {
+  position: fixed;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: 2147483647;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+canvas[data-ap-skia] { width: 100vw; height: 100vh; width: 100dvw; height: 100dvh }
+div[data-ap-skia] { width: 1px; height: 1px; opacity: 0; contain: strict }
+html[data-renderer=skia] body { opacity: 0 }
+html[data-renderer=skia] :is(dialog:modal, [popover]) {
+  -webkit-mask: linear-gradient(transparent, transparent) !important;
+  mask: linear-gradient(transparent, transparent) !important;
+}
+html[data-renderer=skia] ::backdrop { opacity: 0 }

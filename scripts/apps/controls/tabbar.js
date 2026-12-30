@@ -1,4 +1,4 @@
-import { releaseCurve, sampleDrag, trackStretch } from './motion.js';
+import { profiles, releaseCurve, sampleDrag, springCurve, trackStretch } from './motion.js';
 
 // The Swift controller supplies names and selection. Draw the moving plate
 // above its canvas so cards remain visible through the backdrop.
@@ -114,7 +114,75 @@ export function tabBar(entries, onSelect, name) {
     place(selected);
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])track.addEventListener(event,finish);
-  return {root,update};
+
+  // tabBarMinimizeBehavior. The bar closes over the selected symbol, which
+  // slides to the leading edge, and a round piece of glass takes its place.
+  // Clipping keeps the bar's size, so its lens texture is never rebuilt.
+  const small=document.createElement('button');
+  small.type='button';
+  small.className='ap-tab-small';
+  small.dataset.iosMaterial='regular';
+  small.dataset.iosInteractive='true';
+  small.hidden=true;
+  let running=[], minimized=false, onExpand;
+  small.addEventListener('click',()=>onExpand?.());
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const diameter=50, lead=4;
+  function ends(){
+    const box=root.getBoundingClientRect(), inset=(box.height-diameter)/2;
+    const rtl=getComputedStyle(root).direction==='rtl';
+    const far=box.width-diameter-lead;
+    return {
+      open:'inset(-14px round '+(box.height/2+14)+'px)',
+      shut:'inset('+inset+'px '+(rtl?lead:far)+'px '+inset+'px '+(rtl?far:lead)+'px round '+diameter/2+'px)',
+      centre:rtl?box.right-lead-diameter/2:box.left+lead+diameter/2, middle:box.top+box.height/2,
+    };
+  }
+  function minimize(value){
+    if(value===minimized)return;
+    minimized=value;
+    root.dataset.minimized=String(value);
+    root.inert=value;
+    const from=running.map(animation=>animation.effect.getComputedTiming().progress)[0];
+    for(const animation of running)animation.cancel();
+    running=[];
+    const image=tabs[selected].querySelector('svg');
+    small.replaceChildren(image.cloneNode(true));
+    small.setAttribute('aria-label',entries[selected].title+', show tab bar');
+    small.hidden=!value;
+    if(root.hidden || !root.animate)return;
+    const {open,shut,centre,middle}=ends();
+    const icon=image.getBoundingClientRect();
+    const shift=(centre-icon.left-icon.width/2)+'px '+(middle-icon.top-icon.height/2)+'px';
+    const profile=profiles.panel;
+    // An interrupted change starts part of the way there.
+    const duration=reduced.matches?1:profile.duration*Math.max(.35,from===undefined?1:from);
+    const easing=CSS.supports('animation-timing-function','linear(0,1)')?springCurve(profile):'ease-out';
+    const options={duration,easing,fill:'both',direction:value?'normal':'reverse'};
+    const others=[lens,...tabs.flatMap((el,i)=>i===selected?[...el.children].slice(1):[el])];
+    running=[
+      root.animate([{clipPath:open},{clipPath:shut}],options),
+      image.animate([{translate:'0 0'},{translate:shift}],options),
+      ...others.map(el=>el.animate([{opacity:1},{opacity:0,offset:.45},{opacity:0}],options)),
+    ];
+    // The round glass covers the clipped bar at the end of its travel.
+    const cover=root.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration,fill:'both',direction:options.direction});
+    const appear=small.animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],{duration,fill:'both'});
+    running.push(cover,appear);
+    if(!value)Promise.allSettled(running.map(animation=>animation.finished)).then(()=>{
+      if(minimized)return;
+      for(const animation of running)animation.cancel();
+      running=[];
+    });
+  }
+  const plain=update;
+  return {root,small,minimize,
+    set onExpand(callback){onExpand=callback;},
+    update(id,hidden=false){
+      if(hidden || entries[selected].id!==id)minimize(false);
+      plain(id,hidden);
+    },
+  };
 }
 
 export function swiftTabs(readSafeTop) {
@@ -127,7 +195,8 @@ export function swiftTabs(readSafeTop) {
     add(id,title,symbol){entries.push({id,title,symbol});},
     bind(action){
       controller=tabBar(entries,action,'TCGer');
-      document.body.append(controller.root);
+      controller.onExpand=()=>action('expand');
+      document.body.append(controller.root,controller.small);
       let start;
       document.addEventListener('pointerdown',e=>{
         start=e.clientX<18 && e.isPrimary && e.button===0 ? {id:e.pointerId,x:e.clientX,y:e.clientY}:undefined;
@@ -138,5 +207,6 @@ export function swiftTabs(readSafeTop) {
       },true);
     },
     update(id,hidden){controller?.update(id,hidden);},
+    minimize(value){controller?.minimize(value);},
   };
 }
