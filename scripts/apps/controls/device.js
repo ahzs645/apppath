@@ -8,6 +8,7 @@ import { installScrollBounce } from './scroll-bounce.js';
 import { playHaptic } from './haptics.js';
 import { reportFeedback } from '../views/feedback.js';
 import { createSettings } from './settings.js';
+import { deviceOf, safeArea } from '../views/devices.js';
 
 export { tabBar };
 window.AppPathFont = typography;
@@ -125,17 +126,24 @@ async function start(mode,options) {
   update();
   prefersDark.addEventListener('change',update);
   const landscape=matchMedia('(max-height:570px) and (orientation:landscape)');
-  // PGMaps in the 402 × 874 portrait frame uses the 62 pt status area.
-  const largePhone=matchMedia('(min-width:400px) and (min-height:850px) and (orientation:portrait)');
-  const safeTop=()=>landscape.matches?10:listing || (mode==='pgmaps' && largePhone.matches)?62:59;
+  // The numbers of the chosen iPhone. A navigation bar starts at the safe area,
+  // and 24 pt from the top on a phone turned on its side.
+  const phone=()=>deviceOf(settings.get().device);
+  const navTop=()=>landscape.matches?24:phone().top;
   function setInsets(){
-    window.appPathSafeArea={top:safeTop(), bottom:landscape.matches?14:34, left:0,right:0};
+    const device=phone(), area=safeArea(device,landscape.matches);
+    window.appPathSafeArea=area;
+    page.dataset.cutout=device.cutout;
+    page.style.setProperty('--ap-top',area.top+'px');
+    page.style.setProperty('--ap-side',area.left+'px');
+    page.style.setProperty('--ap-bottom',area.bottom+'px');
+    page.style.setProperty('--ap-nav',navTop()+'px');
     window.dispatchEvent(new Event('apppath-insets'));
   }
   setInsets();
   landscape.addEventListener('change',setInsets);
-  largePhone.addEventListener('change',setInsets);
-  if(mode==='tcger')window.appPathTabs=swiftTabs(safeTop);
+  settings.subscribe(setInsets);
+  if(mode==='tcger')window.appPathTabs=swiftTabs(navTop,()=>safeArea(phone(),landscape.matches).left);
   if(options.status!==false)statusBar(listing?'9:41':options.time,listing);
   const stop=installMaterials({skia:!!skia});
   const stopIndicators=installScrollIndicators();

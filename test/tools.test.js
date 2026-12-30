@@ -42,7 +42,13 @@ test('A link holds only settings that differ, and ignores unknown values', () =>
     text: 'L',
     motion: 'auto',
     offline: false,
+    device: '17-pro',
+    locale: 'auto',
+    clock: 'real',
   });
+  const other = readSettings(new URLSearchParams('device=se&locale=ar&clock=test'));
+  assert.deepEqual([other.device, other.locale, other.clock], ['se', 'ar', 'test']);
+  assert.equal(readSettings(new URLSearchParams('device=ipad&locale=xx')).device, usual.device);
 });
 
 test('Media queries take the chosen values and keep the rest', () => {

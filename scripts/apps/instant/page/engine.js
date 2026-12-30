@@ -1,0 +1,60 @@
+// SwiftPeek's engine with its files in memory. It reads Swift source and draws
+// the screen itself. Nothing is compiled, so an edit shows at once.
+import { ConsoleStdout, Directory, File, OpenFile, PreopenDirectory, WASI } from '@bjorn3/browser_wasi_shim';
+
+const bytes = new TextEncoder();
+const text = new TextDecoder();
+
+export async function createEngine(module, files = {}) {
+  const log = [];
+  const root = new PreopenDirectory('/', [['project', new Directory(new Map())]]);
+  const project = root.dir.contents.get('project');
+  const note = ConsoleStdout.lineBuffered((line) => log.push(line));
+  const wasi = new WASI([], [], [new OpenFile(new File([])), note, note, root], { debug: false });
+  const { exports } = await WebAssembly.instantiate(module, {
+    wasi_snapshot_preview1: wasi.wasiImport,
+  });
+  wasi.initialize({ exports });
+
+  function write(path, content) {
+    const parts = path.split('/');
+    const name = parts.pop();
+    let folder = project;
+    for (const part of parts) {
+      if (!folder.contents.has(part)) folder.contents.set(part, new Directory(new Map()));
+      folder = folder.contents.get(part);
+    }
+    if (content === null) folder.contents.delete(name);
+    else folder.contents.set(name, new File(typeof content === 'string' ? bytes.encode(content) : content));
+  }
+  for (const [path, content] of Object.entries(files)) write(path, content);
+
+  function call(name, args = {}) {
+    const request = bytes.encode(JSON.stringify({ name, args }));
+    const at = exports.reserve(request.length);
+    new Uint8Array(exports.memory.buffer, at, request.length).set(request);
+    const length = exports.call(at, request.length);
+    return JSON.parse(text.decode(new Uint8Array(exports.memory.buffer, exports.answer(), length)));
+  }
+  return {
+    call,
+    write,
+    log,
+    // Several files can change together, for example after a git checkout.
+    update(changed) {
+      for (const [path, content] of Object.entries(changed)) write(path, content);
+      return call('reload', { paths: Object.keys(changed).map((path) => '/project/' + path) });
+    },
+    draw(scale) {
+      const width = exports.draw(scale);
+      if (!width) return null;
+      const length = exports.pixels_len();
+      // The memory can move when the engine asks for more, so copy the picture.
+      return new ImageData(
+        new Uint8ClampedArray(exports.memory.buffer, exports.pixels(), length).slice(),
+        width,
+        length / 4 / width,
+      );
+    },
+  };
+}

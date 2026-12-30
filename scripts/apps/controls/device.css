@@ -1,7 +1,9 @@
 /* Positions are in logical iPhone points. Keep device chrome inside the
    preview viewport, away from controls in the enclosing page. */
 html[data-device] {
-  --ap-top: 59px;
+  /* device.js sets these for the chosen iPhone. */
+  --ap-top: 62px;
+  --ap-nav: 62px;
   --ap-bottom: 34px;
   --ap-foreground: #000;
   --ap-tab-ink: #2c2c2e;
@@ -84,6 +86,7 @@ html[data-device] #mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-l
   align-items:center;
   justify-content:center;
   padding-top:5.5px;
+  direction:ltr;
 }
 .ap-status .ap-clock, .ap-status .ap-battery {
   flex:1 0 0;
@@ -100,17 +103,13 @@ html[data-device] #mobile:has([data-testid='story-mode']) .maplibregl-ctrl-top-l
   padding-left:10px;
   padding-top:3px;
 }
-html[data-store-view]{--ap-top:62px}
-@media(min-width:400px) and (min-height:850px) and (orientation:portrait) {
-  html[data-device=pgmaps]{--ap-top:62px}
-}
 /* App Store images omit the island. Reserve the smaller gap between
    the time and the cellular, Wi-Fi and battery indicators instead. */
 html[data-store-view] .ap-island{visibility:hidden;width:80px}
 html[data-store-view] .ap-home{display:none}
 html[data-store-view] .ap-status{padding-top:2px}
 html[data-store-view] .ap-clock,html[data-store-view] .ap-battery{padding-inline:0}
-html[data-store-view] [data-ios-toolbar=true]{padding-top:var(--ap-top)}
+html[data-store-view] [data-ios-toolbar=true]{padding-top:var(--ap-nav)}
 html[data-store-view] .pg-sheet [data-ios-toolbar=true]{padding-top:0}
 html[data-app-font='sf-pro'] .ap-clock {
   padding-top:.5px;
@@ -135,6 +134,29 @@ html[data-store-view]:has([data-testid=current-maps]) .ap-status {
   border-radius:24px;
   background:black;
   box-shadow:inset 0 0 0 .55px #ffffff12;
+}
+/* React Native for the web aligns each text by its own language. iOS aligns
+   all of them by the layout. */
+html[data-device][dir=rtl] #mobile [dir=auto] {direction:rtl}
+/* iPhone 16e has a notch. iPhone SE has neither a cutout nor a home bar, and
+   shows the time in the middle of a 20 pt bar. */
+html[data-cutout=notch] .ap-island {
+  align-self:flex-start;
+  margin-top:-5.5px;
+  height:32px;
+  width:162px;
+  border-radius:0 0 21px 21px;
+  box-shadow:none;
+}
+html[data-cutout=notch] .ap-status :is(.ap-clock,.ap-battery) {padding-top:0;font-size:16.5px}
+html[data-cutout=none] .ap-island, html[data-cutout=none] .ap-home {display:none}
+html[data-cutout=none] .ap-status {padding-top:0}
+html[data-cutout=none] .ap-status .ap-clock {padding:0;font-size:12px}
+html[data-cutout=none] .ap-status .ap-battery {
+  position:absolute;
+  right:6px;
+  width:58px;
+  padding:0;
 }
 html[data-device=pgmaps] .ap-status {
   color:#000;
@@ -196,16 +218,20 @@ html[data-device=pgmaps] [data-testid=glass] img[data-symbol="info.circle"] {sca
   background:var(--ap-foreground);
   opacity:.72;
 }
+/* Apple's iOS 26 Simulator: 62 pt high and 21 pt from the bottom, with 94 pt
+   buttons that overlap by 8 pt inside 4 pt of glass. Many tabs share the width
+   that leaves 21 pt at each side. */
 .ap-tabs {
-  margin-inline:auto;
-  inset:auto 16px 20px;
-  max-width:520px;
   position:fixed;
-  padding:4px 6px;
-  height:64px;
-  border-radius:32px;
+  inset:auto 0 21px;
+  margin-inline:auto;
+  width:min(var(--ap-tab-count) * 86px + 16px,100vw - 42px);
+  height:62px;
+  padding:4px;
+  border-radius:31px;
   z-index:120;
   pointer-events:auto;
+  --ap-tab-width:calc((100% - 8px) / var(--ap-tab-count) + 8px);
 }
 .ap-tabs[hidden]{display:none!important}
 /* Swift leaves 96 pt of scroll space after the last row. Keep the canvas
@@ -220,7 +246,7 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 .ap-tab-small {
   position:fixed;
   bottom:27px;
-  inset-inline-start:max(20px,50% - 256px);
+  inset-inline-start:21px;
   width:50px;
   height:50px;
   padding:0;
@@ -237,17 +263,18 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 .ap-tab-track {position:relative;display:flex;height:100%;touch-action:none;cursor:pointer}
 .ap-tab-lens {
   position:absolute;
-  left:0;
+  inset-inline-start:0;
   top:0;
   height:100%;
-  width:calc(100% / var(--ap-tab-count));
-  border-radius:28px;
+  width:var(--ap-tab-width);
+  border-radius:27px;
   pointer-events:none;
 }
 .ap-tab-track button {
   position:relative;
   display:flex;
-  flex:1 1 0;
+  flex:0 0 var(--ap-tab-width);
+  margin-inline-end:-8px;
   flex-direction:column;
   justify-content:center;
   align-items:center;
@@ -297,15 +324,18 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
    scale:calc(1.08 * var(--ap-stretch,1)) calc(1.14 / var(--ap-stretch,1))}
 }
 @media (max-height:570px) and (orientation:landscape) {
- html[data-device]{--ap-top:10px;--ap-bottom:14px}
+ html[data-device]{--ap-top:0px;--ap-nav:24px;--ap-bottom:20px}
  .ap-status{display:none}
- .ap-home{bottom:4px;height:3px}
- .ap-tabs{bottom:11px;height:51px}
- .ap-tab-small{bottom:11.5px}
- .ap-tabs svg{width:22px;height:22px}
- .ap-tab-track button{gap:1px}
+ /* The buttons of a bar keep clear of the rounded ends. */
+ #mobile [data-ios-toolbar=true]{padding-inline:var(--ap-side)}
+ #mobile .pg-sheet [data-ios-toolbar=true]{padding-inline:0}
+ /* On its side the bar is 44 pt high, with each symbol beside its title. */
+ .ap-tabs{bottom:20px;height:44px;padding:0;width:min(var(--ap-tab-count) * 112px + 8px,100vw - 140px)}
+ .ap-tab-small{bottom:20px;width:44px;height:44px}
+ .ap-tabs svg{width:20px;height:20px}
+ .ap-tab-track button{flex-direction:row;gap:8px;font-size:12px}
 }
-[data-ios-toolbar=true] {padding-top:calc(var(--ap-top) + 5px)}
+[data-ios-toolbar=true] {padding-top:calc(var(--ap-nav) + 5px)}
 .pg-sheet [data-ios-toolbar=true] {padding-top:0}
 [data-external-credits=true] [data-testid=street-credits]{display:none !important}
 [data-ios-search=true] input {outline:none}

@@ -1,9 +1,10 @@
 // This build has no dependency on dist/new, device captures or account data.
 // The public phone loads real app routes. Only reviewed IDs select a shortcut.
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sampleScreens } from '../instant/pack.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -20,7 +21,10 @@ const panels = Object.fromEntries(
     .map(([id, , , via]) => [id, via]),
 );
 
-export function catalogue() {
+// The instant preview needs its engine, which is built on its own.
+export const hasInstant = (site) => existsSync(join(site, 'lab/instant/engine.wasm.gz'));
+
+export function catalogue({ instant = false } = {}) {
   const rows = [],
     ids = new Set();
   function add(row) {
@@ -53,6 +57,16 @@ export function catalogue() {
     }
     add({ id, title, group, app: 'TCGer', url: 'lab/tcger-ios/?ap-view=' + id });
   }
+  if (instant)
+    for (const name of sampleScreens())
+      add({
+        id: 'instant-' + name.normalize('NFD').replace(/[^\w ]/g, '').toLowerCase().replaceAll(' ', '-'),
+        title: name === 'TCGer' ? 'Whole app' : name,
+        group: 'Instant Swift preview',
+        app: 'TCGer',
+        url: 'lab/instant/?' + new URLSearchParams({ view: name }),
+        note: 'Drawn from the Swift source without compiling it. An estimate.',
+      });
   const pg = (id, title, group, query, extra = {}) =>
     add({
       id,
@@ -108,6 +122,9 @@ export const viewerFiles = [
   'tools.js',
   'recorder.js',
   'export-test.js',
+  'devices.js',
+  'checks.js',
+  'accessibility.js',
   'source.js',
   'sources.json',
   'swift-words.json',
@@ -115,7 +132,7 @@ export const viewerFiles = [
 export const variantFiles = ['index.html', 'variants.css', 'variants.js'];
 
 export function buildViews(site) {
-  const rows = catalogue();
+  const rows = catalogue({ instant: hasInstant(site) });
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
   for (const name of viewerFiles) copyFileSync(join(root, name), join(dir, name));
@@ -127,7 +144,7 @@ export function buildViews(site) {
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));
   writeFileSync(join(dir, 'catalogue.json'), JSON.stringify(rows) + '\n');
   for (const [file, source] of Object.entries(launchers())) writeFileSync(join(dir, file), source);
-  console.log('Published view catalogue', rows.length, 'including', library.length, 'TCGer destinations');
+  console.log('Published view catalogue', rows.length, 'including', rows.filter(({ app }) => app === 'TCGer').length, 'TCGer destinations');
 }
 
 export function launchers() {

@@ -85,7 +85,20 @@ function fromSwift(view, x, y) {
     exact: false,
   };
 }
-export const sourceAt = (view, x, y) => (view.appPathSource ? fromReact : fromSwift)(view, x, y);
+// The instant preview reads the source itself, so it knows each line.
+function fromInstant(view, x, y) {
+  const found = view.appPathInstant.sourceAt(x, y);
+  return (
+    found && {
+      box: found.box,
+      label: clean(found.label).slice(0, 80),
+      places: () => found.lines.slice(0, 12).map((line) => 'mobile-apps/ios/TCGer/' + line),
+      exact: true,
+    }
+  );
+}
+export const sourceAt = (view, x, y) =>
+  (view.appPathInstant ? fromInstant : view.appPathSource ? fromReact : fromSwift)(view, x, y);
 
 export async function describePlace(place, app) {
   pins ||= await load('sources.json');

@@ -1,0 +1,394 @@
+// A phone that draws SwiftUI from source, for a quick look at an edit. It is an
+// estimate. The compiled app on the other TCGer screens is the closer match.
+import { createEngine } from './engine.js';
+import { createSettings } from '../../controls/settings.js';
+import { deviceOf, languageOf, rightToLeft } from '../../views/devices.js';
+
+const $ = (selector) => document.querySelector(selector);
+const page = document.documentElement;
+const settings = createSettings(window);
+window.AppPathDevice = { settings };
+const query = new URLSearchParams(location.search);
+const samples = 'TCGer/AppPathPreviews.swift';
+const screen = $('#screen');
+const canvas = $('canvas');
+const layer = $('#controls');
+const context = canvas.getContext('2d');
+
+const unpack = async (path) => {
+  const response = await fetch(path);
+  if (!response.ok) throw Error('Could not load ' + path);
+  return response.body.pipeThrough(new DecompressionStream('gzip'));
+};
+
+let engine, sources, size;
+
+// Settings
+const textSizes = {
+  XS: 'xSmall',
+  S: 'small',
+  M: 'medium',
+  L: 'large',
+  XL: 'xLarge',
+  XXL: 'xxLarge',
+  XXXL: 'xxxLarge',
+  AXM: 'accessibility1',
+  AXL: 'accessibility2',
+  AXXL: 'accessibility3',
+  AXXXL: 'accessibility4',
+  AXXXXL: 'accessibility5',
+};
+const dark = matchMedia('(prefers-color-scheme: dark)');
+function applySettings() {
+  const { device, text, locale } = settings.get();
+  const phone = deviceOf(device);
+  const landscape = innerWidth > innerHeight;
+  size = landscape ? [...phone.size].reverse() : phone.size;
+  engine.call('set_environment', {
+    device: phone.engine,
+    orientation: landscape ? 'landscape' : 'portrait',
+    appearance: dark.matches ? 'dark' : 'light',
+    dynamic_type: textSizes[text],
+    locale: languageOf(locale === 'auto' ? 'en-US' : locale).replace('-', '_'),
+    layout_direction: rightToLeft(locale) ? 'rightToLeft' : 'leftToRight',
+  });
+  page.style.background = dark.matches ? '#000' : '#fff';
+  const scale = Math.min(1, innerWidth / size[0], innerHeight / size[1]);
+  screen.style.width = size[0] + 'px';
+  screen.style.height = size[1] + 'px';
+  screen.style.transform = `translate(${(innerWidth - size[0] * scale) / 2}px, 0) scale(${scale})`;
+  refresh();
+}
+
+// Drawing. A moving screen is drawn a little softer, then sharp once it rests.
+let sharp, pending;
+function draw(detail) {
+  const picture = engine.draw(detail);
+  if (!picture) return;
+  if (canvas.width !== picture.width || canvas.height !== picture.height)
+    Object.assign(canvas, { width: picture.width, height: picture.height });
+  context.putImageData(picture, 0, 0);
+}
+function refresh() {
+  pending ||= requestAnimationFrame(() => {
+    pending = undefined;
+    const best = Math.min(3, Math.max(1, devicePixelRatio));
+    draw(Math.min(best, 1.5));
+    clearTimeout(sharp);
+    sharp = setTimeout(() => {
+      if (best > 1.5) draw(best);
+      describe();
+    }, 90);
+  });
+}
+
+// The controls. An element stays while its control does, so that a field keeps
+// its focus.
+const tags = { textField: 'input', secureField: 'input', searchField: 'input', textEditor: 'textarea' };
+const roles = {
+  button: 'button',
+  menu: 'button',
+  link: 'link',
+  tab: 'tab',
+  toggle: 'switch',
+  slider: 'slider',
+  picker: 'button',
+  segment: 'radio',
+  image: 'img',
+};
+let shown = new Map();
+function describe() {
+  const next = new Map();
+  const rows = [];
+  const visit = (node) => {
+    const { ref, role, label, value, frame, offscreen, children } = node;
+    const box = node.visibleFrame || frame;
+    const tag = tags[role] || (roles[role] ? 'div' : role === 'text' ? 'span' : '');
+    if (tag && box && !offscreen && (label || value || tags[role])) {
+      const key = tag + ref;
+      const el = shown.get(key) || document.createElement(tag);
+      if (tags[role]) {
+        el.type = role === 'secureField' ? 'password' : 'text';
+        el.setAttribute('aria-label', label || node.hint || 'Text field');
+        if (document.activeElement !== el) el.value = value || '';
+      } else if (role === 'text') el.textContent = label;
+      else {
+        el.setAttribute('role', roles[role]);
+        el.setAttribute('aria-label', [label, value].filter(Boolean).join(', '));
+        if (roles[role] !== 'img') el.tabIndex = 0;
+        if (role === 'tab') el.setAttribute('aria-selected', String(!!node.selected));
+        if (role === 'segment') el.setAttribute('aria-checked', String(!!node.selected));
+        if (role === 'toggle') el.setAttribute('aria-checked', String(/^(?:1|on|true)$/i.test(value)));
+      }
+      if (node.enabled === false) el.setAttribute('aria-disabled', 'true');
+      else el.removeAttribute('aria-disabled');
+      const [x, y, width, height] = box;
+      Object.assign(el.style, { left: x + 'px', top: y + 'px', width: width + 'px', height: height + 'px' });
+      el.appPathNode = node;
+      next.set(key, el);
+      rows.push(el);
+    }
+    // A button says what is in it.
+    if (!roles[role] || role === 'image') children?.forEach(visit);
+  };
+  const { data } = engine.call('get_ui_tree', { include: ['frames', 'source'] });
+  data.elements?.forEach(visit);
+  shown = next;
+  for (const el of [...layer.children]) if (!rows.includes(el)) el.remove();
+  rows.forEach((el, i) => layer.children[i] !== el && layer.insertBefore(el, layer.children[i] || null));
+  for (const row of data.presentations || []) row.ref && (page.dataset.presented = row.kind || 'yes');
+  if (!data.presentations?.length) delete page.dataset.presented;
+  page.dataset.screenTitle = data.title || '';
+}
+
+// Touches
+const point = ({ clientX, clientY }) => {
+  const box = screen.getBoundingClientRect();
+  const scale = box.width / size[0];
+  return [(clientX - box.left) / scale, (clientY - box.top) / scale];
+};
+function act(kind, [x, y], more) {
+  const { state } = engine.call('input', { kind, x, y, ...more });
+  refresh();
+  return state;
+}
+function tapAt(at) {
+  const { editing } = act('tap', at);
+  describe();
+  const field =
+    editing &&
+    [...layer.querySelectorAll('input,textarea')].find(({ appPathNode: node }) => {
+      const [x, y, width, height] = node.frame;
+      return node.focused || (at[0] >= x && at[0] <= x + width && at[1] >= y && at[1] <= y + height);
+    });
+  if (field) field.focus({ preventScroll: true });
+  else if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();
+}
+let touch,
+  lifted = 0;
+screen.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button) return;
+  const at = point(event);
+  touch = { at, from: at, last: at, since: event.timeStamp, id: event.pointerId };
+  touch.timer = setTimeout(() => {
+    if (!touch || touch.moved) return;
+    touch.held = true;
+    act('hold', at, { held: 0.5 });
+  }, 500);
+  try {
+    screen.setPointerCapture(event.pointerId);
+  } catch {
+    // A replayed touch has no pointer of its own.
+  }
+});
+screen.addEventListener('pointermove', (event) => {
+  if (!touch || event.pointerId !== touch.id || touch.held) return;
+  const at = point(event);
+  if (!touch.moved) {
+    if (Math.hypot(at[0] - touch.at[0], at[1] - touch.at[1]) < 8) return;
+    touch.moved = true;
+    clearTimeout(touch.timer);
+    engine.call('input', {
+      kind: 'begin',
+      x: touch.at[0],
+      y: touch.at[1],
+      held: (event.timeStamp - touch.since) / 1000,
+    });
+  }
+  touch.last = at;
+  touch.frame ||= requestAnimationFrame(moveTouch);
+});
+function moveTouch() {
+  if (!touch) return;
+  touch.frame = undefined;
+  const { from, last } = touch;
+  if (from === last) return;
+  touch.from = last;
+  act('move', last, { fromX: from[0], fromY: from[1] });
+}
+function endTouch(event) {
+  if (!touch || event.pointerId !== touch.id) return;
+  clearTimeout(touch.timer);
+  const { moved, held, at } = touch;
+  lifted = performance.now();
+  if (moved) {
+    cancelAnimationFrame(touch.frame);
+    touch.last = point(event);
+    moveTouch();
+    act('end', touch.last);
+  } else if (!held && event.type === 'pointerup') tapAt(at);
+  touch = undefined;
+}
+screen.addEventListener('pointerup', endTouch);
+screen.addEventListener('pointercancel', endTouch);
+// Keyboards, screen readers and recordings press the control itself.
+screen.addEventListener('click', (event) => {
+  const node = event.target.appPathNode;
+  if (!node || performance.now() - lifted < 60) return;
+  const [x, y, width, height] = node.visibleFrame || node.frame;
+  tapAt([x + width / 2, y + height / 2]);
+});
+let wheel;
+screen.addEventListener(
+  'wheel',
+  (event) => {
+    event.preventDefault();
+    if (event.ctrlKey) return;
+    if (wheel) {
+      wheel.dx += event.deltaX;
+      wheel.dy += event.deltaY;
+      return;
+    }
+    wheel = { at: point(event), dx: event.deltaX, dy: event.deltaY };
+    requestAnimationFrame(() => {
+      const { at, dx, dy } = wheel;
+      wheel = undefined;
+      act('wheel', at, { dx, dy });
+    });
+  },
+  { passive: false },
+);
+
+// Typing
+layer.addEventListener('input', ({ target }) => {
+  engine.call('type_text', { target: target.appPathNode.ref, text: target.value, replace: true });
+  refresh();
+});
+layer.addEventListener('keydown', (event) => {
+  const node = event.target.appPathNode;
+  if (!node) return;
+  if (event.target.matches('input,textarea')) {
+    if (event.key === 'Escape' || (event.key === 'Enter' && event.target.localName === 'input')) {
+      engine.call('press_key', { key: event.key === 'Enter' ? 'return' : 'escape' });
+      event.target.blur();
+      refresh();
+    }
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    event.target.click();
+  }
+});
+
+// For the viewer's tools
+const problems = (args) => engine.call('get_diagnostics', args).data.diagnostics || [];
+const named = { 'touch-target': 'touch', 'text-truncated': 'cut', 'safe-area': 'safe' };
+const said = {
+  'symbol-label': 'This is the name of a symbol. Add an accessibility label to be sure of the words.',
+  'no-label': 'It has no name, so VoiceOver can only say what kind of control it is.',
+};
+const place = ({ file, range }) => file && file + ':' + (range?.start.line || 1);
+window.appPathInstant = {
+  // The design checks and what VoiceOver says, as the engine sees them.
+  checks: () =>
+    problems({ category: 'hig', severity: 'info' })
+      .filter(({ frame }) => frame)
+      .map((item) => ({
+        kind: named[item.code.slice(4)] || item.code.slice(4),
+        text: item.message,
+        box: item.frame,
+        place: place(item),
+      })),
+  speech: () =>
+    engine.call('voiceover').data.map(({ box, speech, role, issues }) => ({
+      box,
+      speech,
+      role,
+      issues: issues.map((issue) => said[issue]).filter(Boolean),
+    })),
+  // Every spot on the screen knows its line.
+  sourceAt(x, y) {
+    const [px, py] = point({ clientX: x, clientY: y });
+    const found = [];
+    const visit = (node, above) => {
+      const [left, top, width, height] = node.visibleFrame || node.frame || [];
+      const inside = px >= left && px <= left + width && py >= top && py <= top + height;
+      const trail = node.source ? [...above, node] : above;
+      if (inside && node.source) found.push(trail);
+      node.children?.forEach((child) => visit(child, trail));
+    };
+    engine
+      .call('get_ui_tree', { include: ['frames', 'source'] })
+      .data.elements?.forEach((node) => visit(node, []));
+    const trail = found.at(-1);
+    if (!trail) return null;
+    const node = trail.at(-1);
+    const [left, top, width, height] = node.visibleFrame || node.frame;
+    const lines = trail.toReversed().map(({ source }) => source.replace(/:\d+$/, ''));
+    return {
+      box: { left, top, width, height },
+      label: node.label || node.role,
+      lines: [...new Set(lines)].filter((line) => !line.startsWith(samples)),
+    };
+  },
+  // What could not be drawn, for an honest label.
+  missing: () => [
+    ...new Set(
+      problems({ severity: 'warning' })
+        .filter(({ code }) => /^(?:view\.unsupported|runtime\.|asset\.missing)/.test(code))
+        .map(({ message }) => message.split('; it renders')[0]),
+    ),
+  ],
+  // New text for files. A file that does not parse leaves the screen alone.
+  update(files) {
+    const before = Object.fromEntries(Object.keys(files).map((path) => [path, sources[path] ?? null]));
+    const began = performance.now();
+    const answer = engine.update(files);
+    const wrong = problems({ category: 'syntax', severity: 'error' }).filter(({ file }) => file in files);
+    if (wrong.length) {
+      engine.update(before);
+      return {
+        error: wrong
+          .map(({ message, ...item }) => place(item).replace('TCGer/', '') + '\n' + message)
+          .join('\n\n'),
+      };
+    }
+    for (const [path, text] of Object.entries(files)) {
+      if (text === null) delete sources[path];
+      else sources[path] = text;
+    }
+    refresh();
+    return { ms: Math.round(performance.now() - began), used: !answer.unaffected };
+  },
+};
+
+try {
+  const compile = async () =>
+    WebAssembly.compileStreaming(
+      new Response(await unpack('./engine.wasm.gz'), { headers: { 'Content-Type': 'application/wasm' } }),
+    );
+  // The viewer compiles the engine once for all its phones.
+  const shared = window.frameElement?.appPathSwift;
+  const read = async () => new Response(await unpack('./source.json.gz')).json();
+  const [module, files] = await Promise.all([
+    (shared?.app === 'Instant' && (await shared.program)) || compile(),
+    read(),
+  ]);
+  sources = files;
+  engine = await createEngine(module, sources);
+  // A sample screen by name, or any preview or view of a file.
+  const file = query.get('file');
+  const view = query.get('view');
+  const answer = engine.call(
+    'open_preview',
+    file
+      ? { path: '/project/TCGer/' + file, root: '/project', ...(view && { view }) }
+      : { path: '/project/' + samples, root: '/project', preview: view || 'TCGer' },
+  );
+  if (answer.error) throw Error(answer.summary);
+  settings.subscribe(applySettings);
+  dark.addEventListener('change', applySettings);
+  addEventListener('resize', applySettings);
+  screen.hidden = false;
+  applySettings();
+  await new Promise(requestAnimationFrame);
+  describe();
+  $('#status').remove();
+  page.dataset.instant = 'ready';
+} catch (error) {
+  const status = $('#status');
+  status.dataset.error = 'true';
+  status.textContent = error.message.startsWith('Could not load')
+    ? error.message
+    : 'This screen could not be drawn from its source.';
+  console.error(error);
+}

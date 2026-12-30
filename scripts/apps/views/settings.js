@@ -1,5 +1,7 @@
 // The phone's settings as the viewer keeps them: in the page's own address, so
 // a copied link opens the phone the same way.
+import { deviceOf, devices, locales, usualDevice } from './devices.js';
+
 export const textSizes = [
   ['XS', 'Extra small'],
   ['S', 'Small'],
@@ -14,12 +16,26 @@ export const textSizes = [
   ['AXXXL', 'Accessibility extra extra large'],
   ['AXXXXL', 'Accessibility largest'],
 ];
-export const usual = { scheme: 'auto', text: 'L', motion: 'auto', turn: 'portrait', offline: false };
+export const usual = {
+  scheme: 'auto',
+  text: 'L',
+  motion: 'auto',
+  turn: 'portrait',
+  offline: false,
+  device: usualDevice,
+  locale: 'auto',
+  clock: 'real',
+};
+// The app has to start again for these.
+export const atStart = ['locale', 'clock'];
 const choices = {
   scheme: ['light', 'dark'],
   text: textSizes.map(([id]) => id),
   motion: ['reduce'],
   turn: ['landscape'],
+  device: Object.keys(devices),
+  locale: Object.keys(locales),
+  clock: ['test'],
 };
 
 export function readSettings(query) {
@@ -45,14 +61,20 @@ export function phoneAddress(row, settings, renderer, base = location.href) {
   writeSettings(url.searchParams, { ...settings, turn: usual.turn }, 'ap-');
   return url.href;
 }
-export const phoneSize = ({ turn }) => (turn === 'landscape' ? [874, 402] : [402, 874]);
+export function phoneSize({ turn, device }) {
+  const [width, height] = deviceOf(device).size;
+  return turn === 'landscape' ? [height, width] : [width, height];
+}
 
 export const describeSettings = (settings) =>
   [
+    settings.device !== usualDevice && deviceOf(settings.device).name,
     { light: 'Light', dark: 'Dark' }[settings.scheme],
     settings.text !== 'L' && 'Text ' + settings.text,
     settings.motion === 'reduce' && 'Reduce Motion',
     settings.turn === 'landscape' && 'Landscape',
+    settings.locale !== 'auto' && locales[settings.locale],
+    settings.clock === 'test' && '9:41',
     settings.offline && 'Offline',
   ]
     .filter(Boolean)

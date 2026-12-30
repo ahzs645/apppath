@@ -184,7 +184,8 @@ async function renderers() {
   const blank = await page.locator('#phone iframe').screenshot({ path: out + 'canvas-hidden.png' });
   await colours(false);
   const drawn = await page.locator('#phone iframe').screenshot({ path: out + 'canvas.png' });
-  assert(blank.length * 8 < drawn.length, 'Page elements remain visible behind the canvas');
+  // The frame's rounded corners stay in both pictures.
+  assert(blank.length * 5 < drawn.length, 'Page elements remain visible behind the canvas');
   await page.reload();
   await page
     .frameLocator('#phone iframe')

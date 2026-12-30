@@ -39,8 +39,8 @@ const check=async(name,title,landscape=false)=>{
   console.log(name,JSON.stringify(record));
   await shot(name);
   metrics.push({name,...record});
-  assert.equal(record.safe.top,landscape?10:62);
-  assert.equal(record.safe.bottom,landscape?14:34);
+  assert.equal(record.safe.top,landscape?0:62);
+  assert.equal(record.safe.bottom,landscape?20:34);
   assert.equal(record.documentWidth,record.viewport);
   assert(record.y>=record.safe.top && record.y>=record.clock);
   if(landscape) assert(record.y<30);
@@ -73,7 +73,7 @@ async function checkCardRotation(){
       const title=document.querySelector('#app [aria-label="Overview"]')?.getBoundingClientRect();
       // The trailing search button moves only once Swift has resized.
       const safe=window.appPathSafeArea;
-      if(!search || !title || Math.abs(search.right-width)>25 || !safe || safe.top!==window.appPathTabs?.safeTop)return false;
+      if(!search || !title || !safe || Math.abs(search.right+safe.right-width)>25)return false;
       const app=document.querySelector('#app');
       // Probe outside the floating bar at both sides of the safe-area edge.
       // Clipped controls must not remain tappable underneath the indicator.
@@ -86,8 +86,9 @@ async function checkCardRotation(){
     metrics.push({name,...record});
     positions.push(record);
     await shot(name);
-    assert.equal(record.top,width>height?10:59);
-    assert.equal(record.top,record.safe.top);
+    // A navigation bar starts 24 pt down on a phone that lies on its side.
+    assert.equal(record.top,width>height?24:62);
+    assert.equal(record.safe.top,width>height?0:62);
     assert.deepEqual(record.app,[width,height]);
     assert.deepEqual(record.hits,[true,false]);
     assert(record.y>=record.top && record.y>=record.clock);

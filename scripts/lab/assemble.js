@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, existsSync, copyFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { buildInstant } from '../apps/instant/pack.js';
 import { buildViews } from '../apps/views/build.js';
 const site = process.env.APPPATH_SITE_OUT || 'dist/pages',
   lab = site + '/lab';
@@ -42,6 +43,7 @@ for (const file of ['index.html', 'pages.json', 'catalogue.json', 'projects.json
   copyFileSync('scripts/apps/pgmaps/' + file, guide + '/' + file);
 if (!process.env.APPPATH_SITE_OUT && existsSync('dist/pgmaps-views'))
   cpSync('dist/pgmaps-views', guide + '/views', { recursive: true });
+await buildInstant(site);
 if (hasKit) buildViews(site);
 const legacy = page.replace(
   '<nav>',

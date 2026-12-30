@@ -1,5 +1,20 @@
 # Changes
 
+## Instant Swift preview, iPhones and checks
+
+Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+
+| Feature                 | What it does                                                                                                              | Guide                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Instant Swift preview   | 27 TCGer screens drawn from their Swift source. A saved edit shows in 0.2 seconds and keeps its state. It is an estimate. | [Instant](scripts/apps/INSTANT.md)     |
+| Apple's measurements    | Tab bar, safe areas and corners from the iOS 26 Simulator. TCGer's title bar and landscape margins follow them.           | [Device](scripts/apps/TOOLS.md#device) |
+| Five iPhones            | SE, 16e, 17 Pro, Air and 17 Pro Max, also side by side.                                                                   | [Device](scripts/apps/TOOLS.md#device) |
+| Languages and clock     | Ten locales, right to left layouts and a clock that starts at 9:41.                                                       | [Device](scripts/apps/TOOLS.md#device) |
+| Design and VoiceOver    | A Checks panel that marks problems on the phone and lists what a screen reader would say.                                 | [Checks](scripts/apps/TOOLS.md#checks) |
+| Tools for coding agents | An MCP server with which an agent opens, uses and checks the phones.                                                      | [Agent](scripts/apps/AGENT.md)         |
+
+Tested in desktop Chromium on Linux with `npm test`, `test:instant`, `test:devices`, `test:agent`, `test:hot` and the older suites. Nothing here was compared with a real iPhone.
+
 ## Hot reload and phone tools
 
 Added after the changes below, on December 30, 2026. The public site shows them after its next publication. Hot reload runs on your own computer only.

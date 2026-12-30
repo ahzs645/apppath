@@ -1,9 +1,10 @@
 import { isVisible } from './ready.js';
 import { createMapCredits } from './credits.js';
-import { galleryPrograms } from './programs.js';
+import { galleryPrograms, programOf } from './programs.js';
 import { galleryRide } from './ride.js';
 import { createFeedback } from './feedback.js';
-import { phoneAddress, phoneSize, readSettings, writeSettings } from './settings.js';
+import { atStart, phoneAddress, phoneSize, readSettings, writeSettings } from './settings.js';
+import { deviceOf } from './devices.js';
 import { createTools } from './tools.js';
 
 const $ = (id) => document.getElementById(id);
@@ -105,6 +106,7 @@ function fit() {
   stage.style.setProperty('--phone-w', width + 'px');
   stage.style.setProperty('--phone-h', height + 'px');
   stage.style.setProperty('--scale', scale);
+  stage.style.setProperty('--corner', Math.max(5, deviceOf(settings.device).corner) + 'px');
 }
 // WebKit can centre the old phone at a new width before it delivers the
 // stage observer. Fit on the viewport change as well as on layout changes.
@@ -125,11 +127,16 @@ const tools = createTools({
   remember: (name) => saved('tools', name),
   restart: (row) => navigate(row, 'replace'),
   // The app takes new settings while it runs. The address keeps them.
-  change() {
+  change(changed) {
     const url = new URL(location.href);
     writeSettings(url.searchParams, settings);
     history.replaceState(null, '', url);
     fit();
+    // An iPhone starts its apps again for another language.
+    if (selected && atStart.some((key) => key in changed)) {
+      pause();
+      return open(selected);
+    }
     const frame = phone.querySelector('iframe');
     frame?.contentWindow?.AppPathDevice?.settings?.set(settings);
     if (frame && selected) $('open-app').href = phoneAddress(selected, settings, renderer);
@@ -233,7 +240,12 @@ function chooseApp(app) {
 function phase(key, label) {
   state.dataset.phase = key;
   state.textContent = label;
-  state.title = key === 'ready' ? 'UIKitWeb · Fresh session for each view' : label;
+  state.title =
+    key !== 'ready'
+      ? label
+      : label === 'Estimate'
+        ? 'Drawn from the Swift source without compiling it. Fonts, spacing and animation can differ from the app.'
+        : 'UIKitWeb · Fresh session for each view';
 }
 
 function pause() {
@@ -267,13 +279,13 @@ function open(row, preference) {
   $('context').textContent = row.app + ' / ' + (row.story || row.group);
   $('context').title = $('context').textContent;
   const iframe = document.createElement('iframe');
-  prepareSwift(iframe, row.id === 'tcger-native' ? 'PGMaps' : row.app);
+  prepareSwift(iframe, programOf(row));
   prepareRide(iframe, row, preference);
   feedback.clear();
   iframe.appPathFeedback = feedback.send;
   // The hot reload server has new code, which can be a new Swift program.
   iframe.appPathReload = () => {
-    prepareSwift.forget(row.app);
+    prepareSwift.forget(programOf(row));
     tools.resume(row);
   };
   iframe.src = phoneAddress(row, settings, renderer);
@@ -321,7 +333,7 @@ function open(row, preference) {
     first ||= Date.now();
     if (Date.now() - first < (row.app === 'PGMaps' ? 1250 : 320)) return;
     clearInterval(wait);
-    phase('ready', 'Live');
+    phase('ready', row.id.startsWith('instant-') ? 'Estimate' : 'Live');
     tools.ready();
     schedule();
   }, 250);
@@ -431,7 +443,7 @@ try {
   if (!res.ok) throw Error('Catalogue unavailable');
   catalogue = await res.json();
   for (const row of catalogue) {
-    if (!/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit)\/\?/.test(row.url) || !/^[\w-]+$/.test(row.id))
+    if (!/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit|instant)\/\?/.test(row.url) || !/^[\w-]+$/.test(row.id))
       throw Error('Invalid preview');
     row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' '));
   }
