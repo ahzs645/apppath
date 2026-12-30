@@ -12,6 +12,7 @@ Added on December 30, 2026, after everything below. The public site shows it aft
 | Workflows            | Arrows between screens and states. The live phone goes along them, and your agent can record new ones. | [Workflows](scripts/apps/BOARD.md#workflows)           |
 | Recording            | A bar with the time, checks, single steps and a video of the phone.                                    | [Record](scripts/apps/TOOLS.md#record)                 |
 | Watch your agent     | Your phone does what your coding agent does, step by step.                                             | [Agent](scripts/apps/AGENT.md#watch-it)                |
+| Runs                 | Each replay and agent session, step by step, with its screens, requests, console and stored data.      | [Runs](scripts/apps/RUNS.md)                           |
 | App tree             | The screens of an app from the top down, with a line from each control to what it opens.               | [App tree](scripts/apps/BOARD.md#app-tree)             |
 | Redline              | What the design checks found on every screen, marked on the pictures.                                  | [Redline](scripts/apps/BOARD.md#redline)               |
 | Components           | The parts of both apps, where each is used, and its code.                                              | [Components](scripts/apps/BOARD.md#components)         |
