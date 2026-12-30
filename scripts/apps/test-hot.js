@@ -1,0 +1,180 @@
+// Edit both apps' real files under the hot reload server and check what the
+// phone does. Every file is put back afterwards.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { get } from 'node:http';
+import { resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+
+const port = Number(process.env.HOT_PORT || 4691);
+const base = `http://127.0.0.1:${port}/`;
+const sources = resolve(process.env.MOBILE_SOURCES || '.sources/mobile');
+const originals = new Map();
+function edit(path, from, to) {
+  const file = resolve(sources, path);
+  const text = readFileSync(file, 'utf8');
+  if (!originals.has(file)) originals.set(file, text);
+  assert(text.includes(from), 'Not in ' + path + ': ' + from);
+  writeFileSync(file, text.replace(from, to));
+}
+const restore = () => originals.forEach((text, file) => writeFileSync(file, text));
+
+const server = spawn('node', ['scripts/apps/hot/server.js', '--port', String(port)], {
+  stdio: ['ignore', 'pipe', 'inherit'],
+});
+let log = '';
+await new Promise((ready, fail) => {
+  server.stdout.on('data', (text) => (log += text).includes('Control-C') && ready());
+  server.on('exit', () => fail(Error('The hot reload server stopped')));
+});
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  args: ['--enable-unsafe-swiftshader', '--mute-audio'],
+});
+const errors = [];
+async function open(path) {
+  const context = await browser.newContext({ viewport: { width: 402, height: 874 } });
+  await context.addInitScript(() => (window.chrome ??= {}));
+  context.setDefaultTimeout(15000);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(path + ' ' + error.message));
+  await page.goto(base + path);
+  await page.waitForFunction(() => !document.getElementById('status'), null, { timeout: 25000 });
+  // A page that reloads loses this mark.
+  await page.evaluate(() => (window.unbroken = true));
+  let seen = null;
+  // The outcome of the next update, and how long it took to arrive.
+  const result = async (change) => {
+    const start = Date.now();
+    change();
+    await page.waitForFunction(
+      (seen) => (document.documentElement.dataset.hotResult ?? null) !== seen,
+      seen,
+      { timeout: 20000 },
+    );
+    seen = await page.evaluate(() => document.documentElement.dataset.hotResult);
+    return { ...JSON.parse(seen), ms: Date.now() - start };
+  };
+  const whole = () => page.evaluate(() => window.unbroken === true);
+  return { page, result, whole };
+}
+
+async function tcger() {
+  const file = 'tcger/apps/mobile/src/App.tsx';
+  const { page, result, whole } = await open('lab/tcger-uikit/');
+  // The form for a new account is state inside the component.
+  await page.getByText('Register on this server').click();
+  const register = page.getByText('Back to sign in');
+  await register.waitFor();
+  // New text is drawn in the form that is open.
+  const first = await result(() => edit(file, 'Connect to a server', 'Join a server'));
+  assert.equal(first.kind, 'swapped');
+  assert.equal(first.restarted, 0);
+  await page.getByText('Join a server').waitFor();
+  assert(await register.isVisible());
+  // A new hook changes React's order, so the component starts again.
+  const second = await result(() =>
+    edit(
+      file,
+      'const [busy, setBusy] = useState(false);',
+      'const [busy, setBusy] = useState(false);\n  const [extra] = useState("Fresh");',
+    ),
+  );
+  assert(second.restarted > 0);
+  await page.getByText('Register on this server').waitFor();
+  // A mistake is shown and the last working version stays.
+  edit(file, 'Join a server', 'Join a <server');
+  await page.locator('html[data-hot=error]').waitFor();
+  assert.match(await page.locator('[role=status]').last().innerText(), /App\.tsx:\d+/);
+  await page.getByText('Join a server').waitFor();
+  const repaired = await result(() => edit(file, 'Join a <server', 'Join your server'));
+  assert.equal(repaired.kind, 'swapped');
+  await page.getByText('Join your server').waitFor();
+  // An import of a file that does not exist yet works once the file is there.
+  const added = resolve(sources, 'tcger/apps/mobile/src/hot-reload-test.ts');
+  assert(!existsSync(added));
+  try {
+    edit(file, 'import { Workspace }', 'import { word } from "./hot-reload-test";\nimport { Workspace }');
+    edit(file, 'Join your server', '{word}');
+    await page.locator('html[data-hot=error]').waitFor();
+    await result(() => writeFileSync(added, 'export const word = "Join our server";\n'));
+    await page.getByText('Join our server').waitFor();
+    await result(() => writeFileSync(added, 'export const word = "Join their server";\n'));
+    await page.getByText('Join their server').waitFor();
+  } finally {
+    rmSync(added, { force: true });
+  }
+  assert(await whole(), 'TCGer reloaded');
+  return first.ms;
+}
+
+async function pgmaps() {
+  const { page, result, whole } = await open('lab/pgmaps-uikit/?page=maps');
+  await page.getByText('Around town').first().waitFor({ timeout: 30000 });
+  // A file of components.
+  const card = 'pgmaps/apps/mobile/src/components/native/MapEntry.tsx';
+  const first = await result(() => edit(card, "'Press and hold for map options'", "'Hold for more'"));
+  assert.equal(first.kind, 'swapped');
+  // Constants reach the screen through the files that import them.
+  const second = await result(() =>
+    edit('pgmaps/packages/map-apps/src/catalogue.ts', 'Around town', 'Around the town'),
+  );
+  assert.equal(second.kind, 'swapped');
+  assert(second.files > 1, 'Only one file ran again');
+  await page.getByText('Around the town').first().waitFor();
+  assert(await whole(), 'PGMaps reloaded');
+  return [first.ms, second.ms];
+}
+
+// AppPath's own side of the phone cannot be swapped. The app starts again, and
+// the viewer goes back to the screen that was open.
+async function viewer() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+  context.setDefaultTimeout(20000);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push('viewer ' + error.message));
+  await page.goto(base + 'AppPath-Views.html#tcger-native');
+  const ready = () => page.locator('#state[data-phase=ready]').waitFor();
+  await ready();
+  const app = page.locator('#phone iframe').contentFrame();
+  await app.getByText('Register on this server').click();
+  await app.getByText('Back to sign in').waitFor();
+  const old = await page.locator('#phone iframe').elementHandle();
+  edit(resolve('scripts/apps/glass.css'), '', '/* edited */\n');
+  await page.waitForFunction((frame) => !frame.isConnected, old);
+  await ready();
+  await app.getByText('Back to sign in').waitFor();
+  // The code opens in the editor on this computer.
+  await page.click('#open-tools');
+  await page.click('#tab-code');
+  await page.click('#pick');
+  const text = await app.getByText('Open a collection').boundingBox();
+  await page.mouse.click(text.x + 20, text.y + text.height / 2);
+  const link = page.locator('#places a').first();
+  assert.match(
+    await link.getAttribute('href'),
+    /^vscode:\/\/file\/.*\/tcger\/apps\/mobile\/src\/App\.tsx:\d+$/,
+  );
+  await page.locator('#places mark').first().waitFor();
+}
+
+try {
+  // One app at a time, so the times are those of a person editing one file.
+  const times = [await tcger(), ...(await pgmaps())];
+  await viewer();
+  assert.deepEqual(errors, []);
+  // Another web site cannot read the checkouts by pointing its name here.
+  const status = await new Promise((done, fail) =>
+    get(base, { headers: { host: 'pages.example' } }, (answer) => done(answer.resume().statusCode)).on(
+      'error',
+      fail,
+    ),
+  );
+  assert.equal(status, 403);
+  console.log('Hot reload OK: a saved file reaches the phone in ' + times.join(', ') + ' ms');
+} finally {
+  restore();
+  await browser.close();
+  server.kill();
+}

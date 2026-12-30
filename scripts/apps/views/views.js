@@ -3,6 +3,8 @@ import { createMapCredits } from './credits.js';
 import { galleryPrograms } from './programs.js';
 import { galleryRide } from './ride.js';
 import { createFeedback } from './feedback.js';
+import { phoneAddress, phoneSize, readSettings, writeSettings } from './settings.js';
+import { createTools } from './tools.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
@@ -90,11 +92,18 @@ const normalized = (s) =>
     .toLowerCase()
     .trim();
 
+const settings = readSettings(new URLSearchParams(location.search));
 function fit() {
   const stage = $('stage');
-  const scale = Math.max(0.1, Math.min(1, (stage.clientWidth - 36) / 402, (stage.clientHeight - 40) / 874));
-  stage.style.setProperty('--w', 402 * scale + 'px');
-  stage.style.setProperty('--h', 874 * scale + 'px');
+  const [width, height] = phoneSize(settings);
+  const scale = Math.max(
+    0.1,
+    Math.min(1, (stage.clientWidth - 36) / width, (stage.clientHeight - 40) / height),
+  );
+  stage.style.setProperty('--w', width * scale + 'px');
+  stage.style.setProperty('--h', height * scale + 'px');
+  stage.style.setProperty('--phone-w', width + 'px');
+  stage.style.setProperty('--phone-h', height + 'px');
   stage.style.setProperty('--scale', scale);
 }
 // WebKit can centre the old phone at a new width before it delivers the
@@ -108,6 +117,27 @@ function tell(text, ms = 3700) {
   $('message').textContent = text;
   $('message').hidden = !text;
   if (text && ms) toast = setTimeout(() => tell(''), ms);
+}
+
+const tools = createTools({
+  settings,
+  tell,
+  remember: (name) => saved('tools', name),
+  restart: (row) => navigate(row, 'replace'),
+  // The app takes new settings while it runs. The address keeps them.
+  change() {
+    const url = new URL(location.href);
+    writeSettings(url.searchParams, settings);
+    history.replaceState(null, '', url);
+    fit();
+    const frame = phone.querySelector('iframe');
+    frame?.contentWindow?.AppPathDevice?.settings?.set(settings);
+    if (frame && selected) $('open-app').href = phoneAddress(selected, settings, renderer);
+  },
+});
+if (saved('tools') && !small.matches) {
+  tools.show(saved('tools'));
+  tools.toggle(true);
 }
 
 function showMenu(open) {
@@ -130,6 +160,8 @@ function closeMenu() {
 $('browse').onclick = () => showMenu(true);
 $('close').onclick = $('scrim').onclick = closeMenu;
 small.addEventListener('change', closeMenu);
+// On a phone the button is in the list, which would cover the panel.
+$('open-tools').addEventListener('click', () => small.matches && closeMenu());
 
 function updateControls() {
   currentIndex = filtered.indexOf(selected);
@@ -235,24 +267,30 @@ function open(row, preference) {
   $('context').textContent = row.app + ' / ' + (row.story || row.group);
   $('context').title = $('context').textContent;
   const iframe = document.createElement('iframe');
-  prepareSwift(iframe, row.app);
+  prepareSwift(iframe, row.id === 'tcger-native' ? 'PGMaps' : row.app);
   prepareRide(iframe, row, preference);
-  const url = new URL(row.url, location.href);
-  if (renderer === 'skia') url.searchParams.set('ap-renderer', 'skia');
   feedback.clear();
   iframe.appPathFeedback = feedback.send;
-  iframe.src = url.href;
+  // The hot reload server has new code, which can be a new Swift program.
+  iframe.appPathReload = () => {
+    prepareSwift.forget(row.app);
+    tools.resume(row);
+  };
+  iframe.src = phoneAddress(row, settings, renderer);
   iframe.title = row.app + ' · ' + row.title;
   $('open-app').href = iframe.src;
   setCreditFrame(row.app === 'PGMaps' ? iframe : null);
   phone.replaceChildren(iframe);
+  tools.opened(iframe, row);
   const started = Date.now();
   let listening,
+    watched,
     first = 0;
   function fail() {
     clearInterval(wait);
     phase('manual', 'Check view');
     pause();
+    tools.failed();
     tell('The view did not finish opening. Continue in the phone or use Reload.', 6500);
   }
   wait = setInterval(() => {
@@ -273,6 +311,7 @@ function open(row, preference) {
         );
       }
     }
+    if (watched !== doc && tools.documentSeen()) watched = doc;
     const progress = isVisible(doc, row);
     if (progress === 'manual') return fail();
     if (progress !== 'ready') {
@@ -283,6 +322,7 @@ function open(row, preference) {
     if (Date.now() - first < (row.app === 'PGMaps' ? 1250 : 320)) return;
     clearInterval(wait);
     phase('ready', 'Live');
+    tools.ready();
     schedule();
   }, 250);
 }
@@ -298,14 +338,16 @@ function navigate(row, mode = 'push') {
     group.value = search.value = '';
     filter(true);
   } else highlight(true);
-  if (mode && location.hash !== '#' + row.id) history[mode + 'State'](null, '', '#' + row.id);
+  if (mode && location.hash.split('?')[0] !== '#' + row.id) history[mode + 'State'](null, '', '#' + row.id);
   open(row);
 }
 function followHash() {
   pause();
-  const id = location.hash.slice(1).replace(/^live=/, '');
+  const [name, recording] = location.hash.slice(1).split('?replay=');
+  const id = name.replace(/^live=/, '');
   const row = catalogue.find((item) => item.id === id);
   navigate(row || catalogue.find((item) => item.id === 'explore'), 'replace');
+  if (row && recording) tools.load(recording, row);
   if (id && !row) tell('This link does not match a public view. Showing PGMaps Explore.');
 }
 menu.onclick = (event) => {
@@ -357,7 +399,7 @@ button.onclick = () => {
 };
 $('copy').onclick = async () => {
   try {
-    await navigator.clipboard.writeText(location.href);
+    await navigator.clipboard.writeText(location.href.split('?replay=')[0]);
     tell('Link copied', 1600);
   } catch {
     tell('Copy the address in your browser to share this view.');
@@ -389,7 +431,7 @@ try {
   if (!res.ok) throw Error('Catalogue unavailable');
   catalogue = await res.json();
   for (const row of catalogue) {
-    if (!/^lab\/(?:pgmaps-uikit|tcger-ios)\/\?/.test(row.url) || !/^[\w-]+$/.test(row.id))
+    if (!/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit)\/\?/.test(row.url) || !/^[\w-]+$/.test(row.id))
       throw Error('Invalid preview');
     row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' '));
   }

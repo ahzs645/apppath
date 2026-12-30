@@ -7,9 +7,12 @@ import { installMotion } from './motion.js';
 import { installScrollBounce } from './scroll-bounce.js';
 import { playHaptic } from './haptics.js';
 import { reportFeedback } from '../views/feedback.js';
+import { createSettings } from './settings.js';
 
 export { tabBar };
 window.AppPathFont = typography;
+// Before any other script, so that none keeps the browser's own values.
+export const settings = createSettings(window);
 
 // Swift's generated loader checks the module's realm with instanceof.
 // A direct link, cross-origin embedding or an engine unable to clone

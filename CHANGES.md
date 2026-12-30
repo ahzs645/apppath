@@ -1,5 +1,20 @@
 # Changes
 
+## Hot reload and phone tools
+
+Added after the changes below, on December 30, 2026. The public site shows them after its next publication. Hot reload runs on your own computer only.
+
+| Feature             | What it does                                                                                                                                                             | Guide                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Hot reload          | `npm run hot` shows a saved TCGer or PGMaps file on the phone in about a second or less and keeps the state. TCGer's Swift app is compiled again, which took 16 seconds. | [Hot reload](scripts/apps/HOT-RELOAD.md)           |
+| Device panel        | Light and dark, twelve text sizes, orientation and Reduce Motion, kept in the link.                                                                                      | [Device](scripts/apps/TOOLS.md#device)             |
+| Side by side        | One view in up to six phones with different settings. Taps repeat on all of them.                                                                                        | [Side by side](scripts/apps/TOOLS.md#side-by-side) |
+| Record and replay   | Taps, scrolling and typing as a link, a Playwright test or a Maestro flow.                                                                                               | [Record](scripts/apps/TOOLS.md#record)             |
+| Click to source     | The code behind a control, on GitHub or in your editor.                                                                                                                  | [Code](scripts/apps/TOOLS.md#code)                 |
+| Network and offline | The requests an app makes, and a switch that cuts them off.                                                                                                              | [Network](scripts/apps/TOOLS.md#network)           |
+
+Tested in desktop Chromium on Linux with `npm test`, `npm run test:hot` and `npm run test:tools`. An iPhone, Safari and the exported Maestro flow have not been tested. The guides list the limits of each tool.
+
 ## December 30, 2026
 
 These changes are in the source on `main`. The [public site](https://projects.ahmadjalil.com/apppath/) shows them after its next [publication](VIEWS.md#verify-and-publish).

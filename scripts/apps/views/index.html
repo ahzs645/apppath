@@ -16,6 +16,7 @@
     <symbol id="open" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m0-10H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
     <symbol id="restart" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 10a8.3 8.3 0 1 1 .8 6"/></symbol>
     <symbol id="touch-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M6.2 6.2a8.2 8.2 0 0 0 0 11.6M17.8 6.2a8.2 8.2 0 0 1 0 11.6"/></symbol>
+    <symbol id="tools-icon" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
     <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></symbol>
     <symbol id="list-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -68,6 +69,7 @@
             <button data-renderer="skia" title="One Skia canvas draws the whole screen">Canvas</button>
           </div>
           <button class="small" id="touches" aria-pressed="true" aria-label="Show taps and haptics" title="Show taps and haptics on the phone"><svg><use href="#touch-icon"/></svg></button>
+          <button class="small" id="open-tools" aria-expanded="false" aria-controls="tools" title="Phone tools"><svg><use href="#tools-icon"/></svg><span>Tools</span></button>
         </div>
         <button class="small" id="reload" aria-label="Reload view" title="Reload view"><svg><use href="#restart"/></svg></button>
         <button class="small" id="copy" aria-label="Copy link" title="Copy link"><svg><use href="#link"/></svg></button>
@@ -77,8 +79,62 @@
       </div>
     </header>
     <section id="stage" aria-label="UIKitWeb preview">
-      <div class="device"><div id="phone"></div></div>
+      <div class="device"><div id="phone"></div><div id="picker" hidden><div id="outline" hidden></div></div></div>
       <p id="message" role="status" hidden></p>
+    </section>
+    <section id="tools" aria-label="Phone tools" hidden>
+      <div class="tool-head">
+        <div role="tablist" aria-label="Phone tools">
+          <button role="tab" data-panel="device" aria-selected="true" aria-controls="panel-device" id="tab-device">Device</button>
+          <button role="tab" data-panel="record" aria-selected="false" aria-controls="panel-record" id="tab-record">Record</button>
+          <button role="tab" data-panel="code" aria-selected="false" aria-controls="panel-code" id="tab-code">Code</button>
+          <button role="tab" data-panel="network" aria-selected="false" aria-controls="panel-network" id="tab-network">Network</button>
+        </div>
+        <button id="close-tools" class="small" aria-label="Close tools"><svg><use href="#x"/></svg></button>
+      </div>
+      <div role="tabpanel" id="panel-device" aria-labelledby="tab-device">
+        <h3>Appearance</h3>
+        <div class="choice" id="scheme" role="group" aria-label="Appearance">
+          <button value="auto">Automatic</button><button value="light">Light</button><button value="dark">Dark</button>
+        </div>
+        <h3><label for="text-size">Text size</label><output id="text-name" for="text-size"></output></h3>
+        <input type="range" id="text-size" min="0" step="1">
+        <h3>Orientation</h3>
+        <div class="choice" id="turn" role="group" aria-label="Orientation">
+          <button value="portrait">Portrait</button><button value="landscape">Landscape</button>
+        </div>
+        <label class="switch">Reduce Motion<input type="checkbox" role="switch" id="motion"></label>
+        <div class="tool-actions">
+          <a class="tool-button" id="compare" href="./lab/variants/">Compare side by side</a>
+          <button class="tool-button" id="usual">Usual settings</button>
+        </div>
+      </div>
+      <div role="tabpanel" id="panel-record" aria-labelledby="tab-record" hidden>
+        <div class="tool-actions">
+          <button class="tool-button main" id="record">Record</button>
+          <button class="tool-button" id="replay">Play</button>
+        </div>
+        <p id="record-note" role="status"></p>
+        <p id="record-help">Record what you do on the phone, then play it back, share it or save it as a test.</p>
+        <ol id="steps"></ol>
+        <p id="typed-note">The text you typed is part of the link and the tests.</p>
+        <div class="tool-actions" id="share">
+          <button class="tool-button" id="copy-recording">Copy link</button>
+          <button class="tool-button" id="save-playwright">Save Playwright test</button>
+          <button class="tool-button" id="save-maestro">Save Maestro flow</button>
+        </div>
+      </div>
+      <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" hidden>
+        <div class="tool-actions"><button class="tool-button main" id="pick" aria-pressed="false">Pick on the phone</button></div>
+        <p id="code-note" role="status">Pick something on the phone to see the code that draws it.</p>
+        <div id="places" class="rows"></div>
+      </div>
+      <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
+        <label class="switch">Offline<input type="checkbox" role="switch" id="offline"></label>
+        <div class="tool-line"><output id="network-count"></output><button id="clear-network">Clear</button></div>
+        <p id="network-empty">The app has not asked other servers for anything.</p>
+        <div id="requests" class="rows"></div>
+      </div>
     </section>
     <div class="transport">
       <div id="state" aria-live="polite">Starting</div>

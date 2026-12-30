@@ -40,6 +40,7 @@ export function isolateWidget(Widget, name, styles) {
         style.textContent=styles;
         doc.head.append(style);
       }
+      window.AppPathDevice?.settings?.adopt(doc.defaultView);
       window.AppPathFont?.styleWidget(doc);
       if(dom.scrollEnabled===false)doc.documentElement.style.overflow='hidden';
       setTarget(doc.getElementById('root'));

@@ -21,7 +21,12 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 - **[Playground](scripts/apps/PLAYGROUND.md):** edit a React Native app beside a running phone.
 - **[App map](scripts/apps/ATLAS.md):** see the screens of both apps and the taps between them, and open any screen live.
 
-[The change notes](CHANGES.md) list the results, limits and checks. [Ideas and gaps](IDEAS.md) covers hot reload and what similar tools offer. The public site includes these features after its next publication.
+## Work on the apps
+
+- **[Hot reload](scripts/apps/HOT-RELOAD.md):** run `npm run hot`, save a TCGer or PGMaps file and see it on the phone.
+- **[Phone tools](scripts/apps/TOOLS.md):** change the appearance, text size and orientation, compare settings side by side, record and replay taps, find the code behind a control, and list or cut off network requests.
+
+[The change notes](CHANGES.md) list the results, limits and checks. [Ideas and gaps](IDEAS.md) covers what similar tools offer. The public site includes these features after its next publication.
 
 ## Explore PGMaps
 
@@ -54,10 +59,10 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000) on the server host. Use `npm start 
 
 Choose **PGMaps** or **TCGer**, then **All**, **Web** or **React Native**. Select any screenshot to enlarge it. Arrow keys change steps. The header's viewport menu opens one profile. The sidebar lists all web steps, including steps with no mobile app equivalent. Those steps are marked **Web only**.
 
-| App | Web journey | OpenPeach React Native journey |
-| --- | --- | --- |
-| [TCGer](https://github.com/ahzs645/TCGer) | Enter the public demo, open the dashboard and select Collection workspace. | Open the mobile app's collection screen and press Try demo. Its temporary library contains 12 cards. The public website's sample contains 66. |
-| [PGMaps](https://github.com/ahzs645/PGMaps) | Find Flight paths in Projects, view details, enter the project and switch from globe to flat map. | PGMaps Field's Flight paths screen renders its own route geometry and the repository's nine airports. Press Flat map to change projection. |
+| App                                         | Web journey                                                                                       | OpenPeach React Native journey                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [TCGer](https://github.com/ahzs645/TCGer)   | Enter the public demo, open the dashboard and select Collection workspace.                        | Open the mobile app's collection screen and press Try demo. Its temporary library contains 12 cards. The public website's sample contains 66. |
+| [PGMaps](https://github.com/ahzs645/PGMaps) | Find Flight paths in Projects, view details, enter the project and switch from globe to flat map. | PGMaps Field's Flight paths screen renders its own route geometry and the repository's nine airports. Press Flat map to change projection.    |
 
 [Research and alternatives](RESEARCH.md) covers Viewport Lab, Responsively, Playwright, Maestro, Percy and the runtimes from the original notes.
 
@@ -114,16 +119,16 @@ Other included journeys use actual [Web Sim sample builds](https://github.com/ne
 
 Click **+** next to **Journeys** in the local server. Select the platform and capture source.
 
-| Source | Use it for | What you need |
-| --- | --- | --- |
-| Screenshots | Existing captures from any framework | PNG, JPEG or WebP files |
-| Web Sim | Supported iOS and Android binaries | The optional runtime below and a recent Chromium or Chrome |
-| Chromium | Mobile and desktop websites | A browser executable |
-| OpenPeach · React Native | TCGer and PGMaps Field screen previews | Mobile setup above |
-| OpenPeach | Canvas from the OpenPeach simulator service | Bun and Chromium |
-| Swiftboard | SwiftUI demo or local preview | Chromium and a running Swiftboard URL |
-| Browser preview | Other interactive surfaces | A reachable URL, a selector for one screen and Chromium |
-| Zoes Device | An app running on an iOS simulator, Android emulator or connected Android phone | A running [Zoes Device](https://github.com/usezoes/zoes-device) server and device |
+| Source                   | Use it for                                                                      | What you need                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Screenshots              | Existing captures from any framework                                            | PNG, JPEG or WebP files                                                           |
+| Web Sim                  | Supported iOS and Android binaries                                              | The optional runtime below and a recent Chromium or Chrome                        |
+| Chromium                 | Mobile and desktop websites                                                     | A browser executable                                                              |
+| OpenPeach · React Native | TCGer and PGMaps Field screen previews                                          | Mobile setup above                                                                |
+| OpenPeach                | Canvas from the OpenPeach simulator service                                     | Bun and Chromium                                                                  |
+| Swiftboard               | SwiftUI demo or local preview                                                   | Chromium and a running Swiftboard URL                                             |
+| Browser preview          | Other interactive surfaces                                                      | A reachable URL, a selector for one screen and Chromium                           |
+| Zoes Device              | An app running on an iOS simulator, Android emulator or connected Android phone | A running [Zoes Device](https://github.com/usezoes/zoes-device) server and device |
 
 For an interactive source, press **Start session**, then **Add screen** for the entry point. Tap, drag or type into the focused field. The recorder refreshes after each input. Use **Refresh screen** after animations or asynchronous changes. Select **Add screen** for each state you want to keep. This is a sequence of still captures. Time-based changes require a refresh.
 

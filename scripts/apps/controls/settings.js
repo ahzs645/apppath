@@ -1,0 +1,176 @@
+// The phone's own appearance, text size, motion and connection. The viewer's
+// device panel changes them while the app runs. An address can hold them too:
+// ?ap-scheme=dark&ap-text=XXXL&ap-motion=reduce&ap-offline=1
+import { installNetwork } from './network.js';
+
+// UIKit's content size categories with React Native's scale for each.
+export const textSizes = {
+  XS: 0.823,
+  S: 0.882,
+  M: 0.941,
+  L: 1,
+  XL: 1.118,
+  XXL: 1.235,
+  XXXL: 1.353,
+  AXM: 1.786,
+  AXL: 2.143,
+  AXXL: 2.643,
+  AXXXL: 3.143,
+  AXXXXL: 3.571,
+};
+const usual = { scheme: 'auto', text: 'L', motion: 'auto', offline: false };
+
+export function clean(values) {
+  const { scheme, text, motion, offline } = { ...usual, ...values };
+  return {
+    scheme: ['light', 'dark'].includes(scheme) ? scheme : 'auto',
+    text: Object.hasOwn(textSizes, text) ? text : 'L',
+    motion: motion === 'reduce' ? 'reduce' : 'auto',
+    offline: offline === true || offline === '1',
+  };
+}
+
+const scheme = /\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/gi;
+const motion = /\(\s*prefers-reduced-motion\s*(?::\s*(reduce|no-preference)\s*)?\)/gi;
+const answer = (yes) => (yes ? '(min-width: 0px)' : '(min-width: 999999px)');
+// The same query with the chosen values filled in.
+export function resolveQuery(query, state) {
+  if (state.scheme !== 'auto')
+    query = query.replace(scheme, (_, v) => answer(v.toLowerCase() === state.scheme));
+  if (state.motion !== 'auto')
+    query = query.replace(motion, (_, v) => answer(v?.toLowerCase() !== 'no-preference'));
+  return query;
+}
+const follows = (query) => /prefers-(?:color-scheme|reduced-motion)/i.test(query);
+
+function readAddress() {
+  const query = new URLSearchParams(location.search);
+  return clean(
+    Object.fromEntries(
+      Object.keys(usual)
+        .filter((key) => query.has('ap-' + key))
+        .map((key) => [key, query.get('ap-' + key)]),
+    ),
+  );
+}
+
+export function createSettings(view = window) {
+  let state = readAddress();
+  const listeners = new Set();
+  const network = installNetwork(view, state.offline);
+  const views = new Set();
+
+  // Give a document's scripts and styles the chosen values. Widgets inside the
+  // app have documents of their own.
+  function adopt(target) {
+    if (!target || [...views].some((item) => item.view === target)) return;
+    const native = target.matchMedia.bind(target);
+    const queries = new Map();
+    target.matchMedia = (text) => {
+      const query = String(text);
+      if (!follows(query)) return native(query);
+      let item = queries.get(query);
+      if (!item) queries.set(query, (item = createQuery(target, native, query, () => state)));
+      return item.list;
+    };
+    const original = new WeakMap();
+    function restyle(rules) {
+      for (const rule of rules) {
+        if (rule.media && 'conditionText' in rule) {
+          const text = original.get(rule) ?? rule.media.mediaText;
+          if (follows(text)) {
+            original.set(rule, text);
+            const next = resolveQuery(text, state);
+            if (rule.media.mediaText !== next) rule.media.mediaText = next;
+          }
+        }
+        if (rule.cssRules?.length) restyle(rule.cssRules);
+      }
+    }
+    const styles = () => {
+      for (const sheet of target.document.styleSheets) {
+        try {
+          restyle(sheet.cssRules);
+        } catch {
+          // Another origin's style sheet cannot be read.
+        }
+      }
+    };
+    const forced = () => state.scheme !== 'auto' || state.motion !== 'auto';
+    const late = () => forced() && styles();
+    const observer = new target.MutationObserver(late);
+    if (target.document.head) observer.observe(target.document.head, { childList: true, subtree: true });
+    target.document.addEventListener('load', late, true);
+    const item = {
+      view: target,
+      update() {
+        target.document.documentElement.style.colorScheme = state.scheme === 'auto' ? '' : state.scheme;
+        styles();
+        for (const query of queries.values()) query.update();
+      },
+    };
+    views.add(item);
+    if (target !== view) {
+      network.adopt(target);
+      target.addEventListener('pagehide', () => views.delete(item));
+    }
+    if (forced()) item.update();
+  }
+  adopt(view);
+
+  const publish = () => {
+    // UIKitWeb reads this at the start and on the event.
+    view.document.documentElement.dataset.dynamicType = state.text;
+    // Style sheets which set a size of their own multiply it by this.
+    view.document.documentElement.style.setProperty('--ap-text', textSizes[state.text]);
+  };
+  publish();
+  return {
+    network,
+    adopt,
+    get: () => ({ ...state }),
+    fontScale: () => textSizes[state.text],
+    set(changes) {
+      const next = clean({ ...state, ...changes });
+      if (Object.keys(next).every((key) => next[key] === state[key])) return;
+      const text = next.text !== state.text;
+      state = next;
+      network.setOffline(state.offline);
+      for (const item of views) item.update();
+      publish();
+      if (text) view.dispatchEvent(new Event('dynamictypechange'));
+      for (const listener of [...listeners]) listener(state);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+// A MediaQueryList which follows the settings as well as the browser.
+function createQuery(view, native, query, state) {
+  let source, matches;
+  const list = new view.EventTarget();
+  const update = () => {
+    source?.removeEventListener('change', update);
+    source = native(resolveQuery(query, state()));
+    source.addEventListener('change', update);
+    const before = matches;
+    matches = source.matches;
+    if (before === undefined || before === matches) return;
+    const event = new view.Event('change');
+    Object.defineProperties(event, { matches: { value: matches }, media: { value: query } });
+    list.dispatchEvent(event);
+    list.onchange?.call(list, event);
+  };
+  Object.defineProperties(list, {
+    matches: { get: () => matches },
+    media: { value: query },
+    onchange: { value: null, writable: true },
+    addListener: { value: (fn) => fn && list.addEventListener('change', fn) },
+    removeListener: { value: (fn) => fn && list.removeEventListener('change', fn) },
+  });
+  update();
+  return { list, update };
+}

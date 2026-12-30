@@ -1,0 +1,372 @@
+// Serves the built site with TCGer's and PGMaps' React Native apps live from
+// their checkouts. Saving a file swaps it into the running phone.
+//   npm run hot
+//   npm run hot -- --app pgmaps --port 4690 --editor cursor
+//   npm run hot -- --swift
+// MOBILE_SOURCES chooses the folder which holds the two checkouts.
+import { build } from 'esbuild';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync, watch } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, extname, join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
+import { asScript, createModules } from './modules.js';
+
+const { values } = parseArgs({
+  options: {
+    app: { type: 'string', multiple: true, default: ['tcger', 'pgmaps'] },
+    port: { type: 'string', default: '4690' },
+    editor: { type: 'string', default: 'vscode' },
+    swift: { type: 'boolean', default: false },
+  },
+});
+const site = resolve(process.env.APPPATH_SITE_OUT || 'dist/pages');
+const editors = ['vscode', 'vscode-insiders', 'cursor', 'windsurf', 'zed'];
+if (!editors.includes(values.editor)) throw Error('Choose an editor from ' + editors.join(', '));
+if (!values.app.every((app) => ['tcger', 'pgmaps'].includes(app))) throw Error('Choose tcger or pgmaps');
+if (!existsSync(site + '/lab/pgmaps-uikit/index.html'))
+  throw Error('Build the lab first. See scripts/apps/README.md');
+
+// What replaces a file of the built site.
+const memory = new Map();
+const clients = new Set();
+const updates = new Map();
+let version = 0;
+const tell = (event) => {
+  for (const { response, app } of clients)
+    if (!event.app || event.app === app) response.write('data: ' + JSON.stringify(event) + '\n\n');
+};
+const say = (...text) => console.log(new Date().toTimeString().slice(0, 8), ...text);
+const explain = (error) =>
+  (error.errors || [error])
+    .map(({ text, message, location }) =>
+      [
+        location && relative('.', location.file) + ':' + location.line,
+        text || message,
+        location?.lineText?.trim(),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
+    .join('\n\n')
+    .slice(0, 3000);
+
+// One watch per folder. Editors often replace a file instead of writing it.
+// A file calls only what asked for it. Two apps can share one.
+const folders = new Set();
+const watching = new Map();
+const digests = new Map();
+const digest = (path) => {
+  try {
+    return createHash('sha256').update(readFileSync(path)).digest('hex');
+  } catch {
+    return undefined;
+  }
+};
+function observe(paths, changed) {
+  for (const path of paths) {
+    if (!watching.has(path)) {
+      watching.set(path, new Set());
+      digests.set(path, digest(path));
+    }
+    watching.get(path).add(changed);
+    const folder = dirname(path);
+    if (folders.has(folder)) continue;
+    folders.add(folder);
+    const waiting = new Map();
+    watch(folder, (_, name) => {
+      if (!name) return;
+      const file = join(folder, name);
+      clearTimeout(waiting.get(file));
+      waiting.set(
+        file,
+        setTimeout(() => {
+          const next = digest(file);
+          if (next === undefined || next === digests.get(file)) return;
+          digests.set(file, next);
+          for (const call of watching.get(file) || []) call(file);
+          // A new file can be the one that a broken import was waiting for.
+          if (!watching.has(file)) for (const app of apps.values()) if (app.error) app.retry();
+        }, 40),
+      );
+    });
+  }
+}
+
+const apps = new Map();
+async function start(name) {
+  const began = Date.now();
+  const modules = createModules(name + '-web');
+  const made = await modules.make([modules.entry]);
+  const app = { modules, made, pending: new Set(), busy: Promise.resolve(), error: null };
+  apps.set(name, app);
+  const publish = () =>
+    memory.set(
+      `lab/${name}-web/bundle.js`,
+      asScript(app.made) + `\nwindow.appPathHot.start(${JSON.stringify(modules.entry)});`,
+    );
+  publish();
+  for (const [file, bytes] of modules.files) memory.set(`lab/${name}-web/${file}`, bytes);
+  const changed = (path) => {
+    app.pending.add(path);
+    app.busy = app.busy.then(rebuild);
+  };
+  app.retry = () => (app.busy = app.busy.then(rebuild));
+  async function rebuild() {
+    // A file that did not compile stays here until it does.
+    const paths = [...app.pending];
+    const ids = paths.flatMap(modules.from);
+    if (!ids.length) return app.error ? undefined : app.pending.clear();
+    const began = Date.now();
+    try {
+      const next = await modules.make(ids);
+      app.pending.clear();
+      app.error = null;
+      for (const [id, code] of next) app.made.set(id, code);
+      for (const [file, bytes] of modules.files) memory.set(`lab/${name}-web/${file}`, bytes);
+      publish();
+      version++;
+      updates.set(version, asScript(next));
+      updates.delete(version - 50);
+      const names = ids.map(modules.describe);
+      say(name, names.join(', '), Date.now() - began + ' ms');
+      tell({ type: 'update', app: name, version, ids, names });
+      observe(
+        modules.paths().filter((path) => !path.includes('/node_modules/')),
+        changed,
+      );
+    } catch (error) {
+      app.error = explain(error);
+      say(name, 'did not compile\n' + app.error);
+      tell({ type: 'error', app: name, message: app.error });
+    }
+  }
+  observe(
+    modules.paths().filter((path) => !path.includes('/node_modules/')),
+    changed,
+  );
+  say(name, made.size, 'modules', Date.now() - began + ' ms', modules.repo);
+}
+
+// AppPath's own side of the phone. A change here starts the apps again.
+const skiAssets = Object.fromEntries(
+  Object.entries({ hart: 'hart-highlands', revelstoke: 'revelstoke' }).map(([id, folder]) => [
+    id,
+    Object.fromEntries(
+      readdirSync(site + '/lab/pgmaps-web/assets/hills/' + folder).map((name) => [
+        name,
+        './assets/hills/' + folder + '/' + name,
+      ]),
+    ),
+  ]),
+);
+async function host() {
+  const { entryPoints, ...options } = hostBundle('uikit', skiAssets, { development: true });
+  const [phone, device] = await Promise.all([
+    build({
+      ...options,
+      // React has to find React Refresh as it loads.
+      stdin: {
+        contents: `import './hot/runtime.js';\nimport './${entryPoints[0].split('/').at(-1)}';`,
+        resolveDir: resolve('scripts/apps'),
+        loader: 'js',
+      },
+      write: false,
+      metafile: true,
+      logLevel: 'silent',
+    }),
+    build({ ...deviceBundle, write: false, metafile: true, logLevel: 'silent' }),
+  ]);
+  memory.set('lab/mobile/uikit.js', phone.outputFiles[0].text);
+  memory.set('lab/mobile/device.js', device.outputFiles[0].text);
+  memory.set('lab/mobile/device.css', deviceStyles());
+  memory.set('lab/mobile/glass.css', glassStyles());
+  return [...Object.keys(phone.metafile.inputs), ...Object.keys(device.metafile.inputs)]
+    .filter((path) => path.startsWith('scripts/') && !path.includes('node_modules'))
+    .concat(
+      readdirSync('scripts/apps/controls').map((name) => 'scripts/apps/controls/' + name),
+      ['scripts/apps/glass.css'],
+    )
+    .map((path) => resolve(path));
+}
+const hostChanged = (path) =>
+  host().then(
+    () => {
+      version++;
+      say('AppPath', relative('.', path));
+      tell({ type: 'reload', version, names: [relative('.', path)] });
+    },
+    (error) => tell({ type: 'error', message: explain(error) }),
+  );
+
+// Swift has no way to replace code in a running WebAssembly module, so a
+// change is compiled and the app starts again.
+function swift() {
+  const sources = resolve(
+    process.env.MOBILE_SOURCES || '.sources/mobile',
+    'tcger/mobile-apps/ios/TCGer/TCGer',
+  );
+  const list = (folder) =>
+    readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.swift'))
+      .map((entry) => join(entry.parentPath, entry.name));
+  let running = false,
+    again = false;
+  const compile = (path) => {
+    if (running) return (again = true);
+    running = true;
+    const began = Date.now();
+    say('Swift', relative('.', path), 'compiling…');
+    tell({ type: 'working', app: 'swift', message: 'Compiling Swift…' });
+    let output = '';
+    const child = spawn('bash', ['scripts/apps/build-uikit.sh', 'ios'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    for (const stream of [child.stdout, child.stderr])
+      stream.on('data', (text) => (output = (output + text).slice(-20000)));
+    child.on('close', (code) => {
+      running = false;
+      if (code) {
+        const errors = output.split('\n').filter((line) => /error:/.test(line));
+        const message = (errors.length ? errors : output.trim().split('\n').slice(-8)).join('\n');
+        say('Swift did not compile\n' + message);
+        tell({ type: 'error', app: 'swift', message });
+      } else {
+        version++;
+        say('Swift', Math.round((Date.now() - began) / 1000) + ' s');
+        tell({ type: 'reload', app: 'swift', version, names: [relative('.', path)] });
+      }
+      if (again) {
+        again = false;
+        compile(path);
+      }
+    });
+  };
+  observe([...list(sources), ...list(resolve('scripts/apps/ios'))], compile);
+  say('Swift', 'watching', sources);
+  // The built app can hold an edit from the last time, or be older than the source.
+  compile(sources);
+}
+
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
+  '.gz': 'application/gzip',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+};
+const phones = { 'lab/pgmaps-uikit/': 'pgmaps', 'lab/tcger-uikit/': 'tcger', 'lab/tcger-ios/': 'swift' };
+const client = readFileSync(new URL('client.js', import.meta.url));
+
+const server = createServer((request, response) => {
+  // Only this computer's own pages. A web site that points its name at this
+  // address would send its own name here.
+  const allowed = ['127.0.0.1', 'localhost'].map((name) => name + ':' + server.address().port);
+  if (!allowed.includes(request.headers.host)) return response.writeHead(403).end();
+  if (request.method !== 'GET' && request.method !== 'HEAD') return response.writeHead(405).end();
+  const url = new URL(request.url, 'http://' + request.headers.host);
+  let path;
+  try {
+    path = decodeURIComponent(url.pathname).slice(1);
+  } catch {
+    return response.writeHead(400).end();
+  }
+  const send = (body, type, status = 200) =>
+    response
+      .writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' })
+      .end(request.method === 'HEAD' ? undefined : body);
+  if (path === 'lab/hot/events') {
+    response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+    const item = { response, app: url.searchParams.get('app') };
+    clients.add(item);
+    request.on('close', () => clients.delete(item));
+    response.write(
+      'data: ' +
+        JSON.stringify({ type: 'hello', version, error: apps.get(item.app)?.error || undefined }) +
+        '\n\n',
+    );
+    return;
+  }
+  if (path === 'lab/hot/client.js') return send(client, types['.js']);
+  const update = path.match(/^lab\/hot\/update\/(\d+)\.js$/);
+  if (update) {
+    const code = updates.get(Number(update[1]));
+    return code ? send(code, types['.js']) : send('Not found', 'text/plain', 404);
+  }
+  if (path === 'lab/hot/source') {
+    // Only files that the running apps are made of.
+    const app = apps.get(url.searchParams.get('app'));
+    const file = app?.modules
+      .paths()
+      .find((name) => app.modules.locate(name, 1).replace(/:1$/, '') === url.searchParams.get('path'));
+    return file
+      ? send(readFileSync(file), 'text/plain; charset=utf-8')
+      : send('Not found', 'text/plain', 404);
+  }
+  if (path === '' || path.endsWith('/')) path += 'index.html';
+  let body = memory.get(path);
+  if (body === undefined) {
+    const file = resolve(site, path);
+    if (relative(site, file).startsWith('..') || !existsSync(file) || !statSync(file).isFile())
+      return send('Not found', 'text/plain', 404);
+    body = readFileSync(file);
+  }
+  const app = path.endsWith('index.html') && phones[path.slice(0, -10)];
+  if (app) {
+    const tag = `<script src="/lab/hot/client.js" data-app="${app}" data-version="${version}"></script>`;
+    // Ahead of the scripts which start the app.
+    const html = body.toString();
+    body = html.includes('<body>')
+      ? html.replace('<body>', '<body>' + tag)
+      : html.replace('<div id="mobile">', tag + '<div id="mobile">');
+  }
+  // The public catalogue has TCGer's Swift app. This one is its React Native app.
+  if (path === 'lab/views/catalogue.json' && apps.has('tcger'))
+    body = JSON.stringify([
+      ...JSON.parse(body),
+      {
+        id: 'tcger-native',
+        title: 'React Native app',
+        group: 'Hot reload',
+        app: 'TCGer',
+        url: 'lab/tcger-uikit/?page=start',
+      },
+    ]);
+  if (path === 'lab/views/sources.json') {
+    const pins = JSON.parse(body);
+    pins.local = {
+      editor: values.editor,
+      live: [...apps.keys()],
+      roots: {
+        apppath: process.cwd(),
+        ...Object.fromEntries([...apps].map(([id, app]) => [id, app.modules.repo])),
+      },
+    };
+    body = JSON.stringify(pins);
+  }
+  send(body, types[extname(path)] || 'application/octet-stream');
+});
+
+const [hostFiles] = await Promise.all([host(), ...values.app.map(start)]);
+observe(hostFiles, hostChanged);
+if (values.swift) swift();
+server.listen(Number(values.port), '127.0.0.1', () => {
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  console.log('\nPhones with hot reload');
+  if (values.app.includes('pgmaps')) console.log('  PGMaps  ' + base + 'AppPath-Views.html#explore');
+  if (values.app.includes('tcger')) console.log('  TCGer   ' + base + 'AppPath-Views.html#tcger-native');
+  if (values.swift) console.log('  Swift   ' + base + 'AppPath-Views.html#uikit-home');
+  console.log('\nSave a file in a checkout to see it on the phone. Press Control-C to stop.');
+});
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.once(signal, () => {
+    for (const { response } of clients) response.end();
+    process.exit(0);
+  });

@@ -1,0 +1,196 @@
+// Lists what the app asks other servers for, and can cut it off. The app's own
+// files stand for an installed app, so they are neither listed nor blocked.
+const limit = 500;
+
+// Also runs inside the app's workers as text. Keep it free of outside names.
+function watchRequests(scope, { site, offline }, report) {
+  const state = { offline };
+  let last = 0;
+  const outside = (value) => {
+    try {
+      const url = new URL(value, scope.document?.baseURI ?? scope.location.href);
+      return /^https?:$/.test(url.protocol) && !url.href.startsWith(site) && url.href;
+    } catch {
+      return false;
+    }
+  };
+  const begin = (url, method, type) => {
+    const id = ++last,
+      started = Date.now();
+    report({ id, url, method, type, started });
+    let done = false;
+    return (result) => {
+      if (done) return;
+      done = true;
+      report({ id, ms: Date.now() - started, ...result });
+    };
+  };
+  const fetch = scope.fetch;
+  if (fetch)
+    scope.fetch = function (input, init) {
+      const url = outside(typeof input === 'object' && 'url' in input ? input.url : input);
+      if (!url) return fetch.call(scope, input, init);
+      const end = begin(url, (init?.method || input.method || 'GET').toUpperCase(), 'fetch');
+      if (state.offline) {
+        end({ failed: 'offline' });
+        return Promise.reject(new TypeError('Failed to fetch'));
+      }
+      return fetch.call(scope, input, init).then(
+        (response) => {
+          const size = Number(response.headers.get('content-length'));
+          end({ status: response.status, ...(size && { size }) });
+          return response;
+        },
+        (error) => {
+          end({ failed: error?.name === 'AbortError' ? 'cancelled' : 'no answer' });
+          throw error;
+        },
+      );
+    };
+  const Request = scope.XMLHttpRequest;
+  if (Request) {
+    const { open, send } = Request.prototype;
+    const opened = new WeakMap();
+    Request.prototype.open = function (method, url, ...rest) {
+      opened.set(this, [outside(url), String(method).toUpperCase()]);
+      return open.call(this, method, url, ...rest);
+    };
+    Request.prototype.send = function (body) {
+      const [url, method] = opened.get(this) || [];
+      if (!url) return send.call(this, body);
+      const end = begin(url, method, 'xhr');
+      if (state.offline) {
+        end({ failed: 'offline' });
+        setTimeout(() => {
+          for (const type of ['error', 'loadend']) this.dispatchEvent(new scope.ProgressEvent(type));
+        });
+        return;
+      }
+      this.addEventListener('load', () => end({ status: this.status }));
+      this.addEventListener('error', () => end({ failed: 'no answer' }));
+      this.addEventListener('abort', () => end({ failed: 'cancelled' }));
+      this.addEventListener('timeout', () => end({ failed: 'timed out' }));
+      return send.call(this, body);
+    };
+  }
+  const Picture = scope.HTMLImageElement;
+  if (Picture) {
+    const source = Object.getOwnPropertyDescriptor(Picture.prototype, 'src');
+    const { setAttribute } = scope.Element.prototype;
+    const load = (image, value, assign) => {
+      const url = value && outside(value);
+      if (!url) return assign(value);
+      const end = begin(url, 'GET', 'image');
+      image.addEventListener('load', () => end({ status: 200 }), { once: true });
+      image.addEventListener('error', () => end({ failed: state.offline ? 'offline' : 'no answer' }), {
+        once: true,
+      });
+      assign(state.offline ? 'data:image/png;base64,AA==' : value);
+    };
+    Object.defineProperty(Picture.prototype, 'src', {
+      ...source,
+      set(value) {
+        load(this, value, (next) => source.set.call(this, next));
+      },
+    });
+    Picture.prototype.setAttribute = function (name, value) {
+      if (String(name).toLowerCase() !== 'src') return setAttribute.call(this, name, value);
+      load(this, value, (next) => setAttribute.call(this, name, next));
+    };
+  }
+  const online = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(scope.navigator), 'onLine');
+  if (online)
+    Object.defineProperty(scope.navigator, 'onLine', {
+      configurable: true,
+      get: () => !state.offline && online.get.call(scope.navigator),
+    });
+  return (value) => {
+    if (state.offline === value) return;
+    state.offline = value;
+    scope.dispatchEvent(new Event(value ? 'offline' : 'online'));
+  };
+}
+
+export function installNetwork(view, offline = false) {
+  // Two levels up from lab/pgmaps-uikit/, so every file of the site.
+  const site = new URL('../../', view.location.href).href;
+  const rows = [],
+    index = new Map(),
+    listeners = new Set(),
+    switches = [];
+  let queued = false;
+  const changed = () => {
+    if (queued) return;
+    queued = true;
+    setTimeout(() => {
+      queued = false;
+      for (const listener of [...listeners]) listener(rows);
+    }, 100);
+  };
+  const reporter = (source) => (event) => {
+    const key = source + ' ' + event.id;
+    if (event.url) {
+      const row = { ...event, id: key, source };
+      rows.push(row);
+      index.set(key, row);
+      if (rows.length > limit) index.delete(rows.shift().id);
+    } else if (index.has(key)) Object.assign(index.get(key), event, { id: key });
+    changed();
+  };
+  const adopt = (target, name = 'widget') =>
+    switches.push(watchRequests(target, { site, offline }, reporter(name + (switches.length || ''))));
+  adopt(view, 'app');
+
+  // MapLibre and the app's own readers fetch from workers made of a blob. Put
+  // the same watch in front of their code. It talks over a private channel.
+  const { Worker: NativeWorker, URL: NativeURL, BroadcastChannel: Channel } = view;
+  if (NativeWorker && Channel) {
+    const name = 'apppath-network-' + crypto.randomUUID();
+    const channel = new Channel(name);
+    channel.onmessage = ({ data }) => data.report && reporter(data.source)(data.report);
+    switches.push((value) => channel.postMessage({ offline: value }));
+    const blobs = new Map();
+    const { createObjectURL, revokeObjectURL } = NativeURL;
+    NativeURL.createObjectURL = (blob) => {
+      const url = createObjectURL.call(NativeURL, blob);
+      if (/javascript/.test(blob?.type)) blobs.set(url, blob);
+      return url;
+    };
+    NativeURL.revokeObjectURL = (url) => {
+      blobs.delete(String(url));
+      revokeObjectURL.call(NativeURL, url);
+    };
+    let workers = 0;
+    view.Worker = class Worker extends NativeWorker {
+      constructor(url, options) {
+        const blob = blobs.get(String(url));
+        if (!blob) return new NativeWorker(url, options);
+        const source = 'worker ' + ++workers;
+        const start = `(()=>{const channel=new BroadcastChannel(${JSON.stringify(name)});
+const set=(${watchRequests})(self,${JSON.stringify({ site, offline })},report=>channel.postMessage({report,source:${JSON.stringify(source)}}));
+channel.onmessage=({data})=>{if('offline' in data)set(data.offline)}})();\n`;
+        const wrapped = createObjectURL.call(NativeURL, new Blob([start, blob], { type: 'text/javascript' }));
+        super(wrapped, options);
+        // The browser has read the address by now, as it would the app's own.
+        revokeObjectURL.call(NativeURL, wrapped);
+      }
+    };
+  }
+  return {
+    adopt,
+    rows: () => rows,
+    clear() {
+      rows.length = 0;
+      index.clear();
+      changed();
+    },
+    setOffline(value) {
+      offline = value;
+      for (const set of switches) set(value);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

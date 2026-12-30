@@ -96,12 +96,32 @@ export function catalogue() {
   return rows;
 }
 
+export const viewerFiles = [
+  'views.css',
+  'views.js',
+  'ready.js',
+  'credits.js',
+  'programs.js',
+  'ride.js',
+  'feedback.js',
+  'settings.js',
+  'tools.js',
+  'recorder.js',
+  'export-test.js',
+  'source.js',
+  'sources.json',
+  'swift-words.json',
+];
+export const variantFiles = ['index.html', 'variants.css', 'variants.js'];
+
 export function buildViews(site) {
   const rows = catalogue();
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
-  for (const name of ['views.css', 'views.js', 'ready.js', 'credits.js', 'programs.js', 'ride.js', 'feedback.js'])
-    copyFileSync(join(root, name), join(dir, name));
+  for (const name of viewerFiles) copyFileSync(join(root, name), join(dir, name));
+  mkdirSync(join(site, 'lab/variants'), { recursive: true });
+  for (const name of variantFiles)
+    copyFileSync(join(root, '../variants', name), join(site, 'lab/variants', name));
   mkdirSync(join(site, 'lab/pgmaps'), { recursive: true });
   copyFileSync(join(root, '../pgmaps/ride-support.js'), join(site, 'lab/pgmaps/ride-support.js'));
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));

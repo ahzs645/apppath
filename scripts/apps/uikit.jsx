@@ -113,22 +113,54 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
 
 // Rich, nested text remains with the browser. Keep the original plain text
 // available to assistive technology and use it to measure the flex item.
-export const Text = forwardRef(({ children, ...props }, ref) => {
+// A Text inside another takes the outer one's limit on the reader's text size.
+const Outer = React.createContext(null);
+const phone = window.AppPathDevice?.settings;
+const none = () => () => {};
+export function useTextScale({ allowFontScaling: allow, maxFontSizeMultiplier: most } = {}) {
+  const outer = React.useContext(Outer);
+  const chosen = React.useSyncExternalStore(phone?.subscribe ?? none, phone?.fontScale ?? (() => 1));
+  if ((allow ?? outer?.allow) === false) return 1;
+  const limit = most ?? outer?.most;
+  return limit >= 1 ? Math.min(chosen, limit) : chosen;
+}
+export function scaleText(style, factor, nested) {
+  if (factor === 1) return style;
+  const { fontSize = nested ? undefined : 14, lineHeight } = Web.StyleSheet.flatten(style) || {};
+  return [
+    style,
+    typeof fontSize === 'number' && { fontSize: fontSize * factor },
+    typeof lineHeight === 'number' && { lineHeight: lineHeight * factor },
+  ];
+}
+export const Text = forwardRef(({ children, allowFontScaling, maxFontSizeMultiplier, ...props }, ref) => {
   const scale = React.useContext(SheetScale);
+  const outer = React.useContext(Outer);
+  const factor = useTextScale({ allowFontScaling, maxFontSizeMultiplier });
+  const limits = React.useMemo(
+    () => ({ allow: allowFontScaling ?? outer?.allow, most: maxFontSizeMultiplier ?? outer?.most }),
+    [allowFontScaling, maxFontSizeMultiplier, outer],
+  );
   const parts = React.Children.toArray(children);
   const plain = parts.length && parts.every((p) => typeof p === 'string' || typeof p === 'number');
   return (
-    <Web.Text {...props} ref={ref} style={labelStyle(props.style, Web.StyleSheet.flatten,scale)}>
+    <Web.Text {...props} ref={ref}
+      style={labelStyle(scaleText(props.style, factor, !!outer), Web.StyleSheet.flatten, scale)}>
       {plain ? (
         <>
           <span>{children}</span>
           <Surface kind="UILabel" text={parts.join('')} />
         </>
       ) : (
-        children
+        <Outer.Provider value={limits}>{children}</Outer.Provider>
       )}
     </Web.Text>
   );
+});
+
+export const TextInput = forwardRef(({ allowFontScaling, maxFontSizeMultiplier, ...props }, ref) => {
+  const factor = useTextScale({ allowFontScaling, maxFontSizeMultiplier });
+  return <Web.TextInput {...props} ref={ref} style={scaleText(props.style, factor)} />;
 });
 
 // React Native groups these properties. RN Web consumes individual ARIA
