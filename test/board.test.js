@@ -8,6 +8,7 @@ import {
   readFlows,
   writeFlow,
 } from '../scripts/apps/board/flows.js';
+import { maestroFlow, playwrightTest } from '../scripts/apps/views/export-test.js';
 import { applyVersion, format, readVersions, requestVersions } from '../scripts/apps/board/versions.js';
 import { handOverScreens } from '../scripts/apps/views/source.js';
 
@@ -160,6 +161,35 @@ test('The screens of a workflow become views with arrows', () => {
   const at = new Map(frames.map(({ row, x, y }) => [row.id, { x, y }]));
   for (const row of rows.slice(1)) assert(at.get(row.id).x > at.get(row.parentId).x);
 });
+test('A check is a step that belongs to the screen before it', () => {
+  const steps = readFlows(`${flow}Named -> Done: tap "Save", then see "A, then \\"B\\""`).flows[0].links.at(
+    -1,
+  ).steps;
+  assert.deepEqual(steps.at(-1), { do: 'see', text: 'A, then "B"' });
+  const text = flowOfRecording(
+    [
+      { do: 'tap', kind: 'button', name: 'Save', at: [1, 1] },
+      { do: 'see', text: 'Total $12.50' },
+    ],
+    { name: 'Mine', start: 'maps', first: 'Maps' },
+  );
+  assert.match(text, /^Maps -> Save: tap "Save", then see "Total \$12\.50"$/m);
+  const typed = flowOfRecording(
+    [
+      { do: 'type', name: 'Search', text: 'flame' },
+      { do: 'see', text: 'Flame' },
+    ],
+    { name: 'Mine', start: 'maps', first: 'Maps' },
+  );
+  assert.match(typed, /^Maps -> Typed flame: /m);
+  const row = { id: 'uikit-home', app: 'TCGer', title: 'Home' };
+  const { steps: saved } = readFlows(text).flows[0].links[0];
+  assert.match(
+    playwrightTest({ row, steps: saved, site: 'https://x.test/' }),
+    /Total\\s\+\\\$12\\\.50\/i.*toBeVisible/s,
+  );
+  assert.match(maestroFlow({ row, steps: saved }), /- assertVisible:\n {4}text: /);
+});
 test('A recording becomes a workflow', () => {
   const text = flowOfRecording(
     [
@@ -174,7 +204,7 @@ test('A recording becomes a workflow', () => {
   assert.deepEqual(problems, []);
   assert.deepEqual(
     flows[0].screens.map(({ name }) => name),
-    ['Maps', 'Open it', 'Typed'],
+    ['Maps', 'Open it', 'Typed Tide'],
   );
   assert.doesNotMatch(text, /Password/);
 });

@@ -10,4 +10,5 @@ captures/
 .sources/
 .versions/
 .flows/
+.agent/
 __pycache__/

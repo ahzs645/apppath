@@ -32,6 +32,7 @@ A workflow is a set of screens with an arrow for each step between them. Choose 
 
 - Press the name on an arrow, or the next screen. The live phone does that step without starting again.
 - Press the control in the app itself, and the board goes along with it.
+- Point at a screen to see every arrow to and from it. The other screens fade.
 - A state is a screen too, such as "No results". Lines can branch and come back.
 - A step that no longer works says so in its frame.
 
@@ -60,7 +61,7 @@ Search -> No results: type "Search cards or binders" = "zzz"
 Search -> Home: tap "Cancel"
 ```
 
-The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter`, `press Escape`, `tap at 50% 40%` and `scroll down 400`. Join several with `, then `. Write `#2` after a name for the second control with that name. To put a workflow on the site, save it in [flows](board/flows) and run `npm run pictures -- --match '^flow-'`.
+The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter`, `press Escape`, `tap at 50% 40%`, `scroll down 400` and `see "text"`, which checks that the text is there. Join several with `, then `. Write `#2` after a name for the second control with that name. To put a workflow on the site, save it in [flows](board/flows) and run `npm run pictures -- --match '^flow-'`.
 
 ## Notes
 

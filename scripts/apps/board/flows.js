@@ -36,6 +36,7 @@ export function writeStep(step) {
   if (name && (step.do === 'tap' || step.do === 'hold')) return step.do + ' ' + which;
   if (step.do === 'type' && !step.secret) return `type ${name ? which + ' ' : ''}= ${quote(step.text)}`;
   if (step.do === 'key') return 'press ' + step.key;
+  if (step.do === 'see') return 'see ' + quote(step.text);
   if (step.do === 'tap' && at) return `tap at ${at.map((n) => Math.round(n * 10) / 10 + '%').join(' ')}`;
   return 'do ' + JSON.stringify({ ...rest, ...(name && { name, kind, nth }), ...(at && { at }) });
 }
@@ -59,6 +60,7 @@ const forms = [
       text: JSON.parse(text),
     }),
   ],
+  [new RegExp(`^(?:see|check) (${quoted})$`, 'i'), ([, text]) => ({ do: 'see', text: JSON.parse(text) })],
   [
     /^press (enter|return|escape)$/i,
     ([, key]) => ({ do: 'key', key: /esc/i.test(key) ? 'Escape' : 'Enter' }),
@@ -100,7 +102,7 @@ export function readSteps(text) {
         // It is not JSON.
       }
       if (!step || step.secret) break;
-      if (step.name || step.do === 'key' || step.do === 'type') delete step.at;
+      if (step.name || ['key', 'type', 'see'].includes(step.do)) delete step.at;
       if (!step.kind) delete step.kind;
       delete step.wait;
       return step;
@@ -163,7 +165,10 @@ export const writeFlow = ({ name, start, links }) =>
   `=== Flow: ${name}\n=== Start: ${start}\n` +
   links.map(({ from, to, steps }) => `${from} -> ${to}: ${steps.map(writeStep).join(', then ')}\n`).join('');
 
-export const sayLink = ({ steps }) => {
+export const sayLink = ({ steps: all }) => {
+  const does = all.filter((step) => step.do !== 'see');
+  if (!does.length) return 'Check';
+  const steps = does;
   const step = steps.at(-1);
   const more = steps.length > 1 ? ` + ${steps.length - 1}` : '';
   if (step.name && step.do !== 'type') return `${step.do === 'hold' ? 'Hold' : 'Tap'} “${step.name}”` + more;
@@ -241,10 +246,18 @@ export function flowOfRecording(steps, { name, start, first }) {
   };
   for (const { wait, ...step } of cleanSteps(steps)) {
     if (step.secret) continue;
+    // A check belongs to the screen that is there by then.
+    if (step.do === 'see' && !waiting.length && links.length) {
+      links.at(-1).steps.push(step);
+      continue;
+    }
     waiting.push(step);
     if (['tap', 'hold', 'drag'].includes(step.do)) go(step.name || 'After a ' + step.do);
   }
-  if (waiting.length) go(waiting.at(-1).do === 'type' ? 'Typed' : 'Scrolled');
+  if (waiting.length) {
+    const { do: did, text } = waiting.findLast((step) => step.do !== 'see') || {};
+    go(did === 'type' ? 'Typed ' + text : did === 'scroll' ? 'Scrolled' : 'Next screen');
+  }
   return writeFlow({ name, start, links });
 }
 
@@ -267,9 +280,28 @@ export const requestFlows = ({ app, view, title, idea, link, folder }) =>
     'Rules:',
     '- One line for each arrow. The first line starts at the view above. A screen keeps its name wherever it comes back, so lines can branch and return.',
     '- A state is a screen too, such as "No results" or "Saved".',
-    '- Steps: tap "name", hold "name", type "field" = "text", press Enter, press Escape, scroll down 400. Join several with ", then ".',
+    '- Steps: tap "name", hold "name", type "field" = "text", press Enter, press Escape, scroll down 400, see "text". Join several with ", then ".',
+    '- see "text" checks that this text is on the screen. End each line that matters with one, so that the workflow is also a test.',
     '- A name is what VoiceOver would read: the accessibility label, or else the text on the control. Add #2 for the second one with that name.',
     'AppPath goes through every step in the running app and shows the ones that fail.',
+  ].join('\n');
+
+// A recording knows what was pressed, but not what for. An agent can say that.
+export const requestNames = ({ app, text, link, folder }) =>
+  [
+    `I recorded what I did in ${app} in AppPath. Turn it into a workflow that a person can read, which is also a test.`,
+    `The recording: ${link}`,
+    '',
+    text,
+    'What to change:',
+    '- Name the workflow for what the person wants to get done, and each screen for what it is, such as "Search" or "Binder created".',
+    '- Join steps that belong together in one line with ", then ".',
+    '- After each step that matters, add see "text" with a short text that is on the screen only if it worked. If you have the AppPath tools, go through the steps and read it there. Otherwise read the code.',
+    '- Keep the steps themselves and their order. The order of names is: first screen -> next screen: steps.',
+    '',
+    folder
+      ? `Write the answer to a new file in ${folder} that ends in .txt, in the same form as above.`
+      : 'Answer in the same form as above. I will paste it into AppPath.',
   ].join('\n');
 
 // Kept in this browser. `file` names one that an agent saved on this computer.

@@ -137,6 +137,7 @@ export const viewerFiles = [
   'programs.js',
   'ride.js',
   'feedback.js',
+  'film.js',
   'settings.js',
   'tools.js',
   'recorder.js',

@@ -94,8 +94,13 @@
           <button id="board-out" aria-label="Zoom out">−</button>
           <output id="board-zoom"></output>
           <button id="board-in" aria-label="Zoom in">+</button>
+          <small id="board-arrows"></small>
           <button id="take-pictures" hidden></button>
         </div>
+      </div>
+      <div id="live-bar" hidden>
+        <span id="live-dot"></span><b id="live-name"></b><span id="live-note"></span>
+        <button id="live-check" aria-pressed="false">Add a check</button><button id="live-stop">Stop</button>
       </div>
       <p id="message" role="status" hidden></p>
     </section>
@@ -184,9 +189,11 @@
         <div class="tool-actions">
           <button class="tool-button main" id="record">Record</button>
           <button class="tool-button" id="replay">Play</button>
+          <button class="tool-button" id="add-check" aria-pressed="false" hidden>Add a check</button>
+          <button class="tool-button" id="save-video" hidden>Save a video</button>
         </div>
         <p id="record-note" role="status"></p>
-        <p id="record-help">Record what you do on the phone, then play it back, share it or save it as a test.</p>
+        <p id="record-help">Record what you do on the phone, then play it back, share it or save it as a test. A check looks for a text on the screen.</p>
         <ol id="steps"></ol>
         <p id="typed-note">The text you typed is part of the link and the tests.</p>
         <div class="tool-actions" id="share">
@@ -194,6 +201,7 @@
           <button class="tool-button" id="save-playwright">Save Playwright test</button>
           <button class="tool-button" id="save-maestro">Save Maestro flow</button>
           <button class="tool-button" id="save-flow">Save as a workflow</button>
+          <button class="tool-button" id="name-steps">Let your agent name it</button>
         </div>
         <div id="flows">
           <h3>Workflows</h3>

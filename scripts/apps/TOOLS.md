@@ -63,8 +63,14 @@ These show what the setting is for, but are estimates:
 
 - **Copy link** puts the steps after the `#` of the address, which browsers do not send to a server. Someone who opens the link sees the steps first. Nothing runs until they press Play.
 - **Save Playwright test** writes a test for this site. Any number in a name matches any other, because counts and prices change.
+- A red bar on the stage shows the time and the number of steps, with **Stop**.
+- **Add a check** and then a click on a text of the phone checks for that text at this point. It is a step like the others: a replay stops if the text is missing, and the saved tests look for it.
+- ▸ beside a step does only that step, and × removes it.
+- **Save a video** plays the steps and records only the phone, with its touches. The browser asks for permission first. It works in Chrome and Edge on a computer.
+- **Let your agent name it** copies the steps with a request for a workflow with clear names and checks.
 - **Save Maestro flow** writes a flow for the iPhone app. It starts at the app's first screen, so add the steps that lead to the recorded view.
 - Text that you type is part of the link and the tests. A password is never recorded.
+- With [hot reload](HOT-RELOAD.md) running, you can [watch your agent](AGENT.md#watch-it) use the app here.
 - Taps inside a frame of its own, such as the campus floor map and the ski ride, are not recorded.
 
 ## Code

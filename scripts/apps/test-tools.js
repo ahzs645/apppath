@@ -109,7 +109,9 @@ const parts = {
     await page.waitForTimeout(1300);
     const after = await phoneOf(page).locator('#app').innerText();
     await page.click('#record');
-    assert.deepEqual(await page.locator('#steps li').allInnerTexts(), ['Tap “First editions”']);
+    assert.deepEqual(await page.locator('#steps li > :first-child').allInnerTexts(), [
+      'Tap “First editions”',
+    ]);
     await page.click('#replay');
     await result(page);
     await page.waitForTimeout(1300);
@@ -140,7 +142,7 @@ const parts = {
     await field.pressSequentially('river');
     await page.waitForTimeout(400);
     await page.click('#record');
-    const steps = await page.locator('#steps li').allInnerTexts();
+    const steps = await page.locator('#steps li > :first-child').allInnerTexts();
     assert.deepEqual(steps[0], 'Scroll down');
     assert.deepEqual(steps[1], 'Tap “Saved”');
     assert.equal(steps.at(-1), 'Type “river”');
@@ -159,7 +161,7 @@ const parts = {
     assert(await phoneOf(other).getByText('Around town').first().isVisible());
     const theirs = phoneOf(other).getByPlaceholder('Search favourites and downloads');
     assert.equal(await theirs.inputValue(), '');
-    assert.deepEqual(await other.locator('#steps li').allInnerTexts(), steps);
+    assert.deepEqual(await other.locator('#steps li > :first-child').allInnerTexts(), steps);
     await other.click('#replay');
     await result(other);
     assert.equal(await theirs.inputValue(), 'river');

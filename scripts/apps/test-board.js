@@ -123,6 +123,99 @@ const checks = {
     assert.equal(await page.getByRole('button', { name: 'Two ways', exact: true }).count(), 0);
     await page.context().close();
   },
+  // Pointing at a screen shows all of its arrows.
+  async points() {
+    const page = await open('flow-tcger-app-map-home');
+    await page.locator('#group').selectOption({ label: 'Workflow: App map' });
+    await rest(page);
+    assert.match(await page.locator('#board-arrows').innerText(), /^\+\d+ arrows/);
+    const over = () => page.locator('.arrows.over path[marker-end]').count();
+    const before = await over();
+    await frame(page, 'flow-tcger-app-map-add-card').hover();
+    await page.locator('.frame[data-aside]').first().waitFor();
+    assert.notEqual(await over(), before);
+    await page.mouse.move(420, 700);
+    await page.waitForFunction(() => !document.querySelector('.frame[data-aside]'));
+    assert.equal(await over(), before);
+    await page.context().close();
+  },
+  // Record with a check, change the steps, and film it.
+  async records() {
+    const page = await open('uikit-home', { query: 'clock=test', acceptDownloads: true });
+    const app = page.frameLocator('#phone iframe');
+    const press = async (name) => {
+      const spot = await app.getByRole('button', { name }).boundingBox();
+      await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+    };
+    await page.locator('#open-tools').click();
+    await page.locator('#tab-record').click();
+    await page.locator('#record').click();
+    await page.locator('#live-bar').waitFor();
+    await press('Search Cards');
+    await app.getByText('Trade binder').first().waitFor();
+    await rest(page);
+    assert.match(await page.locator('#live-note').innerText(), /^0:\d\d · 1 step$/);
+    await page.locator('#live-check').click();
+    const words = await app.getByText('Trade binder').first().boundingBox();
+    await page.mouse.click(words.x + 8, words.y + words.height / 2);
+    await page.locator('#steps li', { hasText: /Check that “.*Trade binder/ }).waitFor();
+    await press('Cancel');
+    await page.locator('#live-stop').click();
+    assert.equal(await page.locator('#steps li').count(), 3);
+    assert.equal(await page.locator('#live-bar').isVisible(), false);
+    // Without the last step it ends on the search screen.
+    await page.getByRole('button', { name: /^Remove step 3/ }).click();
+    await page.getByRole('button', { name: /^Do only step 2/ }).click();
+    await page
+      .locator('#record-note', { hasText: /^Step 2: “.*Trade binder.*” is not on the screen/ })
+      .waitFor();
+    await page.locator('#replay').click();
+    await page.locator('#panel-record[data-result=done]').waitFor({ timeout: 40000 });
+    // The agent gets the steps, and the workflow keeps the check.
+    await page.locator('#name-steps').click();
+    await page.waitForFunction(() => navigator.clipboard.readText().then((text) => /see "/.test(text)));
+    await page.locator('#save-flow').click();
+    await page.waitForFunction(() => location.hash.startsWith('#flow-my-'));
+    await page.context().close();
+  },
+  // The viewer does what an agent does, but only after a person agrees.
+  async watches() {
+    const page = await open('uikit-settings', { query: 'clock=test' });
+    const news = (id, steps) =>
+      page.evaluate((detail) => dispatchEvent(new CustomEvent('apppath-agent', { detail })), {
+        id,
+        view: 'uikit-home',
+        steps,
+        time: Date.now(),
+      });
+    const steps = [
+      { do: 'tap', name: 'Collections' },
+      { do: 'tap', name: 'New Binder' },
+      { do: 'type', name: 'Binder Name', text: 'By an agent' },
+    ];
+    await news('a', steps.slice(0, 1));
+    await rest(page);
+    assert.match(page.url(), /#uikit-settings$/, 'It took the phone without asking');
+    await page.locator('#message button', { hasText: 'Watch' }).click();
+    await at(page, 'uikit-home');
+    await page.locator('#live-bar[data-who=agent]').waitFor();
+    const app = page.frameLocator('#phone iframe');
+    await app.getByRole('button', { name: 'New Binder' }).waitFor();
+    await news('a', steps);
+    await page.waitForFunction(() =>
+      [...document.querySelector('#phone iframe').contentDocument.querySelectorAll('input')].some(
+        ({ value }) => value === 'By an agent',
+      ),
+    );
+    await page.locator('#live-note', { hasText: 'By an agent' }).waitFor();
+    // Another view of the same agent is followed too.
+    await news('b', [{ do: 'tap', name: 'Search Cards' }]);
+    await app.getByText('Trade binder').first().waitFor();
+    await page.locator('#live-note', { hasText: 'Search Cards' }).waitFor();
+    await page.locator('#live-stop').click();
+    await page.locator('#live-bar').waitFor({ state: 'hidden' });
+    await page.context().close();
+  },
   // Play a frame, use the app in it, and go on to another one.
   async plays() {
     const page = await open('uikit-home');

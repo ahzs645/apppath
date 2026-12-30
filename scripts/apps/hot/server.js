@@ -223,11 +223,12 @@ function instantChanged(path) {
 
 // A coding agent can leave versions of a screen here for the viewer to show.
 // The same for workflows.
-const agentFolders = ['.versions', '.flows'];
+// What the agent does in the app right now is in .agent.
+const agentFolders = ['.versions', '.flows', '.agent'];
 const agentFiles = () =>
   agentFolders.flatMap((folder) =>
     readdirSync(folder)
-      .filter((name) => name.endsWith('.txt'))
+      .filter((name) => name.endsWith(folder === '.agent' ? '.json' : '.txt'))
       .map((file) => ({ folder, file, text: readFileSync(join(folder, file), 'utf8') })),
   );
 let agentWaiting;

@@ -15,6 +15,7 @@ const make = (tag, className, text) => {
 };
 
 export function createBoard({ stage, pictures, still, sizeOf, settings, play, moved, marked, pins }) {
+  const $ = (id) => document.getElementById(id);
   const sheet = make('div');
   sheet.id = 'sheet';
   sheet.hidden = true;
@@ -33,8 +34,34 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
   const chosen = new Set();
   const camera = { x: 0, y: 0, z: 0.3 };
 
+  // Pointing at a screen of a workflow shows its arrows and fades the rest.
+  let pointed;
+  function drawArrows() {
+    const hidden = arrows.draw(places, size, current, pointed);
+    $('board-arrows').textContent = hidden ? `+${hidden} arrows when you point at a screen` : '';
+  }
+  function point(row) {
+    if (row === pointed) return;
+    pointed = row;
+    const near = new Set(row && [row.id, ...row.links.map(({ to }) => to)]);
+    for (const [id, node] of nodes) {
+      const other = places.get(id).row;
+      const linked = near.has(id) || other.links?.some(({ to }) => to === row?.id);
+      node.toggleAttribute('data-aside', !!row && !linked);
+    }
+    drawArrows();
+  }
+  stage.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'touch' || event.buttons) return;
+    const node = event.target.closest('.frame');
+    if (node) return point(places.get(node.dataset.id)?.row.links && places.get(node.dataset.id).row);
+    if (!event.target.closest('.arrow-label')) point(undefined);
+  });
+  stage.addEventListener('pointerleave', () => point(undefined));
+
   // The sheet
   function lay() {
+    pointed = undefined;
     size = sizeOf();
     const groups = [];
     for (const row of rows) {
@@ -53,7 +80,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
         return label;
       }),
     );
-    arrows.draw(places, size, current);
+    drawArrows();
   }
   function build({ row, x, y }) {
     const node = make('button', 'frame');
@@ -398,7 +425,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
       current = row;
       if (!on) return;
       mark();
-      arrows.draw(places, size, current);
+      drawArrows();
       const frame = places.get(row.id);
       if (frame && !flight && !inSight(frame)) fly(middleOf(box(frame), clamp(camera.z, 0.2, full())));
       else update();
@@ -416,7 +443,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
       follow();
     },
     repaint(row) {
-      if (on && row.links) arrows.draw(places, size, current);
+      if (on && row.links) drawArrows();
       const node = nodes.get(row.id);
       if (node) {
         draw(node, row);

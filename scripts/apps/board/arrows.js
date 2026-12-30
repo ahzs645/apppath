@@ -3,6 +3,20 @@
 const svg = 'http://www.w3.org/2000/svg';
 const few = 14;
 
+// Right angles with round corners, so that ways from one screen share a line.
+function tidyPath(from, to, [width, height]) {
+  const [sx, sy, ex, ey] = [from.x + width, from.y + height / 2, to.x - 14, to.y + height / 2];
+  const middle = [ex - 200, ey];
+  if (sy === ey) return { d: `M${sx} ${sy}H${ex}`, middle, start: [sx, sy] };
+  const turn = sx + 90;
+  const r = 40 * Math.sign(ey - sy);
+  return {
+    d: `M${sx} ${sy}H${turn - 40}Q${turn} ${sy} ${turn} ${sy + r}V${ey - r}Q${turn} ${ey} ${turn + 40} ${ey}H${ex}`,
+    middle,
+    start: [sx, sy],
+  };
+}
+
 export function arrowPath(from, to, [width, height], start) {
   const at = start ? [from.x + (width * start[0]) / 100, from.y + (height * start[1]) / 100] : undefined;
   const right = to.x > from.x + width,
@@ -44,7 +58,8 @@ export function createArrows(sheet, { startsOf }) {
   const line = (link, name, places, size) => {
     const [from, to] = [places.get(link.from), places.get(link.to)];
     if (!from || !to || from === to) return undefined;
-    const path = arrowPath(from, to, size, startsOf(from.row)?.[link.to]);
+    const tidy = name === 'under' && to.row.parentId === link.from && to.x > from.x + size[0];
+    const path = tidy ? tidyPath(from, to, size) : arrowPath(from, to, size, startsOf(from.row)?.[link.to]);
     const el = document.createElementNS(svg, 'g');
     const curve = document.createElementNS(svg, 'path');
     curve.setAttribute('d', path.d);
@@ -59,7 +74,10 @@ export function createArrows(sheet, { startsOf }) {
     return { el, path, link };
   };
   return {
-    draw(places, size, current) {
+    // Pointing at a screen shows every arrow to and from it.
+    draw(places, size, live, pointed) {
+      const current = pointed || live;
+      let hidden = 0;
       const rows = [...places.values()].map(({ row }) => row).filter(({ links }) => links);
       const groups = Map.groupBy ? Map.groupBy(rows, ({ group }) => group) : new Map();
       if (!Map.groupBy)
@@ -72,8 +90,9 @@ export function createArrows(sheet, { startsOf }) {
         for (const link of links) {
           // On a large map only the shortest ways are always there.
           const shortest = places.get(link.to)?.row.parentId === link.from;
-          if (link.from === current?.id) front.push([link, true]);
+          if (link.from === current?.id || (pointed && link.to === pointed.id)) front.push([link, true]);
           else if (small || shortest) base.push([link, small]);
+          else hidden++;
         }
       }
       const make = (list, name) =>
@@ -93,7 +112,7 @@ export function createArrows(sheet, { startsOf }) {
           button.textContent = link.label;
           button.dataset.to = link.to;
           button.dataset.from = link.from;
-          if (link.from === current?.id) button.dataset.on = '';
+          if (link.from === current?.id || (pointed && link.to === pointed.id)) button.dataset.on = '';
           // The names of the live screen's arrows are beside the phone, so that
           // each is in reach. The others are where their arrow ends. Those that
           // would cover each other go one under the other.
@@ -111,6 +130,7 @@ export function createArrows(sheet, { startsOf }) {
       );
       sheet.prepend(under);
       sheet.append(over, labels);
+      return hidden;
     },
   };
 }
