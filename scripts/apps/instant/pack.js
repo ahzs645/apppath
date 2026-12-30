@@ -1,5 +1,4 @@
 // The instant preview's page and the Swift source it draws.
-import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -73,6 +72,7 @@ export async function buildInstant(site) {
   if (!existsSync(join(out, 'engine.wasm.gz')))
     return console.log('No instant preview. See instant/build.sh');
   mkdirSync(out, { recursive: true });
+  const { build } = await import('esbuild');
   await build({ ...pageBundle, outfile: join(out, 'phone.js') });
   copyFileSync(join(here, 'page/index.html'), join(out, 'index.html'));
   rmSync(join(out, 'source.json.gz'), { force: true });

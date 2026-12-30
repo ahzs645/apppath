@@ -276,3 +276,20 @@ const lower = 1;
   assert.equal(hook.name, 'useThing');
   assert.equal(plain.hooks, '');
 });
+
+test('The deployment can check the site without npm packages', () => {
+  const seen = new Set();
+  const read = (url) => {
+    if (seen.has(url.href)) return;
+    seen.add(url.href);
+    if (!/\.[cm]?js$/.test(url.pathname)) return;
+    for (const [, name] of readFileSync(url, 'utf8').matchAll(
+      /^(?:import|export|\})[^;]*?from '([^']+)'/gm,
+    )) {
+      assert.match(name, /^(?:node:|\.)/, url.pathname + ' loads ' + name);
+      if (name[0] === '.') read(new URL(name, url));
+    }
+  };
+  read(new URL('../scripts/apps/views/check-site.js', import.meta.url));
+  assert(seen.size > 4);
+});

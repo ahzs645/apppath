@@ -1,6 +1,5 @@
 // This build has no dependency on dist/new, device captures or account data.
 // The public phone loads real app routes. Only reviewed IDs select a shortcut.
-import { buildSync } from 'esbuild';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -167,7 +166,9 @@ export const solidBundle = {
   external: ['./bend.js', './fold.js'],
 };
 
-export function buildViews(site) {
+// Loads esbuild here, because the deployment reads this file without packages.
+export async function buildViews(site) {
+  const { buildSync } = await import('esbuild');
   const rows = catalogue({ instant: hasInstant(site), android: hasAndroid(site) });
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
