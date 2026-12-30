@@ -99,21 +99,26 @@ export function arrowPath(from, to, size, start, lane = 0, arrival = 0, frames =
   // Back up, or to a screen in the same row: into the side of the other screen.
   const onRight = to.x + width / 2 > from.x + width / 2;
   const enter = [onRight ? to.x - 12 : to.x + width + 12, to.y + height * 0.5 + arrival];
-  const first = exit
-    ? [exit.channel, exit.y]
-    : [onRight ? from.x + width + 8 : from.x - 8, from.y + height * 0.5];
+  // First up the gap beside the phone, so that it does not cross it.
+  const up = exit && to.y + height < from.y;
+  const first = up
+    ? [exit.channel, from.y - 40]
+    : exit
+      ? [exit.channel, exit.y]
+      : [onRight ? from.x + width + 8 : from.x - 8, from.y + height * 0.5];
   const bend = Math.max(90, Math.abs(enter[0] - first[0]) * 0.4);
   const turn = [
     first,
-    [first[0] + (exit ? side : onRight ? 1 : -1) * bend, first[1]],
+    up ? [first[0], first[1] - 160] : [first[0] + (exit ? side : onRight ? 1 : -1) * bend, first[1]],
     [enter[0] + (onRight ? -bend : bend), enter[1]],
     enter,
   ];
+  const lead = up ? out(first[1]) : exit ? `M${exit.x} ${exit.y}H${exit.channel}` : `M${first.join(' ')}`;
   return {
     ...base,
     start: base.start || first,
-    d: (exit ? `M${exit.x} ${exit.y}H${exit.channel}` : `M${first.join(' ')}`) + say(turn),
-    middle: curveAt(turn, 0.72),
+    d: lead + say(turn),
+    middle: curveAt(turn, 0.6),
     aside: true,
   };
 }
