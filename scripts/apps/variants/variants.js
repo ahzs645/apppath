@@ -231,8 +231,11 @@ $('restart').onclick = open;
 const response = await fetch('../views/catalogue.json').catch(() => undefined);
 if (!response?.ok) tell('The list of views could not be loaded. Reload the page.');
 else {
-  // The long ride downloads its own simulator and needs a phone to itself.
-  const rows = (await response.json()).filter(({ id }) => !id.startsWith('ski-last-spike'));
+  // The long ride downloads its own simulator and needs a phone to itself. Most
+  // of the settings here are for an iPhone.
+  const rows = (await response.json()).filter(
+    ({ id, app }) => app !== 'Android' && !id.startsWith('ski-last-spike'),
+  );
   const groups = Map.groupBy ? Map.groupBy(rows, (r) => r.app + ' · ' + r.group) : new Map([['Views', rows]]);
   for (const [label, list] of groups) {
     const group = document.createElement('optgroup');
