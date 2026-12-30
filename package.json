@@ -72,6 +72,7 @@
     "test:map-trails": "node scripts/apps/test-map-trails.js",
     "test:ios-scroll": "node scripts/apps/test-ios-scroll.js",
     "test:ios-motion": "node scripts/apps/test-ios-motion.js",
+    "frames": "node scripts/apps/motion-frames.js",
     "test:effects": "node scripts/apps/test-effects.js",
     "test:playground": "node scripts/apps/test-playground.js",
     "test:atlas": "node scripts/apps/test-atlas.js",

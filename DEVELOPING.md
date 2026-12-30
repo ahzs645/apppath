@@ -1,6 +1,6 @@
 # Work on AppPath
 
-For changing AppPath itself. To use it on your app, start with [local use](scripts/apps/LOCAL.md).
+For changing AppPath itself. Coding agents start at [AGENTS.md](AGENTS.md), which [CLAUDE.md](CLAUDE.md) passes on to Claude Code. For looks and animations there is [a guide of its own](scripts/apps/DESIGN.md). To use it on your app, start with [local use](scripts/apps/LOCAL.md).
 
 ## Set up
 

@@ -22,6 +22,7 @@ Added on December 30, 2026, after everything below. Not on the public site yet.
 | Notes                | Several notes on parts of the app, with pins, copied together for your coding agent.                   | [Notes](scripts/apps/BOARD.md#notes)                   |
 | Versions of a screen | Your own agent writes two or three versions of a TCGer screen, and you use them side by side.          | [Versions](scripts/apps/BOARD.md#versions-of-a-screen) |
 | Compare two versions | Any two versions of TCGer, screen by screen: what changed, marked and in words. Nothing is built.      | [Compare](scripts/apps/COMPARE.md)                     |
+| Animation frames     | `npm run frames` shows an animation as a row of pictures, with the place of each moving part.          | [Design](scripts/apps/DESIGN.md#see-an-animation)      |
 
 ## PGMaps of late December, drawn as on a phone
 
