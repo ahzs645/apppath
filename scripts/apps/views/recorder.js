@@ -16,7 +16,8 @@ const round = (n) => Math.round(n * 100) / 100;
 const point = (view, x, y) => [round((100 * x) / view.innerWidth), round((100 * y) / view.innerHeight)];
 const place = (view, [x, y]) => [(x * view.innerWidth) / 100, (y * view.innerHeight) / 100];
 const named = ({ kind, name, nth }) => ({ kind, name, ...(nth && { nth }) });
-const secret = (el) => el.type === 'password' || /password|one-time-code|cc-/.test(el.autocomplete || '');
+export const isSecret = (el) =>
+  el.type === 'password' || /password|one-time-code|cc-/.test(el.autocomplete || '');
 
 // The smallest named control under a point. UIKitWeb draws on a canvas and
 // lays its controls over it without taking touches, so look by position too.
@@ -187,7 +188,7 @@ export function createRecorder(onstep = () => {}) {
         do: 'type',
         // A field's name can be the text in it. Keep the first one.
         ...(again ? named(typed) : item ? named({ ...item, name: fieldName(el, item) }) : {}),
-        ...(secret(el) ? { secret: true } : { text: el.value.slice(0, 500) }),
+        ...(isSecret(el) ? { secret: true } : { text: el.value.slice(0, 500) }),
       };
       Object.defineProperty(step, 'target', { value: el });
       typed = add(step, again ? typed : undefined);
@@ -209,6 +210,19 @@ export function createRecorder(onstep = () => {}) {
   };
 }
 const fieldName = (el, item) => el.getAttribute('aria-label') || el.placeholder || item.name;
+
+// The field that a step types into. Without a name it is the one with the cursor.
+export function fieldOf(doc, step) {
+  const items = readScreen(doc).filter(({ el }) => /^(?:input|textarea)$/.test(el.localName));
+  return (
+    items.filter((item) => fieldName(item.el, item) === step.name)[step.nth || 0]?.el ||
+    (step.name &&
+      items.filter((item) => fieldName(item.el, item).toLowerCase().includes(step.name.toLowerCase()))[
+        step.nth || 0
+      ]?.el) ||
+    items.find(({ el }) => el === doc.activeElement)?.el
+  );
+}
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 async function until(check, ms) {
@@ -376,18 +390,7 @@ export async function perform(frame, step, { patience = 8000, fingers = false } 
     }
   } else if (step.do === 'type') {
     if (step.secret) return 'Type the password on the phone, then continue.';
-    const field = () => {
-      const items = readScreen(doc).filter(({ el }) => /^(?:input|textarea)$/.test(el.localName));
-      return (
-        items.filter((item) => fieldName(item.el, item) === step.name)[step.nth || 0]?.el ||
-        (step.name &&
-          items.filter((item) => fieldName(item.el, item).toLowerCase().includes(step.name.toLowerCase()))[
-            step.nth || 0
-          ]?.el) ||
-        items.find(({ el }) => el === doc.activeElement)?.el
-      );
-    };
-    const el = await until(field, patience);
+    const el = await until(() => fieldOf(doc, step), patience);
     if (!el) return 'Could not find the field “' + (step.name || '') + '”.';
     const lift = fingers && (await showFinger(frame, el));
     if (lift) lift();
@@ -407,12 +410,17 @@ export async function perform(frame, step, { patience = 8000, fingers = false } 
   return undefined;
 }
 
-export async function replay(frame, steps, { signal, onstep = () => {}, quick = false } = {}) {
+// `around` does the step, and can look at the phone before and after it.
+export async function replay(
+  frame,
+  steps,
+  { signal, onstep = () => {}, quick = false, around = (step, act) => act() } = {},
+) {
   for (const [i, step] of steps.entries()) {
     await pause(quick ? 250 : Math.max(350, Math.min(step.wait || 0, 2500)));
     if (signal?.aborted || !frame.isConnected) return { done: false, stopped: true, at: i };
     onstep(i, step);
-    const problem = await perform(frame, step, { fingers: !quick });
+    const problem = await around(step, () => perform(frame, step, { fingers: !quick }));
     if (problem) return { done: false, problem, at: i };
   }
   return { done: true };

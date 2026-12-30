@@ -1,6 +1,7 @@
 // This build has no dependency on dist/new, device captures or account data.
 // The public phone loads real app routes. Only reviewed IDs select a shortcut.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,6 +178,39 @@ export const boardFiles = [
   'versions.js',
 ];
 export const variantFiles = ['index.html', 'variants.css', 'variants.js'];
+export const runFiles = [
+  'index.html',
+  'run.css',
+  'page.js',
+  'show.js',
+  'one-file.js',
+  'words.js',
+  'issue.js',
+  'scrub.js',
+  'format.js',
+  'mask.js',
+  'record.js',
+  'phone.js',
+  'replay.js',
+  'store.js',
+];
+// A run says which code the site was built from.
+function builtFrom() {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  try {
+    const changed = git('status', '--porcelain', '--untracked-files=no', '--', '.', '../../..') !== '';
+    return { commit: git('rev-parse', 'HEAD'), ...(changed && { changed }) };
+  } catch {
+    return {};
+  }
+}
+export function buildRuns(site) {
+  const dir = join(site, 'lab/run');
+  mkdirSync(dir, { recursive: true });
+  for (const name of runFiles) copyFileSync(join(root, '../run', name), join(dir, name));
+  copyFileSync(join(root, '../licenses/atlas-loop.txt'), join(dir, 'atlas-loop-LICENSE.txt'));
+  writeFileSync(join(dir, 'site.json'), JSON.stringify(builtFrom()) + '\n');
+}
 
 // The solid phone is the only part with a library in it.
 export const solidBundle = {
@@ -209,6 +243,7 @@ export async function buildViews(site) {
   mkdirSync(join(site, 'lab/board'), { recursive: true });
   for (const name of boardFiles) copyFileSync(join(root, '../board', name), join(site, 'lab/board', name));
   writeFileSync(join(site, 'lab/board/flows.txt'), flowText());
+  buildRuns(site);
   packPictures(site, [...rows, ...siteFlowRows(rows)]);
   mkdirSync(join(site, 'lab/pgmaps'), { recursive: true });
   copyFileSync(join(root, '../pgmaps/ride-support.js'), join(site, 'lab/pgmaps/ride-support.js'));

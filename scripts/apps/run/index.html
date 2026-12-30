@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Runs · AppPath</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./run.css" />
+    <script type="module" src="./page.js"></script>
+  </head>
+  <body>
+    <div id="home">
+      <header class="top">
+        <a class="plain" href="../../AppPath-Views.html">‹ Views</a>
+        <h1>Runs</h1>
+        <label class="plain" id="open-file">Open a file<input type="file" id="file" accept=".html,.json" /></label>
+      </header>
+      <div class="lists">
+        <p>A run keeps what was done on the phone, step by step, with the screen before and after it.</p>
+        <section id="mine">
+          <h2>In this browser</h2>
+          <ul class="group"></ul>
+          <p class="none">Record something in <b>Tools</b>, <b>Record</b>, and press <b>Play</b>. The run is then here.</p>
+        </section>
+        <section id="agent">
+          <h2>From your agent</h2>
+          <ul class="group"></ul>
+          <p class="none">No agent server answers at this address. While one runs, its <b>finish_run</b> gives the link to its runs. You can also drop a saved run here.</p>
+        </section>
+      </div>
+    </div>
+    <main id="run" hidden></main>
+    <p id="message" role="status" hidden></p>
+    <noscript>JavaScript is required to look at runs.</noscript>
+  </body>
+</html>
