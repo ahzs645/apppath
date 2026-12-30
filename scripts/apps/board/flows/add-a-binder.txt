@@ -1,0 +1,8 @@
+=== Flow: Add a binder
+=== Start: uikit-home
+Home -> Collections: tap "Collections"
+Collections -> New binder: tap "New Binder"
+New binder -> Colour chosen: tap "Purple"
+Colour chosen -> Ready to create: type "Binder Name" = "Holiday trades"
+Ready to create -> Binder created: tap "Create"
+New binder -> Collections: tap "Cancel"

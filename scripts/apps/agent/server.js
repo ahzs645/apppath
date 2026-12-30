@@ -9,6 +9,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { androids, colourFilters, devices, isSpot, locales, places, timeZones } from '../views/devices.js';
 import { startsAgain, textSizes, usual } from '../views/settings.js';
+import { readFlows, slug, writeFlow } from '../board/flows.js';
 import { format, readVersions } from '../board/versions.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
@@ -66,6 +67,9 @@ const start = () =>
   }));
 
 let opened;
+// What was done since the last marked screen, and the workflows of this session.
+let walk = { steps: [] };
+const flows = new Map();
 const settings = { ...usual };
 async function phone() {
   const all = await start();
@@ -95,6 +99,7 @@ async function openView(id) {
   await page.goto(url.href);
   await page.locator('#state[data-phase=ready],#state[data-phase=manual]').waitFor({ timeout: 90000 });
   opened = row;
+  walk = { start: id, steps: [] };
   const state = await page.locator('#state').innerText();
   return `${row.app}, ${row.title} (${state})\n` + (await describe());
 }
@@ -125,6 +130,7 @@ async function perform(step) {
     return perform(document.querySelector('#phone iframe'), value, { patience: 4000 });
   }, step);
   if (problem) throw Error(problem + '\n' + (await describe()));
+  walk.steps.push(step);
   await settle();
   return describe();
 }
@@ -359,6 +365,7 @@ const tools = {
       const [left, top] = x === undefined || y === undefined ? [50, 55] : await inHundredths(x, y);
       await page.mouse.move(box.x + (box.width * left) / 100, box.y + (box.height * top) / 100);
       await page.mouse.wheel(dx, dy);
+      walk.steps.push({ do: 'scroll', at: [left, top], by: [dx, dy] });
       await settle(900);
       return describe();
     },
@@ -383,6 +390,8 @@ const tools = {
       await page.mouse.down();
       await page.mouse.move(...end, { steps: 14 });
       await page.mouse.up();
+      const [first, last] = [await inHundredths(...from), await inHundredths(...to)];
+      walk.steps.push({ do: 'drag', at: first, path: [[...last, 240]] });
       await settle(900);
       return describe();
     },
@@ -446,6 +455,49 @@ const tools = {
         `“${found.label}”, ${found.exact ? 'exact lines' : 'best matches for its words'}\n` +
         found.places.join('\n')
       );
+    },
+  },
+  mark_screen: {
+    description:
+      'Record a workflow while you use the app. Call open_view, then mark_screen for the first screen, then tap, type and scroll, and mark_screen at each new screen or state. Each call draws an arrow from the last marked screen, with the steps between them. Use the name of an earlier screen when you come back to it. To add a branch, open the same view again and mark the first screen again. The person sees the workflow as arrows on the board if the viewer runs from the hot reload server.',
+    input: {
+      flow: text('The name of the workflow, such as Add a binder'),
+      screen: text('A short name for this screen or state, such as No results'),
+    },
+    need: ['flow', 'screen'],
+    async run({ flow: name, screen }) {
+      await phone();
+      const plain = (value) =>
+        value
+          .replaceAll(/[:\n]|->|→/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 60);
+      const [title, here] = [plain(name), plain(screen)];
+      if (!title || !here) throw Error('Give the workflow and the screen a name.');
+      const flow = flows.get(title) || { name: title, start: walk.start, first: here, links: [] };
+      if (flow.start !== walk.start)
+        throw Error(`“${title}” starts from ${flow.start}. Open that view, or use another name.`);
+      if (walk.flow !== title) {
+        // The first mark after opening a view is the first screen.
+        if (walk.steps.length)
+          throw Error('Mark the first screen right after open_view, before you do anything on it.');
+        if (here !== flow.first) throw Error(`The first screen of “${title}” is “${flow.first}”.`);
+        flows.set(title, flow);
+        Object.assign(walk, { flow: title, at: here });
+        return `“${here}” is the first screen of “${title}”.`;
+      }
+      if (!walk.steps.length) throw Error('Nothing was done since the last mark.');
+      if (!flow.links.some(({ from, to }) => from === walk.at && to === here))
+        flow.links.push({ from: walk.at, to: here, steps: walk.steps });
+      Object.assign(walk, { at: here, steps: [] });
+      const answer = writeFlow(flow);
+      const { problems } = readFlows(answer);
+      if (problems.length) throw Error(problems.join('\n'));
+      const folder = join(root, '.flows');
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, slug(title) + '.txt'), answer);
+      return `Saved in .flows/${slug(title)}.txt\n` + answer;
     },
   },
   show_versions: {

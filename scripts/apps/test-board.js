@@ -50,7 +50,79 @@ ${from}
 ${to}
 >>>>>>> REPLACE`;
 
+const flow = `=== Flow: Two ways
+=== Start: uikit-home
+Home -> Search: tap "Search Cards"
+Search -> Home: tap "Cancel"
+Home -> Lost: tap "No such button"
+`;
+const at = (page, id) =>
+  page.waitForFunction(
+    (id) => location.hash === '#' + id && document.querySelector('#state').dataset.phase === 'ready',
+    id,
+  );
+
 const checks = {
+  // Arrows between the screens of a workflow, which the live phone follows.
+  async flows() {
+    const page = await open('flow-tcger-find-a-card-home');
+    await rest(page);
+    await page.locator('#group').selectOption({ label: 'Workflow: Find a card' });
+    await page.waitForFunction(() => document.querySelectorAll('.arrows path[marker-end]').length === 4);
+    await pictured(page, 'flow-tcger-find-a-card-results');
+    // The app goes on without starting again.
+    const started = () =>
+      page.locator('#phone iframe').evaluate((el) => (el.contentWindow.stillHere ||= Math.random()));
+    const first = await started();
+    await page.locator('.arrow-label', { hasText: 'Search Cards' }).click();
+    await at(page, 'flow-tcger-find-a-card-search');
+    await page.frameLocator('#phone iframe').getByText('Trade binder').first().waitFor();
+    assert.equal(await started(), first);
+    await page.locator('.arrow-label', { hasText: 'zzz' }).click();
+    await at(page, 'flow-tcger-find-a-card-no-results');
+    assert.equal(await started(), first);
+    // A press in the app itself moves along the arrow too.
+    await page.goto(
+      new URL('AppPath-Views.html?board=1&clock=test#flow-tcger-find-a-card-search', base).href,
+    );
+    await at(page, 'flow-tcger-find-a-card-search');
+    await rest(page);
+    // The glass of the button lies over its text.
+    const cancel = await page
+      .frameLocator('#phone iframe')
+      .getByRole('button', { name: 'Cancel' })
+      .boundingBox();
+    await page.mouse.click(cancel.x + cancel.width / 2, cancel.y + cancel.height / 2);
+    await at(page, 'flow-tcger-find-a-card-home');
+    await inPlace(page, 'flow-tcger-find-a-card-home');
+    await page.goBack();
+    await at(page, 'flow-tcger-find-a-card-search');
+
+    // Ask an agent, and paste its answer.
+    await page.locator('#open-tools').click();
+    await page.locator('#tab-record').click();
+    await page.locator('#flows summary').click();
+    await page.locator('#flow-idea').fill('Finding things');
+    await page.locator('#flow-ask button').click();
+    await page.waitForFunction(() =>
+      navigator.clipboard.readText().then((text) => /=== Start: uikit-home/.test(text)),
+    );
+    assert.match(await clipboard(page), /Finding things[\s\S]*mark_screen/);
+    await page.locator('#flow-answer').fill(flow);
+    await page.locator('#flow-text button').click();
+    await at(page, 'flow-my-tcger-two-ways-home');
+    // A step that does not work says so in its frame.
+    await page
+      .locator('.frame[data-id="flow-my-tcger-two-ways-lost"] .frame-problem', { hasText: 'No such button' })
+      .waitFor({ timeout: 40000 });
+    await pictured(page, 'flow-my-tcger-two-ways-search');
+    await page.reload();
+    await at(page, 'flow-my-tcger-two-ways-home');
+    await page.getByRole('button', { name: 'Remove Two ways' }).click();
+    await at(page, 'uikit-home');
+    assert.equal(await page.getByRole('button', { name: 'Two ways', exact: true }).count(), 0);
+    await page.context().close();
+  },
   // Play a frame, use the app in it, and go on to another one.
   async plays() {
     const page = await open('uikit-home');
@@ -178,8 +250,9 @@ const checks = {
     await take.waitFor();
     assert.match(await take.innerText(), /^Take \d+ new pictures?$/);
     await take.click();
+    // It opens a phone for each view that is new.
+    await take.waitFor({ state: 'hidden', timeout: 50000 });
     await pictured(page, 'instant-home');
-    await take.waitFor({ state: 'hidden' });
     assert.equal(await page.locator('.picture-phone').count(), 0);
     // They come from this browser after a reload, and the site's own do too.
     const asked = [];

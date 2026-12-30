@@ -22,6 +22,10 @@ import { createCamera } from '../board/camera.js';
 import { createNotes } from '../board/notes.js';
 import { createVersionPanel } from '../board/panel.js';
 import { versionRows } from '../board/versions.js';
+import { createFlowPanel } from '../board/flow-panel.js';
+import { flowRows, ownFlows, readFlows } from '../board/flows.js';
+import { replay } from './recorder.js';
+import { find } from '../atlas/screen.js';
 
 const $ = (id) => document.getElementById(id);
 const small = matchMedia('(max-width:750px)');
@@ -227,6 +231,15 @@ const versionPanel = createVersionPanel({
   folder: () => document.documentElement.dataset.versions,
   around: () => tools.around(),
 });
+const flowPanel = createFlowPanel({
+  rows: () => catalogue,
+  link,
+  tell,
+  open: (id) => navigate(catalogue.find((row) => row.id === id)),
+  changed: flowsChanged,
+  folder: () => document.documentElement.dataset.versions && '.flows',
+  recording: () => tools.recording(),
+});
 tools = createTools({
   settings,
   link,
@@ -287,9 +300,12 @@ board = createBoard({
   still: () => stillness.matches || settings.motion === 'reduce',
   sizeOf: () => phoneSize(settings),
   pins: notes.pins,
-  play(row) {
+  // An arrow also says which screen it comes from.
+  async play(row, from) {
     pause();
-    navigate(row);
+    const start = from && from !== selected?.id && catalogue.find(({ id }) => id === from);
+    if (start) await navigate(start);
+    if (!start || selected === start) navigate(row);
   },
   moved,
   marked(rows) {
@@ -449,18 +465,32 @@ $('chosen').onsubmit = async (event) => {
 $('clear-chosen').onclick = () => board.clear();
 const addKey = (row) =>
   (row.key = normalized([row.title, row.group, row.story, row.id, row.note].filter(Boolean).join(' ')));
-// The agent's versions are more views of the list, for as long as they are kept.
-function versionsChanged(added) {
-  const rows = versionRows(shipped);
-  rows.forEach(addKey);
-  catalogue = [...shipped, ...rows];
+// An agent's versions and workflows are more views of the list, for as long as
+// they are kept.
+let siteFlows = [];
+function allRows() {
+  const rows = [
+    ...shipped,
+    ...flowRows(siteFlows, shipped),
+    ...versionRows(shipped),
+    ...flowRows(ownFlows(), shipped, true),
+  ];
+  for (const row of rows) row.key ||= addKey(row);
+  return rows;
+}
+function rowsChanged(isNew) {
+  catalogue = allRows();
   versionPanel.draw();
+  flowPanel.draw();
   if (!selected) return;
-  if (!added?.length) {
+  const first = isNew && catalogue.find(isNew);
+  if (!first) {
     // The open one can have gone, or can have new code.
     const next =
-      catalogue.find(({ id }) => id === selected.id) || shipped.find(({ id }) => id === selected.of);
-    const same = next === selected || next.stamp === selected.stamp;
+      catalogue.find(({ id }) => id === selected.id) ||
+      shipped.find(({ id }) => id === (selected.of || selected.view?.id)) ||
+      shipped[0];
+    const same = next.id === selected.id && next.stamp === selected.stamp;
     selected = next;
     const section = group.value;
     chooseApp(next.app);
@@ -468,7 +498,6 @@ function versionsChanged(added) {
     filter(true);
     return same ? undefined : navigate(next, 'replace');
   }
-  const first = catalogue.find(({ version }) => version === added[0].key);
   selected = first;
   chooseApp(first.app);
   group.value = first.group;
@@ -476,11 +505,18 @@ function versionsChanged(added) {
   showBoard(true);
   board.overview();
   navigate(first);
-  camera.take(rows.filter((row) => row.group === first.group));
+  camera.take(catalogue.filter((row) => row.group === first.group));
+}
+function versionsChanged(added) {
+  rowsChanged(added?.length && (({ version }) => version === added[0].key));
+}
+function flowsChanged(added) {
+  rowsChanged(added?.length && (({ own, group: name }) => own && name === 'Workflow: ' + added[0].name));
 }
 // The hot reload server has the versions that an agent wrote to its folder.
 addEventListener('apppath-versions', ({ detail }) => {
-  versionsChanged(detail.added);
+  if (detail.flows?.length) flowsChanged(detail.flows);
+  else versionsChanged(detail.added);
   if (detail.problems?.length) tell(detail.problems.join(' '), 9000);
 });
 
@@ -629,19 +665,15 @@ function open(row, preference) {
   tell('');
   phase('loading', 'Opening…');
   takePhone(row);
-  document.title = row.title + ' · ' + row.app + ' · AppPath';
-  $('title').textContent = row.title;
-  $('title').title = row.title;
-  $('context').textContent = row.app + ' / ' + (row.story || row.group);
-  $('context').title = $('context').textContent;
+  nameView(row);
   const iframe = document.createElement('iframe');
-  prepareSwift(iframe, programOf(row));
+  prepareSwift(iframe, programOf(row.view || row));
   prepareRide(iframe, row, preference);
   feedback.clear();
   iframe.appPathFeedback = feedback.send;
   // The hot reload server has new code, which can be a new Swift program.
   iframe.appPathReload = () => {
-    prepareSwift.forget(programOf(row));
+    prepareSwift.forget(programOf(row.view || row));
     tools.resume(row);
   };
   iframe.src = phoneAddress(row, settings, renderer);
@@ -653,7 +685,8 @@ function open(row, preference) {
   phone.prepend(iframe);
   fit();
   tools.opened(iframe, row);
-  versionPanel.opened(row);
+  versionPanel.opened(row.view || row);
+  flowPanel.opened(row);
   showPoster(row);
   board.select(row);
   const started = Date.now();
@@ -661,7 +694,7 @@ function open(row, preference) {
     zoomed,
     watched,
     first = 0;
-  function fail() {
+  function fail(problem) {
     clearInterval(wait);
     phase('manual', 'Check view');
     pause();
@@ -669,11 +702,28 @@ function open(row, preference) {
     tools.failed();
     const wrong = row.version && iframe.contentDocument?.getElementById('status');
     tell(
-      wrong?.dataset.error
-        ? row.title + ' could not be drawn. ' + wrong.textContent
-        : 'The view did not finish opening. Continue in the phone or use Reload.',
+      problem
+        ? problem + ' The steps to “' + row.title + '” stop there.'
+        : wrong?.dataset.error
+          ? row.title + ' could not be drawn. ' + wrong.textContent
+          : 'The view did not finish opening. Continue in the phone or use Reload.',
       6500,
     );
+  }
+  // A screen of a workflow is some steps after the view that it starts from.
+  live = { row, iframe, touched: false };
+  const mine = live;
+  async function arrive() {
+    if (row.steps?.length) {
+      const { done, problem } = await replay(iframe, row.steps, { quick: true });
+      if (live !== mine || !iframe.isConnected) return;
+      if (!done) return fail(problem);
+      await new Promise((next) => setTimeout(next, 450));
+      if (live !== mine) return;
+    }
+    mine.touched = false;
+    settled(row);
+    tools.ready();
   }
   wait = setInterval(() => {
     if (!iframe.isConnected) return;
@@ -688,6 +738,7 @@ function open(row, preference) {
           type,
           (e) => {
             if (e.isTrusted) pause();
+            if (e.isTrusted && !(e.type === 'pointerdown' && watchArrow(e))) live.touched = true;
           },
           { passive: true, capture: true },
         );
@@ -699,7 +750,7 @@ function open(row, preference) {
       doc.addEventListener('keydown', (event) => event.key === 'Escape' && board.on && board.overview());
     }
     if (watched !== doc && tools.documentSeen()) watched = doc;
-    const progress = isVisible(doc, row);
+    const progress = isVisible(doc, row.view || row);
     if (progress === 'manual') return fail();
     if (progress !== 'ready') {
       first = 0;
@@ -708,15 +759,80 @@ function open(row, preference) {
     first ||= Date.now();
     if (Date.now() - first < (row.app === 'PGMaps' ? 1250 : 320)) return;
     clearInterval(wait);
-    phase('ready', row.id.startsWith('instant-') ? 'Estimate' : 'Live');
-    poster.hidden = true;
-    tools.ready();
-    schedule();
+    arrive();
   }, 250);
 }
 
+const settled = (row) => {
+  phase('ready', (row.view || row).id.startsWith('instant-') ? 'Estimate' : 'Live');
+  poster.hidden = true;
+  schedule();
+};
+function nameView(row) {
+  document.title = row.title + ' · ' + row.app + ' · AppPath';
+  $('title').textContent = row.title;
+  $('title').title = row.title;
+  $('context').textContent = row.app + ' / ' + (row.story || row.group);
+  $('context').title = $('context').textContent;
+}
+
+// The phone goes along an arrow without starting again.
+let live = {};
+async function goOn(row, link) {
+  const mine = live;
+  clearTimeout(advance);
+  phase('loading', 'Going on…');
+  mine.row = row;
+  nameView(row);
+  tools.moved(row);
+  flowPanel.opened(row);
+  board.select(row);
+  const { done } = await replay(mine.iframe, link.steps, { quick: true });
+  if (live !== mine || mine.row !== row) return;
+  if (!done) return open(row);
+  await new Promise((next) => setTimeout(next, 450));
+  if (live === mine && mine.row === row) settled(row);
+}
+// Someone pressed the control that an arrow starts from, so the phone is about
+// to be at the next screen.
+function watchArrow({ clientX: x, clientY: y, target }) {
+  const mine = live;
+  if (mine.touched || mine.row !== selected || state.dataset.phase !== 'ready') return false;
+  const doc = target.ownerDocument;
+  const link = selected.links?.find(({ steps }) => {
+    const box =
+      steps.length === 1 && steps[0].do === 'tap' && steps[0].name && find(doc, { nth: 0, ...steps[0] })?.box;
+    return box && x >= box[0] && x <= box[0] + box[2] && y >= box[1] && y <= box[1] + box[3];
+  });
+  const next = link && catalogue.find(({ id }) => id === link.to);
+  if (!next) return false;
+  doc.addEventListener(
+    'pointerup',
+    (event) => {
+      if (Math.hypot(event.clientX - x, event.clientY - y) > 10) return (mine.touched = true);
+      setTimeout(() => {
+        if (live !== mine || mine.row !== selected) return;
+        mine.row = selected = next;
+        if (filtered.includes(next)) highlight(true);
+        history.pushState(null, '', '#' + next.id);
+        nameView(next);
+        tools.moved(next);
+        flowPanel.opened(next);
+        board.select(next);
+      }, 500);
+    },
+    { capture: true, once: true },
+  );
+  return true;
+}
 function navigate(row, mode = 'push') {
   if (!row) return;
+  const link =
+    live.row === selected &&
+    !live.touched &&
+    live.iframe?.isConnected &&
+    state.dataset.phase === 'ready' &&
+    selected?.links?.find(({ to }) => to === row.id);
   const change = selected?.app !== row.app;
   selected = row;
   if (change) {
@@ -727,7 +843,19 @@ function navigate(row, mode = 'push') {
     filter(true);
   } else highlight(true);
   if (mode && location.hash.split('?')[0] !== '#' + row.id) history[mode + 'State'](null, '', '#' + row.id);
+  return link ? goOn(row, link) : opened(row);
+}
+// Until the view is there, or something else opened.
+function opened(row) {
   open(row);
+  const mine = live;
+  return new Promise((done) => {
+    const look = setInterval(() => {
+      if (live === mine && state.dataset.phase === 'loading') return;
+      clearInterval(look);
+      done();
+    }, 100);
+  });
 }
 function followHash() {
   pause();
@@ -825,7 +953,12 @@ try {
   const res = await fetch('./lab/views/catalogue.json');
   if (!res.ok) throw Error('Catalogue unavailable');
   shipped = await res.json();
-  catalogue = [...shipped, ...versionRows(shipped)];
+  // A site without workflows still has its views.
+  siteFlows = await fetch('./lab/board/flows.txt')
+    .then((response) => (response.ok ? response.text() : ''))
+    .then((text) => (text ? readFlows(text).flows : []))
+    .catch(() => []);
+  catalogue = allRows();
   for (const row of catalogue) {
     if (
       !/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit|tcger-android|instant)\/\?/.test(row.url) ||

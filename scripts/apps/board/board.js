@@ -1,6 +1,7 @@
 // All the views of the list on one large sheet, as still pictures. The one that
 // you play is the viewer's own phone, standing in its place on the sheet, so
 // that every tool still works on it.
+import { createArrows } from './arrows.js';
 import { layoutBoard } from './layout.js';
 
 const smallest = 0.02,
@@ -18,6 +19,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
   sheet.id = 'sheet';
   sheet.hidden = true;
   stage.prepend(sheet);
+  const arrows = createArrows(sheet, { startsOf: (row) => pictures.starts(row) });
   let on = false,
     rows = [],
     plan = layoutBoard([], [402, 874]),
@@ -51,6 +53,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
         return label;
       }),
     );
+    arrows.draw(places, size, current);
   }
   function build({ row, x, y }) {
     const node = make('button', 'frame');
@@ -110,7 +113,9 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
         added.push(made);
       }
     }
-    sheet.append(...added);
+    // The live screen's arrows stay on top.
+    const top = sheet.querySelector('.arrows.over');
+    for (const node of added) top.before(node);
     mark();
   }
   function mark() {
@@ -125,6 +130,8 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
     sheet.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${camera.z})`;
     sheet.style.setProperty('--z', camera.z);
     sheet.toggleAttribute('data-far', camera.z * size[0] < 62);
+    sheet.toggleAttribute('data-tight', camera.z < 0.24);
+    sheet.toggleAttribute('data-tiny', camera.z < 0.2);
     fill();
     moved({ ...camera }, true);
     clearTimeout(resting);
@@ -273,6 +280,14 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
       if (!fingers.size) delete stage.dataset.panning;
     });
   sheet.addEventListener('click', (event) => {
+    const label = event.target.closest('.arrow-label');
+    if (label) {
+      if (dragged && event.detail) return;
+      const place = places.get(label.dataset.to);
+      goTo(place.row.id);
+      if (place.row !== current) play(place.row, label.dataset.from);
+      return;
+    }
     const node = event.target.closest('.frame');
     if (!node) return;
     // The pointer can have come up over another screen after a drag.
@@ -383,6 +398,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
       current = row;
       if (!on) return;
       mark();
+      arrows.draw(places, size, current);
       const frame = places.get(row.id);
       if (frame && !flight && !inSight(frame)) fly(middleOf(box(frame), clamp(camera.z, 0.2, full())));
       else update();
@@ -400,6 +416,7 @@ export function createBoard({ stage, pictures, still, sizeOf, settings, play, mo
       follow();
     },
     repaint(row) {
+      if (on && row.links) arrows.draw(places, size, current);
       const node = nodes.get(row.id);
       if (node) {
         draw(node, row);

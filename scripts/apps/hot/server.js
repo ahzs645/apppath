@@ -222,17 +222,20 @@ function instantChanged(path) {
 }
 
 // A coding agent can leave versions of a screen here for the viewer to show.
-const versionFolder = resolve('.versions');
-const versionFiles = () =>
-  readdirSync(versionFolder)
-    .filter((name) => name.endsWith('.txt'))
-    .map((file) => ({ file, text: readFileSync(join(versionFolder, file), 'utf8') }));
-if (instant) {
-  mkdirSync(versionFolder, { recursive: true });
-  let waiting;
-  watch(versionFolder, () => {
-    clearTimeout(waiting);
-    waiting = setTimeout(() => tell({ type: 'versions', app: 'versions', version }), 120);
+// The same for workflows.
+const agentFolders = ['.versions', '.flows'];
+const agentFiles = () =>
+  agentFolders.flatMap((folder) =>
+    readdirSync(folder)
+      .filter((name) => name.endsWith('.txt'))
+      .map((file) => ({ folder, file, text: readFileSync(join(folder, file), 'utf8') })),
+  );
+let agentWaiting;
+for (const folder of agentFolders) {
+  mkdirSync(folder, { recursive: true });
+  watch(folder, () => {
+    clearTimeout(agentWaiting);
+    agentWaiting = setTimeout(() => tell({ type: 'versions', app: 'versions', version }), 120);
   });
 }
 
@@ -336,7 +339,7 @@ const server = createServer((request, response) => {
     return;
   }
   if (path === 'lab/hot/versions.js') return send(versionClient, types['.js']);
-  if (instant && path === 'lab/hot/versions') return send(JSON.stringify(versionFiles()), types['.json']);
+  if (path === 'lab/hot/versions') return send(JSON.stringify(agentFiles()), types['.json']);
   if (path === 'lab/hot/client.js') return send(client, types['.js']);
   const update = path.match(/^lab\/hot\/update\/(\d+)\.js$/);
   if (update) {
@@ -366,7 +369,7 @@ const server = createServer((request, response) => {
       return send('Not found', 'text/plain', 404);
     body = readFileSync(file);
   }
-  if (instant && path === 'AppPath-Views.html')
+  if (path === 'AppPath-Views.html')
     body = body
       .toString()
       .replace('</head>', '<script type="module" src="/lab/hot/versions.js"></script>\n</head>');

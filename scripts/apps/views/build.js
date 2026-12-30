@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sampleScreens } from '../instant/pack.js';
 import { screens as androidScreens } from '../android-ui/screens.js';
-import { packPictures } from '../board/pack.js';
+import { flowText, packPictures, siteFlowRows } from '../board/pack.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -153,10 +153,13 @@ export const viewerFiles = [
   'kotlin-words.json',
 ];
 export const boardFiles = [
+  'arrows.js',
   'board.css',
   'board.js',
   'camera.js',
   'capture.js',
+  'flow-panel.js',
+  'flows.js',
   'keep-canvas.js',
   'layout.js',
   'notes.js',
@@ -191,9 +194,13 @@ export async function buildViews(site) {
   mkdirSync(join(site, 'lab/variants'), { recursive: true });
   for (const name of variantFiles)
     copyFileSync(join(root, '../variants', name), join(site, 'lab/variants', name));
+  // The viewer reads screens with the app map's own code.
+  mkdirSync(join(site, 'lab/atlas'), { recursive: true });
+  copyFileSync(join(root, '../atlas/screen.js'), join(site, 'lab/atlas/screen.js'));
   mkdirSync(join(site, 'lab/board'), { recursive: true });
   for (const name of boardFiles) copyFileSync(join(root, '../board', name), join(site, 'lab/board', name));
-  packPictures(site, rows);
+  writeFileSync(join(site, 'lab/board/flows.txt'), flowText());
+  packPictures(site, [...rows, ...siteFlowRows(rows)]);
   mkdirSync(join(site, 'lab/pgmaps'), { recursive: true });
   copyFileSync(join(root, '../pgmaps/ride-support.js'), join(site, 'lab/pgmaps/ride-support.js'));
   copyFileSync(join(root, 'index.html'), join(site, 'AppPath-Views.html'));

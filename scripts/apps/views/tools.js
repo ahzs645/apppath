@@ -434,6 +434,11 @@ export function createTools({
       tell('Copy the address in your browser to share this recording.');
     }
   };
+  // A screen of a workflow is some steps after a view.
+  const wholeRecording = () => [
+    ...(recordedOn.steps || []).map((step) => ({ wait: 600, ...step })),
+    ...recording,
+  ];
   function save(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     make('a', { href: url, download: name }).click();
@@ -443,15 +448,18 @@ export function createTools({
     const query = new URLSearchParams();
     writeSettings(query, settings);
     const text = playwrightTest({
-      row: recordedOn,
-      steps: recording,
+      row: recordedOn.view || recordedOn,
+      steps: wholeRecording(),
       settings: query.toString(),
       site: new URL('./', location.href).href,
     });
     save(recordedOn.id + '.spec.js', text);
   };
   $('save-maestro').onclick = () =>
-    save(recordedOn.id + '.yaml', maestroFlow({ row: recordedOn, steps: recording }));
+    save(
+      recordedOn.id + '.yaml',
+      maestroFlow({ row: recordedOn.view || recordedOn, steps: wholeRecording() }),
+    );
   drawSteps();
 
   // Code
@@ -640,6 +648,15 @@ export function createTools({
     draw: drawSettings,
     sayPhone,
     around,
+    recording: () => ({ row: recordedOn, steps: recording }),
+    // The same phone is at another screen of its workflow.
+    moved(nextRow) {
+      row = nextRow;
+      picked = undefined;
+      $('hand-over').hidden = true;
+      $('places').replaceChildren();
+      checkSoon();
+    },
     set,
     get marking() {
       return checking;

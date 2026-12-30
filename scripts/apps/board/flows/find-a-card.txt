@@ -1,0 +1,6 @@
+=== Flow: Find a card
+=== Start: uikit-home
+Home -> Search: tap "Search Cards"
+Search -> Results: type "Search cards or binders" = "flame"
+Search -> No results: type "Search cards or binders" = "zzz"
+Search -> Home: tap "Cancel"

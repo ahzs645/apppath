@@ -5,11 +5,12 @@
 //   npm run pictures -- --match ^uikit --again
 import assert from 'node:assert/strict';
 import { execFileSync, execSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { phoneSize, usual, usualFor } from '../views/settings.js';
+import { flowRows, readFlows } from './flows.js';
 import { pictureFile, pictureFolder } from './pack.js';
 
 const { values } = parseArgs({
@@ -30,7 +31,12 @@ if (values.pull) {
   execFileSync('git', ['fetch', '-q', 'origin', 'gh-pages']);
   execSync(`git archive FETCH_HEAD lab/pictures | tar -x --strip-components=2 -C "${out}"`);
 }
-const rows = await (await fetch(new URL('lab/views/catalogue.json', base))).json();
+const views = await (await fetch(new URL('lab/views/catalogue.json', base))).json();
+const flows = readFlows(await (await fetch(new URL('lab/board/flows.txt', base))).text());
+assert.deepEqual(flows.problems, []);
+const rows = [...views, ...flowRows(flows.flows, views)];
+const startsFile = join(out, 'starts.json');
+const starts = existsSync(startsFile) ? JSON.parse(readFileSync(startsFile, 'utf8')) : {};
 const jobs = values.scheme
   .split(',')
   .flatMap((scheme) => rows.map((row) => ({ row, scheme })))
@@ -67,15 +73,23 @@ async function worker() {
     await page.goto(host);
     await page.evaluate(async () => {
       const load = (name) => import(new URL('../views/' + name, location.href).href);
-      const [{ isVisible }, { galleryPrograms, programOf }, { phoneAddress }] = await Promise.all(
-        ['ready.js', 'programs.js', 'settings.js'].map(load),
-      );
+      const [{ isVisible }, { galleryPrograms, programOf }, { phoneAddress }, { replay }, { startsOf }] =
+        await Promise.all(
+          ['ready.js', 'programs.js', 'settings.js', 'recorder.js', '../board/flows.js'].map(load),
+        );
+      globalThis.follow = async ({ steps = [], links = [] }) => {
+        const frame = document.querySelector('iframe');
+        const { problem } = await replay(frame, steps, { quick: true });
+        // The last screen may still be moving in.
+        await new Promise((next) => setTimeout(next, 900));
+        return { problem, starts: startsOf(frame.contentWindow, links) };
+      };
       const prepare = galleryPrograms();
       globalThis.show = (row, settings, [width, height]) => {
         document.querySelector('iframe')?.remove();
         const frame = document.createElement('iframe');
         frame.style.cssText = `border:0;display:block;width:${width}px;height:${height}px`;
-        prepare(frame, programOf(row));
+        prepare(frame, programOf(row.view || row));
         // Without a listener the app writes its haptics on the screen.
         frame.appPathFeedback = () => {};
         frame.src = phoneAddress(row, settings, 'page', new URL('../../', location.href));
@@ -83,7 +97,7 @@ async function worker() {
       };
       globalThis.state = (row) => {
         const doc = document.querySelector('iframe').contentDocument;
-        return doc?.documentElement && doc.URL !== 'about:blank' ? isVisible(doc, row) : '';
+        return doc?.documentElement && doc.URL !== 'about:blank' ? isVisible(doc, row.view || row) : '';
       };
       // Pictures go into the site, so keep each small.
       globalThis.shrink = async (source) => {
@@ -113,6 +127,12 @@ async function worker() {
         if (state === 'manual' || Date.now() > end) throw Error('it did not finish opening');
         await page.waitForTimeout(100);
       }
+      if (row.links) {
+        await page.waitForTimeout(row.app === 'PGMaps' ? 1300 : 500);
+        const { problem, starts: from } = await page.evaluate((row) => follow(row), row);
+        if (problem) throw Error(problem);
+        if (scheme === 'light') starts[row.id] = from;
+      }
       // Then the map's tiles, and the end of the opening animation.
       await page.waitForTimeout(row.app === 'PGMaps' ? 1300 : 700);
       for (let i = 0; i < 80 && Date.now() - asked < 900; i++) await page.waitForTimeout(100);
@@ -129,6 +149,7 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: Number(values.workers) }, worker));
 await browser.close();
+writeFileSync(startsFile, JSON.stringify(starts));
 console.log(done, 'pictures taken,', jobs.length, 'left');
 for (const problem of problems) console.log('  ' + problem);
 // Views which are no longer in the list lose their picture in pack.js.

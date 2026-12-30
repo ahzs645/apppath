@@ -189,6 +189,7 @@ async function viewer() {
 
 // A coding agent saves versions of a screen, and the viewer shows them.
 const versionFile = resolve('.versions/test-hot.txt');
+const flowFile = resolve('.flows/test-hot.txt');
 async function versions() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   context.setDefaultTimeout(20000);
@@ -216,13 +217,20 @@ async function versions() {
   assert((await page.locator('#stage[data-board] .frame').count()) >= 2);
   write('Second try');
   await titled('Second try');
+  // A workflow comes in the same way.
+  mkdirSync('.flows', { recursive: true });
+  writeFileSync(flowFile, '=== Flow: Hot flow\n=== Start: uikit-home\nHome -> Settings: tap "Settings"\n');
+  await page.waitForFunction(() => location.hash === '#flow-my-tcger-hot-flow-home');
+  await page.locator('.arrow-label', { hasText: 'Settings' }).waitFor();
   await context.close();
 }
 
 try {
   // One app at a time, so the times are those of a person editing one file.
   const times = [await tcger(), ...(await pgmaps()), await instantSwift()];
-  await Promise.all([viewer(), versions()]);
+  // What an agent saves opens in every viewer, so these cannot share the time.
+  await viewer();
+  await versions();
   assert.deepEqual(errors, []);
   // Another web site cannot read the checkouts by pointing its name here.
   const status = await new Promise((done, fail) =>
@@ -236,6 +244,7 @@ try {
 } finally {
   restore();
   rmSync(versionFile, { force: true });
+  rmSync(flowFile, { force: true });
   await browser.close();
   server.kill();
 }

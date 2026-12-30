@@ -6,7 +6,8 @@ export function isVisible(doc, row) {
   if (status) return;
   const shortcut = doc.documentElement.dataset.shortcut;
   if (shortcut === 'manual') return 'manual';
-  if (row.id.startsWith('ski-last-spike') && doc.querySelector('[data-testid="ride-graphics-error"]')) return 'manual';
+  if (row.id.startsWith('ski-last-spike') && doc.querySelector('[data-testid="ride-graphics-error"]'))
+    return 'manual';
   if (row.url.includes('ap-view=') && shortcut !== 'ready') return;
   // Its React Native app, which only the hot reload server lists.
   if (row.id === 'tcger-native') return doc.getElementById('mobile')?.childElementCount && 'ready';
@@ -17,7 +18,8 @@ export function isVisible(doc, row) {
   if (!root?.childElementCount || doc.defaultView.appPathUIKit?.name !== 'UIKitWeb') return;
   const { id } = row;
   const campus = id === 'open-unbc' || id.startsWith('unbc-');
-  const requiresMap = campus || id === 'map-credits' || id === 'explore' || id === 'sample-loop' || id.startsWith('mode-');
+  const requiresMap =
+    campus || id === 'map-credits' || id === 'explore' || id === 'sample-loop' || id.startsWith('mode-');
   if (id === 'sample-loop') {
     const text = doc.body.innerText;
     if (/could not be opened|Map unavailable/i.test(text)) return 'manual';
@@ -27,7 +29,8 @@ export function isVisible(doc, row) {
       !text.includes('Sample loops') ||
       !text.includes('Loop 2') ||
       !text.includes('2.77 km · 41 min')
-    ) return;
+    )
+      return;
   }
   if (id.startsWith('ski-last-spike')) {
     // Explorer stays mounted behind the hill. The in-ride toolbar only
@@ -40,7 +43,8 @@ export function isVisible(doc, row) {
     // surface. Only its active renderer can establish a usable picture.
     const canvas = engine ? engine.querySelector('canvas') : surface?.querySelector('canvas.ride-canvas');
     if (!canvas?.width || !canvas.height || !canvas.clientWidth || !canvas.clientHeight) return;
-    if (id === 'ski-last-spike-paused') return doc.querySelector('[data-testid="ride-resume"]') ? 'ready' : undefined;
+    if (id === 'ski-last-spike-paused')
+      return doc.querySelector('[data-testid="ride-resume"]') ? 'ready' : undefined;
     if (id === 'ski-last-spike') return doc.querySelector('[aria-label="Pause ride"]') ? 'ready' : undefined;
     const menu = doc.querySelector('.pg-sheet[aria-label="Ride options"]');
     if (menu?.dataset.detent === (id === 'ski-last-spike-expanded' ? 'large' : 'medium')) return 'ready';
@@ -102,10 +106,14 @@ export function isVisible(doc, row) {
         pair.length !== 2 ||
         Array.from(pair).some(
           (canvas) =>
-            !canvas.width || !canvas.height || !canvas.clientWidth || !canvas.clientHeight ||
+            !canvas.width ||
+            !canvas.height ||
+            !canvas.clientWidth ||
+            !canvas.clientHeight ||
             canvas.closest(hidden + ',[data-map-drawing="pending"]'),
         )
-      ) return;
+      )
+        return;
     }
   }
   if (row.chapter) {
@@ -153,7 +161,10 @@ export function isVisible(doc, row) {
   } else if (id.startsWith('online-')) {
     if (!doc.querySelector('iframe[title="PGMaps online workspace"]')) return;
   }
-  if (['explore', 'maps', 'field', 'saved'].includes(id) && !doc.querySelector('[data-testid="current-' + id + '"]'))
+  if (
+    ['explore', 'maps', 'field', 'saved'].includes(id) &&
+    !doc.querySelector('[data-testid="current-' + id + '"]')
+  )
     return;
   if (id === 'explore' || id.startsWith('mode-')) {
     if (/Tap to retry/i.test(text)) return 'manual';
@@ -169,6 +180,7 @@ export function isVisible(doc, row) {
     }
   }
   if (requiresMap && doc.querySelector('.maplibregl-map[data-map-drawing="pending"]')) return;
-  if (['map-credits','unbc-credits'].includes(id) && !doc.querySelector('dialog.pg-credits[open] a[href]')) return;
+  if (['map-credits', 'unbc-credits'].includes(id) && !doc.querySelector('dialog.pg-credits[open] a[href]'))
+    return;
   return 'ready';
 }

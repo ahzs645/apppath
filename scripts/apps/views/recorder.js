@@ -326,6 +326,10 @@ export async function perform(frame, step, { patience = 8000 } = {}) {
       const items = readScreen(doc).filter(({ el }) => /^(?:input|textarea)$/.test(el.localName));
       return (
         items.filter((item) => fieldName(item.el, item) === step.name)[step.nth || 0]?.el ||
+        (step.name &&
+          items.filter((item) => fieldName(item.el, item).toLowerCase().includes(step.name.toLowerCase()))[
+            step.nth || 0
+          ]?.el) ||
         items.find(({ el }) => el === doc.activeElement)?.el
       );
     };

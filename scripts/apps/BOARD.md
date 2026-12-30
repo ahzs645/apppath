@@ -26,6 +26,42 @@ For another phone, text size, language or appearance, the old picture is shown p
 
 A picture taken in the browser is a copy of the page drawn into an image ([capture.js](board/capture.js)). It matched a browser's own screenshot closely for the instant, compiled and Android TCGer screens and for PGMaps. A picture or map from a server that does not allow copying stays empty in it.
 
+## Workflows
+
+A workflow is a set of screens with an arrow for each step between them. Choose one in the section menu, such as **Workflow: Add a binder**, or in **Tools**, **Record**.
+
+- Press the name on an arrow, or the next screen. The live phone does that step without starting again.
+- Press the control in the app itself, and the board goes along with it.
+- A state is a screen too, such as "No results". Lines can branch and come back.
+- A step that no longer works says so in its frame.
+
+[Open "Find a card" on the board](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#flow-tcger-find-a-card-home).
+
+The site has three workflows that a coding agent recorded by using the apps. **Workflow: App map** shows every screen that the [crawler](ATLAS.md) reached. A large map always shows the shortest way to each screen, and the other arrows of the screen that is live.
+
+### Get workflows from your agent
+
+1. In **Tools**, **Record**, open **Ask your agent for workflows**. Say what they should cover, or leave it empty.
+2. Press **Copy the request** and give it to your agent.
+3. Paste the answer and press **Show the workflows**.
+
+The browser then goes through every step and takes the pictures. An agent that has only read the code can be wrong, and this shows where. An agent with the [agent server](AGENT.md) uses the app and calls `mark_screen` at each new screen. With [hot reload](HOT-RELOAD.md) running, the workflow comes on the board while it does that.
+
+**Save as a workflow** in the same place makes one from your own recording. The last 20 workflows stay in your browser.
+
+The answer has this form:
+
+```
+=== Flow: Find a card
+=== Start: uikit-home
+Home -> Search: tap "Search Cards"
+Search -> Results: type "Search cards or binders" = "flame"
+Search -> No results: type "Search cards or binders" = "zzz"
+Search -> Home: tap "Cancel"
+```
+
+The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter`, `press Escape`, `tap at 50% 40%` and `scroll down 400`. Join several with `, then `. Write `#2` after a name for the second control with that name. To put a workflow on the site, save it in [flows](board/flows) and run `npm run pictures -- --match '^flow-'`.
+
 ## Notes
 
 In **Tools**, **Code**, pick something on the phone, write what should change and press **Keep as a note**. The note gets a numbered pin on the board and stays in this browser. **Copy all** gives your coding agent every note with its place in the code. The site has no AI key and sends nothing.
@@ -73,13 +109,14 @@ npm run test:board
 
 The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. The browser never takes pictures of the train ride, because it is a whole game.
 
-| File                                                         | What it does                                |
-| ------------------------------------------------------------ | ------------------------------------------- |
-| [board.js](board/board.js), [layout.js](board/layout.js)     | The sheet, its camera and where screens lie |
-| [pictures.js](board/pictures.js)                             | The kept pictures                           |
-| [camera.js](board/camera.js), [capture.js](board/capture.js) | Pictures taken in the browser               |
-| [versions.js](board/versions.js), [panel.js](board/panel.js) | An agent's versions and their panel         |
-| [notes.js](board/notes.js)                                   | Notes and pins                              |
-| [shoot.js](board/shoot.js), [pack.js](board/pack.js)         | The site's own pictures                     |
+| File                                                                                           | What it does                                |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| [board.js](board/board.js), [layout.js](board/layout.js)                                       | The sheet, its camera and where screens lie |
+| [pictures.js](board/pictures.js)                                                               | The kept pictures                           |
+| [camera.js](board/camera.js), [capture.js](board/capture.js)                                   | Pictures taken in the browser               |
+| [versions.js](board/versions.js), [panel.js](board/panel.js)                                   | An agent's versions and their panel         |
+| [flows.js](board/flows.js), [arrows.js](board/arrows.js), [flow-panel.js](board/flow-panel.js) | Workflows, their arrows and their panel     |
+| [notes.js](board/notes.js)                                                                     | Notes and pins                              |
+| [shoot.js](board/shoot.js), [pack.js](board/pack.js)                                           | The site's own pictures                     |
 
 The ideas come from the public pages of [Dessn](https://dessn.ai) and [Reference](https://example.com/docs/peach/guides/canvas). The code is AppPath's own.

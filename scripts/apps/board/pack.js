@@ -1,10 +1,20 @@
 // Puts the pictures into the site with a list of them. They stay out of the
 // source branch: shoot.js makes them, or copies the published ones.
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { flowRows, readFlows, writeFlow } from './flows.js';
 
-export const pictureFolder = '.sources/pictures';
+export const pictureFolder = fileURLToPath(new URL('../../../.sources/pictures', import.meta.url));
 export const pictureFile = (id, scheme) => id + (scheme === 'dark' ? '.dark' : '') + '.webp';
 
 const programs = [
@@ -19,6 +29,45 @@ const programs = [
 
 // Each picture has a short code for what is in it. A browser keeps its copy
 // for as long as the code stays the same.
+// The workflows of the site: those in the flows folder, and the map that the
+// crawler made of each app.
+const here = fileURLToPath(new URL('.', import.meta.url));
+function mapFlow(name, start) {
+  const { screens, links } = JSON.parse(readFileSync(join(here, '../atlas/data', name + '.json'), 'utf8'));
+  const titles = new Map();
+  for (const { id, title } of screens) {
+    const plain = title
+      .replaceAll(/[:\n]|->|→/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 48);
+    let unique = plain;
+    for (let n = 2; [...titles.values()].includes(unique); n++) unique = plain + ' ' + n;
+    titles.set(id, unique);
+  }
+  return writeFlow({
+    name: 'App map',
+    start,
+    links: links
+      .filter(({ from, to }) => from !== to)
+      .map(({ from, to, name: control, nth }) => ({
+        from: titles.get(from),
+        to: titles.get(to),
+        steps: [{ do: 'tap', name: control, ...(nth && { nth }) }],
+      })),
+  });
+}
+export const flowText = () =>
+  [
+    ...readdirSync(join(here, 'flows'))
+      .filter((name) => name.endsWith('.txt'))
+      .sort()
+      .map((name) => readFileSync(join(here, 'flows', name), 'utf8')),
+    mapFlow('tcger', 'uikit-home'),
+    mapFlow('pgmaps', 'maps'),
+  ].join('\n');
+export const siteFlowRows = (rows, text = flowText()) => flowRows(readFlows(text).flows, rows);
+
 export function packPictures(site, rows, from = pictureFolder) {
   const out = join(site, 'lab/pictures');
   rmSync(out, { recursive: true, force: true });
@@ -34,6 +83,11 @@ export function packPictures(site, rows, from = pictureFolder) {
       (list[scheme] ||= {})[id] = createHash('sha256').update(picture).digest('hex').slice(0, 10);
       copyFileSync(join(from, name), join(out, name));
     }
+  const starts = join(from, 'starts.json');
+  if (existsSync(starts)) {
+    const all = JSON.parse(readFileSync(starts, 'utf8'));
+    list.starts = Object.fromEntries(rows.flatMap(({ id }) => (all[id] ? [[id, all[id]]] : [])));
+  }
   // Pictures that a browser took itself are of this build.
   const build = createHash('sha256');
   for (const name of programs) if (existsSync(join(site, name))) build.update(readFileSync(join(site, name)));

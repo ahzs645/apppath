@@ -193,6 +193,27 @@
           <button class="tool-button" id="copy-recording">Copy link</button>
           <button class="tool-button" id="save-playwright">Save Playwright test</button>
           <button class="tool-button" id="save-maestro">Save Maestro flow</button>
+          <button class="tool-button" id="save-flow">Save as a workflow</button>
+        </div>
+        <div id="flows">
+          <h3>Workflows</h3>
+          <p>The steps between screens, as arrows on the board. The live phone goes along them.</p>
+          <ol id="flow-list" class="kept"></ol>
+          <p id="flow-none">There are none for this app yet.</p>
+          <details>
+            <summary>Ask your agent for workflows</summary>
+            <form id="flow-ask">
+              <label for="flow-idea"><b>1. What should they cover?</b></label>
+              <textarea id="flow-idea" rows="2" maxlength="2000" placeholder="Empty means the things that people do most"></textarea>
+              <div class="tool-actions"><button class="tool-button main">Copy the request</button></div>
+            </form>
+            <form id="flow-text">
+              <label for="flow-answer"><b>2. Paste the answer</b></label>
+              <textarea id="flow-answer" rows="4" spellcheck="false" placeholder="=== Flow: …"></textarea>
+              <div class="tool-actions"><button class="tool-button main">Show the workflows</button></div>
+            </form>
+          </details>
+          <p id="flow-note" role="status"></p>
         </div>
       </div>
       <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden>
