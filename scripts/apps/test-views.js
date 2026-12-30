@@ -43,7 +43,7 @@ const page = await browser.newPage({
   acceptDownloads: false,
   permissions: [],
 });
-page.setDefaultTimeout(180000);
+page.setDefaultTimeout(60000);
 const errors = [];
 page.on('pageerror', (e) => errors.push((e.stack || e.message).slice(0, 600)));
 page.on('response', (r) => {
@@ -63,14 +63,16 @@ async function fitPhone(width, height) {
       const content = bounds('#phone iframe');
       // The buttons are in the room below the phone.
       const bar = bounds('#phone-bar');
-      const under = 58;
+      const under = bar.height + 18;
+      // The strip of tabs is at the right edge of a wide window.
+      const end = innerWidth > 750 ? bounds('#panel-tabs').left : stage.right;
       return (
         innerWidth === w &&
         innerHeight === h &&
-        Math.abs(phone.x * 2 + phone.width - stage.x * 2 - stage.width) < 2 &&
+        Math.abs(phone.x * 2 + phone.width - stage.x - end) < 2 &&
         Math.abs(phone.y * 2 + phone.height - stage.y * 2 - stage.height + under) < 2 &&
         phone.left >= stage.left + 16 &&
-        phone.right <= stage.right - 16 &&
+        phone.right <= end - 16 &&
         phone.top >= stage.top + 18 &&
         phone.bottom <= bar.top - 4 &&
         bar.bottom <= stage.bottom &&
