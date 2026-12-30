@@ -12,3 +12,6 @@ captures/
 .flows/
 .agent/
 __pycache__/
+# Saved sign-ins for the crawler
+.sessions/
+*.session.json

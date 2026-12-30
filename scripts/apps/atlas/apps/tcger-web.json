@@ -1,0 +1,28 @@
+{
+  "title": "TCGer on the web",
+  "first": "Open a collection",
+  "kind": "web",
+  "url": "lab/tcger-web/",
+  "windows": [
+    {
+      "id": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "id": "desktop",
+      "width": 1280,
+      "height": 800
+    }
+  ],
+  "paths": ["lab/tcger-web/"],
+  "limits": {
+    "screens": 40,
+    "depth": 4
+  },
+  "names": {
+    "Dashboard in Open a collection": "Dashboard of the demo",
+    "Open a collection, register on this server": "Register"
+  }
+}

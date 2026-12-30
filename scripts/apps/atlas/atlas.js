@@ -1,11 +1,11 @@
 import { find, readScreen, tap } from './screen.js';
 
 const $ = (id) => document.getElementById(id);
-const width = 112,
-  column = 190,
-  row = 312,
-  edge = 28;
+// Set for each window: a phone is tall, a desktop is wide.
+let width, height, column, row;
+const edge = 28;
 let map,
+  scale,
   current,
   run = 0;
 
@@ -16,7 +16,8 @@ const make = (tag, text) => {
 };
 const screen = (id) => map.screens.find((item) => item.id === id);
 const parent = (item) =>
-  map.links.find((link) => link.to === item.id && screen(link.from).path.length === item.path.length - 1);
+  map.links.find((link) => link.to === item.id && screen(link.from).path.length === item.path.length - 1) ||
+  (item.outside && map.links.find((link) => link.to === item.id));
 
 // The first screen is on the left. Each column is one more tap away.
 function layout() {
@@ -41,9 +42,9 @@ function curve(link, extra) {
     to = screen(link.to);
   const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   const x1 = from.x + width,
-    y1 = from.y + 122,
+    y1 = from.y + height / 2,
     x2 = to.x,
-    y2 = to.y + 122;
+    y2 = to.y + height / 2;
   const bend = Math.max(40, Math.abs(x2 - x1) / 2);
   line.setAttribute('d', `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`);
   if (extra) line.classList.add('extra');
@@ -61,10 +62,9 @@ function draw() {
       button.className = 'screen';
       button.dataset.id = item.id;
       button.style.cssText = `left:${item.x}px;top:${item.y}px`;
-      const img = make('img');
-      img.src = item.picture;
-      img.alt = '';
-      img.loading = 'lazy';
+      button.toggleAttribute('data-state', !!item.state);
+      const img = make(item.picture ? 'img' : 'i');
+      if (item.picture) Object.assign(img, { src: item.picture, alt: '', loading: 'lazy' });
       button.append(img, make('span', item.title));
       button.onclick = () => show(item.id);
       return button;
@@ -114,14 +114,25 @@ function show(id, scroll) {
   const node = document.querySelector('.screen[aria-current]');
   if (scroll) node.scrollIntoView({ block: 'center', inline: 'center' });
   $('name').textContent = current.title;
-  $('path').textContent = current.path.length
-    ? 'Tap ' + current.path.map((step) => '“' + step.name + '”').join(', then ')
-    : 'The first screen';
-  $('picture').src = current.picture;
+  $('path').textContent = current.outside
+    ? 'Links that leave the app. They were not opened: ' + current.addresses.join(', ')
+    : current.path.length
+      ? 'Tap ' + current.path.map((step) => '“' + step.name + '”').join(', then ')
+      : 'The first screen';
+  $('picture').hidden = !current.picture;
+  if (current.picture) $('picture').src = current.picture;
+  $('live').disabled = !!current.outside;
   $('picture').alt = 'Screenshot of ' + current.title;
   const boxes = current.items.map(({ box: [x, y, w, h] }) => {
     const mark = make('i');
-    mark.style.cssText = `left:${(x * 2) / 3}px;top:${(y * 2) / 3}px;width:${(w * 2) / 3}px;height:${(h * 2) / 3}px`;
+    mark.style.cssText = [
+      ['left', x],
+      ['top', y],
+      ['width', w],
+      ['height', h],
+    ]
+      .map(([side, n]) => `${side}:${n * scale}px`)
+      .join(';');
     return mark;
   });
   $('areas').replaceChildren(...boxes);
@@ -190,7 +201,8 @@ async function live() {
     (doc) =>
       !doc.getElementById('status') &&
       doc.documentElement.dataset.shortcut !== 'opening' &&
-      readScreen(doc).length > 3,
+      (!doc.documentElement.dataset.instant || doc.documentElement.dataset.instant === 'ready') &&
+      readScreen(doc).length > (map.kind === 'web' ? 0 : 3),
   );
   for (const step of started ? target.path : []) {
     if (!(await wait((doc) => find(doc, step)))) break;
@@ -239,26 +251,59 @@ function count(hits) {
       ? `${map.screens.length} screens, ${map.links.length} links, ${map.screens.reduce((sum, item) => sum + item.items.length, 0)} controls${map.untried ? `, ${map.untried} taps not tried` : ''}`
       : `${hits} of ${map.screens.length} screens`;
 }
-async function choose(id, selected) {
-  map = await (await fetch(id + '.json')).json();
-  // Several screens can open from a button with the same name.
-  const titles = map.screens.map(({ title }) => title);
-  for (const item of map.screens)
-    if (titles.filter((title) => title === item.title).length > 1 && item.path.length > 1)
-      item.title += ' in ' + item.path.at(-2).name;
-  for (const button of $('apps').children)
-    button.setAttribute('aria-pressed', String(button.dataset.app === id));
+// Other windows of a web app are maps of their own.
+function shape({ width: wide, height: high }) {
+  width = wide > 700 ? 220 : 112;
+  height = Math.round((width * high) / wide);
+  column = width + 78;
+  row = height + 69;
+  scale = 268 / wide;
+  for (const [name, value] of Object.entries({
+    '--card': width + 'px',
+    '--card-height': height + 'px',
+    '--wide': wide + 'px',
+    '--high': high + 'px',
+    '--scale': scale,
+    '--shown': high * scale + 'px',
+  }))
+    document.body.style.setProperty(name, value);
+}
+function choices(node, list, chosen, pick) {
+  node.replaceChildren(
+    ...list.map(({ id, title }) => {
+      const button = make('button', title);
+      button.dataset.id = id;
+      button.setAttribute('aria-pressed', String(id === chosen));
+      button.onclick = () => pick(id);
+      return button;
+    }),
+  );
+}
+async function choose(id, selected, window) {
+  const all = await (await fetch(id + '.json')).json();
+  const { windows } = all;
+  const chosen =
+    windows.find((one) => one.id === window) ||
+    windows.find((one) => one.id === all.screens.find((item) => item.id === selected)?.window) ||
+    windows[0];
+  const screens = all.screens.filter((item) => item.window === chosen.id);
+  const ids = new Set(screens.map((item) => item.id));
+  map = { ...all, screens, links: all.links.filter((link) => ids.has(link.from)), untried: chosen.untried };
+  shape(chosen);
+  choices($('apps'), apps, id, (next) => choose(next));
+  $('windows').hidden = windows.length < 2;
+  choices(
+    $('windows'),
+    windows.map((one) => ({ id: one.id, title: one.width + ' × ' + one.height })),
+    chosen.id,
+    (next) => choose(id, undefined, next),
+  );
   $('search').value = '';
   draw();
   count();
-  show(screen(selected) ? selected : map.screens[0].id, true);
+  show(screen(selected) ? selected : chosen.first, true);
 }
-const apps = { tcger: 'TCGer', pgmaps: 'PGMaps' };
-for (const [id, title] of Object.entries(apps)) {
-  const button = make('button', title);
-  button.dataset.app = id;
-  button.onclick = () => choose(id);
-  $('apps').append(button);
-}
+const apps = await (await fetch('apps.json')).json();
 const start = new URLSearchParams(location.search);
-choose(Object.hasOwn(apps, start.get('app')) ? start.get('app') : 'tcger', start.get('screen'));
+const wanted = apps.find(({ id }) => id === start.get('app')) || apps[0];
+choose(wanted.id, start.get('screen'));
