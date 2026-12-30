@@ -2,7 +2,10 @@
 // module, asks the runtime to swap it, and says what happened.
 (() => {
   const { app, version } = document.currentScript.dataset;
-  let current = Number(version);
+  let current;
+  // Which version the phone shows, for an agent that waits for it.
+  const now = (next) => (document.documentElement.dataset.hotVersion = current = Number(next));
+  now(version);
   const panel = document.createElement('div');
   panel.setAttribute('role', 'status');
   panel.style.cssText =
@@ -35,7 +38,7 @@
       document.head.append(script);
       script.remove();
     });
-    current = version;
+    now(version);
     let result;
     try {
       result = window.appPathHot.update(ids);
@@ -55,8 +58,8 @@
   async function redraw({ version, files, names }) {
     while (document.documentElement.dataset.instant !== 'ready')
       await new Promise((done) => setTimeout(done, 50));
-    current = version;
     const { error, ms, used } = window.appPathInstant.update(files);
+    now(version);
     document.documentElement.dataset.hotResult = JSON.stringify({ version, error, ms, used });
     if (error) return show(error, 'error');
     show(short(names) + (used ? ' · ' + ms + ' ms' : ' is not on this screen'));

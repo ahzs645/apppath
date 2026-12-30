@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Record and compare mobile and desktop journeys with interchangeable runtimes and browser views.",
   "private": true,
+  "bin": {
+    "apppath": "scripts/apps/workspace/cli.js"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.14.0"
@@ -73,6 +76,7 @@
     "test:playground": "node scripts/apps/test-playground.js",
     "test:atlas": "node scripts/apps/test-atlas.js",
     "hot": "node scripts/apps/hot/server.js",
+    "test:workspace": "node scripts/apps/test-workspace.js",
     "pictures": "node scripts/apps/board/shoot.js",
     "test:board": "node scripts/apps/test-board.js",
     "mcp": "node scripts/apps/agent/server.js",

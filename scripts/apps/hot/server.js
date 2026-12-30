@@ -5,7 +5,8 @@
 //   npm run hot -- --swift
 // TCGer's Swift source is drawn at once by the instant preview. With --swift the
 // app is also compiled after each change, which takes longer and is exact.
-// MOBILE_SOURCES chooses the folder which holds the two checkouts.
+// MOBILE_SOURCES chooses the folder which holds the two checkouts. `apppath open`
+// starts this for one checkout, with a workspace that keeps what is made.
 import { build } from 'esbuild';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -13,9 +14,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch } fro
 import { createServer } from 'node:http';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { checkout } from '../checkout.js';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
 import { localSource, pageName, swiftFiles } from '../instant/pack.js';
 import { runFiles } from '../run/files.js';
+import { workspaceAt } from '../workspace/workspace.js';
+import { serveWorkspace } from '../workspace/serve.js';
 import { asScript, createModules } from './modules.js';
 
 const { values } = parseArgs({
@@ -27,6 +31,9 @@ const { values } = parseArgs({
   },
 });
 const site = resolve(process.env.APPPATH_SITE_OUT || 'dist/pages');
+// What is made here goes to the workspace, or to folders that Git ignores.
+const workspace = process.env.APPPATH_WORKSPACE && workspaceAt(process.env.APPPATH_WORKSPACE);
+const place = (name) => (workspace ? workspace.place(name) : resolve('.' + name));
 const editors = ['vscode', 'vscode-insiders', 'cursor', 'windsurf', 'zed'];
 if (!editors.includes(values.editor)) throw Error('Choose an editor from ' + editors.join(', '));
 if (!values.app.every((app) => ['tcger', 'pgmaps'].includes(app))) throw Error('Choose tcger or pgmaps');
@@ -38,7 +45,16 @@ const memory = new Map();
 const clients = new Set();
 const updates = new Map();
 let version = 0;
+// For an agent that waits until its edit is on the phone.
+let building = 0;
+const changes = [];
+const failed = new Map();
 const tell = (event) => {
+  if (['update', 'reload', 'source'].includes(event.type)) {
+    changes.push({ version: event.version, app: event.app, names: event.names, time: Date.now() });
+    if (changes.length > 60) changes.shift();
+    failed.delete(event.app || 'AppPath');
+  } else if (event.type === 'error') failed.set(event.app || 'AppPath', event.message);
   for (const { response, app } of clients)
     if (!event.app || event.app === app) response.write('data: ' + JSON.stringify(event) + '\n\n');
 };
@@ -116,9 +132,17 @@ async function start(name) {
   for (const [file, bytes] of modules.files) memory.set(`lab/${name}-web/${file}`, bytes);
   const changed = (path) => {
     app.pending.add(path);
-    app.busy = app.busy.then(rebuild);
+    app.busy = app.busy.then(rebuilt);
   };
-  app.retry = () => (app.busy = app.busy.then(rebuild));
+  app.retry = () => (app.busy = app.busy.then(rebuilt));
+  async function rebuilt() {
+    building++;
+    try {
+      await rebuild();
+    } finally {
+      building--;
+    }
+  }
   async function rebuild() {
     // A file that did not compile stays here until it does.
     const paths = [...app.pending];
@@ -185,15 +209,19 @@ async function host() {
     )
     .map((path) => resolve(path));
 }
-const hostChanged = (path) =>
-  host().then(
-    () => {
-      version++;
-      say('AppPath', relative('.', path));
-      tell({ type: 'reload', version, names: [relative('.', path)] });
-    },
-    (error) => tell({ type: 'error', message: explain(error) }),
-  );
+const hostChanged = (path) => {
+  building++;
+  return host()
+    .then(
+      () => {
+        version++;
+        say('AppPath', relative('.', path));
+        tell({ type: 'reload', version, names: [relative('.', path)] });
+      },
+      (error) => tell({ type: 'error', message: explain(error) }),
+    )
+    .finally(() => building--);
+};
 
 // The instant preview reads the source itself, so it only needs the new text.
 const instant = existsSync(site + '/lab/instant/engine.wasm.gz') && values.app.includes('tcger');
@@ -214,29 +242,30 @@ function instantChanged(path) {
 // A coding agent can leave versions of a screen here for the viewer to show.
 // The same for workflows.
 // What the agent does in the app right now is in .agent.
-const agentFolders = ['.versions', '.flows', '.agent'];
+const agentFolders = ['versions', 'flows', 'agent'];
 const agentFiles = () =>
-  agentFolders.flatMap((folder) =>
-    readdirSync(folder)
-      .filter((name) => name.endsWith(folder === '.agent' ? '.json' : '.txt'))
-      .map((file) => ({ folder, file, text: readFileSync(join(folder, file), 'utf8') })),
+  agentFolders.flatMap((name) =>
+    readdirSync(place(name))
+      .filter((file) => file.endsWith(name === 'agent' ? '.json' : '.txt'))
+      .map((file) => ({ folder: '.' + name, file, text: readFileSync(join(place(name), file), 'utf8') })),
   );
 let agentWaiting;
-for (const folder of agentFolders) {
-  mkdirSync(folder, { recursive: true });
-  watch(folder, () => {
+for (const name of agentFolders) {
+  mkdirSync(place(name), { recursive: true });
+  watch(place(name), () => {
     clearTimeout(agentWaiting);
-    agentWaiting = setTimeout(() => tell({ type: 'versions', app: 'versions', version }), 120);
+    agentWaiting = setTimeout(() => {
+      space?.look();
+      workspace?.stampFiles();
+      tell({ type: 'versions', app: 'versions', version });
+    }, 120);
   });
 }
 
 // Swift has no way to replace code in a running WebAssembly module, so a
 // change is compiled and the app starts again.
 function swift() {
-  const sources = resolve(
-    process.env.MOBILE_SOURCES || '.sources/mobile',
-    'tcger/mobile-apps/ios/TCGer/TCGer',
-  );
+  const sources = join(checkout('tcger'), 'mobile-apps/ios/TCGer/TCGer');
   const list = (folder) =>
     readdirSync(folder, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith('.swift'))
@@ -298,7 +327,14 @@ const phones = {
   'lab/instant/': 'instant',
 };
 // What the agent did, for the page that shows runs.
-const runs = runFiles(process.env.APPPATH_RUNS || resolve('.runs'));
+const runs = runFiles(process.env.APPPATH_RUNS || place('runs'));
+// The phones that run from the checkout. The others are builds of an earlier commit.
+const fromFiles = Object.entries(phones)
+  .filter(([, app]) =>
+    app === 'instant' ? instant : app === 'swift' ? values.swift : values.app.includes(app),
+  )
+  .map(([folder]) => folder);
+const space = workspace && serveWorkspace(workspace, { live: fromFiles });
 const client = readFileSync(new URL('client.js', import.meta.url));
 const versionClient = readFileSync(new URL('versions.js', import.meta.url));
 
@@ -307,14 +343,15 @@ const server = createServer((request, response) => {
   // address would send its own name here.
   const allowed = ['127.0.0.1', 'localhost'].map((name) => name + ':' + server.address().port);
   if (!allowed.includes(request.headers.host)) return response.writeHead(403).end();
-  if (request.method !== 'GET' && request.method !== 'HEAD') return response.writeHead(405).end();
-  const url = new URL(request.url, 'http://' + request.headers.host);
-  let path;
+  let url, path;
   try {
+    url = new URL(request.url, 'http://' + request.headers.host);
     path = decodeURIComponent(url.pathname).slice(1);
   } catch {
     return response.writeHead(400).end();
   }
+  if (space?.answer(request, response, path)) return;
+  if (request.method !== 'GET' && request.method !== 'HEAD') return response.writeHead(405).end();
   const send = (body, type, status = 200) =>
     response
       .writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' })
@@ -331,6 +368,17 @@ const server = createServer((request, response) => {
     );
     return;
   }
+  if (path === 'lab/hot/state')
+    return send(
+      JSON.stringify({
+        version,
+        busy: building > 0,
+        changes,
+        errors: Object.fromEntries(failed),
+        live: fromFiles,
+      }),
+      types['.json'],
+    );
   if (path === 'lab/hot/versions.js') return send(versionClient, types['.js']);
   if (path === 'lab/hot/versions') return send(JSON.stringify(agentFiles()), types['.json']);
   if (path.startsWith('lab/run/agent/')) {
@@ -370,6 +418,7 @@ const server = createServer((request, response) => {
     body = body
       .toString()
       .replace('</head>', '<script type="module" src="/lab/hot/versions.js"></script>\n</head>');
+  if (path === 'AppPath-Views.html' && space) body = space.page(body);
   const app = path.endsWith('index.html') && phones[path.slice(0, -10)];
   if (app) {
     const tag = `<script src="/lab/hot/client.js" data-app="${app}" data-version="${version}"></script>`;
@@ -412,6 +461,7 @@ if (instant) observe(swiftFiles(), instantChanged);
 if (values.swift) swift();
 server.listen(Number(values.port), '127.0.0.1', () => {
   const base = 'http://127.0.0.1:' + server.address().port + '/';
+  workspace?.runs({ url: base, pid: process.pid });
   console.log('\nPhones with hot reload');
   if (values.app.includes('pgmaps')) console.log('  PGMaps  ' + base + 'AppPath-Views.html#explore');
   if (values.app.includes('tcger')) console.log('  TCGer   ' + base + 'AppPath-Views.html#tcger-native');
@@ -422,5 +472,6 @@ server.listen(Number(values.port), '127.0.0.1', () => {
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.once(signal, () => {
     for (const { response } of clients) response.end();
+    workspace?.stops(process.pid);
     process.exit(0);
   });

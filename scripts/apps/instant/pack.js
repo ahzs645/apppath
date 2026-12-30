@@ -11,12 +11,10 @@ import {
 } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkout } from '../checkout.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-export const swiftSource = resolve(
-  process.env.MOBILE_SOURCES || '.sources/mobile',
-  'tcger/mobile-apps/ios/TCGer/TCGer',
-);
+export const swiftSource = join(checkout('tcger'), 'mobile-apps/ios/TCGer/TCGer');
 const samples = join(here, 'previews/TCGer.swift');
 
 // What the page calls a file, or nothing for a file it does not use.

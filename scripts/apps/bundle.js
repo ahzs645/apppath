@@ -14,14 +14,13 @@ import { installRide } from './pgmaps/ride-loader.js';
 // published build and the hot reload server share them.
 import { resolve, dirname, join } from 'node:path';
 import { existsSync, readFileSync as read } from 'node:fs';
+import { checkout } from './checkout.js';
 const host = resolve('scripts/apps');
 
 export function appBundle(id, { snapshot = false } = {}) {
   const [app] = id.split('-'),
     pg = app === 'pgmaps';
-  const repo = snapshot
-      ? resolve(process.env.PGMAPS_RELEASE || '.sources/store/pgmaps')
-      : resolve(process.env.MOBILE_SOURCES || '.sources/mobile', app),
+  const repo = snapshot ? resolve(process.env.PGMAPS_RELEASE || '.sources/store/pgmaps') : checkout(app),
     root = join(repo, 'apps/mobile');
   const packages = resolve(repo, 'packages');
   const paths = pg ? JSON.parse(read(root + '/tsconfig.json')).compilerOptions.paths : {};

@@ -150,6 +150,8 @@ export function createDetails({ rows, inspector, navigate, board, walk, choose }
         line('Links', row.links?.length ? String(row.links.length) : 'Add one', () => choose('links')),
         line('Section', row.story || row.group),
         line('View', row.id),
+        // Only on your own computer, where some screens run from your files.
+        ...(globalThis.appPathWorkspace?.codeOf ? [line('Runs from', appPathWorkspace.codeOf(row))] : []),
         ...(main ? [code] : []),
       ),
     );

@@ -8,6 +8,7 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 - Use the arrows to step manually. Outside the embedded app, `/` focuses search, Enter opens the first result, and Escape closes the mobile list.
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
 - **Map** shows [all views of the list on one sheet](scripts/apps/BOARD.md), with the live phone and the details of its screen beside it. **Phone** shows only the phone. Without a view in the address, the map comes first.
+- On your own computer, [`apppath open`](scripts/apps/LOCAL.md) shows the app of your checkout here.
 - **Tools** opens the [phone tools](scripts/apps/TOOLS.md): device settings, side by side, design and VoiceOver checks, record and replay, code and network. Its choices and recordings can be shared as links.
 - **Runs** keep each replay and everything that your agent does. [See below](#runs).
 - To compare renderers side by side, use the [renderer lab](https://projects.ahmadjalil.com/apppath/lab/). The [PGMaps guide](https://projects.ahmadjalil.com/apppath/lab/pgmaps-pages/) also includes captured starting screens.

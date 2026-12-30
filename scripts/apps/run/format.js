@@ -54,6 +54,17 @@ const row = (value, size) => {
   const all = value.slice(0, size).map((n) => number(n, -1e5, 1e5));
   return all.length === size && !all.includes(undefined) ? all : undefined;
 };
+// The app's code in words: the repository, the branch and the commit.
+export const sayCode = ({ repo, branch, commit, changed } = {}, short) =>
+  commit
+    ? [
+        [repo, branch && 'branch ' + branch].filter(Boolean).join(', '),
+        'at ' + (short ? commit.slice(0, 7) : commit),
+        changed && 'with changes that are not committed',
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : '';
 const facts = (value) => {
   const all = object(value);
   return (
