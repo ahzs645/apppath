@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f8faf9">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#efeff4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1b1e" media="(prefers-color-scheme: dark)">
   <title>Browse views · AppPath</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="./lab/mobile/Inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,6 +23,7 @@
     <symbol id="board-icon" viewBox="0 0 24 24"><rect x="3.5" y="4" width="6.5" height="7" rx="1.8"/><rect x="14" y="4" width="6.5" height="7" rx="1.8"/><rect x="3.5" y="14.5" width="6.5" height="6" rx="1.8"/><rect x="14" y="14.5" width="6.5" height="6" rx="1.8"/></symbol>
     <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></symbol>
     <symbol id="list-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></symbol>
+    <symbol id="details-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14.5 4v16"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="play-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke-linejoin="round" d="M6 4v16l13-8Z"/></symbol>
     <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
@@ -38,23 +41,19 @@
       <button id="close" class="small" aria-label="Close catalogue"><svg><use href="#x"/></svg></button>
     </div>
     <div class="filters">
-      <div class="label-line"><h1>Browse views</h1><output id="count"></output></div>
-      <div id="apps" role="group" aria-label="Choose app">
+      <div id="apps" class="choice" role="group" aria-label="Choose app">
         <button data-app="PGMaps">PGMaps</button><button data-app="TCGer">TCGer</button><button data-app="Android" title="TCGer for Android" hidden>Android</button>
       </div>
-      <div id="lens" role="group" aria-label="What the list shows">
+      <div class="label-line"><h1 id="app-name">Views</h1><output id="count"></output></div>
+      <div id="lens" class="choice" role="group" aria-label="What the list shows">
         <button value="screens">Screens</button><button value="redline">Redline</button><button value="components">Components</button><button value="links">Links</button>
       </div>
-      <label class="search">
-        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
-        <input type="search" id="search" aria-label="Search views" placeholder="Search views" autocomplete="off">
-      </label>
       <select id="group" aria-label="Section"><option value="">All sections</option></select>
     </div>
     <nav id="items" aria-label="Views"></nav>
-    <div id="facts" hidden></div>
     <section id="lens-panel" aria-label="About the screens" hidden></section>
     <div id="nothing" hidden><p>No views match your search.</p><button id="clear">Clear filters</button></div>
+    <div id="status-home"></div>
     <footer>
       <a href="https://github.com/ahzs645/apppath/blob/main/VIEWS.md" target="_blank" rel="noopener">View guide</a>
       <a href="./lab/support/">UIKit support</a>
@@ -65,25 +64,47 @@
   <main>
     <header>
       <button id="browse" class="small" aria-label="Browse views" aria-controls="library" aria-expanded="false"><svg><use href="#list-icon"/></svg></button>
-      <div class="description"><div id="context">AppPath</div><h2 id="title" tabindex="-1">Loading views…</h2></div>
+      <div class="description"><h2 id="title" tabindex="-1">Loading views…</h2><div id="context">AppPath</div></div>
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="search" aria-label="Search views" placeholder="Search" autocomplete="off">
+      </label>
+      <div id="mode" class="choice" role="group" aria-label="Show">
+        <button id="open-board" aria-pressed="false" title="All screens of the list on one map">Map</button><button id="open-phone" aria-pressed="true" title="Only the phone">Phone</button>
+      </div>
+      <div id="board-tools" role="group" aria-label="Map" hidden>
+        <button id="board-out" class="plain" aria-label="Zoom out">−</button>
+        <output id="board-zoom"></output>
+        <button id="board-in" class="plain" aria-label="Zoom in">+</button>
+        <button id="board-overview" class="plain" title="Show the whole map (F)">Fit</button>
+        <button id="board-tree" class="plain" aria-pressed="false" title="The app as a tree of screens" hidden>App tree</button>
+      </div>
+      <div class="buttons">
+        <button id="prev" class="round" aria-label="Previous view" title="Previous view (K)"><svg><use href="#arrow"/></svg></button>
+        <button id="play" class="plain" title="Show each view in turn"><svg><use href="#play-icon"/></svg><span>Play</span></button>
+        <button id="next" class="round" aria-label="Next view" title="Next view (J)"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <ul id="legend" aria-label="Lines on the map" hidden>
+        <li><svg viewBox="0 0 26 8"><path d="M1 4h24"/></svg>Opens</li>
+        <li><svg viewBox="0 0 26 8"><path stroke-dasharray="1.5 4" d="M1 4h24"/></svg>Back</li>
+        <li class="drawn"><svg viewBox="0 0 26 8"><path d="M1 4h24"/></svg>Yours</li>
+      </ul>
       <div class="actions">
         <button class="small" id="prefer-smartimposter" aria-label="Prefer SmartImposter" title="Prefer SmartImposter" aria-haspopup="dialog" aria-controls="ride-dialog" hidden>
           <span>Prefer SmartImposter</span><span>GPU</span>
         </button>
         <div class="screen-options">
-          <div id="renderer" class="ios-only" role="group" aria-label="Screen renderer">
+          <div id="renderer" class="choice ios-only" role="group" aria-label="Screen renderer">
             <button data-renderer="page" title="Page elements with live glass">Page</button>
             <button data-renderer="skia" title="One Skia canvas draws the whole screen">Canvas</button>
           </div>
-          <button class="small" id="open-board" aria-pressed="false" title="All views of the list on one board"><svg><use href="#board-icon"/></svg><span>Board</span></button>
           <button class="small" id="touches" aria-pressed="true" aria-label="Show taps and haptics" title="Show taps and haptics on the phone"><svg><use href="#touch-icon"/></svg></button>
           <button class="small" id="open-tools" aria-expanded="false" aria-controls="tools" title="Phone tools"><svg><use href="#tools-icon"/></svg><span>Tools</span></button>
         </div>
         <button class="small" id="reload" aria-label="Reload view" title="Reload view"><svg><use href="#restart"/></svg></button>
         <button class="small" id="copy" aria-label="Copy link" title="Copy link"><svg><use href="#link"/></svg></button>
-        <a id="open-app" class="small" aria-label="Open app in new tab" target="_blank" rel="noopener" title="Open app in new tab">
-          <span>Open app</span><svg><use href="#open"/></svg>
-        </a>
+        <a id="open-app" class="small" aria-label="Open app in new tab" target="_blank" rel="noopener" title="Open app in new tab"><svg><use href="#open"/></svg></a>
+        <button class="small" id="open-details" aria-label="Details" aria-expanded="false" aria-controls="details" title="Details of the screen"><svg><use href="#details-icon"/></svg></button>
       </div>
     </header>
     <section id="stage" aria-label="UIKitWeb preview">
@@ -94,16 +115,18 @@
           <button class="main" id="copy-chosen">Copy for your agent</button>
           <button type="button" id="clear-chosen">Clear</button>
         </form>
-        <div class="board-row" role="group" aria-label="Board">
-          <button id="board-tree" aria-pressed="false" title="The app as a tree of screens" hidden>App tree</button>
-          <button id="board-overview" title="Show the whole board (Escape)">Overview</button>
-          <button id="board-out" aria-label="Zoom out">−</button>
-          <output id="board-zoom"></output>
-          <button id="board-in" aria-label="Zoom in">+</button>
-          <small id="board-arrows"></small>
-          <button id="take-pictures" hidden></button>
-        </div>
+        <div class="board-row" id="board-row"><button id="take-pictures" hidden></button></div>
       </div>
+      <small id="board-arrows"></small>
+      <section id="details" aria-label="About this screen" hidden>
+        <div class="details-head">
+          <div><h2 id="details-title"></h2><p id="details-note"></p></div>
+          <div id="details-nav"></div>
+          <button id="close-details" class="round" aria-label="Close details"><svg><use href="#x"/></svg></button>
+        </div>
+        <div id="details-phone"></div>
+        <div id="details-body"></div>
+      </section>
       <div id="live-bar" hidden>
         <span id="live-dot"></span><b id="live-name"></b><span id="live-note"></span>
         <button id="live-check" aria-pressed="false">Add a check</button><button id="live-stop">Stop</button>
@@ -317,11 +340,6 @@
     </section>
     <div class="transport">
       <div id="state" aria-live="polite">Starting</div>
-      <div class="buttons">
-        <button id="prev" aria-label="Previous view" title="Previous view"><svg><use href="#arrow"/></svg></button>
-        <button id="play"><svg><use href="#play-icon"/></svg><span>Play</span></button>
-        <button id="next" aria-label="Next view" title="Next view"><svg><use href="#arrow"/></svg></button>
-      </div>
       <div class="position"><span id="position"></span><span id="bar"><span></span></span></div>
     </div>
   </main>

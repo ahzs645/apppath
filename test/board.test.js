@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { layoutBoard } from '../scripts/apps/board/layout.js';
+import { arrowPath } from '../scripts/apps/board/arrows.js';
+import { firstOf, wayTo } from '../scripts/apps/board/path.js';
 import {
   flowOfRecording,
   flowRows,
@@ -159,7 +161,10 @@ test('The screens of a workflow become views with arrows', () => {
   assert.equal(rows[2].links[1].label, 'Tap “Cancel”');
   const { frames } = layoutBoard([{ title: 'F', rows }], [402, 874], [1200, 800]);
   const at = new Map(frames.map(({ row, x, y }) => [row.id, { x, y }]));
-  for (const row of rows.slice(1)) assert(at.get(row.id).x > at.get(row.parentId).x);
+  // What a screen leads to is below it.
+  for (const row of rows.slice(1)) assert(at.get(row.id).y > at.get(row.parentId).y + 874);
+  for (const [i, a] of frames.entries())
+    for (const b of frames.slice(i + 1)) assert(Math.abs(a.x - b.x) > 402 || Math.abs(a.y - b.y) > 874);
 });
 test('A check is a step that belongs to the screen before it', () => {
   const steps = readFlows(`${flow}Named -> Done: tap "Save", then see "A, then \\"B\\""`).flows[0].links.at(
@@ -213,4 +218,31 @@ test('The workflows of the site can be read', async () => {
   const { flows, problems } = readFlows(flowText());
   assert.deepEqual(problems, []);
   assert(flows.length >= 3);
+});
+
+test('The way from one screen to another is the shortest one', () => {
+  const views = [{ id: 'uikit-home', app: 'TCGer', url: 'lab/tcger-ios/?ap-view=uikit-home' }];
+  const rows = flowRows(readFlows(flow).flows, views);
+  const id = (name) => rows.find(({ title }) => title === name).id;
+  const names = (way) => way?.map(({ to }) => rows.find((row) => row.id === to).title);
+  assert.deepEqual(names(wayTo(rows, id('Home'), id('Moved'))), ['Binders', 'Map', 'Moved']);
+  assert.deepEqual(names(wayTo(rows, id('New binder'), id('Map'))), ['Binders', 'Map']);
+  assert.deepEqual(wayTo(rows, id('Home'), id('Home')), []);
+  assert.equal(wayTo(rows, id('Moved'), id('Home')), undefined);
+  assert.equal(firstOf(rows, rows.at(-1)).title, 'Home');
+});
+test('A line leaves beside its control, on the nearer side, and does not cross a screen', () => {
+  const size = [402, 874];
+  const [from, to] = [
+    { x: 600, y: 0 },
+    { x: 600, y: 2600 },
+  ];
+  const between = { x: 600, y: 1300 };
+  const { d, start, box, middle } = arrowPath(from, to, size, [80, 25, 20, 10], 0, 0, [from, between, to]);
+  assert(start[0] > 600 + 402 * 0.8 && start[0] <= 1002 && Math.abs(start[1] - 218.5) < 1);
+  assert.deepEqual(box.map(Math.round), [881, 175, 80, 87]);
+  const down = Number(/C[^V]*?([\d.]+) [\d.]+V2385/.exec(d)[1]);
+  assert(down > 1002 || down < 600, d);
+  assert(middle[1] > 2300 && middle[1] < 2600);
+  assert(arrowPath(from, to, size, [20, 25, 20, 10]).start[0] < 700);
 });

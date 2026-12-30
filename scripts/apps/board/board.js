@@ -2,7 +2,7 @@
 // you play is the viewer's own phone, standing in its place on the sheet, so
 // that every tool still works on it.
 import { createArrows } from './arrows.js';
-import { gap, layoutBoard } from './layout.js';
+import { fall, heading, layoutBoard } from './layout.js';
 
 const smallest = 0.02,
   largest = 1.6;
@@ -26,6 +26,8 @@ export function createBoard({
   pins,
   startsOf,
   linked,
+  docked,
+  room,
 }) {
   const $ = (id) => document.getElementById(id);
   const sheet = make('div');
@@ -47,30 +49,42 @@ export function createBoard({
   const camera = { x: 0, y: 0, z: 0.3 };
 
   // Pointing at a screen of a workflow shows its arrows and fades the rest.
-  let pointed;
+  // The opened screen stands out in the same way until the empty board is clicked.
+  let pointed, way, held;
   function drawArrows() {
-    const hidden = arrows.draw(places, size, current, pointed);
-    $('board-arrows').textContent = hidden ? `+${hidden} arrows when you point at a screen` : '';
+    const hidden = arrows.draw(places, size, current, pointed, way);
+    $('board-arrows').textContent = hidden
+      ? `Point at a screen to see all of its lines. ${hidden} are hidden.`
+      : '';
+    const near = way && new Set([...way].flatMap((key) => key.split(' ')));
+    sheet.toggleAttribute('data-way', !!way);
+    for (const [id, node] of nodes) node.toggleAttribute('data-off-way', !!near && !near.has(id));
+  }
+  const isLinked = (row) =>
+    !!row &&
+    !!(
+      row.links?.length || [...places.values()].some((one) => one.row.links?.some(({ to }) => to === row.id))
+    );
+  function fade() {
+    const row = pointed || (held && !way && isLinked(current) ? current : undefined);
+    const near = new Set(row && [row.id, ...(row.links || []).map(({ to }) => to)]);
+    for (const [id, node] of nodes) {
+      const linked = near.has(id) || places.get(id).row.links?.some(({ to }) => to === row?.id);
+      node.toggleAttribute('data-aside', !!row && !linked);
+    }
+    sheet.toggleAttribute('data-held', !!row);
   }
   function point(row) {
     if (row === pointed) return;
     pointed = row;
-    const near = new Set(row && [row.id, ...(row.links || []).map(({ to }) => to)]);
-    for (const [id, node] of nodes) {
-      const other = places.get(id).row;
-      const linked = near.has(id) || other.links?.some(({ to }) => to === row?.id);
-      node.toggleAttribute('data-aside', !!row && !linked);
-    }
+    fade();
     drawArrows();
   }
   stage.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch' || event.buttons) return;
     const node = event.target.closest('.frame');
     const row = node && places.get(node.dataset.id)?.row;
-    const isLinked =
-      row &&
-      (row.links || [...places.values()].some((other) => other.row.links?.some(({ to }) => to === row.id)));
-    if (node) return point(isLinked ? row : undefined);
+    if (node) return point(isLinked(row) ? row : undefined);
     if (!event.target.closest('.arrow-label')) point(undefined);
   });
   stage.addEventListener('pointerleave', () => point(undefined));
@@ -84,14 +98,9 @@ export function createBoard({
       if (groups.at(-1)?.title !== row.group) groups.push({ title: row.group, rows: [] });
       groups.at(-1).rows.push(row);
     }
-    plan = layoutBoard(groups, size, [stage.clientWidth, stage.clientHeight]);
+    plan = layoutBoard(groups, size, [room(), stage.clientHeight]);
     places.clear();
-    // A name can go on over the gap beside its screen.
-    const taken = new Set(plan.frames.map(({ x, y }) => x + ' ' + y));
-    for (const frame of plan.frames) {
-      frame.roomy = !taken.has(frame.x + size[0] + gap[0] + ' ' + frame.y);
-      places.set(frame.row.id, frame);
-    }
+    for (const frame of plan.frames) places.set(frame.row.id, frame);
     nodes.clear();
     sheet.replaceChildren(
       ...plan.titles.map(({ title, x, y, width, count }) => {
@@ -103,12 +112,11 @@ export function createBoard({
     );
     drawArrows();
   }
-  function build({ row, x, y, roomy }) {
+  function build({ row, x, y }) {
     const node = make('button', 'frame');
-    node.toggleAttribute('data-roomy', roomy);
     node.dataset.id = row.id;
     node.title = row.title;
-    node.setAttribute('aria-label', 'Play ' + row.title);
+    node.setAttribute('aria-label', 'Open ' + row.title);
     node.style.cssText = `left:${x}px;top:${y}px;width:${size[0]}px;height:${size[1]}px`;
     node.append(make('span', 'frame-name', row.title));
     node.toggleAttribute('data-chosen', chosen.has(row.id));
@@ -142,7 +150,7 @@ export function createBoard({
   // Only what is near the window has an element. What is on it stays while the
   // sheet moves.
   function fill() {
-    const [w, h] = [stage.clientWidth, stage.clientHeight];
+    const [w, h] = [room(), stage.clientHeight];
     const near = (x, y, room) =>
       x < w * (1 + room) &&
       y < h * (1 + room) &&
@@ -166,6 +174,8 @@ export function createBoard({
     // The live screen's arrows stay on top.
     const top = sheet.querySelector('.arrows.over');
     for (const node of added) top.before(node);
+    if (added.length && way) drawArrows();
+    if (added.length) fade();
     mark();
   }
   function mark() {
@@ -201,7 +211,7 @@ export function createBoard({
   // Some of the sheet always stays in the window.
   function hold() {
     camera.z = clamp(camera.z, smallest, largest);
-    const [w, h] = [stage.clientWidth, stage.clientHeight];
+    const [w, h] = [room(), stage.clientHeight];
     camera.x = clamp(camera.x, 80 - plan.width * camera.z, w - 80);
     camera.y = clamp(camera.y, 80 - plan.height * camera.z, h - 80);
   }
@@ -225,7 +235,7 @@ export function createBoard({
   function fly(to, done) {
     land();
     const from = { ...camera };
-    const [w, h] = [stage.clientWidth / 2, stage.clientHeight / 2];
+    const [w, h] = [room() / 2, stage.clientHeight / 2];
     const middle = ({ x, y, z }) => [(w - x) / z, (h - y) / z];
     const [a, b] = [middle(from), middle(to)];
     const started = performance.now();
@@ -246,40 +256,58 @@ export function createBoard({
     };
     step(started);
   }
-  // Names are above the phones, and the bar is at the bottom.
-  const [above, below] = [34, 84];
+  // Names are under the phones.
+  const [above, below] = [44, 58];
   const middleOf = ({ x, y, width, height }, z) => ({
-    x: stage.clientWidth / 2 - (x + width / 2) * z,
+    x: room() / 2 - (x + width / 2) * z,
     y: (stage.clientHeight + above - below) / 2 - (y + height / 2) * z,
     z,
   });
   const box = (frame) => ({ x: frame.x, y: frame.y, width: size[0], height: size[1] });
-  const full = () =>
-    Math.min(1, (stage.clientWidth - 36) / size[0], (stage.clientHeight - above - below) / size[1]);
+  const full = () => Math.min(1, (room() - 36) / size[0], (stage.clientHeight - above - below) / size[1]);
   const whole = () =>
     middleOf(
       { x: 0, y: 0, width: plan.width, height: plan.height },
       clamp(
-        Math.min(
-          (stage.clientWidth - 60) / plan.width,
-          (stage.clientHeight - above - below - 12) / plan.height,
-        ),
+        Math.min((room() - 60) / plan.width, (stage.clientHeight - above - below - 12) / plan.height),
         smallest,
         full(),
       ),
     );
+  // Small screens say little, so a large board starts near the open one, with
+  // what follows it below.
+  function first(frame) {
+    const all = whole();
+    if (!frame || all.z * size[0] > 52) return all;
+    const z = 0.21;
+    const near = middleOf(box(frame), z);
+    if (isLinked(frame.row) && frame.row.parentId === undefined && frame.y < heading * 2)
+      near.y = above + 36 - frame.y * z;
+    // Nothing is beyond the board's edges, so they stay near the window's.
+    near.x = clamp(near.x, room() - 40 - plan.width * z, 40);
+    near.y = clamp(near.y, stage.clientHeight - below - plan.height * z, 12);
+    return near;
+  }
+  // The live phone is in the details beside the board, or in its place on it. In
+  // its place the camera goes so near that it can be used.
   function goTo(id) {
     const frame = places.get(id);
-    if (frame) fly(middleOf(box(frame), full()));
+    if (!frame) return;
+    if (!docked()) {
+      // Where lines go on from this screen, the next ones stay in reach.
+      const goesOn = frame.row.links?.some(({ to }) => places.get(to)?.y > frame.y + size[1]);
+      const all = { ...box(frame), height: size[1] + (goesOn ? fall + 40 : 0) };
+      const z = Math.min(full(), (stage.clientHeight - above - 20) / all.height);
+      return fly({ ...middleOf(all, z), y: above - 10 - frame.y * z });
+    }
+    const z = Math.max(camera.z, Math.min(0.26, full()));
+    if (z !== camera.z || !inSight(frame)) fly(middleOf(box(frame), z));
   }
   function inSight(frame) {
     const x = frame.x * camera.z + camera.x,
       y = frame.y * camera.z + camera.y;
     return (
-      x >= 0 &&
-      y >= 0 &&
-      x + size[0] * camera.z <= stage.clientWidth &&
-      y + size[1] * camera.z <= stage.clientHeight
+      x >= 0 && y >= 0 && x + size[0] * camera.z <= room() && y + size[1] * camera.z <= stage.clientHeight
     );
   }
 
@@ -341,7 +369,7 @@ export function createBoard({
     return [clientX - edge.left, clientY - edge.top];
   };
   stage.addEventListener('pointerdown', (event) => {
-    if (!on || event.target.closest('#board-bar')) return;
+    if (!on || event.target.closest('#board-bar,#details')) return;
     if (event.pointerType === 'mouse' && event.button > 1) return;
     if (event.button === 1) event.preventDefault();
     if (!fingers.size) dragged = false;
@@ -394,6 +422,13 @@ export function createBoard({
     goTo(row.id);
     if (row !== current) play(row);
   });
+  const release = () => {
+    held = false;
+    fade();
+  };
+  stage.addEventListener('click', (event) => {
+    if (on && !dragged && (event.target === stage || event.target === sheet)) release();
+  });
   // The keyboard can reach a screen outside the window.
   sheet.addEventListener('focusin', (event) => {
     stage.scrollTop = stage.scrollLeft = 0;
@@ -408,11 +443,15 @@ export function createBoard({
       return zoomAt(...point, Math.exp(-clamp(event.deltaY * unit, -60, 60) * 0.011));
     pan(-event.deltaX * unit, -event.deltaY * unit);
   }
-  stage.addEventListener('wheel', (event) => on && !event.target.closest('#board-bar') && wheel(event), {
-    passive: false,
-  });
+  stage.addEventListener(
+    'wheel',
+    (event) => on && !event.target.closest('#board-bar,#details') && wheel(event),
+    {
+      passive: false,
+    },
+  );
   const redraw = () => {
-    const [w, h] = [stage.clientWidth / 2, stage.clientHeight / 2];
+    const [w, h] = [room() / 2, stage.clientHeight / 2];
     const kept = current && places.get(current.id);
     const before = kept && [kept.x * camera.z + camera.x, kept.y * camera.z + camera.y];
     const middle = [(w - camera.x) / camera.z, (h - camera.y) / camera.z];
@@ -462,12 +501,16 @@ export function createBoard({
         Object.assign(camera, whole());
         return show();
       }
+      if (docked()) {
+        Object.assign(camera, first(frame));
+        hold();
+        return show();
+      }
       camera.z = from.scale;
       camera.x = from.x - frame.x * camera.z;
       camera.y = from.y - frame.y * camera.z;
       show();
-      const near = clamp(stage.clientWidth / (size[0] * 5.2), whole().z, from.scale * 0.55);
-      fly(plan.frames.length > 60 ? middleOf(box(frame), near) : whole());
+      fly(first(frame));
     },
     close() {
       land();
@@ -481,6 +524,7 @@ export function createBoard({
     list(next) {
       rows = next;
       for (const id of chosen) if (!next.some((row) => row.id === id)) chosen.delete(id);
+      way = undefined;
       if (!on) return;
       redraw();
       if (!places.has(current?.id) || !inSight(places.get(current.id))) fly(whole());
@@ -489,7 +533,9 @@ export function createBoard({
     // The view that plays. The camera follows if it is out of sight.
     select(row) {
       current = row;
+      held = on;
       if (!on) return;
+      fade();
       mark();
       drawArrows();
       const frame = places.get(row.id);
@@ -517,6 +563,11 @@ export function createBoard({
       }
     },
     // Other marks on the pictures.
+    // The lines of a way through the app, or nothing.
+    set way(links) {
+      way = links && new Set(links.map(({ from, to }) => from + ' ' + to));
+      if (on) drawArrows();
+    },
     repin() {
       for (const [id, node] of nodes) drawPins(node, places.get(id).row);
     },
@@ -525,7 +576,15 @@ export function createBoard({
       for (const node of nodes.values()) node.removeAttribute('data-chosen');
       marked([]);
     },
-    overview: () => fly(whole()),
+    overview() {
+      release();
+      fly(whole());
+    },
+    start() {
+      if (!on) return;
+      release();
+      fly(first(current && places.get(current.id)));
+    },
     // As near as these screens allow together.
     frame(ids) {
       const frames = ids.map((id) => places.get(id)).filter(Boolean);
@@ -533,14 +592,11 @@ export function createBoard({
       const [left, top] = ['x', 'y'].map((side) => Math.min(...frames.map((one) => one[side])));
       const width = Math.max(...frames.map(({ x }) => x)) + size[0] - left;
       const height = Math.max(...frames.map(({ y }) => y)) + size[1] - top;
-      const z = Math.min(
-        (stage.clientWidth - 60) / width,
-        (stage.clientHeight - above - below - 12) / height,
-      );
+      const z = Math.min((room() - 60) / width, (stage.clientHeight - above - below - 12) / height);
       fly(middleOf({ x: left, y: top, width, height }, clamp(z, whole().z, Math.min(0.5, full()))));
     },
     goTo,
-    zoomBy: (times) => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, times),
+    zoomBy: (times) => zoomAt(room() / 2, stage.clientHeight / 2, times),
     // A pinch over the live phone reaches its own page.
     wheel,
     seen: () =>
@@ -550,10 +606,7 @@ export function createBoard({
           const x = frame.x * camera.z + camera.x,
             y = frame.y * camera.z + camera.y;
           return (
-            x + size[0] * camera.z > 0 &&
-            y + size[1] * camera.z > 0 &&
-            x < stage.clientWidth &&
-            y < stage.clientHeight
+            x + size[0] * camera.z > 0 && y + size[1] * camera.z > 0 && x < room() && y < stage.clientHeight
           );
         })
         .map(({ row }) => row),

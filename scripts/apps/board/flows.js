@@ -211,7 +211,8 @@ export function flowRows(flows, catalogue, own = false) {
   });
 }
 
-// Where on the screen each arrow starts, in hundredths.
+// Where on the screen each arrow starts, in hundredths: the middle of the
+// control, and its size.
 export function startsOf(view, links) {
   return Object.fromEntries(
     links.flatMap(({ to, steps: [step] }) => {
@@ -220,9 +221,13 @@ export function startsOf(view, links) {
         ? [
             (100 * (item.box[0] + item.box[2] / 2)) / view.innerWidth,
             (100 * (item.box[1] + item.box[3] / 2)) / view.innerHeight,
+            (100 * item.box[2]) / view.innerWidth,
+            (100 * item.box[3]) / view.innerHeight,
           ]
         : step.do !== 'type' && step.at;
-      return at && at.every((n) => n >= 0 && n <= 100) ? [[to, at.map(Math.round)]] : [];
+      return at?.slice(0, 2).every((n) => n >= 0 && n <= 100)
+        ? [[to, at.map((n) => Math.round(10 * n) / 10)]]
+        : [];
     }),
   );
 }

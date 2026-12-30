@@ -162,6 +162,7 @@ export const boardFiles = [
   'board.js',
   'camera.js',
   'capture.js',
+  'details.js',
   'flow-panel.js',
   'flows.js',
   'keep-canvas.js',
@@ -171,6 +172,7 @@ export const boardFiles = [
   'measure.js',
   'notes.js',
   'panel.js',
+  'path.js',
   'pictures.js',
   'versions.js',
 ];

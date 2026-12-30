@@ -12,13 +12,18 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--mute-audio'],
 });
 const errors = [];
-async function open(hash, { query = 'board=1&clock=test', ...options } = {}) {
+async function open(hash, { query = 'board=1&clock=test', details = 'hide', ...options } = {}) {
   const context = await browser.newContext({
     viewport: { width: 1360, height: 940 },
     permissions: ['clipboard-read', 'clipboard-write'],
     ...options,
   });
   await answerForGithub(context);
+  // Most checks use the phone in its place on the board. Beside the details it
+  // has another place, which has its own check.
+  await context.addInitScript((shown) => {
+    if (localStorage.getItem('apppath-details') === null) localStorage.setItem('apppath-details', shown);
+  }, details);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', (error) => errors.push(hash + ' ' + error.message));
@@ -56,13 +61,103 @@ Home -> Search: tap "Search Cards"
 Search -> Home: tap "Cancel"
 Home -> Lost: tap "No such button"
 `;
-const at = (page, id) =>
-  page.waitForFunction(
+const at = async (page, id) => {
+  const there = page.waitForFunction(
     (id) => location.hash === '#' + id && document.querySelector('#state').dataset.phase === 'ready',
     id,
+    { timeout: 30000 },
   );
+  await there.catch(async () => {
+    const now = await page.evaluate(() => location.hash + ' ' + document.querySelector('#state').textContent);
+    throw Error(`Wanted ${id}, but the page is at ${now}`);
+  });
+};
 
 const checks = {
+  // The panel beside the board: the live phone, the way to a screen, and where
+  // it leads.
+  async details() {
+    const page = await open('flow-tcger-app-map-home', {
+      details: 'show',
+      viewport: { width: 1440, height: 900 },
+    });
+    await rest(page);
+    await page.locator('#stage[data-docked]').waitFor();
+    const within = async () => {
+      const [phone, slot] = [await box(page, '#phone'), await box(page, '#details-phone')];
+      assert(phone.x >= slot.x - 1 && phone.y >= slot.y - 1, JSON.stringify([phone, slot]));
+      assert(phone.x + phone.width <= slot.x + slot.width + 1);
+      assert(phone.y + phone.height <= slot.y + slot.height + 1 && phone.height > 350);
+    };
+    await within();
+    // The iframe stays the same one all along.
+    const mark = () =>
+      page.locator('#phone iframe').evaluate((el) => (el.contentWindow.stillHere ||= Math.random()));
+    const first = await mark();
+    await page.locator('#board-tree').click();
+    await frame(page, 'flow-tcger-app-map-new-binder').waitFor();
+    const to = (name) => page.locator('#details-body button.row', { hasText: name });
+    await page
+      .locator('#details-body h3:has-text("Goes to") + ul button', { hasText: 'Collections' })
+      .first()
+      .click();
+    await at(page, 'flow-tcger-app-map-collections');
+    assert.equal(await mark(), first, 'The app goes on along the line');
+    assert.equal(await page.locator('#details-title').innerText(), 'Collections');
+    await page.locator('.spot').first().waitFor();
+    assert((await page.locator('.frame[data-aside]').count()) > 0, 'The other screens step back');
+    await to('New Binder').first().click();
+    await at(page, 'flow-tcger-app-map-new-binder');
+    assert.equal(await page.locator('#details-body ol li').count(), 3);
+    // The phone shows the whole way, from the first screen on.
+    await page.locator('.details-button').click();
+    await page.locator('#sheet[data-way]').waitFor({ state: 'attached' });
+    await at(page, 'flow-tcger-app-map-home');
+    await at(page, 'flow-tcger-app-map-new-binder');
+    await page.locator('.details-button', { hasText: 'Show me the way' }).waitFor();
+    await page.locator('#details-body button', { hasText: 'Findings' }).click();
+    await page.locator('body[data-lens=redline]').waitFor();
+    await page.locator('#lens [value=screens]').click();
+    await page.locator('#stage').click({ position: { x: 8, y: 300 } });
+    assert.equal(await page.locator('.frame[data-aside]').count(), 0);
+    // Closed, the phone is on the board again. Then it is alone.
+    await page.locator('#close-details').click();
+    await inPlace(page, 'flow-tcger-app-map-new-binder');
+    await page.locator('#open-details').click();
+    await within();
+    await page.locator('#open-tools').click();
+    await inPlace(page, 'flow-tcger-app-map-new-binder');
+    await page.locator('#open-tools').click();
+    await within();
+    const last = await mark();
+    await page.locator('#open-phone').click();
+    await rest(page);
+    const [phone, stage, panel] = [
+      await box(page, '#phone'),
+      await box(page, '#stage'),
+      await box(page, '#details'),
+    ];
+    assert(Math.abs(phone.x + phone.width / 2 - (stage.x + panel.x) / 2) < 2, 'Beside the details');
+    assert.equal(await mark(), last);
+    await page.context().close();
+  },
+  // Without a view in the address, the map of the app comes first.
+  async front() {
+    const page = await open('', {
+      query: 'clock=test',
+      details: 'show',
+      viewport: { width: 1440, height: 900 },
+    });
+    await page.locator('#board-tree[aria-pressed=true]').waitFor();
+    await page.locator('.arrows path[marker-end]').first().waitFor({ state: 'attached' });
+    await page.keyboard.press('f');
+    await rest(page);
+    const count = await page.locator('.frame').count();
+    assert(count > 5);
+    await page.keyboard.press('j');
+    await page.waitForFunction(() => location.hash.length > 1);
+    await page.context().close();
+  },
   // Arrows between the screens of a workflow, which the live phone follows.
   async flows() {
     const page = await open('flow-tcger-find-a-card-home');
@@ -70,6 +165,7 @@ const checks = {
     await page.locator('#group').selectOption({ label: 'Workflow: Find a card' });
     await page.waitForFunction(() => document.querySelectorAll('.arrows path[marker-end]').length === 4);
     await pictured(page, 'flow-tcger-find-a-card-results');
+    await rest(page);
     // The app goes on without starting again.
     const started = () =>
       page.locator('#phone iframe').evaluate((el) => (el.contentWindow.stillHere ||= Math.random()));
@@ -128,7 +224,7 @@ const checks = {
     const page = await open('flow-tcger-app-map-home');
     await page.locator('#group').selectOption({ label: 'Workflow: App map' });
     await rest(page);
-    assert.match(await page.locator('#board-arrows').innerText(), /^\+\d+ arrows/);
+    assert.match(await page.locator('#board-arrows').innerText(), /^Point at a screen.+ \d+ are hidden/);
     const over = () => page.locator('.arrows.over path[marker-end]').count();
     const before = await over();
     await frame(page, 'flow-tcger-app-map-add-card').hover();
@@ -189,7 +285,7 @@ const checks = {
       // The arrow is on the board after a reload too, and the phone goes along it.
       await page.goto(new URL('AppPath-Views.html?board=1&again#' + first, page.url()).href);
       await at(page, first);
-      await page.locator('.arrow-label[data-drawn]', { hasText: control }).first().waitFor();
+      await page.locator('.arrow-label[data-drawn]', { hasText: title }).first().waitFor();
       await page.context().close();
     }
     const page = await open('flow-tcger-app-map-home', { query: 'board=1' });
@@ -340,7 +436,7 @@ const checks = {
       ),
       'Binders',
     );
-    await page.locator('#open-board').click();
+    await page.locator('#open-phone').click();
     assert.equal(await page.locator('#sheet').isVisible(), false);
     assert.doesNotMatch(page.url(), /board/);
     // Without the board the phone is in the middle again.

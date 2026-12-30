@@ -6,11 +6,13 @@ Added on December 30, 2026, after everything below. The public site shows it aft
 
 | Feature              | What it does                                                                                           | Guide                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| Board                | Every view as a picture on one sheet that you move and zoom. The one you play is live in its place.    | [Board](scripts/apps/BOARD.md)                         |
+| New look             | A list, a toolbar, the map and the details of a screen, in light and dark, after ScreenAtlas.          | [Board](scripts/apps/BOARD.md)                         |
+| Map                  | Every view as a picture on one sheet that you move and zoom, with the open one live beside it.         | [Board](scripts/apps/BOARD.md)                         |
+| Way to a screen      | The shortest steps to any screen, which the live phone can show you.                                   | [Details](scripts/apps/BOARD.md#details)               |
 | Workflows            | Arrows between screens and states. The live phone goes along them, and your agent can record new ones. | [Workflows](scripts/apps/BOARD.md#workflows)           |
 | Recording            | A bar with the time, checks, single steps and a video of the phone.                                    | [Record](scripts/apps/TOOLS.md#record)                 |
 | Watch your agent     | Your phone does what your coding agent does, step by step.                                             | [Agent](scripts/apps/AGENT.md#watch-it)                |
-| App tree             | The screens of an app from left to right, with the ways between them.                                  | [App tree](scripts/apps/BOARD.md#app-tree)             |
+| App tree             | The screens of an app from the top down, with a line from each control to what it opens.               | [App tree](scripts/apps/BOARD.md#app-tree)             |
 | Redline              | What the design checks found on every screen, marked on the pictures.                                  | [Redline](scripts/apps/BOARD.md#redline)               |
 | Components           | The parts of both apps, where each is used, and its code.                                              | [Components](scripts/apps/BOARD.md#components)         |
 | Your own links       | Draw a way between two screens, say what leads there, and try it.                                      | [Links](scripts/apps/BOARD.md#your-own-links)          |

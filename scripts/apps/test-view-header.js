@@ -14,6 +14,8 @@ try {
   const ids = [start + '-expanded', 'uikit-home', 'uikit-pick-8-7', start];
   const rows = catalogue().filter((row) => ids.includes(row.id));
   const page = await browser.newPage({ isMobile: true, hasTouch: true });
+  // The open details have the title instead of the header.
+  await page.addInitScript(() => localStorage.setItem('apppath-details', 'hide'));
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/*', (route) => {
