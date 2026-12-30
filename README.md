@@ -33,7 +33,7 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 - **[Compare two versions](scripts/apps/COMPARE.md):** see what changed on each TCGer screen between two branches, tags or commits.
 - **[Phone tools](scripts/apps/TOOLS.md):** change the iPhone, appearance, text size, language and orientation, check the design and VoiceOver names, compare settings side by side, record and replay taps, find the code behind a control, and list or cut off network requests.
 
-The board, runs, the comparison and `apppath open` are not on the public site yet. [The change notes](CHANGES.md) say what is.
+[The change notes](CHANGES.md) say what is new.
 
 ## All guides
 

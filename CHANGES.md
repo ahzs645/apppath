@@ -2,7 +2,7 @@
 
 ## The board
 
-Added on December 30, 2026, after everything below. Not on the public site yet.
+Added on December 30, 2026, after everything below.
 
 | Feature                 | What it does                                                                                                                              | Guide                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -38,7 +38,7 @@ Added on December 30, 2026, after everything below. Not on the public site yet.
 
 ## PGMaps of late December, drawn as on a phone
 
-Added on December 30, 2026, after everything below. Not on the public site yet.
+Added on December 30, 2026, after everything below.
 
 | Feature       | What it does                                                                                                                     | Guide                                                         |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
