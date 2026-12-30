@@ -358,14 +358,28 @@ window.appPathInstant = {
   },
   // Which TCGer this is, and where to read it.
   version: () => ({ name: version.name, url: version.url, ref: version.ref }),
-  // What could not be drawn, for an honest label.
-  missing: () => [
+  // What could not be drawn, for an honest label. `files` limits it to those
+  // that draw the screen.
+  missing: (files) => [
     ...new Set(
       problems({ severity: 'warning' })
         .filter(({ code }) => /^(?:view\.unsupported|runtime\.|asset\.missing)/.test(code))
+        .filter(({ file }) => !files || files.has(file))
         .map(({ message }) => message.split('; it renders')[0]),
     ),
   ],
+  // Another sample screen on the same phone, from its first state, as a picture.
+  // Reading all the source again for each screen would take seconds. Without a
+  // name it is the screen that is open. What the phone itself shows stays.
+  picture(view, scale = 1) {
+    if (view) {
+      const place = { path: '/project/' + samples, root: '/project', preview: view };
+      const answer = engine.call('open_preview', place);
+      if (answer.error) return { error: answer.summary };
+    }
+    const picture = engine.draw(scale);
+    return picture ? { picture } : { error: 'Nothing was drawn' };
+  },
   // New text for files. A file that does not parse leaves the screen alone.
   update(files) {
     if (laid) {
@@ -457,7 +471,7 @@ try {
   const status = $('#status');
   status.dataset.error = 'true';
   status.textContent =
-    laid || error.message.startsWith('Could not load')
+    laid || version?.given || error.message.startsWith('Could not load')
       ? error.message
       : 'This screen could not be drawn from its source.';
   console.error(error);

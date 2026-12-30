@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Compare two versions · AppPath</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./compare.css" />
+    <script type="module" src="./compare.js"></script>
+  </head>
+  <body>
+    <header id="summary">
+      <a id="back" href="../../AppPath-Views.html">‹ Views</a>
+      <h1>Compare TCGer</h1>
+      <p id="counts" role="status">Two versions of the app, screen by screen</p>
+    </header>
+    <form id="versions" autocomplete="off">
+      <label>
+        <span>Before</span>
+        <input id="from" list="names" required maxlength="300" spellcheck="false" autocapitalize="off" />
+      </label>
+      <button type="button" id="swap" class="tool" aria-label="Swap the two versions" title="Swap">⇄</button>
+      <label>
+        <span>After</span>
+        <input id="to" list="names" required maxlength="300" spellcheck="false" autocapitalize="off" />
+      </label>
+      <button id="run">Compare</button>
+      <datalist id="names"></datalist>
+    </form>
+    <nav id="screens" aria-label="Screens"></nav>
+    <div id="view-bar">
+      <button id="close" class="tool">‹ Screens</button>
+      <div id="modes" class="segments" role="group" aria-label="How to show the two versions">
+        <button value="both" title="1">Side by side</button>
+        <button value="flip" title="2">Flip</button>
+        <button value="live" title="3">Live</button>
+      </div>
+      <button id="marks" class="tool" aria-pressed="true" title="M">Marks</button>
+    </div>
+    <main id="stage" tabindex="-1" aria-label="The two versions"></main>
+    <aside id="details" aria-label="What changed"></aside>
+    <div id="progress" hidden><i></i></div>
+    <div id="hidden-phones" aria-hidden="true"></div>
+    <noscript>JavaScript is required to compare two versions.</noscript>
+  </body>
+</html>

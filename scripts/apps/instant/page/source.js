@@ -5,18 +5,24 @@
 const store = 'apppath-tcger-swift';
 
 const get = async (url, ms = 20000) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(ms), credentials: 'omit' });
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(ms),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  });
   if (!response.ok) throw Error('GitHub answered ' + response.status);
   return response;
 };
 
 // A version is the same for all phones and visits, so it is kept once read.
-async function kept(key, read) {
+// The page that compares two versions keeps its answers here too.
+export async function kept(key, read) {
   const cache = await globalThis.caches?.open(store).catch(() => undefined);
-  const url = new URL('./' + encodeURIComponent(key), location.href);
+  const url = new URL('../instant/' + encodeURIComponent(key), location.href);
   const old = await cache?.match(url);
   if (old) return old.json();
-  const value = await read();
+  const value = await read?.();
+  if (value === undefined) return undefined;
   await cache?.put(url, new Response(JSON.stringify(value))).catch(() => {});
   return value;
 }
@@ -42,10 +48,30 @@ export async function newestRelease({ repo }) {
   return tag;
 }
 
-const wanted = (name) => /\.(?:swift|svg)$|(?:set|xcassets)\/Contents\.json$/.test(name);
+export const wanted = (name) => /\.(?:swift|svg)$|(?:set|xcassets)\/Contents\.json$/.test(name);
+
+// The text of some files of one commit, by the names that the engine uses.
+export async function readFiles({ repo, path }, commit, names, told = () => {}) {
+  const waiting = [...names],
+    found = {};
+  const base = `https://raw.githubusercontent.com/${repo}/${commit}/${path}/`;
+  let done = 0;
+  await Promise.all(
+    Array.from({ length: 24 }, async () => {
+      for (let name; (name = waiting.pop());) {
+        found['TCGer/' + name] = await (
+          await get(base + name.split('/').map(encodeURIComponent).join('/'))
+        ).text();
+        told(++done, names.length);
+      }
+    }),
+  );
+  return found;
+}
 
 // The files of one version. `tag` is a release, or nothing for the tested commit.
-export async function readVersion({ repo, path, commit, files }, tag) {
+export async function readVersion(list, tag, told) {
+  const { repo, path, commit, files } = list;
   let names = files,
     at = commit;
   if (tag) {
@@ -62,23 +88,15 @@ export async function readVersion({ repo, path, commit, files }, tag) {
       if (truncated) throw Error('GitHub gave only a part of the list of files');
       names = tree.filter((entry) => entry.type === 'blob' && wanted(entry.path)).map((entry) => entry.path);
     }
-    const waiting = [...names],
-      found = {};
-    const base = `https://raw.githubusercontent.com/${repo}/${at}/${path}/`;
-    await Promise.all(
-      Array.from({ length: 24 }, async () => {
-        for (let name; (name = waiting.pop());)
-          found['TCGer/' + name] = await (
-            await get(base + name.split('/').map(encodeURIComponent).join('/'))
-          ).text();
-      }),
-    );
-    return found;
+    return readFiles(list, at, names, told);
   });
 }
 
 // Each version to try, the best one first.
 export async function* versions() {
+  // The page around this phone can have read a version already, to compare two.
+  const given = window.frameElement?.appPathSource;
+  if (given) return yield given;
   const response = await fetch('./source.json');
   if (!response.ok) throw Error('Could not load source.json');
   const list = await response.json();
