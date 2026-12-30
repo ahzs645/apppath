@@ -2,7 +2,7 @@
 // check it. It speaks the Model Context Protocol over standard input and output.
 //   claude mcp add apppath -- node scripts/apps/agent/server.js
 //   APPPATH_URL=http://127.0.0.1:4690/ npm run mcp    with the hot reload server
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -56,6 +56,8 @@ const start = () =>
       args: ['--enable-unsafe-swiftshader', '--mute-audio'],
     });
     const page = await browser.newPage({ viewport: { width: 1240, height: 1140 }, deviceScaleFactor: 2 });
+    // What an agent saves is for the person's viewer. This one stays where it is.
+    await page.addInitScript(() => (globalThis.appPathAgent = true));
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
@@ -70,6 +72,20 @@ let opened;
 // What was done since the last marked screen, and the workflows of this session.
 let walk = { steps: [] };
 const flows = new Map();
+// The person can watch: their viewer reads this file and does the same.
+const live = { id: '', view: '', steps: [] };
+function tellViewer() {
+  const folder = join(root, '.agent');
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, 'now.json');
+  writeFileSync(file + '.new', JSON.stringify({ ...live, time: Date.now() }));
+  renameSync(file + '.new', file);
+}
+function did(step) {
+  walk.steps.push(step);
+  live.steps.push(step);
+  tellViewer();
+}
 const settings = { ...usual };
 async function phone() {
   const all = await start();
@@ -100,6 +116,8 @@ async function openView(id) {
   await page.locator('#state[data-phase=ready],#state[data-phase=manual]').waitFor({ timeout: 90000 });
   opened = row;
   walk = { start: id, steps: [] };
+  Object.assign(live, { id: Date.now().toString(36), view: id, steps: [] });
+  tellViewer();
   const state = await page.locator('#state').innerText();
   return `${row.app}, ${row.title} (${state})\n` + (await describe());
 }
@@ -130,7 +148,7 @@ async function perform(step) {
     return perform(document.querySelector('#phone iframe'), value, { patience: 4000 });
   }, step);
   if (problem) throw Error(problem + '\n' + (await describe()));
-  walk.steps.push(step);
+  did(step);
   await settle();
   return describe();
 }
@@ -365,7 +383,7 @@ const tools = {
       const [left, top] = x === undefined || y === undefined ? [50, 55] : await inHundredths(x, y);
       await page.mouse.move(box.x + (box.width * left) / 100, box.y + (box.height * top) / 100);
       await page.mouse.wheel(dx, dy);
-      walk.steps.push({ do: 'scroll', at: [left, top], by: [dx, dy] });
+      did({ do: 'scroll', at: [left, top], by: [dx, dy] });
       await settle(900);
       return describe();
     },
@@ -391,7 +409,7 @@ const tools = {
       await page.mouse.move(...end, { steps: 14 });
       await page.mouse.up();
       const [first, last] = [await inHundredths(...from), await inHundredths(...to)];
-      walk.steps.push({ do: 'drag', at: first, path: [[...last, 240]] });
+      did({ do: 'drag', at: first, path: [[...last, 240]] });
       await settle(900);
       return describe();
     },
@@ -455,6 +473,16 @@ const tools = {
         `“${found.label}”, ${found.exact ? 'exact lines' : 'best matches for its words'}\n` +
         found.places.join('\n')
       );
+    },
+  },
+  check_text: {
+    description:
+      'Check that a text is on the screen, and keep the check as a step of the workflow that you record. Use it after what matters.',
+    input: { text: text('The text, or part of it') },
+    need: ['text'],
+    async run({ text: wanted }) {
+      await perform({ do: 'see', text: wanted });
+      return `“${wanted}” is on the screen.`;
     },
   },
   mark_screen: {

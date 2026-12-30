@@ -43,6 +43,10 @@ export function playwrightTest({ row, steps, settings = '', site }) {
       if (step.zoom) lines.push("await page.keyboard.down('Control');");
       lines.push(`await page.mouse.wheel(${step.by.join(', ')});`);
       if (step.zoom) lines.push("await page.keyboard.up('Control');");
+    } else if (kind === 'see') {
+      const text = `/${escape(step.text).replaceAll(' ', '\\s+')}/i`;
+      lines.push(`await expect(app.getByText(${text}).or(app.getByLabel(${text})).first()).toBeVisible();`);
+      continue;
     } else if (kind === 'type') {
       const text = step.secret ? "process.env.TEST_PASSWORD ?? ''" : quote(step.text);
       lines.push(
@@ -115,6 +119,9 @@ export function maestroFlow({ row, steps }) {
     } else if (step.do === 'type') {
       if (step.name) out.push('- tapOn:' + matcher(step));
       out.push('- eraseText', '- inputText: ' + (step.secret ? '${PASSWORD}' : quote(step.text)));
+    } else if (step.do === 'see') {
+      out.push(`- assertVisible:\n    text: ${quote(`.*${escape(step.text).replaceAll(' ', ',? ')}.*`)}`);
+      continue;
     } else if (step.do === 'key' && step.key === 'Enter') out.push('- pressKey: Enter');
     out.push('- waitForAnimationToEnd');
   }

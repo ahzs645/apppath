@@ -5,6 +5,14 @@ import { addFlows } from '/lab/board/flows.js';
 
 document.documentElement.dataset.versions = '.versions';
 const seen = new Map();
+// The file can be read while it is being written.
+function parse(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
 async function read(first) {
   const files = await (await fetch('/lab/hot/versions')).json();
   const added = [],
@@ -13,6 +21,13 @@ async function read(first) {
   for (const { folder, file, text } of files) {
     if (seen.get(folder + file) === text) continue;
     seen.set(folder + file, text);
+    if (folder === '.agent') {
+      // Not one from an earlier day.
+      const news = parse(text);
+      if (news && Date.now() - news.time < 120000)
+        dispatchEvent(new CustomEvent('apppath-agent', { detail: news }));
+      continue;
+    }
     const isFlow = folder === '.flows';
     const result = isFlow ? addFlows(text, file) : addVersions(text, undefined, file);
     (isFlow ? flows : added).push(...result.added);
@@ -21,7 +36,10 @@ async function read(first) {
   if (!added.length && !flows.length && !problems.length) return;
   dispatchEvent(new CustomEvent('apppath-versions', { detail: first ? {} : { added, flows, problems } }));
 }
-await read(true);
-new EventSource('/lab/hot/events?app=versions').onmessage = ({ data }) => {
-  if (JSON.parse(data).type === 'versions') read();
-};
+// An agent's own viewer must not follow what the agent itself saves.
+if (!globalThis.appPathAgent) {
+  await read(true);
+  new EventSource('/lab/hot/events?app=versions').onmessage = ({ data }) => {
+    if (JSON.parse(data).type === 'versions') read();
+  };
+}

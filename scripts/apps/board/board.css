@@ -23,6 +23,12 @@
 .pin{position:absolute;width:24px;height:24px;margin:-24px 0 0;border-radius:50% 50% 50% 0;background:#d9480f;color:#fff;font:650 12px/24px system-ui;text-align:center;box-shadow:0 2px 6px #0004;transform-origin:0 100%;transform:scale(calc(1/var(--z)));z-index:1}
 #sheet[data-far] .pin{width:10px;height:10px;margin-top:-10px;font-size:0}
 /* The arrows of a workflow. */
+.frame{transition:opacity .15s}
+.frame[data-aside]{opacity:.28}
+#board-arrows{color:#5b6f6a;font-size:12px;white-space:nowrap}
+#board-arrows:empty{display:none}
+@media(max-width:750px){#board-arrows{display:none}}
+#message button{margin-left:8px;min-height:30px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:var(--ink);font-weight:650}
 .arrows{position:absolute;left:0;top:0;width:1px!important;height:1px!important;overflow:visible;pointer-events:none}
 .arrows path{fill:none;stroke:#7f9a94;stroke-width:calc(1.6px/var(--z));stroke-linecap:round}
 .arrows marker path{fill:#7f9a94;stroke:none}

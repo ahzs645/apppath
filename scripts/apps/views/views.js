@@ -215,9 +215,15 @@ new ResizeObserver(() => {
 }).observe($('stage'));
 fit();
 
-function tell(text, ms = 3700) {
+function tell(text, ms = 3700, label, act) {
   clearTimeout(toast);
   $('message').textContent = text;
+  if (label) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.onclick = () => (tell(''), act());
+    $('message').append(' ', button);
+  }
   $('message').hidden = !text;
   if (text && ms) toast = setTimeout(() => tell(''), ms);
 }
@@ -231,6 +237,7 @@ const versionPanel = createVersionPanel({
   folder: () => document.documentElement.dataset.versions,
   around: () => tools.around(),
 });
+addEventListener('apppath-agent', ({ detail }) => tools.watchAgent(detail));
 const flowPanel = createFlowPanel({
   rows: () => catalogue,
   link,
@@ -251,6 +258,15 @@ tools = createTools({
   tell,
   remember: (name) => saved('tools', name),
   restart: (row) => navigate(row, 'replace'),
+  goTo(id) {
+    const row = shipped.find((item) => item.id === id);
+    if (!row) return undefined;
+    pause();
+    group.value = 'all';
+    chooseApp(row.app);
+    navigate(row);
+    return row;
+  },
   // The app takes new settings while it runs. The address keeps them.
   change(changed, before) {
     const url = new URL(location.href);
@@ -515,7 +531,13 @@ function flowsChanged(added) {
 }
 // The hot reload server has the versions that an agent wrote to its folder.
 addEventListener('apppath-versions', ({ detail }) => {
-  if (detail.flows?.length) flowsChanged(detail.flows);
+  if (detail.flows?.length && tools.watching) {
+    // The person is looking at what the agent does, so the board waits.
+    rowsChanged();
+    tell(`Your agent is drawing the workflow “${detail.flows[0].name}”.`, 20000, 'Show it', () =>
+      flowsChanged(detail.flows),
+    );
+  } else if (detail.flows?.length) flowsChanged(detail.flows);
   else versionsChanged(detail.added);
   if (detail.problems?.length) tell(detail.problems.join(' '), 9000);
 });
@@ -801,7 +823,10 @@ function watchArrow({ clientX: x, clientY: y, target }) {
   const doc = target.ownerDocument;
   const link = selected.links?.find(({ steps }) => {
     const box =
-      steps.length === 1 && steps[0].do === 'tap' && steps[0].name && find(doc, { nth: 0, ...steps[0] })?.box;
+      steps.filter((step) => step.do !== 'see').length === 1 &&
+      steps[0].do === 'tap' &&
+      steps[0].name &&
+      find(doc, { nth: 0, ...steps[0] })?.box;
     return box && x >= box[0] && x <= box[0] + box[2] && y >= box[1] && y <= box[1] + box[3];
   });
   const next = link && catalogue.find(({ id }) => id === link.to);
