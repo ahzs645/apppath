@@ -27,10 +27,14 @@ export function localMiniSource(path, source) {
       break;
     case 'MiniApps.tsx':
       source = "import { openLocalMiniMap } from 'apppath-mini-local'\n" + source;
-      edit('async function add(link?: string)', 'async function add()');
-      edit("progress(link ? 'Downloading…' : 'Opening ZIP…')", "progress('Opening ZIP…')");
+      edit("progress(typeof source === 'string' ? 'Downloading…' : 'Opening ZIP…')", "progress('Opening ZIP…')");
       edit(
-        'await importMiniApp(link, { signal: controller.signal, progress, review, expectedId: packageId })',
+        `await importMiniApp(typeof source === 'object' ? source.file : source, {
+        signal: controller.signal,
+        progress,
+        review,
+        expectedId: packageId,
+      })`,
         'await openLocalMiniMap(controller.signal, progress)',
       );
       edit('if (!saved) return', 'if (!saved || controller.signal.aborted) return');
@@ -58,6 +62,18 @@ export function localMiniSource(path, source) {
       edit(
         '{shared.description}',
         'Save this ZIP to your device first. This viewer does not download links.',
+      );
+      // A trip or list link would open the library, which reads it from the network.
+      edit(
+        `if (isLibraryAddress(input)) {
+      onLibrary(input.trim())
+      setClosing(true)
+      return
+    }`,
+        `if (isLibraryAddress(input)) {
+      Alert.alert('Open this link in PGMaps', 'This viewer cannot open trip and list links.')
+      return
+    }`,
       );
       edit(
         "'. Anyone with the Drive link must be able to download the file.'",
@@ -139,17 +155,17 @@ function NativeMiniMap({`,
         '  const getTiles = useMemo(() => {',
         '\n    if (temporary) return () => Promise.resolve(app.localArchive.tiles)',
       );
-      // Never send a trail to the online elevation service. A loop can
-      // still use the centre of the local map, without requesting a fix.
+      // Never send a trail to the online elevation service. A walk can still
+      // start from a place on the local map, without requesting a fix.
       edit(
         '() => terrainTarget(pick, terrain), [pick, terrain]',
         '() => temporary ? undefined : terrainTarget(pick, terrain), [pick, terrain, temporary]',
       );
       before(
         '      if (fix && Date.now() - fix.at < miniMapLocationAge)',
-        "      if (temporary) throw Error('Choose the map centre to plan a loop.')\n",
+        "      if (temporary) throw Error('Choose a start on the map.')\n",
       );
-      after('  function openLoop() {', "\n    if (temporary) planner.chooseStart('centre')");
+      after('  function openLoop() {', "\n    if (temporary) planner.chooseStart('place')");
       edit('<LoopPlan planner={planner}', '<LoopPlan temporary={temporary} planner={planner}');
       edit('<TrailSheet\n', '<TrailSheet temporary={temporary}\n');
       edit('<ParkingSheet\n', '<ParkingSheet temporary={temporary}\n');
@@ -175,16 +191,35 @@ function NativeMiniMap({`,
       break;
     case 'LoopPlan.tsx':
       edit(
-        'LoopPlan({ planner: p, onDone }: {',
-        'LoopPlan({ planner: p, onDone, temporary = false }: { temporary?: boolean;',
+        `  planner: p,
+  rating,
+  onDone,
+  startWalk,
+}: {`,
+        `  planner: p,
+  rating,
+  onDone,
+  startWalk,
+  temporary = false,
+}: {
+  temporary?: boolean`,
       );
-      before('<SegmentedPicker label="Start near"', '{temporary ? <Text>Start near map centre</Text> : ');
-      after('onChange={p.chooseStart} />', '}');
+      // A local map asks for no location. A start is chosen on the map.
+      edit(
+        'options={loopStarts}',
+        "options={temporary ? loopStarts.filter(({ value }) => value !== 'here') : loopStarts}",
+      );
       break;
     case 'ParkingSheet.tsx':
       edit(
-        'ParkingSheet({ row, close }: {',
-        'ParkingSheet({ row, close, temporary = false }: { temporary?: boolean;',
+        `  close,
+  onPlan,
+}: {`,
+        `  close,
+  onPlan,
+  temporary = false,
+}: {
+  temporary?: boolean`,
       );
       before(
         '        <ListItem\n          leading={<RowIcon name={ROW_ICONS.directions}',

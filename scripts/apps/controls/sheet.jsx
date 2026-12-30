@@ -9,6 +9,9 @@ import { rubberBand } from './springs.js';
 // The browser still lays out a full-height line and a full-size tap target.
 export const SheetScale = React.createContext(1);
 export const SheetTint = React.createContext(null);
+// A sheet with its own opaque surface, such as the results table, holds content
+// that scrolls by itself. The toolbar gives it the whole width and height.
+export const SheetSurface = React.createContext(false);
 const key = (value) => (typeof value === 'string' ? value : (value?.height ?? 'fraction-' + value?.fraction));
 const viewport = () => window.visualViewport?.height || window.innerHeight;
 
@@ -60,18 +63,20 @@ function SheetPanel({ host, group, close, closing, onExit }) {
   // Ride options presents a Form over its own full-screen modal. The
   // card colour applies to the expanded form. The resting one is glass.
   const ride=host!==document.body && title==='Ride options' && height>width && width<700;
-  const tint=ride ? prop('tint')[0] : undefined;
-  // A standard iPhone form floats at the medium detent. Numeric reader
-  // strips, custom backgrounds and wide split views own their own layout.
-  const form=height>width && width<700 && (ride || !surface) && sizes.includes('medium') &&
+  const [tint]=prop('tint');
+  const table=!ride && typeof surface==='string';
+  // A standard iPhone form or table floats at the medium detent. Numeric
+  // reader strips, materials and wide split views own their own layout.
+  const form=height>width && width<700 && (ride || table || !surface) && sizes.includes('medium') &&
     sizes.every(value=>typeof value==='string');
   const top=(ride && window.appPathSafeArea?.top) || Math.min(54,Math.round(height*.06));
   const max=Math.max(1,height-top);
   const gap=8;
   // UIKitWeb resolves half the available height. The medium form uses
   // that midpoint as its top and includes the lower safe area below it.
-  // The ride's resting edge bisects the area clear of the 44pt bar.
-  const medium=ride ? height-44 : max;
+  // The resting edge of the ride and the table bisects the area clear of
+  // the 44pt bar.
+  const medium=ride || table ? height-44 : max;
   const size=value=>{
     // Standard forms share the large presentation edge. On iPhone the
     // status area stays above both the results and search controllers.
@@ -89,6 +94,8 @@ function SheetPanel({ host, group, close, closing, onExit }) {
   const requested = key(options.selection ?? first.value);
   const current = stops.find((s) => s.id === (changed ?? requested)) ?? first;
   const floating=form && current.id==='medium';
+  // Ride options is glass at rest and solid once it is pulled up.
+  const solid=ride ? !floating : typeof surface==='string';
   const inset=floating?gap:0;
   const index = stops.indexOf(current);
   const interactive =
@@ -134,9 +141,12 @@ function SheetPanel({ host, group, close, closing, onExit }) {
     pointer.current = null;
   }, [requested, sizes.map(key).join('/')]);
   useLayoutEffect(() => {
-    const token = requestAnimationFrame(() => latest.current.onLayout?.(geometry));
+    // The phone reports where the content of the table starts, not the sheet's
+    // own edge, so the map scale rests mostly behind it.
+    const content = floating && table ? { ...geometry, y: geometry.y + 37 } : geometry;
+    const token = requestAnimationFrame(() => latest.current.onLayout?.(content));
     return () => cancelAnimationFrame(token);
-  }, [geometry.y, geometry.width, geometry.height, !!onLayout]);
+  }, [geometry.y, geometry.width, geometry.height, floating && table, !!onLayout]);
 
   // Retain the form's own input focus. Return to the opener after dismissal.
   useLayoutEffect(() => {
@@ -249,7 +259,8 @@ function SheetPanel({ host, group, close, closing, onExit }) {
         aria-modal={!interactive}
         aria-label={typeof title === 'string' ? title : 'Map panel'}
         data-ios-ride={ride || undefined}
-        data-ios-material={typeof surface === 'string' && !(ride && floating) ? undefined : 'sheet'}
+        data-ios-table={table || undefined}
+        data-ios-material={solid ? undefined : 'sheet'}
         data-ios-density={surface?.material}
         ref={frame}
         data-control="UISheetPresentationController.Detent"
@@ -286,9 +297,11 @@ function SheetPanel({ host, group, close, closing, onExit }) {
             <span />
           </button>
         )}
-        <div className="pg-sheet-body" style={ride && floating ? {zoom:geometry.width/width}:undefined}>
-          <SheetScale.Provider value={floating && !ride ? geometry.width / width : 1}>
-            <SheetTint.Provider value={tint}>{group.props.children}</SheetTint.Provider>
+        <div className="pg-sheet-body" style={(ride || table) && floating ? {zoom:geometry.width/width}:undefined}>
+          <SheetScale.Provider value={floating && !ride && !table ? geometry.width / width : 1}>
+            <SheetTint.Provider value={tint}>
+              <SheetSurface.Provider value={table}>{group.props.children}</SheetSurface.Provider>
+            </SheetTint.Provider>
           </SheetScale.Provider>
         </div>
       </div>

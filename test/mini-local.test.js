@@ -67,7 +67,7 @@ test(
     assert.match(viewer, /temporary \? app.localSource : \{ url:/);
     assert.match(viewer, /temporary \? undefined : terrainTarget/);
     assert.match(viewer, /if \(temporary\) throw Error\([\s\S]+?import\('expo-location'\)/);
-    assert.match(viewer, /if \(temporary\) planner.chooseStart\('centre'\)/);
+    assert.match(viewer, /if \(temporary\) planner.chooseStart\('place'\)/);
     assert.match(
       viewer,
       /temporary \? <FormText>[^<]+<\/FormText> : <>[\s\S]+chooseDefault\([\s\S]+Show streets[\s\S]+<\/>\}/,
@@ -77,14 +77,18 @@ test(
     assert.match(adapt('TrailSheet.tsx'), /!temporary && <LocalWeather/);
     assert.match(
       adapt('LoopPlan.tsx'),
-      /temporary \? <Text>Start near map centre<\/Text> : <SegmentedPicker/,
+      /options=\{temporary \? loopStarts\.filter\(\(\{ value \}\) => value !== 'here'\) : loopStarts\}/,
     );
     assert.match(
       adapt('ParkingSheet.tsx'),
       /temporary \? <Text>[^<]+<\/Text> : <>[\s\S]+directions\([\s\S]+Share.share\([\s\S]+Clipboard.setString\([\s\S]+<\/>\}/,
     );
     const sheet = adapt('MiniApps.tsx');
-    assert.doesNotMatch(sheet, /await importMiniApp\(|setRows\(|add\((?:link|url)\)/);
+    assert.doesNotMatch(sheet, /await importMiniApp\(|add\((?:link|url)\)/);
+    // A temporary map must not join the saved list. The other two edits
+    // change a saved map that is already in it.
+    for (const [edit] of sheet.matchAll(/setRows\(.*/g))
+      assert.match(edit, /^setRows\(\(rows\) => rows\?\.map\(\(row\) => \(row\.key === app\.key \?/);
     assert.match(sheet, /fieldMiniMapLink\(input\)/);
     assert.match(sheet, /await openLocalMiniMap\(controller.signal, progress\)/);
   },

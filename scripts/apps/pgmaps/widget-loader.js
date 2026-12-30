@@ -11,7 +11,6 @@ function checked(source,before,after,n=1){
   if(source.split(before).length!==n+1)throw Error('Review widget bridge for '+before);
   return source.replaceAll(before,after);
 }
-import { outdoorPaths } from './campus-loader.js';
 // Used with the existing Field timeout and accessible progress indicator.
 export function rideScreenErrors(source){
   source=checked(source,"'failed' | 'loading'","'failed' | 'loading' | 'graphics-failed'");
@@ -37,11 +36,12 @@ export function widgets(build,repo,current=false) {
     build.onLoad({filter:/\/apps\/mobile\/src\/ski\/SkiMap\.tsx$/},({path})=>{
       if(path!==join(repo,'apps/mobile/src/ski/SkiMap.tsx'))return;
       let source=read(path,'utf8');
+      // PGMaps prefers the online renderer. Here it is off until chosen.
       source=checked(source,"import { preferRideEngine } from './rideControls'",
-        "import { canOfferRideEngine } from 'apppath-ride-engine'");
-      source=checked(source,"import { RideButton } from '../components/native/RideButton'",
-        "import { RideButton, nativeThumbs } from '../components/native/RideButton'");
-      source=checked(source,'useState(preferRideEngine)','useState(false)');
+        "import { canOfferRideEngine } from 'apppath-ride-engine'\n"+
+        "import { nativeThumbs } from '../components/native/RideButton'");
+      source=checked(source,'preferRideEngine && engine',
+        'nativeThumbs && canOfferRideEngine() && choices.engine === true');
       source=checked(source,'{preferRideEngine && (','{nativeThumbs && canOfferRideEngine() && (');
       const hint='Your next ride downloads SmartImposter and forest models from PGMaps.';
       source=checked(source,'Applies to your next ride.',hint);
@@ -105,7 +105,7 @@ export function widgets(build,repo,current=false) {
   // away, and keep the existing fallback drawing and retry controls.
   build.onLoad({filter:/\/apps\/mobile\/src\/indoor\/useCampus\.ts$/},({path})=>{
     const source=read(path,'utf8');
-    return {contents:checked(current ? outdoorPaths(source) : source,
+    return {contents:checked(source,
       "else fail('The campus map took too long to open.')\n    }, 30000)",
       "else fail('The campus map took too long to open.')\n    }, 130000)"),loader:'ts'};
   });
@@ -148,12 +148,11 @@ export function widgets(build,repo,current=false) {
       // styleWidget registers the host's faces in this frame. The simulator
       // has its own font stack and reads --ride-font instead of inheriting.
       css=':root{--ride-font:var(--app-font)}';
-      source=checked(source,"import { fieldRidePlan, localWorkerEntry, type RideDisplay } from './rideEngine'",
-        "import { fieldRidePlan, type RideDisplay } from './rideEngine'\nimport { verifiedRideEntry } from 'apppath-ride-engine'");
-      source=checked(source,'.then(({ hill, start }) => {','.then(async ({ hill, start }) => {');
-      source=checked(source,'const plan = localWorkerEntry(','const plan = await verifiedRideEntry(');
-      const start='const renderer = engineRideRenderer(plan, {';
-      source=checked(source,start,'if (stop.signal.aborted) return\n        '+start);
+      source=checked(source,"import { fieldRidePlan, localWorkerEntry, planWithAdapter, type RideDisplay } from './rideEngine'",
+        "import { fieldRidePlan, planWithAdapter, type RideDisplay } from './rideEngine'\nimport { verifiedRideEntry } from 'apppath-ride-engine'");
+      source=checked(source,').then((chosen) => {',').then(async (chosen) => {');
+      source=checked(source,'const plan = localWorkerEntry(chosen, stop.signal)',
+        'const plan = await verifiedRideEntry(chosen, stop.signal)\n      if (stop.signal.aborted) return plan');
       source=checked(source,"'failed' | 'loading'","'failed' | 'loading' | 'graphics-failed'");
       source=checked(source,'onStatus(next) {',
         "onStatus(next) {\n            if (next.phase === 'graphics-failed') return send('graphics-failed', next.reason)");

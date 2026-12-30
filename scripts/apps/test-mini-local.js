@@ -373,14 +373,18 @@ try {
   step('loop planner');
   await button('Fit mini map to screen').tap();
   await page.waitForFunction(() => window.miniFrame()?.ids.length === 8);
-  await button('Plan a loop').tap();
-  await text('Start near map centre').waitFor();
+  await button('Plan a walk').tap();
+  await text('Choose on map').waitFor();
   assert.equal(await text('My location').count(), 0);
+  await by('walk-place-start').tap();
+  await page.getByText(/^Tap the map or a parking symbol/).waitFor();
+  await page.touchscreen.tap(201, 260);
+  await by('walk-place-start').getByText('Tap to choose on the map').waitFor();
   await button('Find loop').tap();
   const loop = page.getByText(/^\d+(?:\.\d+)? km · \d+ min$/).last();
   await loop.waitFor();
   await page
-    .getByText(/^Start \d+ m from centre$/)
+    .getByText(/^Start \d+ m away$/)
     .last()
     .waitFor();
   results.loop = await loop.innerText();

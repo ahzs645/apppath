@@ -26,6 +26,9 @@ export function installLocation(view, choice) {
   const native = view.navigator.geolocation;
   let place = placeOf(choice);
   const watches = new Map();
+  // The status bar shows an arrow while an app follows the phone's place.
+  const mark = () =>
+    view.document?.documentElement.toggleAttribute('data-locating', !!place && watches.size > 0);
   let last = 0;
   // Answers come later, as they do from a real one.
   const answer = (found, failed) =>
@@ -42,11 +45,13 @@ export function installLocation(view, choice) {
         watches.set(id, { found, failed });
         answer(found, failed);
       }
+      mark();
       return id;
     },
     clearWatch(id) {
       const watch = watches.get(id);
       watches.delete(id);
+      mark();
       if (watch?.real !== undefined) native.clearWatch(watch.real);
     },
   };
@@ -60,6 +65,7 @@ export function installLocation(view, choice) {
       if (next === choice) return;
       choice = next;
       place = placeOf(choice);
+      mark();
       if (place !== undefined)
         for (const { found, failed } of watches.values()) if (found) answer(found, failed);
     },

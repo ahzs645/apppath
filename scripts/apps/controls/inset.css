@@ -235,3 +235,37 @@ html[data-app-font=inter] .pg-sheet[data-ios-ride] [data-ios-heading] {letter-sp
 }
 .pg-sheet[data-ios-ride][data-detent=medium] .ap-picker {color:var(--ap-foreground)}
 .pg-sheet[data-ios-ride] .ap-picker > svg {color:var(--ride-tint);opacity:1}
+
+/* An open legend covers a large part of the map. The phone frosts a card of
+   this size more than a button, so the rows stay readable. */
+html[data-device=pgmaps][data-appearance=light] [data-testid=glass]:has(> div > [data-testid=toggle-legend][aria-expanded=true]) {
+  --ios-tint:rgb(250 252 250 / 58%);
+  --ios-shadow:0 4px 18px rgb(28 32 36 / 11%);
+}
+
+/* The results table lays its rows out on an opaque card. Its bar sits beside
+   the handle, over the search field and the two section controls. */
+.pg-sheet[data-ios-table] {
+  -webkit-backdrop-filter:blur(24px);
+  backdrop-filter:blur(24px);
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] {
+  border-radius:40px 40px 54px 54px;
+  box-shadow:0 0 0 .5px rgb(9 13 25 / 32%),0 -3px 16px rgb(17 32 51 / 9%);
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] .pg-handle {width:120px;align-self:center;margin-bottom:-7px}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] .pg-handle span {left:calc(50% - 29px)}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] [data-ios-navigation] {margin:0 16px 7px !important}
+.pg-sheet[data-ios-table] [data-bar-item=cancellationAction] img {width:27px;height:27px}
+.pg-sheet[data-ios-table] [data-bar-item] img[data-symbol=ellipsis] {width:25px;height:25px}
+.pg-sheet[data-ios-table] .pg-segments {flex-shrink:0}
+.pg-sheet[data-ios-table] [data-symbol=magnifyingglass] + input {
+  outline:none;font-size:calc(19px * var(--ap-text,1)) !important;letter-spacing:-.4px !important;
+}
+.pg-sheet[data-ios-table] img[data-symbol=magnifyingglass] {width:21px;height:21px;opacity:.75}
+[data-appearance=light] .pg-sheet[data-ios-table] {
+  background-color:rgb(255 255 255 / 97%) !important;
+  .pg-segments {--control-track:rgb(60 60 67 / 17%)}
+  .pg-segments .pg-form-thumb {box-shadow:none !important}
+  [data-symbol=magnifyingglass] + input::placeholder {color:#b1b1b7}
+}

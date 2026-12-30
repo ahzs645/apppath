@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-// The result row repeats the floor card's text. Check the card controls
+// The map names the desk and the card names the office. Check the controls
 // and the dismissed search in both the public guide and private viewer.
 export async function checkLibraryDesk(phone, selected) {
   const control = (name) => phone.getByLabel(name, { exact: true }).last();
@@ -13,7 +13,7 @@ export async function checkLibraryDesk(phone, selected) {
     assert(await control(name).isEnabled(), name + ' must be enabled');
   }
   const body = await phone.locator('body').innerText();
-  for (const name of ['05-136', 'Floor 1 · Library Services Desk']) {
+  for (const name of ['Library desk · 05-136', 'Library and archives · 05-136 · Floor 1']) {
     assert.equal(body.includes(name), selected, name);
     assert.equal(await phone.getByText(name, { exact: true }).last().isVisible(), selected, name);
   }

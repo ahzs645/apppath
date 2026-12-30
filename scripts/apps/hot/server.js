@@ -155,19 +155,8 @@ async function start(name) {
 }
 
 // AppPath's own side of the phone. A change here starts the apps again.
-const skiAssets = Object.fromEntries(
-  Object.entries({ hart: 'hart-highlands', revelstoke: 'revelstoke' }).map(([id, folder]) => [
-    id,
-    Object.fromEntries(
-      readdirSync(site + '/lab/pgmaps-web/assets/hills/' + folder).map((name) => [
-        name,
-        './assets/hills/' + folder + '/' + name,
-      ]),
-    ),
-  ]),
-);
 async function host() {
-  const { entryPoints, ...options } = hostBundle('uikit', skiAssets, { development: true });
+  const { entryPoints, ...options } = hostBundle('uikit', { development: true });
   const [phone, device] = await Promise.all([
     build({
       ...options,

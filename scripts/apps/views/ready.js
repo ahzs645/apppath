@@ -25,7 +25,7 @@ export function isVisible(doc, row) {
     if (/could not be opened|Map unavailable/i.test(text)) return 'manual';
     if (
       !doc.querySelector('.maplibregl-canvas') ||
-      !doc.querySelector('.pg-sheet[aria-label="Plan a loop"]') ||
+      !doc.querySelector('.pg-sheet[aria-label="Plan a walk"]') ||
       !text.includes('Sample loops') ||
       !text.includes('Loop 2') ||
       !text.includes('2.77 km · 41 min')
@@ -153,7 +153,7 @@ export function isVisible(doc, row) {
     if (!doc.querySelector('[data-testid="' + control + '"]')) return;
     if (id === 'unbc-library-desk') {
       const body = doc.body.innerText;
-      if (!body.includes('05-136') || !body.includes('Floor 1 · Library Services Desk')) return;
+      if (!body.includes('Library desk · 05-136') || !body.includes('Library and archives · 05-136 · Floor 1')) return;
       if (doc.querySelector('[data-testid="indoor-search"]')) return;
       for (const label of ['Floor, Floor 1', 'Start here', 'Clear place'])
         if (!doc.querySelector('[aria-label="' + label + '"]')) return;

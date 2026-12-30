@@ -1,6 +1,5 @@
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
-import { createHash } from 'node:crypto';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle, iconData } from './host-bundle.js';
 import { buildAtlas } from './atlas/build.js';
 import { buildPlayground } from './playground/build.js';
@@ -30,31 +29,10 @@ cp('scripts/apps/uikit-boot.js', shared + '/uikit-boot.js');
 cp('scripts/apps/node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2',shared+'/Inter.woff2');
 await build({ ...deviceBundle, outfile: shared + '/device.js' });
 write(shared + '/device.css', deviceStyles());
-// The route planner and the terrain viewer read different portions of
-// each hill. Ship the full set of indexed geodata for both experiences.
-const pgSource = resolve(process.env.MOBILE_SOURCES || '.sources/mobile', 'pgmaps');
-const hillSource = resolve(pgSource, 'vendor/hart-ski-hill');
-const hillIndex = JSON.parse(read(resolve(pgSource, 'apps/mobile/src/ski/packages.json'), 'utf8'));
-const skiAssets = {};
-for (const [id, folder] of Object.entries({ hart: 'hart-highlands', revelstoke: 'revelstoke' })) {
-  const files = (skiAssets[id] = {});
-  const dest = base + '/pgmaps-web/assets/hills/' + folder;
-  mkdirSync(dest, { recursive: true });
-  for (const name of Object.keys(hillIndex.packages[folder])) {
-    if (!/^[a-z0-9_-]+\.(json|geojson|bin)$/i.test(name)) throw Error('Review hill data name ' + name);
-    const bytes = read(resolve(hillSource, 'public/hills', folder, name));
-    if (createHash('sha256').update(bytes).digest('hex') !== hillIndex.packages[folder][name].sha256)
-      throw Error('Mismatched PGMaps hill input ' + folder + '/' + name);
-    write(dest + '/' + name, bytes);
-    files[name] = './assets/hills/' + folder + '/' + name;
-  }
-}
-for (const name of ['NOTICE.md', 'LICENSE'])
-  cp(resolve(hillSource, name), base + '/pgmaps-web/assets/hills/' + name);
 for (const mode of ['uikit', 'web', 'peach']) {
   const op = mode === 'peach',
     kit = mode === 'uikit';
-  await build({ ...hostBundle(mode, skiAssets), outfile: shared + '/' + mode + '.js' });
+  await build({ ...hostBundle(mode), outfile: shared + '/' + mode + '.js' });
   for (const app of ['tcger', 'pgmaps']) {
     const target = base + '/' + app + '-' + mode;
     mkdirSync(target, { recursive: true });
@@ -117,7 +95,14 @@ for (const id of ['tcger', 'pgmaps']) {
     if (pkg) included.add(pkg);
   }
 }
-const notices = [read((process.env.MOBILE_SOURCES || '.sources/mobile') + '/pgmaps/LICENSE', 'utf8')];
+const pgSource = (process.env.MOBILE_SOURCES || '.sources/mobile') + '/pgmaps/';
+const notices = [
+  read(pgSource + 'LICENSE', 'utf8'),
+  // The ride is part of PGMaps' own bundle.
+  ...['LICENSE', 'NOTICE.md'].map(
+    (name) => 'hart-ski-hill\n' + read(pgSource + 'vendor/hart-ski-hill/' + name, 'utf8'),
+  ),
+];
 // Releases without a license file in the npm archive. Keep their notices
 // available offline and recheck the upstream source on version changes.
 const noticeVersions = {

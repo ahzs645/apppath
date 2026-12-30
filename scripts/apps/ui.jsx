@@ -10,7 +10,7 @@ import {
   Modal,
 } from 'react-native-web';
 import { SymbolView } from './icons.jsx';
-import { MapSheet, SheetScale, SheetTint } from './controls/sheet.jsx';
+import { MapSheet, SheetScale, SheetSurface, SheetTint } from './controls/sheet.jsx';
 import { SimulatorTabs } from './controls/simulator.jsx';
 import { MapBar } from './controls/tabs.jsx';
 import { BackAction, PushedPage } from './controls/navigation.jsx';
@@ -130,6 +130,9 @@ function frameStyle(modifiers,{stretch=false}={}) {
   }
   if (Number.isFinite(padding.horizontal))style.paddingHorizontal=padding.horizontal;
   if (Number.isFinite(padding.vertical))style.paddingVertical=padding.vertical;
+  // A negative inset moves a native list under its bar. The web layout has no such gap.
+  if (padding.top>0)style.paddingTop=padding.top;
+  if (padding.bottom>0)style.paddingBottom=padding.bottom;
   if (frame.maxWidth===Infinity && stretch)Object.assign(style,{flexGrow:1,flexShrink:1,minWidth:0});
   if (mod(modifiers,'fixedSize')?.horizontal)style.flexShrink=0;
   return style;
@@ -505,6 +508,7 @@ function Menu({
   const colors=React.useContext(Appearance);
   const bar=React.useContext(ToolbarContext);
   const palette=usePalette();
+  const tint=React.useContext(SheetTint) ?? palette.ink;
   return (
     <>
       <Pressable
@@ -534,7 +538,7 @@ function Menu({
         onPress={onPrimaryAction || show}
       >
         {systemImage && mod(modifiers, 'labelStyle') === 'iconOnly' ? (
-          <SymbolView name={systemImage} tintColor={bar?palette.ink:colors?.accent} />
+          <SymbolView name={systemImage} tintColor={bar?tint:colors?.accent} size={bar?20:19} />
         ) : label ? (
           part(label)
         ) : systemImage ? (
@@ -791,17 +795,20 @@ function Toolbar({ children }) {
   const form = forms.find((c) => mod(c.props.modifiers, 'navigationTitle'));
   const name = mod(form?.props.modifiers, 'navigationTitle');
   const search = form?.props.modifiers?.find((m) => m?.name === 'searchable')?.args;
+  const fills = React.useContext(SheetSurface) && body === form && body?.type === ui.VStack;
   const custom = React.Children.toArray(controls?.props.children).some(
     (p) => p.props?.placement === 'principal',
   );
   if(adaptive && mod(form?.props.modifiers,'navigationBarTitleDisplayMode')==='inline') {
-    return <View dataSet={{iosToolbar:'true',iosCatalogue:name==='Maps'?'true':undefined,iosSaved:name==='Saved'?'true':undefined}} style={{flex:1,backgroundColor:palette.group}}>
+    return <View dataSet={{iosToolbar:'true',iosCatalogue:name==='Maps'?'true':undefined,iosSaved:name==='Saved'?'true':undefined}} style={{flex:1,backgroundColor:fills?undefined:palette.group}}>
       <InlineNavigation controls={controls} name={name}/>
+      {fills ? React.cloneElement(body,{style:{flex:1,minHeight:0,paddingBottom:window.appPathSafeArea?.bottom ?? 0}}) : <>
       {search && <DrawerSearch search={search}/>}
       <ScrollView dataSet={{iosList:'true'}} tabIndex={0} accessibilityLabel={name + ' list'}
         contentContainerStyle={{paddingHorizontal:16,paddingBottom:115}}>
         {body}
       </ScrollView>
+      </>}
     </View>;
   }
   return (
@@ -826,6 +833,15 @@ function Toolbar({ children }) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 115 }}>{body}</ScrollView>
     </View>
   );
+}
+// A Form in a table sheet scrolls by itself under the pinned section control.
+function FieldGroup(props){
+  const palette=usePalette();
+  if(!React.useContext(SheetSurface))return group(props);
+  return <ScrollView dataSet={{iosList:'true'}} tabIndex={0} accessibilityLabel="Table options"
+    style={{flex:1,minHeight:0,backgroundColor:palette.group}} contentContainerStyle={{paddingHorizontal:16,paddingBottom:34}}>
+    {group(props)}
+  </ScrollView>;
 }
 function SectionFooter({children}){
   const palette=usePalette();
@@ -886,7 +902,7 @@ function ProgressView(props) {
 const slot = (extras = {}) => Object.assign((p) => group(p), extras);
 export const ui = {
   Column: props=>group({...props,style:[adaptive && {minWidth:0,flexShrink:Number.isFinite(props.style?.width)?0:1},props.style]}),
-  FieldGroup: slot({ Section, SectionFooter: adaptive?SectionFooter:group, Title: Text }),
+  FieldGroup: Object.assign(FieldGroup, { Section, SectionFooter: adaptive?SectionFooter:group, Title: Text }),
   Row: row,
   Text: StyledText,
   TextInput: field,
@@ -908,12 +924,13 @@ export const ui = {
   Spacer: () => <View style={{ flex: 1 }} />,
   // A native grid waits for a nonzero host measurement before mounting its
   // virtualized rows. A nested ScrollView has no intrinsic height to offer.
-  RNHostView: ({ children, matchContents, onLayout, style }) => (
-    <View onLayout={onLayout} dataSet={PEACH ? undefined : {expoHostSize: matchContents ? "fit" : "fill"}}
-      style={[!matchContents && onLayout && { height: 460 }, style]}>
+  RNHostView: ({ children, matchContents, onLayout, style }) => {
+    const fills=React.useContext(SheetSurface);
+    return <View onLayout={onLayout} dataSet={PEACH ? undefined : {expoHostSize: matchContents ? "fit" : "fill"}}
+      style={[!matchContents && onLayout && (fills ? { flex:1,minHeight:0 } : { height: 460 }), style]}>
       {children}
-    </View>
-  ),
+    </View>;
+  },
   Button: button,
   BottomSheet: Sheet,
   Group: group,
