@@ -3,8 +3,10 @@
 const limit = 500;
 
 // Also runs inside the app's workers as text. Keep it free of outside names.
-function watchRequests(scope, { site, offline }, report) {
-  const state = { offline };
+function watchRequests(scope, { site, offline, slow }, report) {
+  const state = { offline, slow };
+  // A weak signal, where each answer takes this much longer.
+  const wait = 1500;
   let last = 0;
   const outside = (value) => {
     try {
@@ -35,7 +37,10 @@ function watchRequests(scope, { site, offline }, report) {
         end({ failed: 'offline' });
         return Promise.reject(new TypeError('Failed to fetch'));
       }
-      return fetch.call(scope, input, init).then(
+      const answer = state.slow
+        ? new Promise((go) => setTimeout(go, wait)).then(() => fetch.call(scope, input, init))
+        : fetch.call(scope, input, init);
+      return answer.then(
         (response) => {
           const size = Number(response.headers.get('content-length'));
           end({ status: response.status, ...(size && { size }) });
@@ -49,8 +54,13 @@ function watchRequests(scope, { site, offline }, report) {
     };
   const Request = scope.XMLHttpRequest;
   if (Request) {
-    const { open, send } = Request.prototype;
-    const opened = new WeakMap();
+    const { open, send, abort } = Request.prototype;
+    const opened = new WeakMap(),
+      waiting = new WeakMap();
+    Request.prototype.abort = function () {
+      clearTimeout(waiting.get(this));
+      return abort.call(this);
+    };
     Request.prototype.open = function (method, url, ...rest) {
       opened.set(this, [outside(url), String(method).toUpperCase()]);
       return open.call(this, method, url, ...rest);
@@ -70,7 +80,11 @@ function watchRequests(scope, { site, offline }, report) {
       this.addEventListener('error', () => end({ failed: 'no answer' }));
       this.addEventListener('abort', () => end({ failed: 'cancelled' }));
       this.addEventListener('timeout', () => end({ failed: 'timed out' }));
-      return send.call(this, body);
+      if (!state.slow) return send.call(this, body);
+      waiting.set(
+        this,
+        setTimeout(() => send.call(this, body), wait),
+      );
     };
   }
   const Picture = scope.HTMLImageElement;
@@ -85,7 +99,9 @@ function watchRequests(scope, { site, offline }, report) {
       image.addEventListener('error', () => end({ failed: state.offline ? 'offline' : 'no answer' }), {
         once: true,
       });
-      assign(state.offline ? 'data:image/png;base64,AA==' : value);
+      const show = () => assign(state.offline ? 'data:image/png;base64,AA==' : value);
+      if (state.slow && !state.offline) setTimeout(show, wait);
+      else show();
     };
     Object.defineProperty(Picture.prototype, 'src', {
       ...source,
@@ -104,14 +120,15 @@ function watchRequests(scope, { site, offline }, report) {
       configurable: true,
       get: () => !state.offline && online.get.call(scope.navigator),
     });
-  return (value) => {
-    if (state.offline === value) return;
-    state.offline = value;
-    scope.dispatchEvent(new Event(value ? 'offline' : 'online'));
+  return ({ offline, slow }) => {
+    state.slow = slow;
+    if (state.offline === offline) return;
+    state.offline = offline;
+    scope.dispatchEvent(new Event(offline ? 'offline' : 'online'));
   };
 }
 
-export function installNetwork(view, offline = false) {
+export function installNetwork(view, { offline = false, slow = false } = {}) {
   // Two levels up from lab/pgmaps-uikit/, so every file of the site.
   const site = new URL('../../', view.location.href).href;
   const rows = [],
@@ -138,7 +155,7 @@ export function installNetwork(view, offline = false) {
     changed();
   };
   const adopt = (target, name = 'widget') =>
-    switches.push(watchRequests(target, { site, offline }, reporter(name + (switches.length || ''))));
+    switches.push(watchRequests(target, { site, offline, slow }, reporter(name + (switches.length || ''))));
   adopt(view, 'app');
 
   // MapLibre and the app's own readers fetch from workers made of a blob. Put
@@ -148,7 +165,7 @@ export function installNetwork(view, offline = false) {
     const name = 'apppath-network-' + crypto.randomUUID();
     const channel = new Channel(name);
     channel.onmessage = ({ data }) => data.report && reporter(data.source)(data.report);
-    switches.push((value) => channel.postMessage({ offline: value }));
+    switches.push((next) => channel.postMessage(next));
     const blobs = new Map();
     const { createObjectURL, revokeObjectURL } = NativeURL;
     NativeURL.createObjectURL = (blob) => {
@@ -167,8 +184,8 @@ export function installNetwork(view, offline = false) {
         if (!blob) return new NativeWorker(url, options);
         const source = 'worker ' + ++workers;
         const start = `(()=>{const channel=new BroadcastChannel(${JSON.stringify(name)});
-const set=(${watchRequests})(self,${JSON.stringify({ site, offline })},report=>channel.postMessage({report,source:${JSON.stringify(source)}}));
-channel.onmessage=({data})=>{if('offline' in data)set(data.offline)}})();\n`;
+const set=(${watchRequests})(self,${JSON.stringify({ site, offline, slow })},report=>channel.postMessage({report,source:${JSON.stringify(source)}}));
+channel.onmessage=({data})=>{if('offline' in data)set(data)}})();\n`;
         const wrapped = createObjectURL.call(NativeURL, new Blob([start, blob], { type: 'text/javascript' }));
         super(wrapped, options);
         // The browser has read the address by now, as it would the app's own.
@@ -184,9 +201,9 @@ channel.onmessage=({data})=>{if('offline' in data)set(data.offline)}})();\n`;
       index.clear();
       changed();
     },
-    setOffline(value) {
-      offline = value;
-      for (const set of switches) set(value);
+    set(next) {
+      ({ offline, slow } = next);
+      for (const change of switches) change({ offline, slow });
     },
     subscribe(listener) {
       listeners.add(listener);

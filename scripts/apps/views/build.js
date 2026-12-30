@@ -123,6 +123,7 @@ export const viewerFiles = [
   'recorder.js',
   'export-test.js',
   'devices.js',
+  'fold.js',
   'checks.js',
   'accessibility.js',
   'source.js',

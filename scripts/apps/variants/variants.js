@@ -4,6 +4,7 @@ import { isVisible } from '../views/ready.js';
 import { galleryPrograms, programOf } from '../views/programs.js';
 import { createRecorder, perform } from '../views/recorder.js';
 import { deviceOf } from '../views/devices.js';
+import { createFold, foldShape, postureOf, usesCover } from '../views/fold.js';
 import {
   describeSettings,
   phoneAddress,
@@ -25,9 +26,17 @@ const options = {
   motion: ['Reduce Motion', { motion: 'reduce' }],
   se: ['iPhone SE', { device: 'se' }],
   max: ['iPhone 17 Pro Max', { device: '17-pro-max' }],
+  cover: ['iPhone Duo, closed', { device: 'duo', hinge: 0 }],
+  folded: ['iPhone Duo, partly open', { device: 'duo', hinge: 120 }],
+  inner: ['iPhone Duo, open', { device: 'duo', hinge: 180 }],
   german: ['German', { locale: 'de-DE' }],
   rtl: ['Right to left', { locale: 'rtl' }],
   landscape: ['Landscape', { turn: 'landscape' }],
+  contrast: ['Increase Contrast', { contrast: 'more' }],
+  solid: ['Reduce Transparency', { transparency: 'reduce' }],
+  tinted: ['Tinted glass', { glass: 'tinted' }],
+  deutan: ['No green cones', { filter: 'deutan' }],
+  grey: ['Greyscale', { filter: 'grey' }],
   offline: ['Offline', { offline: true }],
 };
 const prepare = galleryPrograms();
@@ -57,6 +66,24 @@ function createPhone(key) {
   figure.style.setProperty('--phone-h', height);
   figure.style.setProperty('--corner', Math.max(5, deviceOf(settings.device).corner));
   figure.innerHTML = '<figcaption></figcaption><div class="frame"><div class="device"></div></div>';
+  const model = deviceOf(settings.device);
+  const turned = settings.turn === 'landscape';
+  // Laid flat, because this page is for looking at the whole screen.
+  const { hinge } = settings;
+  const angle = usesCover(hinge) ? 0 : postureOf(hinge) === 'open' ? 180 : hinge;
+  const shape = model.screens && foldShape(model, angle && 180, turned);
+  if (shape) {
+    // Room for the whole phone, which is larger than its screen.
+    const { bounds, at } = shape;
+    figure.dataset.folds = '';
+    for (const [name, value] of Object.entries({
+      'body-w': bounds.width,
+      'body-h': bounds.height,
+      'body-x': at[0] - bounds.left,
+      'body-y': at[1] - bounds.top,
+    }))
+      figure.style.setProperty('--' + name, value);
+  }
   const state = document.createElement('span');
   state.textContent = 'Waiting';
   const others = describeSettings({
@@ -71,7 +98,17 @@ function createPhone(key) {
     prepare.forget(programOf(row));
     open();
   };
-  const phone = { key, size: [width, height], figure, frame, queue: Promise.resolve(), waiting: undefined };
+  const [frameBox, glass] = [figure.querySelector('.frame'), figure.querySelector('.device')];
+  const fold = shape && createFold(frameBox, glass);
+  const phone = {
+    key,
+    size: shape ? [shape.bounds.width, shape.bounds.height] : [width, height],
+    draw: (scale) => fold?.draw(model, angle, turned, scale, { flat: true }),
+    figure,
+    frame,
+    queue: Promise.resolve(),
+    waiting: undefined,
+  };
 
   // Follow this phone. Scrolling and typing come as a run of steps, of which
   // the last one is enough.
@@ -142,6 +179,7 @@ function fit() {
     Math.min(1, room / widest, (innerHeight - document.querySelector('header').offsetHeight - 85) / 874),
   );
   $('phones').style.setProperty('--scale', scale);
+  for (const phone of phones) phone.draw(scale);
 }
 addEventListener('resize', fit);
 

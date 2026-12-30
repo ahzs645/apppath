@@ -3,7 +3,8 @@ import { createMapCredits } from './credits.js';
 import { galleryPrograms, programOf } from './programs.js';
 import { galleryRide } from './ride.js';
 import { createFeedback } from './feedback.js';
-import { atStart, phoneAddress, phoneSize, readSettings, writeSettings } from './settings.js';
+import { phoneAddress, phoneSize, readSettings, startsAgain, writeSettings } from './settings.js';
+import { createFold, createHinge, foldShape, placeFold, postureOf } from './fold.js';
 import { deviceOf } from './devices.js';
 import { createTools } from './tools.js';
 
@@ -93,20 +94,45 @@ const normalized = (s) =>
     .toLowerCase()
     .trim();
 
+let tools;
 const settings = readSettings(new URLSearchParams(location.search));
+const fold = createFold(device, phone);
+const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+// The hinge goes to its setting as if by hand, and the phone is drawn on the way.
+const hinge = createHinge(
+  (angle) => {
+    fit();
+    tools?.folded(angle, hinge.playing);
+  },
+  () => stillness.matches || settings.motion === 'reduce',
+);
 function fit() {
   const stage = $('stage');
-  const [width, height] = phoneSize(settings);
-  const scale = Math.max(
-    0.1,
-    Math.min(1, (stage.clientWidth - 36) / width, (stage.clientHeight - 40) / height),
-  );
+  const model = deviceOf(settings.device);
+  const angle = hinge.angle ?? settings.hinge;
+  const [width, height] = phoneSize({ ...settings, hinge: angle });
+  const room = [stage.clientWidth - 36, stage.clientHeight - 40];
+  let scale = Math.max(0.1, Math.min(1, room[0] / width, room[1] / height)),
+    x = 0,
+    y = 0;
+  if (model.screens) {
+    // Measure first, because the drawing is made for one scale.
+    const turned = settings.turn === 'landscape';
+    const flat = tools?.flat && hinge.moving === 0;
+    ({ scale, x, y } = placeFold(
+      foldShape(model, flat && postureOf(angle) === 'partial' ? 180 : angle, turned),
+      ...room,
+    ));
+    fold.draw(model, angle, turned, scale, { moving: hinge.moving, flat });
+  } else fold.remove();
+  device.style.left = model.screens ? (stage.clientWidth - width * scale) / 2 + x + 'px' : '';
+  device.style.top = model.screens ? (stage.clientHeight - height * scale) / 2 + y + 'px' : '';
   stage.style.setProperty('--w', width * scale + 'px');
   stage.style.setProperty('--h', height * scale + 'px');
   stage.style.setProperty('--phone-w', width + 'px');
   stage.style.setProperty('--phone-h', height + 'px');
   stage.style.setProperty('--scale', scale);
-  stage.style.setProperty('--corner', Math.max(5, deviceOf(settings.device).corner) + 'px');
+  stage.style.setProperty('--corner', Math.max(5, model.corner) + 'px');
 }
 // WebKit can centre the old phone at a new width before it delivers the
 // stage observer. Fit on the viewport change as well as on layout changes.
@@ -121,19 +147,28 @@ function tell(text, ms = 3700) {
   if (text && ms) toast = setTimeout(() => tell(''), ms);
 }
 
-const tools = createTools({
+tools = createTools({
   settings,
+  hinge,
+  fit,
   tell,
   remember: (name) => saved('tools', name),
   restart: (row) => navigate(row, 'replace'),
   // The app takes new settings while it runs. The address keeps them.
-  change(changed) {
+  change(changed, before) {
     const url = new URL(location.href);
     writeSettings(url.searchParams, settings);
     history.replaceState(null, '', url);
+    if ('device' in changed) {
+      hinge.stop();
+      // A phone that folds is taken out of its box closed.
+      if (deviceOf(settings.device).screens) {
+        hinge.set(0, true);
+        hinge.set(settings.hinge);
+      }
+    } else if ('hinge' in changed) hinge.set(settings.hinge, changed.sudden);
     fit();
-    // An iPhone starts its apps again for another language.
-    if (selected && atStart.some((key) => key in changed)) {
+    if (selected && startsAgain(before, settings)) {
       pause();
       return open(selected);
     }
@@ -292,7 +327,9 @@ function open(row, preference) {
   iframe.title = row.app + ' · ' + row.title;
   $('open-app').href = iframe.src;
   setCreditFrame(row.app === 'PGMaps' ? iframe : null);
-  phone.replaceChildren(iframe);
+  // The fold keeps its shades in here too.
+  phone.querySelector('iframe')?.remove();
+  phone.prepend(iframe);
   tools.opened(iframe, row);
   const started = Date.now();
   let listening,

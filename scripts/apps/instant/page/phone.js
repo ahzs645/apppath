@@ -2,7 +2,8 @@
 // estimate. The compiled app on the other TCGer screens is the closer match.
 import { createEngine } from './engine.js';
 import { createSettings } from '../../controls/settings.js';
-import { deviceOf, languageOf, rightToLeft } from '../../views/devices.js';
+import { addRailStyle, ring } from '../../controls/rail.js';
+import { deviceOf, languageOf, rightToLeft, screenOf } from '../../views/devices.js';
 
 const $ = (selector) => document.querySelector(selector);
 const page = document.documentElement;
@@ -38,14 +39,33 @@ const textSizes = {
   AXXXL: 'accessibility4',
   AXXXXL: 'accessibility5',
 };
+// The engine has no phone with its status bar at the side, so the page adds it.
+let side;
+function drawRail(rail, camera) {
+  if (rail) page.dataset.rail = rail;
+  else delete page.dataset.rail;
+  page.dataset.cutout = camera ? 'camera' : 'hidden';
+  if (!rail || side) return;
+  addRailStyle();
+  side = document.createElement('div');
+  side.className = 'ap-status';
+  side.setAttribute('aria-hidden', 'true');
+  side.innerHTML = '<div class="ap-clock">9:41</div><span class="ap-island"></span>' + ring;
+  document.body.append(side);
+}
 const dark = matchMedia('(prefers-color-scheme: dark)');
 function applySettings() {
   const { device, text, locale } = settings.get();
   const phone = deviceOf(device);
   const landscape = innerWidth > innerHeight;
-  size = landscape ? [...phone.size].reverse() : phone.size;
+  const { rail, turned } = screenOf(phone, innerWidth, innerHeight);
+  const [cover, inner] = phone.screens ? [phone.screens.cover, phone.screens.inner] : [];
+  const closed = cover && Math.max(innerWidth, innerHeight) < 800;
+  const upright = phone.size || (closed ? cover : inner).size;
+  size = landscape === upright[0] > upright[1] ? upright : [...upright].reverse();
+  drawRail(rail && (turned ? 'turned' : 'upright'), closed);
   engine.call('set_environment', {
-    device: phone.engine,
+    device: phone.engine + (cover ? (closed ? '-cover' : '-inner') : ''),
     orientation: landscape ? 'landscape' : 'portrait',
     appearance: dark.matches ? 'dark' : 'light',
     dynamic_type: textSizes[text],
@@ -53,6 +73,7 @@ function applySettings() {
     layout_direction: rightToLeft(locale) ? 'rightToLeft' : 'leftToRight',
   });
   page.style.background = dark.matches ? '#000' : '#fff';
+  page.style.color = dark.matches ? '#fff' : '#000';
   const scale = Math.min(1, innerWidth / size[0], innerHeight / size[1]);
   screen.style.width = size[0] + 'px';
   screen.style.height = size[1] + 'px';

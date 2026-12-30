@@ -88,6 +88,7 @@
           <button role="tab" data-panel="device" aria-selected="true" aria-controls="panel-device" id="tab-device">Device</button>
           <button role="tab" data-panel="checks" aria-selected="false" aria-controls="panel-checks" id="tab-checks">Checks</button>
           <button role="tab" data-panel="record" aria-selected="false" aria-controls="panel-record" id="tab-record">Record</button>
+          <button role="tab" data-panel="send" aria-selected="false" aria-controls="panel-send" id="tab-send">Send</button>
           <button role="tab" data-panel="code" aria-selected="false" aria-controls="panel-code" id="tab-code">Code</button>
           <button role="tab" data-panel="network" aria-selected="false" aria-controls="panel-network" id="tab-network">Network</button>
         </div>
@@ -96,6 +97,15 @@
       <div role="tabpanel" id="panel-device" aria-labelledby="tab-device">
         <h3><label for="model">iPhone</label><output id="model-size" for="model"></output></h3>
         <select id="model"></select>
+        <div id="fold" hidden>
+          <h3><label for="hinge">Hinge</label><output id="hinge-angle" for="hinge"></output></h3>
+          <div class="choice" id="posture" role="group" aria-label="Posture">
+            <button value="closed">Closed</button><button value="partial">Partial</button><button value="open">Open</button>
+          </div>
+          <input type="range" id="hinge" min="0" max="180" step="1">
+          <label class="switch">Lay it flat, with the fold marked<input type="checkbox" role="switch" id="flat"></label>
+          <button class="tool-button" id="fold-play" aria-pressed="false">Play folding</button>
+        </div>
         <h3>Appearance</h3>
         <div class="choice" id="scheme" role="group" aria-label="Appearance">
           <button value="auto">Automatic</button><button value="light">Light</button><button value="dark">Dark</button>
@@ -109,8 +119,24 @@
         <h3><label for="locale">Language and region</label></h3>
         <select id="locale"></select>
         <p id="locale-note" hidden>These apps are written in English. Dates, numbers and the direction change, and the app starts again.</p>
+        <h3><label for="zone">Time zone</label></h3>
+        <select id="zone"></select>
+        <label class="switch">Clean status bar, 9:41<input type="checkbox" role="switch" id="clock"></label>
+        <h3>Liquid Glass</h3>
+        <div class="choice" id="glass" role="group" aria-label="Liquid Glass">
+          <button value="clear">Clear</button><button value="tinted">Tinted</button>
+        </div>
+        <div id="tint-row" hidden>
+          <h3><label for="tint">Tint opacity</label><output id="tint-amount" for="tint"></output></h3>
+          <input type="range" id="tint" min="0" max="100" step="1">
+          <p>Apple doesn't publish how strong its tint is, so this is an estimate.</p>
+        </div>
+        <h3><label for="filter">Colour filter</label></h3>
+        <select id="filter"></select>
         <label class="switch">Reduce Motion<input type="checkbox" role="switch" id="motion"></label>
-        <label class="switch">Fixed clock, 9:41<input type="checkbox" role="switch" id="clock"></label>
+        <label class="switch">Reduce Transparency<input type="checkbox" role="switch" id="transparency"></label>
+        <label class="switch">Increase Contrast<input type="checkbox" role="switch" id="contrast"></label>
+        <label class="switch">Show borders<input type="checkbox" role="switch" id="borders"></label>
         <div class="tool-actions">
           <a class="tool-button" id="compare" href="./lab/variants/">Compare side by side</a>
           <button class="tool-button" id="usual">Usual settings</button>
@@ -139,6 +165,31 @@
           <button class="tool-button" id="save-maestro">Save Maestro flow</button>
         </div>
       </div>
+      <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden>
+        <h3><label for="place">Location</label></h3>
+        <select id="place"></select>
+        <form id="spot" hidden>
+          <label for="spot-text">Latitude, longitude</label>
+          <div class="tool-field"><input id="spot-text" autocomplete="off" placeholder="53.9169, -122.7494"><button class="tool-button">Set</button></div>
+        </form>
+        <p id="place-note"></p>
+        <form id="link-form">
+          <h3><label for="link-text">Open link</label></h3>
+          <div class="tool-field"><input id="link-text" type="text" inputmode="url" autocomplete="off" placeholder="pgmaps-field://map/transit"><button class="tool-button">Open</button></div>
+          <p id="link-note" role="status"></p>
+        </form>
+        <form id="notice-form">
+          <h3>Push notification</h3>
+          <label for="notice-title">Title</label>
+          <input id="notice-title" autocomplete="off" maxlength="120">
+          <label for="notice-body">Message</label>
+          <textarea id="notice-body" rows="3" maxlength="400"></textarea>
+          <label for="notice-link">Link to open when tapped, optional</label>
+          <input id="notice-link" inputmode="url" autocomplete="off">
+          <button class="tool-button main">Send</button>
+          <p>Neither app asks to send notifications yet. This shows how iOS would draw one over the screen.</p>
+        </form>
+      </div>
       <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" hidden>
         <div class="tool-actions"><button class="tool-button main" id="pick" aria-pressed="false">Pick on the phone</button></div>
         <p id="code-note" role="status">Pick something on the phone to see the code that draws it.</p>
@@ -146,6 +197,7 @@
       </div>
       <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
         <label class="switch">Offline<input type="checkbox" role="switch" id="offline"></label>
+        <label class="switch">Slow connection<input type="checkbox" role="switch" id="slow"></label>
         <div class="tool-line"><output id="network-count"></output><button id="clear-network">Clear</button></div>
         <p id="network-empty">The app has not asked other servers for anything.</p>
         <div id="requests" class="rows"></div>

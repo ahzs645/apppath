@@ -7,8 +7,8 @@ import { createServer } from 'node:http';
 import { extname, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { devices, locales } from '../views/devices.js';
-import { textSizes, usual } from '../views/settings.js';
+import { colourFilters, devices, isSpot, locales, places, timeZones } from '../views/devices.js';
+import { startsAgain, textSizes, usual } from '../views/settings.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const types = {
@@ -166,8 +166,44 @@ const phoneSettings = {
   },
   clock: { type: 'string', enum: ['real', 'test'], description: 'test starts at 9:41 each time' },
   offline: { type: 'boolean' },
+  slow: { type: 'boolean', description: 'A slow connection: each request waits 1.5 seconds more' },
+  hinge: {
+    type: 'integer',
+    minimum: 0,
+    maximum: 180,
+    description: 'iPhone Duo only. Its angle: 0 is closed, 120 partly open, 180 open',
+  },
+  zone: { type: 'string', enum: ['auto', ...Object.keys(timeZones)], description: 'Time zone' },
+  contrast: { type: 'string', enum: ['auto', 'more'], description: 'Increase Contrast' },
+  transparency: { type: 'string', enum: ['auto', 'reduce'], description: 'Reduce Transparency' },
+  glass: { type: 'string', enum: ['clear', 'tinted'], description: 'The look of Liquid Glass' },
+  tint: {
+    type: 'integer',
+    minimum: 0,
+    maximum: 100,
+    description: 'How much tinted glass covers, in percent',
+  },
+  filter: {
+    type: 'string',
+    enum: ['none', ...Object.keys(colourFilters)],
+    description: 'Greys, or colours as people with a kind of colour blindness see them',
+  },
+  borders: { type: 'boolean', description: 'Outline each part of the screen' },
+  location: {
+    type: 'string',
+    description:
+      'Where the phone says it is: ' +
+      Object.keys(places).join(', ') +
+      ', or latitude,longitude. off refuses the app, browser leaves it to the browser',
+  },
 };
 const change = (args) => {
+  const { location } = args;
+  if (
+    location !== undefined &&
+    !(location in places || ['off', 'browser'].includes(location) || isSpot(location))
+  )
+    throw Error('That is no place. Name one of the places, or write latitude,longitude.');
   for (const key of Object.keys(phoneSettings)) if (args[key] !== undefined) settings[key] = args[key];
 };
 
@@ -206,11 +242,12 @@ const tools = {
   },
   set_phone: {
     description:
-      'Change the iPhone, appearance, text size, orientation, language or connection. The open app keeps its place unless the language or the clock changes.',
+      'Change the iPhone, appearance, text size, orientation, language, connection, place or, for iPhone Duo, how far it is open. The open app keeps its place unless the language, the clock, the time zone or the right to know the location changes.',
     input: phoneSettings,
     async run(args) {
-      const again = ['locale', 'clock'].some((key) => args[key] !== undefined && args[key] !== settings[key]);
+      const before = { ...settings };
       change(args);
+      const again = startsAgain(before, settings);
       if (!opened) return 'The next view opens this way.';
       if (again) return openView(opened.id);
       const { page } = await phone();
@@ -219,13 +256,33 @@ const tools = {
         (next) => {
           const $ = (id) => document.getElementById(id);
           const pick = (id, value) => (($(id).value = value), $(id).dispatchEvent(new Event('change')));
-          pick('model', next.device);
-          for (const group of ['scheme', 'turn']) $(group).querySelector(`[value=${next[group]}]`).click();
+          if ($('model').value !== next.device) pick('model', next.device);
+          for (const id of ['filter']) pick(id, next[id]);
+          if (!$('fold').hidden) {
+            $('hinge').value = next.hinge;
+            $('hinge').dispatchEvent(new Event('input'));
+          }
+          if (next.location !== 'browser' && next.location !== 'off') {
+            const named = [...$('place').options].some((option) => option.value === next.location);
+            if (named) pick('place', next.location);
+            else {
+              $('spot-text').value = next.location;
+              $('spot').requestSubmit();
+            }
+          }
+          for (const group of ['scheme', 'turn', 'glass'])
+            $(group).querySelector(`[value=${next[group]}]`).click();
+          $('tint').value = next.tint;
+          $('tint').dispatchEvent(new Event('input'));
           $('text-size').value = next.index;
           $('text-size').dispatchEvent(new Event('input'));
           for (const [id, on] of [
             ['motion', next.motion === 'reduce'],
             ['offline', next.offline],
+            ['slow', next.slow],
+            ['borders', next.borders],
+            ['contrast', next.contrast === 'more'],
+            ['transparency', next.transparency === 'reduce'],
           ])
             if ($(id).checked !== on) $(id).click();
         },
@@ -434,8 +491,12 @@ async function answer({ method, params = {} }) {
       for (const [key, value] of Object.entries(args)) {
         const rule = Object.hasOwn(tool.input, key) && tool.input[key];
         if (!rule) throw Error('Unknown argument ' + key);
-        if (rule.type === 'array' ? !Array.isArray(value) : typeof value !== rule.type)
-          throw Error(key + ' has to be a ' + rule.type);
+        const fits =
+          {
+            array: Array.isArray,
+            integer: Number.isInteger,
+          }[rule.type]?.(value) ?? typeof value === rule.type;
+        if (!fits) throw Error(key + ' has to be a ' + rule.type);
         if (rule.enum && !rule.enum.includes(value))
           throw Error(`${key} has to be one of ${rule.enum.join(', ')}`);
       }

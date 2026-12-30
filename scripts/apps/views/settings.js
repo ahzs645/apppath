@@ -1,6 +1,16 @@
 // The phone's settings as the viewer keeps them: in the page's own address, so
 // a copied link opens the phone the same way.
-import { deviceOf, devices, locales, usualDevice } from './devices.js';
+import {
+  colourFilters,
+  deviceOf,
+  devices,
+  isSpot,
+  locales,
+  places,
+  timeZones,
+  usualDevice,
+} from './devices.js';
+import { postureOf, usesCover } from './fold.js';
 
 export const textSizes = [
   ['XS', 'Extra small'],
@@ -25,9 +35,20 @@ export const usual = {
   device: usualDevice,
   locale: 'auto',
   clock: 'real',
+  zone: 'auto',
+  hinge: 180,
+  contrast: 'auto',
+  transparency: 'auto',
+  glass: 'clear',
+  // How much of the tint covers what is behind, in percent.
+  tint: 92,
+  filter: 'none',
+  borders: false,
+  slow: false,
+  location: 'browser',
 };
-// The app has to start again for these.
-export const atStart = ['locale', 'clock'];
+// These are about how you hold the phone. The app only sees its screen's size.
+const held = ['turn', 'hinge'];
 const choices = {
   scheme: ['light', 'dark'],
   text: textSizes.map(([id]) => id),
@@ -36,14 +57,35 @@ const choices = {
   device: Object.keys(devices),
   locale: Object.keys(locales),
   clock: ['test'],
+  zone: Object.keys(timeZones),
+  contrast: ['more'],
+  transparency: ['reduce'],
+  glass: ['tinted'],
+  filter: Object.keys(colourFilters),
+  location: ['off', ...Object.keys(places)],
 };
 
 export function readSettings(query) {
   const settings = { ...usual };
   for (const [key, allowed] of Object.entries(choices))
     if (allowed.includes(query.get(key))) settings[key] = query.get(key);
-  settings.offline = query.get('offline') === '1';
+  for (const key of ['offline', 'slow', 'borders']) settings[key] = query.get(key) === '1';
+  if (isSpot(query.get('location'))) settings.location = query.get('location');
+  for (const [key, most] of [
+    ['hinge', 180],
+    ['tint', 100],
+  ])
+    if (/^\d{1,3}$/.test(query.get(key))) settings[key] = Math.min(most, Number(query.get(key)));
   return settings;
+}
+
+// An iPhone starts an app again for another language, clock or time zone, and
+// when it gives or takes away the right to know where the phone is.
+export function startsAgain(before, after) {
+  const knows = ({ location }) => (['browser', 'off'].includes(location) ? location : 'a place');
+  return (
+    ['locale', 'clock', 'zone'].some((key) => before[key] !== after[key]) || knows(before) !== knows(after)
+  );
 }
 
 // Only what differs from a usual phone goes into an address.
@@ -58,23 +100,39 @@ export function writeSettings(query, settings, prefix = '') {
 export function phoneAddress(row, settings, renderer, base = location.href) {
   const url = new URL(row.url, base);
   if (renderer === 'skia') url.searchParams.set('ap-renderer', 'skia');
-  writeSettings(url.searchParams, { ...settings, turn: usual.turn }, 'ap-');
+  const seen = { ...settings, ...Object.fromEntries(held.map((key) => [key, usual[key]])) };
+  writeSettings(url.searchParams, seen, 'ap-');
   return url.href;
 }
-export function phoneSize({ turn, device }) {
-  const [width, height] = deviceOf(device).size;
+export function phoneSize({ turn, device, hinge = usual.hinge }) {
+  const { size, screens } = deviceOf(device);
+  const [width, height] = size || (usesCover(hinge) ? screens.cover : screens.inner).size;
   return turn === 'landscape' ? [height, width] : [width, height];
 }
 
 export const describeSettings = (settings) =>
   [
     settings.device !== usualDevice && deviceOf(settings.device).name,
+    deviceOf(settings.device).screens &&
+      { closed: 'Closed', partial: settings.hinge + '° open', open: 'Open' }[postureOf(settings.hinge)],
     { light: 'Light', dark: 'Dark' }[settings.scheme],
     settings.text !== 'L' && 'Text ' + settings.text,
     settings.motion === 'reduce' && 'Reduce Motion',
     settings.turn === 'landscape' && 'Landscape',
     settings.locale !== 'auto' && locales[settings.locale],
     settings.clock === 'test' && '9:41',
+    settings.zone !== 'auto' && timeZones[settings.zone],
+    settings.contrast === 'more' && 'Increase Contrast',
+    settings.transparency === 'reduce' && 'Reduce Transparency',
+    settings.glass === 'tinted' &&
+      'Tinted glass' + (settings.tint === usual.tint ? '' : ' ' + settings.tint + '%'),
+    settings.filter !== 'none' && colourFilters[settings.filter][0],
+    settings.borders && 'Borders',
+    settings.location === 'off' && 'No location',
+    settings.location !== 'off' &&
+      settings.location !== 'browser' &&
+      (places[settings.location]?.[0] || settings.location),
+    settings.slow && 'Slow connection',
     settings.offline && 'Offline',
   ]
     .filter(Boolean)

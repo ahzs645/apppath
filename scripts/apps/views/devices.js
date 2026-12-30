@@ -1,20 +1,18 @@
-// iPhones by the numbers that Apple's own Simulator reports for iOS 26, in
-// points. `side`, `low` and `high` are the safe area of the phone on its side.
-export const devices = {
-  se: {
-    name: 'iPhone SE',
-    size: [375, 667],
-    corner: 0,
-    top: 20,
-    bottom: 0,
-    status: 20,
-    cutout: 'none',
-    turned: { top: 0, side: 0, bottom: 0 },
-    engine: 'iphone-se-3',
-  },
-  '16e': {
-    name: 'iPhone 16e',
-    size: [390, 844],
+// iPhones in points, by the numbers that Apple's own Simulator reports. `top`
+// and `bottom` are the safe area, `turned` the same for the phone on its side.
+const phone = (year, name, size, rest) => ({ year, name, size, scale: 3, ...rest });
+const island = (year, name, size, engine, { top = 59, corner = 55, status = 54 } = {}) =>
+  phone(year, name, size, {
+    corner,
+    top,
+    bottom: 34,
+    status,
+    cutout: 'island',
+    turned: { top: 0, side: top, bottom: 20 },
+    engine,
+  });
+const notch = (year, name) =>
+  phone(year, name, [390, 844], {
     corner: 47.33,
     top: 47,
     bottom: 34,
@@ -22,47 +20,96 @@ export const devices = {
     cutout: 'notch',
     turned: { top: 0, side: 47, bottom: 21 },
     engine: 'iphone-16e',
-  },
-  '17-pro': {
-    name: 'iPhone 17 Pro',
-    size: [402, 874],
-    corner: 62,
-    top: 62,
-    bottom: 34,
-    status: 54,
-    cutout: 'island',
-    turned: { top: 0, side: 62, bottom: 20 },
-    engine: 'iphone-17-pro',
-  },
-  air: {
-    name: 'iPhone Air',
-    size: [420, 912],
-    corner: 62,
-    top: 68,
-    bottom: 34,
-    status: 54,
-    cutout: 'island',
-    turned: { top: 0, side: 68, bottom: 20 },
-    engine: 'iphone-air',
-  },
-  '17-pro-max': {
-    name: 'iPhone 17 Pro Max',
-    size: [440, 956],
-    corner: 62,
-    top: 62,
-    bottom: 34,
-    status: 54,
-    cutout: 'island',
-    turned: { top: 0, side: 62, bottom: 20 },
-    engine: 'iphone-17-pro-max',
-  },
-};
-export const usualDevice = '17-pro';
-export const deviceOf = (id) => devices[id] || devices[usualDevice];
+  });
+const wide = { top: 62, corner: 62 };
 
-export function safeArea(device, landscape) {
+export const devices = {
+  // Closed it shows its cover screen, opened the one inside. The sizes and the
+  // corners are the Simulator's. The insets are measured on a recording of iOS
+  // 27.1, except the inside screen held upright, which is an estimate.
+  duo: {
+    year: 'iPhone Duo',
+    name: 'iPhone Duo',
+    scale: 3,
+    corner: 55,
+    engine: 'iphone-duo',
+    screens: {
+      cover: {
+        size: [466, 678],
+        // From the top left, clockwise. The hinge is on the left.
+        corners: [8, 59, 59, 8],
+        cutout: 'camera',
+        upright: { top: 20, bottom: 34, right: 77, rail: true },
+        turned: { top: 20, bottom: 20, right: 77, rail: true },
+      },
+      inner: {
+        size: [951, 669],
+        corners: [55, 55, 55, 55],
+        cutout: 'hidden',
+        upright: { top: 20, bottom: 34, right: 77, rail: true },
+        turned: { top: 44, bottom: 34 },
+      },
+    },
+  },
+  // Its insets are taken from the 17 Pro, which has the same screen.
+  '18-pro': island('iPhone 18', 'iPhone 18 Pro', [402, 874], 'iphone-17-pro', wide),
+  '18-pro-max': island('iPhone 18', 'iPhone 18 Pro Max', [440, 956], 'iphone-17-pro-max', wide),
+  '17e': notch('iPhone 17', 'iPhone 17e'),
+  17: island('iPhone 17', 'iPhone 17', [402, 874], 'iphone-17-pro', wide),
+  '17-pro': island('iPhone 17', 'iPhone 17 Pro', [402, 874], 'iphone-17-pro', wide),
+  '17-pro-max': island('iPhone 17', 'iPhone 17 Pro Max', [440, 956], 'iphone-17-pro-max', wide),
+  air: island('iPhone 17', 'iPhone Air', [420, 912], 'iphone-air', { top: 68, corner: 62 }),
+  '16e': notch('iPhone 16', 'iPhone 16e'),
+  16: island('iPhone 16', 'iPhone 16', [393, 852], 'iphone-15'),
+  '16-plus': island('iPhone 16', 'iPhone 16 Plus', [430, 932], 'iphone-15-plus'),
+  '16-pro': island('iPhone 16', 'iPhone 16 Pro', [402, 874], 'iphone-17-pro', wide),
+  '16-pro-max': island('iPhone 16', 'iPhone 16 Pro Max', [440, 956], 'iphone-17-pro-max', wide),
+  15: island('iPhone 15', 'iPhone 15', [393, 852], 'iphone-15'),
+  '15-plus': island('iPhone 15', 'iPhone 15 Plus', [430, 932], 'iphone-15-plus'),
+  '15-pro': island('iPhone 15', 'iPhone 15 Pro', [393, 852], 'iphone-15'),
+  '15-pro-max': island('iPhone 15', 'iPhone 15 Pro Max', [430, 932], 'iphone-15-plus'),
+  14: notch('iPhone 14', 'iPhone 14'),
+  '14-pro': island('iPhone 14', 'iPhone 14 Pro', [393, 852], 'iphone-15'),
+  se: phone('iPhone SE', 'iPhone SE (3rd generation)', [375, 667], {
+    scale: 2,
+    corner: 0,
+    top: 20,
+    bottom: 0,
+    status: 20,
+    cutout: 'none',
+    turned: { top: 0, side: 0, bottom: 0 },
+    engine: 'iphone-se-3',
+  }),
+};
+// In the order of a list, newest first.
+export const families = [
+  'iPhone Duo',
+  'iPhone 18',
+  'iPhone 17',
+  'iPhone 16',
+  'iPhone 15',
+  'iPhone 14',
+  'iPhone SE',
+].map((year) => [year, Object.keys(devices).filter((id) => devices[id].year === year)]);
+export const usualDevice = '17-pro';
+export const deviceOf = (id) => (Object.hasOwn(devices, id) ? devices[id] : devices[usualDevice]);
+
+// The screen that a page of this size is on. An app on a phone that folds sees
+// only its new size, as it does on the real one.
+export function screenOf(device, width, height) {
+  if (!device.screens) return { cutout: device.cutout, landscape: width > height };
+  const cover = Math.max(width, height) < 800;
+  const { size, cutout, upright, turned } = device.screens[cover ? 'cover' : 'inner'];
+  const isTurned = width > height !== size[0] > size[1];
+  const { rail = false, right = 0, top, bottom } = isTurned ? turned : upright;
+  return { cutout, rail, turned: isTurned, safe: { top, bottom, left: 0, right }, landscape: false };
+}
+
+export function safeArea(device, width, height) {
+  const screen = screenOf(device, width, height);
+  if (screen.safe) return screen.safe;
   const { top, bottom, turned } = device;
-  return landscape
+  return screen.landscape
     ? { top: turned.top, bottom: turned.bottom, left: turned.side, right: turned.side }
     : { top, bottom, left: 0, right: 0 };
 }
@@ -73,18 +120,94 @@ export function safeArea(device, landscape) {
 export const locales = {
   'en-US': 'English (US)',
   'en-GB': 'English (UK)',
-  'fr-FR': 'French',
-  'de-DE': 'German',
-  'es-ES': 'Spanish',
-  'it-IT': 'Italian',
-  'pt-BR': 'Portuguese (Brazil)',
-  'ja-JP': 'Japanese',
+  'en-CA': 'English (Canada)',
+  'en-AU': 'English (Australia)',
   ar: 'Arabic',
+  'zh-Hans-CN': 'Chinese (Simplified)',
+  'zh-Hant-TW': 'Chinese (Traditional)',
+  'cs-CZ': 'Czech',
+  'da-DK': 'Danish',
+  'nl-NL': 'Dutch',
+  'fi-FI': 'Finnish',
+  'fr-FR': 'French',
+  'fr-CA': 'French (Canada)',
+  'de-DE': 'German',
+  'el-GR': 'Greek',
   'he-IL': 'Hebrew',
+  'hi-IN': 'Hindi',
+  'hu-HU': 'Hungarian',
+  'id-ID': 'Indonesian',
+  'it-IT': 'Italian',
+  'ja-JP': 'Japanese',
+  'ko-KR': 'Korean',
+  'nb-NO': 'Norwegian',
+  'pl-PL': 'Polish',
+  'pt-BR': 'Portuguese (Brazil)',
+  'pt-PT': 'Portuguese (Portugal)',
+  'ro-RO': 'Romanian',
+  'ru-RU': 'Russian',
+  'es-ES': 'Spanish',
+  'es-MX': 'Spanish (Mexico)',
+  'sv-SE': 'Swedish',
+  'th-TH': 'Thai',
+  'tr-TR': 'Turkish',
+  'uk-UA': 'Ukrainian',
+  'vi-VN': 'Vietnamese',
   rtl: 'Right to left, in English',
 };
 export const rightToLeft = (locale) => /^(?:ar|he|rtl)\b/.test(locale);
 export const languageOf = (locale) => (locale === 'rtl' ? 'en-US' : locale);
 
+// A place as its latitude and longitude, the way maps write it.
+export function isSpot(text) {
+  const [, latitude, longitude] = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(text) || [];
+  return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+}
+
+// Colours as people with each kind of colour blindness see them, and greys. The
+// numbers are from Machado, Oliveira and Fernandes, 2009, for linear light.
+export const colourFilters = {
+  grey: ['Greyscale', [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722]],
+  protan: [
+    'No red cones (protanopia)',
+    [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+  ],
+  deutan: [
+    'No green cones (deuteranopia)',
+    [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
+  ],
+  tritan: [
+    'No blue cones (tritanopia)',
+    [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.3039],
+  ],
+};
+
 // The clock of a picture test starts here each time and then runs on.
 export const testTime = '2026-06-09T09:41:00';
+
+export const timeZones = {
+  'America/Vancouver': 'Vancouver, Prince George',
+  'America/Edmonton': 'Calgary, Edmonton',
+  'America/Toronto': 'Toronto',
+  'America/St_Johns': 'St John’s',
+  'America/New_York': 'New York',
+  'America/Sao_Paulo': 'São Paulo',
+  UTC: 'UTC',
+  'Europe/London': 'London',
+  'Europe/Paris': 'Paris',
+  'Asia/Dubai': 'Dubai',
+  'Asia/Kolkata': 'Mumbai, Delhi',
+  'Asia/Kathmandu': 'Kathmandu',
+  'Asia/Tokyo': 'Tokyo',
+  'Australia/Sydney': 'Sydney',
+  'Pacific/Auckland': 'Auckland',
+};
+
+// Where the phone says it is, as a name, a longitude and a latitude.
+export const places = {
+  unbc: ['UNBC campus', -122.8136, 53.8925],
+  downtown: ['Prince George, downtown', -122.7494, 53.9169],
+  forests: ['Forests for the World', -122.8372, 53.9016],
+  vancouver: ['Vancouver', -123.1207, 49.2827],
+  london: ['London', -0.1276, 51.5072],
+};

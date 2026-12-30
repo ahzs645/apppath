@@ -1,0 +1,127 @@
+diff --git a/crates/devices/src/lib.rs b/crates/devices/src/lib.rs
+index 0708725..9ff4050 100644
+--- a/crates/devices/src/lib.rs
++++ b/crates/devices/src/lib.rs
+@@ -615,13 +615,110 @@ pub const IPHONE_16E: DeviceProfile = DeviceProfile {
+     ],
+ };
+ 
+-const ALL_PORTRAIT: [DeviceProfile; 6] = [
++const APPPATH: Source = Source {
++    covers: "added by AppPath: sizes and corners from the Simulator, safe areas of iPhone Duo \
++             measured on a recording of iOS 27.1, or estimated for its inner screen held upright",
++    url: "https://github.com/ahzs645/apppath/blob/main/scripts/apps/TOOLS.md#device",
++};
++
++/// iPhone 14 Pro, 15, 15 Pro and 16 (6.1").
++pub const IPHONE_15: DeviceProfile = DeviceProfile {
++    display_corner_radius: 55.0,
++    ..island_phone(
++        "iphone-15",
++        "iPhone 15",
++        Size {
++            width: 393.0,
++            height: 852.0,
++        },
++        (1179, 2556),
++        Insets::new(59.0, 0.0, 34.0, 0.0),
++        Insets::new(0.0, 59.0, 20.0, 59.0),
++        11.0,
++        &[APPPATH],
++    )
++};
++
++/// iPhone 15 Plus, 15 Pro Max and 16 Plus (6.7").
++pub const IPHONE_15_PLUS: DeviceProfile = DeviceProfile {
++    display_corner_radius: 55.0,
++    ..island_phone(
++        "iphone-15-plus",
++        "iPhone 15 Plus",
++        Size {
++            width: 430.0,
++            height: 932.0,
++        },
++        (1290, 2796),
++        Insets::new(59.0, 0.0, 34.0, 0.0),
++        Insets::new(0.0, 59.0, 20.0, 59.0),
++        11.0,
++        &[APPPATH],
++    )
++};
++
++/// A screen of iPhone Duo. `AppPath` draws its camera and status bar at the side itself.
++const fn duo(
++    id: &'static str,
++    screen: Size,
++    pixels: (u32, u32),
++    safe_area_portrait: Insets,
++    safe_area_landscape: Insets,
++) -> DeviceProfile {
++    let p = island_phone(
++        id,
++        "iPhone Duo",
++        screen,
++        pixels,
++        safe_area_portrait,
++        safe_area_landscape,
++        0.0,
++        &[APPPATH],
++    );
++    DeviceProfile {
++        display_corner_radius: 55.0,
++        status_bar_height: 0.0,
++        navigation_bar_top: safe_area_portrait.top,
++        top_cutout: TopCutout::None,
++        ..p
++    }
++}
++
++/// iPhone Duo closed.
++pub const IPHONE_DUO_COVER: DeviceProfile = duo(
++    "iphone-duo-cover",
++    Size {
++        width: 466.0,
++        height: 678.0,
++    },
++    (1398, 2034),
++    Insets::new(20.0, 0.0, 34.0, 77.0),
++    Insets::new(20.0, 0.0, 20.0, 77.0),
++);
++
++/// iPhone Duo open. It is wider than high as it opens.
++pub const IPHONE_DUO_INNER: DeviceProfile = duo(
++    "iphone-duo-inner",
++    Size {
++        width: 669.0,
++        height: 951.0,
++    },
++    (2007, 2853),
++    Insets::new(44.0, 0.0, 34.0, 0.0),
++    Insets::new(20.0, 0.0, 34.0, 77.0),
++);
++
++const ALL_PORTRAIT: [DeviceProfile; 10] = [
+     IPHONE_16_PRO,
+     IPHONE_SE_3,
+     IPHONE_16E,
+     IPHONE_17_PRO,
+     IPHONE_17_PRO_MAX,
+     IPHONE_AIR,
++    IPHONE_15,
++    IPHONE_15_PLUS,
++    IPHONE_DUO_COVER,
++    IPHONE_DUO_INNER,
+ ];
+ 
+ /// All built-in profiles, portrait; the first one is the default.
+@@ -636,6 +733,10 @@ pub const ALL_LANDSCAPE: &[DeviceProfile] = &[
+     landscape(IPHONE_17_PRO),
+     landscape(IPHONE_17_PRO_MAX),
+     landscape(IPHONE_AIR),
++    landscape(IPHONE_15),
++    landscape(IPHONE_15_PLUS),
++    landscape(IPHONE_DUO_COVER),
++    landscape(IPHONE_DUO_INNER),
+ ];
+ 
+ /// The default device.

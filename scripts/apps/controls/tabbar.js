@@ -57,7 +57,8 @@ export function tabBar(entries, onSelect, name) {
     el.addEventListener('keydown',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey)return;
       const ahead=(i+1)%n, back=(i+n-1)%n;
-      const next={Home:0,End:n-1,ArrowRight:turned()?back:ahead,ArrowLeft:turned()?ahead:back}[e.key];
+      const next={Home:0,End:n-1,ArrowDown:ahead,ArrowUp:back,
+        ArrowRight:turned()?back:ahead,ArrowLeft:turned()?ahead:back}[e.key];
       if(next===undefined)return;
       e.preventDefault();
       tabs[next].focus({preventScroll:true});
@@ -71,7 +72,10 @@ export function tabBar(entries, onSelect, name) {
   // Neighbours overlap by 8 pt, so each stands 8 pt less than its width along.
   const overlap=8;
   const turned=()=>getComputedStyle(root).direction==='rtl';
+  // On iPhone Duo the bar stands at the side and its tabs don't overlap.
+  const upright=()=>!!document.documentElement.dataset.rail;
   const place=index=>{
+    if(upright())return void(lens.style.transform='translate3d(0,'+index*100+'%,0)');
     const along=turned()?-index:index;
     lens.style.transform='translate3d(calc('+along*100+'% - '+along*overlap+'px),0,0)';
   };
@@ -85,8 +89,15 @@ export function tabBar(entries, onSelect, name) {
     root.hidden=hidden;
     if(drag==null)place(selected);
   }
+  const finger=e=>upright()?-e.clientY:-e.clientX;
+  window.addEventListener('apppath-insets',()=>{
+    minimize(false);
+    track.setAttribute('aria-orientation',upright()?'vertical':'horizontal');
+    if(drag==null)place(selected);
+  });
   const position=e=>{
-    const {left,right,width}=track.getBoundingClientRect();
+    const {left,right,width,top,height}=track.getBoundingClientRect();
+    if(upright())return Math.max(0,Math.min(n-1,(e.clientY-top)*n/height-.5));
     const along=turned()?right-e.clientX:e.clientX-left;
     return Math.max(0,Math.min(n-1,(along-overlap/2)*n/(width-overlap)-.5));
   };
@@ -95,14 +106,14 @@ export function tabBar(entries, onSelect, name) {
     drag=e.pointerId;
     track.setPointerCapture(drag);
     lens.style.removeProperty('--ap-release');
-    motion={lastY:-e.clientX,lastTime:e.timeStamp,velocity:0};
+    motion={lastY:finger(e),lastTime:e.timeStamp,velocity:0};
     lens.dataset.held='true';
     place(position(e));
   });
   track.addEventListener('pointermove',e=>{
     if(e.pointerId!==drag)return;
-    sampleDrag(motion,-e.clientX,e.timeStamp);
-    stretch.move(e.clientX,e.timeStamp);
+    sampleDrag(motion,finger(e),e.timeStamp);
+    if(!upright())stretch.move(e.clientX,e.timeStamp);
     place(position(e));
   });
   function finish(e) {
@@ -112,12 +123,15 @@ export function tabBar(entries, onSelect, name) {
     stretch.reset();
     const from=position(e);
     const b=track.getBoundingClientRect();
-    if(e.type==='pointerup' && e.clientY>=b.top-42 && e.clientY<=b.bottom+42) {
+    const near=upright()?e.clientX>=b.left-42 && e.clientX<=b.right+42:
+      e.clientY>=b.top-42 && e.clientY<=b.bottom+42;
+    if(e.type==='pointerup' && near) {
       onSelect(entries[Math.round(position(e))].id);
     }
     // Settle with the speed the finger had when it lifted.
-    sampleDrag(motion,-e.clientX,e.timeStamp);
-    const curve=releaseCurve('lens',(selected-from)*(b.width-overlap)/n,motion.velocity);
+    sampleDrag(motion,finger(e),e.timeStamp);
+    const pitch=(upright()?b.height:b.width-overlap)/n;
+    const curve=releaseCurve('lens',(selected-from)*pitch,motion.velocity);
     if(curve)lens.style.setProperty('--ap-release',curve);
     place(selected);
   }
@@ -149,6 +163,8 @@ export function tabBar(entries, onSelect, name) {
     };
   }
   function minimize(value){
+    // At the side it stays whole.
+    if(upright())value=false;
     if(value===minimized)return;
     minimized=value;
     root.dataset.minimized=String(value);
@@ -195,14 +211,15 @@ export function tabBar(entries, onSelect, name) {
   };
 }
 
-export function swiftTabs(readSafeTop,readSafeSide=()=>0) {
+export function swiftTabs(readSafeTop,readArea=()=>({left:0,right:0})) {
   const entries=[];
   let controller;
   return {
     // Swift reads this number while laying out a resized canvas. The
     // media query can already match before its change event is dispatched.
     get safeTop(){return readSafeTop();},
-    get safeSide(){return readSafeSide();},
+    get safeLeading(){return readArea()[document.documentElement.dir==='rtl'?'right':'left'];},
+    get safeTrailing(){return readArea()[document.documentElement.dir==='rtl'?'left':'right'];},
     add(id,title,symbol){entries.push({id,title,symbol});},
     bind(action){
       controller=tabBar(entries,action,'TCGer');

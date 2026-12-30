@@ -54,7 +54,17 @@ try {
   assert.match(screen.text, /Food Safety, button/);
   screen = await use('set_phone', { scheme: 'dark', turn: 'landscape' });
   assert.match(screen.text, /874 × 402/);
-  screen = await use('set_phone', { turn: 'portrait', scheme: 'auto' });
+  screen = await use('set_phone', { turn: 'portrait', device: 'duo', hinge: 0, borders: true });
+  assert.match(screen.text, /466 × 678/);
+  screen = await use('set_phone', { hinge: 180, borders: false, location: '53.9,-122.7' });
+  assert.match(screen.text, /951 × 669/);
+  assert.equal((await use('set_phone', { location: 'the moon' })).failed, true);
+  screen = await use('set_phone', {
+    turn: 'portrait',
+    scheme: 'auto',
+    device: '17-pro',
+    location: 'browser',
+  });
   screen = await use('tap', { name: 'Map options' });
   assert(!screen.failed, screen.text);
   assert.equal((await use('tap', { name: 'No such button' })).failed, true);

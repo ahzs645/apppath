@@ -1,5 +1,6 @@
-// The five iPhones, languages, the fixed clock, the design checks and the
-// VoiceOver list, on the apps as they run.
+// Every iPhone, the one that folds, languages, the fixed clock, the design
+// checks, the VoiceOver list and what the Send panel sends, on the apps as they
+// run.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { devices, safeArea } from './views/devices.js';
@@ -42,12 +43,19 @@ const bars = (view) =>
 const checks = {
   // Apple's own numbers for the iOS 26 Simulator.
   async sizes() {
-    await Promise.all(
-      Object.entries(devices).map(async ([id, device]) => {
+    // One of each size.
+    const seen = new Set();
+    const each = Object.entries(devices).filter(
+      ([, { size, cutout }]) => size && !seen.has(size + cutout) && seen.add(size + cutout),
+    );
+    const next = async () => {
+      for (let item = each.shift(); item; item = each.shift()) {
+        const [id, device] = item;
+
         const page = await open('AppPath-Views.html?device=' + id + '#uikit-home');
         const [width, height] = device.size;
         const { bar, tabs, safe, search, cutout } = await bars(phoneOf(page));
-        assert.deepEqual(safe, safeArea(device, false), id);
+        assert.deepEqual(safe, safeArea(device, width, height), id);
         assert.deepEqual(bar, [(width - 274) / 2, height - 83, 274, 62].map(Math.round), id + ' tab bar');
         assert.deepEqual(
           tabs.map((x) => x - tabs[0]),
@@ -57,8 +65,161 @@ const checks = {
         assert.equal(search[1], device.top, id + ' search button');
         assert.equal(cutout, device.cutout);
         await page.close();
-      }),
+      }
+    };
+    await Promise.all([next(), next()]);
+  },
+  async duo() {
+    const page = await open('AppPath-Views.html?device=duo&hinge=0#uikit-home');
+    await page.click('#open-tools');
+    const inside = () =>
+      page.locator('#phone iframe').evaluate(({ contentWindow: view }) => ({
+        size: [view.innerWidth, view.innerHeight],
+        rail: view.document.documentElement.dataset.rail,
+        safe: view.appPathSafeArea,
+        bar: (({ x, y, width, height }) => [x, y, width, height].map(Math.round))(
+          view.document.querySelector('.ap-tabs').getBoundingClientRect(),
+        ),
+        tab: view.document.querySelector('.ap-tabs [aria-selected=true]').ariaLabel,
+        mark: (view.mark ??= Math.random()),
+      }));
+    const settled = (angle) =>
+      page.waitForFunction((n) => document.querySelector('#hinge-angle').textContent === n + '°', angle);
+    const closed = await inside();
+    assert.deepEqual(closed.size, [466, 678]);
+    assert.equal(closed.rail, 'upright');
+    assert.deepEqual(closed.safe, { top: 20, bottom: 34, left: 0, right: 77 });
+    assert.deepEqual(closed.bar, [393, 491, 50, 164]);
+    // A tab under the finger, on a bar that stands.
+    await phoneOf(page).locator('.ap-tabs [data-tab=collections]').click();
+    await page.waitForTimeout(600);
+    // Opened, the same running app is on the other screen.
+    await page.click('#posture [value=open]');
+    await settled(180);
+    await page.waitForTimeout(700);
+    const opened = await inside();
+    assert.deepEqual(opened.size, [951, 669]);
+    assert.equal(opened.mark, closed.mark, 'The app started again');
+    assert.equal(opened.tab, 'Collections');
+    assert.equal(await page.locator('#model-size').innerText(), '951 × 669 pt');
+    assert(!new URL(page.url()).search.includes('hinge'), 'Open is the usual posture');
+    // At rest nothing is blurred, and the phone is in the middle.
+    await page.click('#posture [value=partial]');
+    await settled(120);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.fold-shade')].every(
+        (el) => el.style.display === 'none' || !el.style.backdropFilter,
+      ),
     );
+    const off = await page.evaluate(() => {
+      const stage = document.querySelector('#stage').getBoundingClientRect();
+      const body = document.querySelector('.fold-body').getBoundingClientRect();
+      return Math.abs(stage.left + stage.right - body.left - body.right) / 2;
+    });
+    assert(off < 2, 'Off the middle by ' + off);
+    assert(new URL(page.url()).search.includes('hinge=120'));
+    // Playing folds and opens it until it is stopped.
+    await page.click('#fold-play');
+    await page.waitForFunction(() => document.querySelector('.device').dataset.fold === 'cover');
+    await page.click('#fold-play');
+    await settled(120);
+    // Turned, the inside screen has its bars where other iPhones have them.
+    await page.click('#turn [value=landscape]');
+    await page.click('#posture [value=open]');
+    await settled(180);
+    await page.waitForTimeout(500);
+    const turned = await inside();
+    assert.deepEqual(turned.size, [669, 951]);
+    assert.equal(turned.rail, undefined);
+    assert.deepEqual([turned.bar[2], turned.bar[3]], [274, 62]);
+    // Another phone leaves nothing of the fold behind.
+    await page.selectOption('#model', '17-pro');
+    assert.equal(await page.locator('.fold-body,.fold-shade').count(), 0);
+    await page.close();
+  },
+  async options() {
+    const page = await open(
+      'AppPath-Views.html?device=17-pro&contrast=more&transparency=reduce&zone=Asia/Tokyo&filter=grey&borders=1#maps',
+    );
+    const read = await phoneOf(page)
+      .locator('html')
+      .evaluate((el) => ({
+        contrast: matchMedia('(prefers-contrast: more)').matches,
+        transparency: matchMedia('(prefers-reduced-transparency: reduce)').matches,
+        offset: new Date().getTimezoneOffset(),
+        filter: getComputedStyle(el).filter,
+        border: getComputedStyle(document.querySelector('[data-testid=tab-saved]')).outlineStyle,
+        bar: getComputedStyle(document.querySelector('.pg-platter')).backgroundColor,
+      }));
+    assert.deepEqual(
+      [read.contrast, read.transparency, read.offset, read.border],
+      [true, true, -540, 'solid'],
+    );
+    assert.match(read.filter, /url/);
+    assert(!/, 0\.|\/ 0/.test(read.bar), 'The tab bar is still see-through: ' + read.bar);
+    await page.click('#open-tools');
+    // Tinted glass covers as much as you ask.
+    const wash = (tint) =>
+      page.evaluate((n) => {
+        document.querySelector('#glass [value=tinted]').click();
+        const el = document.querySelector('#tint');
+        el.value = n;
+        el.dispatchEvent(new Event('input'));
+        const { contentDocument } = document.querySelector('#phone iframe');
+        return contentDocument.documentElement.style.getPropertyValue('--ap-tint-amount');
+      }, tint);
+    assert.deepEqual([await wash(20), await wash(95)], ['20%', '95%']);
+    assert(new URL(page.url()).search.includes('tint=95'));
+    // Off again without starting the app again.
+    for (const id of ['contrast', 'transparency', 'borders']) await page.click('#' + id);
+    await page.selectOption('#filter', 'none');
+    const after = await phoneOf(page)
+      .locator('html')
+      .evaluate((el) => [
+        matchMedia('(prefers-contrast: more)').matches,
+        el.style.filter,
+        el.dataset.borders,
+      ]);
+    assert.deepEqual(after, [false, '', 'false']);
+    await page.close();
+  },
+  async send() {
+    const page = await open('AppPath-Views.html?location=unbc#maps');
+    const where = () =>
+      phoneOf(page)
+        .locator('html')
+        .evaluate(
+          () =>
+            new Promise((done) =>
+              navigator.geolocation.getCurrentPosition(
+                ({ coords }) => done([coords.latitude, coords.longitude]),
+                ({ code }) => done(code),
+              ),
+            ),
+        );
+    assert.deepEqual(await where(), [53.8925, -122.8136]);
+    await page.click('#open-tools');
+    await page.click('#tab-send');
+    await page.selectOption('#place', 'spot');
+    await page.fill('#spot-text', '49.5, -120.25');
+    await page.click('#spot button');
+    assert.deepEqual(await where(), [49.5, -120.25]);
+    await page.selectOption('#place', 'off');
+    await page.locator('#state[data-phase=ready]').waitFor({ timeout: 40000 });
+    assert.equal(await where(), 1, 'Not allowed');
+    // PGMaps opens its own link.
+    await page.fill('#link-text', 'pgmaps-field://map/transit');
+    await page.click('#link-form button');
+    await phoneOf(page).getByText('Transit layers').first().waitFor();
+    await page.fill('#notice-title', 'Bus 15 is late');
+    await page.fill('#notice-body', 'About 6 minutes');
+    await page.click('#notice-form button');
+    const notice = phoneOf(page).locator('.ap-notice');
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /Bus 15 is late/);
+    await notice.click();
+    await notice.waitFor({ state: 'detached' });
+    await page.close();
   },
   async landscape() {
     const page = await open('AppPath-Views.html?turn=landscape#uikit-home');
@@ -191,15 +352,15 @@ const checks = {
     await page.close();
   },
   async together() {
-    const page = await open('lab/variants/?view=instant-home&set=se,max,rtl');
+    const page = await open('lab/variants/?view=instant-home&set=se,max,cover,folded,rtl');
     await page.waitForFunction(
-      () => document.querySelectorAll('figure[data-state=ready]').length === 3,
+      () => document.querySelectorAll('figure[data-state=ready]').length === 5,
       undefined,
       { timeout: 45000 },
     );
     assert.deepEqual(
       await page.locator('iframe').evaluateAll((all) => all.map((el) => el.contentWindow.innerWidth)),
-      [375, 440, 402],
+      [375, 440, 466, 951, 402],
     );
     await page.close();
   },

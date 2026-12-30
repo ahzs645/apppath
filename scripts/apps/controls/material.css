@@ -100,6 +100,11 @@
   --ios-wash: transparent;
   --ios-filter: saturate(var(--ios-saturation)) blur(0.55px) var(--ios-lens);
 }
+/* Settings, Display & Brightness, Liquid Glass, Tinted. How much Apple adds is
+   not published, so the strength is an estimate. */
+[data-glass='tinted'] :is([data-ios-material], [data-testid^='glass']):not([data-ios-material='lens']) {
+  --ios-wash: color-mix(in srgb, var(--ios-solid) var(--ap-tint-amount, 92%), transparent) !important;
+}
 /* The highlight follows the curved edge, leaving labels and icons sharp. */
 :is(
   [data-ios-material],
