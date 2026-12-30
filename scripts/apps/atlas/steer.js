@@ -103,76 +103,81 @@ export function createSteer({ app, live, onChange }) {
     onChange(plan);
   }
 
+  const setting = (tag, title, note, input) => {
+    const el = make(tag, undefined, 'setting');
+    const text = make('span', title);
+    if (note) text.append(make('small', note));
+    el.append(text, ...(input ? [input] : []));
+    return el;
+  };
+  const pick = (name, label, options, value, act) => {
+    const el = make('select');
+    el.dataset.name = name;
+    el.setAttribute('aria-label', label);
+    for (const [value, words] of options) el.append(new Option(words, value));
+    el.value = value;
+    el.onchange = () => act(el.value);
+    return el;
+  };
+  const choices = [
+    ['', 'Auto'],
+    ['follow', 'Follow'],
+    ['block', 'Block'],
+  ];
   function control(screen, item, wanted) {
-    const row = make('li');
     const state = stateOf(screen, item);
-    const text = make('div');
-    text.append(
-      make('b', item.label || item.name),
-      make(
-        'small',
-        cutWords(wanted, item.tap || (state?.[1] === 'went' && 'done')) || state?.[0] || 'Not recorded',
-      ),
+    const title = item.label || item.name;
+    const own = ruleOf(plan, [nameOf(screen)]);
+    const value = isNamed(own.block, item) ? 'block' : isNamed(own.follow, item) ? 'follow' : '';
+    const later = newer(wanted, item.tap || (state?.[1] === 'went' && 'done'));
+    const row = setting(
+      'div',
+      title,
+      later || state?.[0] || 'Not recorded',
+      item.tap === 'never'
+        ? undefined
+        : pick(item.name, `What the crawler does with ${title}`, choices, value, (next) =>
+            set(wish(plan, nameOf(screen), item, next)),
+          ),
     );
     row.dataset.group = wanted === 'block' ? 'stop' : wanted === 'left' ? 'left' : state?.[1] || 'open';
-    const choice = make('select');
-    choice.setAttribute('aria-label', `What the crawler does with ${item.label || item.name}`);
-    choice.dataset.name = item.name;
-    for (const [value, words] of [
-      ['', 'Auto'],
-      ['follow', 'Follow'],
-      ['block', 'Block'],
-    ])
-      choice.append(Object.assign(make('option', words), { value }));
-    const own = ruleOf(plan, [nameOf(screen)]);
-    choice.value = isNamed(own.block, item) ? 'block' : isNamed(own.follow, item) ? 'follow' : '';
-    choice.onchange = () => set(wish(plan, nameOf(screen), item, choice.value));
-    row.append(text, ...(item.tap === 'never' ? [] : [choice]));
+    row.prepend(make('i', undefined, 'dot'));
     return row;
   }
   // Said when the plan is newer than the crawl.
-  const cutWords = (wanted, tap) =>
-    wanted === 'block' && tap !== 'blocked'
-      ? live
-        ? 'Blocked'
-        : 'Will be blocked'
-      : wanted === 'left' && tap !== 'left'
-        ? 'Will be left, others are chosen'
-        : wanted === 'follow' && tap !== 'done'
-          ? 'Will be followed'
-          : '';
+  const newer = (wanted, tap) => {
+    if (wanted === 'block' && tap !== 'blocked') return live ? 'Blocked' : 'Will be blocked';
+    if (wanted === 'left' && tap !== 'left') return 'Will be left, others are chosen';
+    return wanted === 'follow' && tap !== 'done' ? 'Will be followed' : '';
+  };
 
   function draw(node, screen, hover) {
-    if (!screen || screen.outside)
-      return node.replaceChildren(make('p', 'The crawler does not leave the app.'));
+    if (screen.outside) return node.replaceChildren(make('p', 'The crawler does not leave the app.'));
     const rule = ruleOf(plan, [nameOf(screen)]);
     const wanted = plans(screen);
     const rows = screen.items.some(({ row }) => row !== undefined);
-    const stop = make('label', undefined, 'line');
-    const box = Object.assign(make('input'), { type: 'checkbox', checked: !!rule.stop });
-    box.dataset.name = 'stop';
-    box.onchange = () => set(changePlan(plan, nameOf(screen), { stop: box.checked }));
-    stop.append(make('span', 'Stop at this screen'), box);
-    const parts = [stop];
+    const stop = Object.assign(make('input'), { type: 'checkbox', role: 'switch', checked: !!rule.stop });
+    stop.dataset.name = 'stop';
+    stop.onchange = () => set(changePlan(plan, nameOf(screen), { stop: stop.checked }));
+    const card = make('section', undefined, 'card');
+    const whole = setting('label', 'Stop at this screen', 'Press nothing on it', stop);
+    whole.classList.add('switch');
+    card.append(whole);
     if (rows) {
-      const line = make('label', undefined, 'line');
-      const many = make('select');
-      many.dataset.name = 'rows';
-      for (const [value, words] of [
+      const numbers = [0, 1, 2, 3, 5, 10, 20];
+      if (rule.rows !== undefined && rule.rows !== 999 && !numbers.includes(rule.rows))
+        numbers.push(rule.rows);
+      const options = [
         ['', 'Auto'],
-        ...[0, 1, 2, 3, 5, 10, 20].map((n) => [n, n ? String(n) : 'None']),
-        [999, 'All'],
-      ])
-        many.append(Object.assign(make('option', words), { value: String(value) }));
-      if (rule.rows !== undefined && ![...many.options].some(({ value }) => value === String(rule.rows)))
-        many.append(Object.assign(make('option', String(rule.rows)), { value: String(rule.rows) }));
-      many.value = String(rule.rows ?? '');
-      many.onchange = () =>
-        set(changePlan(plan, nameOf(screen), { rows: many.value ? Number(many.value) : undefined }));
-      line.append(make('span', 'Rows to try in each list'), many);
-      parts.push(line);
+        ...numbers.map((n) => [String(n), n ? String(n) : 'None']),
+        ['999', 'All'],
+      ];
+      const many = pick('rows', 'Rows to try in each list', options, String(rule.rows ?? ''), (value) =>
+        set(changePlan(plan, nameOf(screen), { rows: value ? Number(value) : undefined })),
+      );
+      card.append(setting('div', 'Rows to try in each list', '', many));
     }
-    const list = make('ul');
+    const list = make('section', undefined, 'card');
     screen.items.forEach((item, i) => {
       if (!item.name || !pressed.includes(item.kind)) return;
       const row = control(screen, item, wanted[i]);
@@ -180,11 +185,14 @@ export function createSteer({ app, live, onChange }) {
       row.onpointerleave = () => hover(i, false);
       list.append(row);
     });
-    // Every "Follow" in a list leaves out the rows that are not chosen.
-    if (rows)
-      parts.push(make('p', 'Set the rows you want to Follow, and the others in that list are left.', 'hint'));
     const focused = node.contains(document.activeElement) && document.activeElement.dataset.name;
-    node.replaceChildren(...parts, list);
+    node.replaceChildren(
+      card,
+      make('h3', 'What it does with each button'),
+      // Every "Follow" in a list leaves out the rows that are not chosen.
+      ...(rows ? [make('p', 'Follow some rows of a list, and the others are left.')] : []),
+      list,
+    );
     if (focused) [...node.querySelectorAll('[data-name]')].find((el) => el.dataset.name === focused)?.focus();
   }
 

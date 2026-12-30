@@ -56,6 +56,7 @@ For a still screen, use `npm run pictures`, the agent's `take_screenshot`, or [c
 | Tab bar, edges and haptics in TCGer's Swift      | [ios-effects.patch](uikit/patches/ios-effects.patch), as the [app guide](README.md#rebuild-and-verify-on-linux) says                           |
 | Folding, and the phone in 3D                     | [fold.js](views/fold.js), [bend.js](views/bend.js), [solid.js](views/solid.js)                                                                 |
 | The viewer's colours, buttons and layout         | [views.css](views/views.css)                                                                                                                   |
+| The App map's page                               | [atlas.js](atlas/atlas.js) uses the viewer's parts. [atlas.css](atlas/atlas.css) has only what the crawler adds                                |
 | The map's frames, lines and flights              | [board.css](board/board.css), [arrows.js](board/arrows.js), `fly` in [board.js](board/board.js)                                                |
 
 Change what AppPath draws, never the source of TCGer or PGMaps. If the app itself is wrong, say so to its owner.
@@ -73,6 +74,7 @@ Change what AppPath draws, never the source of TCGer or PGMaps. If the app itsel
 
 ## Rules for the viewer
 
+- **One interface.** A page with screens in it uses [views.css](views/views.css), [board.js](board/board.js) and [panel.js](views/panel.js), as the App map does, and adds a small file for what only it has. Do not draw a second list, map or panel.
 - **Use its colours by name**, never a new hex value: `--canvas`, `--surface`, `--ink`, `--muted`, `--line`, `--fill`, `--tint`. They have a light and a dark side in [views.css](views/views.css). [run.css](run/run.css) and [compare.css](compare/compare.css) hold copies for their own pages, so change all three.
 - **One main button** in a group. Purple (`--own`) is only for what the person drew.
 - **Text** is 13 px, with 12 px for details and 11 px for labels. Say things in plain, short words. A button says what it does.
@@ -108,6 +110,7 @@ Change what AppPath draws, never the source of TCGer or PGMaps. If the app itsel
 | iPhone Duo            | A jump between two sizes           | Folds, goes out of focus and dark, and wakes on the other screen | A recording of iOS 27.1                            |
 | PGMaps' table and map | A flat sheet and a white fade      | A floating sheet, round buttons, no fade, the battery's number   | Two iPhone screenshots                             |
 | The viewer            | A list and a phone                 | List, toolbar, map and details, in light and dark                | ScreenAtlas                                        |
+| The App map           | A page with a look of its own      | The viewer's list, map, arrows and panel                         | The viewer                                         |
 
 [Change notes](../../CHANGES.md) has the features by date, and [ideas and gaps](../../IDEAS.md#reviewed-for-the-board-and-recording) what could come next: a sheet that changes shape while it is dragged, holding a menu and letting go on an item, and slow motion.
 

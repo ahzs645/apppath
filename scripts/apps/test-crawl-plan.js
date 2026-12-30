@@ -30,11 +30,11 @@ async function onSite() {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   await page.goto(new URL('lab/atlas/?app=tcger', base).href);
-  await page.locator('.screen[aria-current]').waitFor();
-  assert(!(await page.locator('#plan').isVisible()));
-  await page.locator('#crawler').click();
+  await page.locator('body[data-ready]').waitFor();
+  assert(!(await page.locator('#steer').isVisible()));
+  await page.locator('#tab-crawler').click();
   await page.locator('#steer select[data-name="Search Cards"]').selectOption('block');
-  await page.locator('.screen[data-cut]', { hasText: 'Search Cards' }).waitFor();
+  await page.locator('.frame:has(.veil)', { hasText: 'Search Cards' }).waitFor();
   await page.locator('#copy').click();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   assert.deepEqual(JSON.parse(`{${text}}`).plan.Home.block, ['Search Cards']);
@@ -42,7 +42,7 @@ async function onSite() {
   await page.locator('#steer select[data-name="Search Cards"]').waitFor();
   assert.equal(await page.locator('#steer select[data-name="Search Cards"]').inputValue(), 'block');
   await page.locator('#undo').click();
-  assert.equal(await page.locator('.screen[data-cut]').count(), 0);
+  assert.equal(await page.locator('.frame .veil').count(), 0);
   await context.close();
 }
 
@@ -66,12 +66,12 @@ async function watched() {
   await page.goto(url);
   await page.locator('#empty', { hasText: 'no map' }).waitFor();
   await page.locator('#begin').click();
-  await page.locator('.screen', { hasText: 'Search Cards' }).waitFor({ timeout: 45000 });
-  await page.locator('.screen[data-here]').first().waitFor();
+  await page.locator('#items a', { hasText: 'Search Cards' }).waitFor({ timeout: 45000 });
+  await page.locator('.frame .here').first().waitFor();
   await page.locator('#along').uncheck();
-  await page.locator('.screen').first().click();
+  await page.locator('#items a').first().click();
   await page.locator('#steer select[data-name="Search Cards"]').selectOption('block');
-  await page.locator('.screen', { hasText: 'Search Cards' }).waitFor({ state: 'detached' });
+  await page.locator('#items a', { hasText: 'Search Cards' }).waitFor({ state: 'detached' });
   await page.locator('#hold').click();
   await page.locator('#run-state', { hasText: 'Paused' }).waitFor();
   const taps = async () => (await (await fetch(url + 'lab/atlas/watch.json')).json()).presses;

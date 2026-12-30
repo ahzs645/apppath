@@ -15,7 +15,7 @@ async function open(query, viewport) {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => (window.chrome ??= {}));
   await page.goto(new URL('lab/atlas/' + query, base).href);
-  await page.locator('.screen[aria-current]').waitFor();
+  await page.locator('body[data-ready]').waitFor();
   return { page, errors };
 }
 async function desktop(app, query, size) {
@@ -26,8 +26,9 @@ async function desktop(app, query, size) {
   const screens = all.screens.filter((screen) => screen.window === window);
   const links = all.links.filter(({ from }) => screens.some(({ id }) => id === from));
   const map = { screens, links };
-  await page.locator(`.screen[data-id="${screens[0].id}"][aria-current]`).waitFor();
-  assert.equal(await page.locator('.screen').count(), map.screens.length);
+  await page.locator(`#items [data-id="${screens[0].id}"][aria-current]`).waitFor();
+  assert.equal(await page.locator('#items a').count(), map.screens.length);
+  await page.locator(`.frame[data-id="${screens[0].id}"][aria-current]`).waitFor();
   assert(
     map.links.every(
       (link) =>
@@ -39,7 +40,8 @@ async function desktop(app, query, size) {
   const deepest = map.screens
     .filter(({ outside, unsure }) => !outside && !unsure)
     .reduce((a, b) => (b.path.length > a.path.length ? b : a));
-  await page.locator(`.screen[data-id="${deepest.id}"]`).click();
+  await page.locator(`#items [data-id="${deepest.id}"]`).click();
+  await page.locator(`.frame[data-id="${deepest.id}"][aria-current]`).waitFor();
   assert(page.url().includes('screen=' + deepest.id));
   await page.locator('#live').click();
   await page.locator('#state', { hasText: 'Running.' }).waitFor({ timeout: 60000 });
@@ -47,11 +49,12 @@ async function desktop(app, query, size) {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: out + '/atlas-' + app + '-live.png' });
   }
-  await page.locator('#stop').click();
+  await page.locator('#live').click();
   assert.equal(await page.locator('#phone iframe').count(), 0);
   await page.locator('#search').fill(query);
-  const dim = await page.locator('.screen[data-dim]').count();
-  assert(dim > 0 && dim < screens.length, 'Search keeps some screens and dims others');
+  const found = await page.locator('#items a').count();
+  assert(found > 0 && found < screens.length, 'Search keeps some screens');
+  await page.locator('.frame .veil').first().waitFor();
   assert.deepEqual(errors, []);
 }
 async function phone() {
@@ -60,6 +63,14 @@ async function phone() {
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'No sideways scroll on a phone',
   );
+  // The list and the panel are a drawer and a sheet, as in the viewer.
+  await page.locator('#browse').click();
+  await page.locator('#items a', { hasText: 'Settings' }).click();
+  assert.equal(await page.locator('#title').textContent(), 'Settings');
+  await page.locator('#open-details').click();
+  await page.locator('#tab-crawler').click();
+  await page.locator('#steer select').first().scrollIntoViewIfNeeded();
+  assert(await page.locator('#steer select').first().isVisible());
   if (out) await page.screenshot({ path: out + '/atlas-phone.png' });
 }
 // Two pages at a time.

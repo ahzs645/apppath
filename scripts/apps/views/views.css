@@ -332,7 +332,7 @@ h1 {
   scrollbar-width: none;
   border-right: 1px solid var(--line);
 }
-#lens button {
+#lens :is(button, a) {
   flex: none;
   min-height: 50px;
   display: grid;
@@ -350,10 +350,10 @@ h1 {
   height: 20px;
   stroke-width: 1.6;
 }
-#lens button:hover {
+#lens :is(button, a):hover {
   background: var(--fill);
 }
-#lens button[aria-pressed='true'] {
+#lens :is([aria-pressed='true'], [aria-current]) {
   background: var(--wash);
   color: var(--tint);
 }

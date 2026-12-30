@@ -16,8 +16,9 @@ const types = {
   '.woff2': 'font/woff2',
 };
 const pages = ['atlas.js', 'atlas.css', 'plan.js', 'screen.js', 'steer.js'];
-// These come from the built site, as the app itself does.
-const shared = ['lab/mobile/Inter.woff2', 'lab/views/look.js'];
+// The viewer's own parts, and its font from the built site.
+const parts = /^lab\/((?:views|board)\/[\w-]+\.(?:js|css))$/;
+const font = 'lab/mobile/Inter.woff2';
 
 // Whether a request comes from the page itself, under a name of this computer.
 export function isOwn({ method, headers }, port) {
@@ -95,7 +96,9 @@ export async function watch({ app, base, port, saved, mapApp, savePlan, folder, 
     }
     if (request.method !== 'GET') return say(405);
     if (!path || path === 'lab/atlas') return response.writeHead(302, { location: '/lab/atlas/' }).end();
-    if (shared.includes(path)) {
+    const part = path.match(parts);
+    if (part) return existsSync(here + '../' + part[1]) ? send(here + '../' + part[1]) : say(404);
+    if (path === font) {
       const found = base && (await fetch(new URL(path, base)).catch(() => undefined));
       if (!found?.ok) return say(404);
       return say(200, types[extname(path)], Buffer.from(await found.arrayBuffer()));
