@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 WEB = ROOT / ".runtimes/mobile-uikit"
 IOS = Path("mobile-apps/ios/TCGer/TCGer")
 TREE = "320fdd093431665e543a8b31ff8a112778ecba46"
-KIT = "987c6bd89042acd31d147f297898a1fbb6a173c6"
+KIT = "46bd8402fa113ff47eda08cf617eb8f2b33592f1"
 TARGET = "wasm32-unknown-wasip1"
 VERSION = "swift-6.4.4-RELEASE_wasm"
 SDK = Path.home() / ".swiftpm/swift-sdks" / (VERSION + ".artifactbundle") / VERSION / TARGET
@@ -103,7 +103,10 @@ def compiler(scratch, sdk):
     command = ["swiftc", "-typecheck", "-target", TARGET, "-sdk", sdk / "WASI.sdk",
                "-resource-dir", sdk / "swift.xctoolchain/usr/lib/swift_static", "-static-stdlib",
                "-swift-version", "5", "-parse-as-library", "-default-isolation", "MainActor",
-               "-diagnostic-style", "llvm", "-I", products]
+               "-diagnostic-style", "llvm", "-I", products,
+               # Xcode turns on /regex/ literals. The macros expand #Preview.
+               "-enable-bare-slash-regex", "-load-plugin-executable",
+               str(scratch / "out/Products/Release-linux-x86_64/SwiftUIWebMacros") + "#SwiftUIWebMacros"]
     for lib, pattern in [
         (WEB, "Packages/UIKitWeb/Sources/UIKitWebCTypes"),
         (WEB, "Packages/UIKitWeb/Sources/UIKitSubmodules/include"),
@@ -142,6 +145,63 @@ def check(command, files, names):
             "imports": results, "typechecked": run.returncode == 0}
 
 
+# UIKitWeb's CGFloat is Double, and WebAssembly has no Objective-C runtime.
+EDITS = {
+    "PokemonFoilMath.swift": [("""extension Double {
+    var clampedToUnit: Double { clampValue(self, min: 0, max: 1) }
+}
+""", "")],
+    "CardScannerCamera.swift": [
+        ("UITapGestureRecognizer(target: self, action: #selector(focusCamera(_:)))", "UITapGestureRecognizer()"),
+        ("@objc private func focusCamera", "private func focusCamera"),
+    ],
+}
+
+
+def edited(files, folder):
+    """Copy the files that need an edit. The checkout stays as it is."""
+    result, left = [], dict(EDITS)
+    for file in files:
+        changes = left.pop(Path(file).name, None)
+        if changes:
+            text = Path(file).read_text()
+            for old, new in changes:
+                if text.count(old) != 1:
+                    raise ValueError("Review the edit to " + Path(file).name)
+                text = text.replace(old, new)
+            file = folder / Path(file).name
+            file.write_text(text)
+        result.append(file)
+    if left:
+        raise ValueError("Missing " + ", ".join(left))
+    return result
+
+
+def stubbed(command, files):
+    """Typecheck the application with stand-ins for the frameworks that have no
+    WASI version. This measures what else is missing. The stand-ins only throw
+    or report that the feature is unavailable."""
+    stubs = Path(__file__).with_name("release-stubs")
+    with tempfile.TemporaryDirectory(prefix="apppath-stubs-") as tmp:
+        command = [*command, "-I", tmp]
+        emit = [part for part in command if part != "-typecheck"]
+        at = emit.index("-default-isolation")
+        del emit[at:at + 2]
+        # Later modules import the earlier ones.
+        for name in ["CoreVideo", "CoreMedia", "VideoToolbox", "CoreML", "VisionKit"]:
+            subprocess.run([*emit, "-emit-module", "-module-name", name, "-emit-module-path",
+                            Path(tmp) / (name + ".swiftmodule"), stubs / (name + ".swift")], check=True)
+        run = subprocess.run([*command, "-continue-building-after-errors", "-module-name", "TCGer", *edited(files, Path(tmp)), stubs / "App.swift"],
+                             capture_output=True, text=True)
+    errors = sorted(set(re.findall(r"^(?:.*/)?([^/\n]+\.swift):(\d+):\d+: error: (.*)$", run.stderr, re.M)))
+    if run.returncode and not errors:
+        raise RuntimeError(run.stderr[-800:])
+    for file, line, message in errors:
+        print(f"{file}:{line}: {message}")
+    return {"errors": len(errors), "files": len({file for file, _, _ in errors}), "edited": len(EDITS),
+            "typechecked": run.returncode == 0}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scratch", type=Path, help="Reuse a WASM build directory with the same shadow products")
@@ -160,7 +220,9 @@ def main():
     if shutil.which("swiftc") is None:
         raise ValueError("Put Swift 6.4.4 on PATH")
     scratch = args.scratch or build(package())
-    data = check(compiler(scratch, args.sdk), files, names)
+    command = compiler(scratch, args.sdk)
+    data = check(command, files, names)
+    data["withStubs"] = stubbed(command, files)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(data, indent=2) + "\n")
     snapshot = ROOT / "scripts/lab/support/release-imports.json"

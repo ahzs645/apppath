@@ -68,7 +68,10 @@ export function createBand() {
     },
     pull(delta) {
       // Pushing the other way first returns the content to its edge.
-      travel = travel && Math.sign(delta) !== Math.sign(travel) && Math.abs(delta) > Math.abs(travel) ? 0 : travel + delta;
+      travel =
+        travel && Math.sign(delta) !== Math.sign(travel) && Math.abs(delta) > Math.abs(travel)
+          ? 0
+          : travel + delta;
     },
     distance: (extent) => rubberBand(travel, extent),
     advance(seconds) {
