@@ -7,6 +7,7 @@
 // This file was changed for AppPath: it follows apps/viewer/src/issueExport.ts
 // of Atlas Loop (github.com/metaforismo/atlas-loop), without types, with
 // AppPath's facts and only for GitHub.
+import { sayCode } from './format.js';
 import { isWrong, sayFacts, sayRequest } from './words.js';
 
 // GitHub refuses longer addresses. Half an issue is worse than none, so a
@@ -28,7 +29,7 @@ export function issueOf(run, { file = true } = {}) {
     ['View', `${run.title} (${run.view})`],
     ['Phone', run.phone || 'Usual settings'],
     ['Result', sayFacts(run)],
-    ['App code', run.source?.commit && `${run.source.repo} at ${run.source.commit}`],
+    ['App code', sayCode(run.source)],
     ['AppPath', run.site?.commit && run.site.commit + (run.site.changed ? ', with later edits' : '')],
     ['When', run.startedAt],
   ];

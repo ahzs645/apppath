@@ -316,7 +316,7 @@ const flowPanel = createFlowPanel({
   tell,
   open: (id) => navigate(catalogue.find((row) => row.id === id)),
   changed: flowsChanged,
-  folder: () => document.documentElement.dataset.versions && '.flows',
+  folder: () => document.documentElement.dataset.flows,
   recording: () => tools.recording(),
 });
 tools = createTools({
@@ -391,7 +391,7 @@ const inspector = createInspector({
   size: () => phoneSize(settings),
   usualSize: (row) => phoneSize({ ...settings, device: usualFor(row), turn: 'portrait' }),
   view: () => live.iframe?.contentWindow,
-  folder: () => document.documentElement.dataset.versions && '.flows',
+  folder: () => document.documentElement.dataset.flows,
   navigate(row) {
     pause();
     navigate(row);

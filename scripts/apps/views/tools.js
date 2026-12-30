@@ -571,7 +571,7 @@ export function createTools({
     const text = requestNames({
       app: start.app === 'Android' ? 'TCGer for Android' : start.app,
       link: await addressOf(),
-      folder: document.documentElement.dataset.versions && '.flows',
+      folder: document.documentElement.dataset.flows,
       text: flowOfRecording(wholeRecording(), {
         name: start.title,
         start: start.id,

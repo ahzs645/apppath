@@ -1,4 +1,6 @@
 // A run in words: for a person, for a coding agent and for the closing summary.
+import { sayCode } from './format.js';
+
 const wrongOnes = (run) => run.steps.flatMap(({ ok }, i) => (ok ? [] : [i]));
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 export const isWrong = ({ status, failed }) => !!failed || status >= 400;
@@ -68,7 +70,7 @@ export function tellRun(run) {
     ...(run.site?.commit
       ? [`AppPath at commit ${run.site.commit}${run.site.changed ? ', with later edits' : ''}.`]
       : []),
-    ...(run.source?.commit ? [`The app's code: ${run.source.repo} at ${run.source.commit}.`] : []),
+    ...(run.source?.commit ? [`The app's code: ${sayCode(run.source)}.`] : []),
     '',
     ...run.steps.map(line),
     ...(failed.length ? ['', 'The first step that did not work:', tellStep(run, failed[0])] : []),

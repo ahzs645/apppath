@@ -3,7 +3,12 @@
 import { addVersions } from '/lab/board/versions.js';
 import { addWork } from '/lab/board/links.js';
 
-document.documentElement.dataset.versions = '.versions';
+// Where an agent on this computer writes them.
+const { folder } = globalThis.appPathWorkspace || {};
+Object.assign(document.documentElement.dataset, {
+  versions: folder ? folder + '/versions' : '.versions',
+  flows: folder ? folder + '/flows' : '.flows',
+});
 const seen = new Map();
 // The file can be read while it is being written.
 function parse(text) {
