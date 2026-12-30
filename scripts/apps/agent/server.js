@@ -15,7 +15,14 @@ import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { canBe, describeSettings, settingsForAgent, startsAgain, textSizes, usual } from '../views/settings.js';
+import {
+  canBe,
+  describeSettings,
+  settingsForAgent,
+  startsAgain,
+  textSizes,
+  usual,
+} from '../views/settings.js';
 import { readFlows, slug, writeFlow, writeStep } from '../board/flows.js';
 import { readLinks, writeLinks } from '../board/links.js';
 import { format, readVersions } from '../board/versions.js';
@@ -27,6 +34,9 @@ import { sayStamp, sourceOf as sourceIn, stampOf } from '../workspace/source.js'
 import { workspaceAt } from '../workspace/workspace.js';
 import { hotState, waitForChange } from './hot.js';
 import { createLine, titleOf, unknown } from './line.js';
+import { createCallLog } from './say.js';
+import { maskUrl } from '../run/mask.js';
+import { didFail, matches, readable } from '../views/network-panel.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const types = {
@@ -237,11 +247,35 @@ let walk = { steps: [] };
 const flows = new Map();
 // The person can watch: their viewer reads this file and does the same.
 const live = { id: '', view: '', steps: [] };
+// A person sees each call in the Agent tab, and answers there what it asks.
+const log = createCallLog(tellViewer);
+let question;
+// Only what comes while this runs is news. An older one can still be read.
+let toldOf = Date.now();
+function readReview() {
+  try {
+    return JSON.parse(readFileSync(join(place('agent'), 'review.json'), 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+const newReview = () => {
+  const review = readReview();
+  return review?.time > toldOf ? review : undefined;
+};
+function readAnswer() {
+  try {
+    const answer = JSON.parse(readFileSync(join(place('agent'), 'answer.json'), 'utf8'));
+    return answer.id === question?.id ? answer.text : undefined;
+  } catch {
+    return undefined;
+  }
+}
 function tellViewer() {
   const folder = place('agent');
   mkdirSync(folder, { recursive: true });
   const file = join(folder, 'now.json');
-  writeFileSync(file + '.new', JSON.stringify({ ...live, time: Date.now() }));
+  writeFileSync(file + '.new', JSON.stringify({ ...live, log: log.calls, question, time: Date.now() }));
   renameSync(file + '.new', file);
 }
 function did(step) {
@@ -933,18 +967,118 @@ const tools = {
     },
   },
   read_network: {
-    description: 'List what the app asked of other servers since it opened.',
+    description:
+      'List what the app asked of other servers since it opened. With a number from the list it gives the headers and the start of the texts of that request. Passwords and keys are hidden.',
+    input: {
+      words: text('Only requests with these words in the address, status or method. -word leaves out'),
+      errors: { type: 'boolean', description: 'Only requests that failed' },
+      number: { type: 'integer', minimum: 1, description: 'The request to read in full' },
+    },
+    async run({ words = '', errors = false, number }) {
+      const rows = await onPhone(
+        () =>
+          document.querySelector('#phone iframe').contentWindow.AppPathDevice?.settings?.network.rows() || [],
+      );
+      const say = (row) => {
+        const { method, url, status, failed, ms } = row;
+        return `${method} ${maskUrl(url)} ${failed || status || 'waiting'} ${ms ?? '?'} ms`;
+      };
+      if (number !== undefined) {
+        const row = rows[number - 1];
+        if (!row) throw Error(`There are ${rows.length} requests.`);
+        const part = (title, values) =>
+          Object.keys(values || {}).length
+            ? title +
+              ':\n' +
+              Object.entries(values)
+                .map(([name, value]) => `  ${name}: ${value}`)
+                .join('\n')
+            : '';
+        const start = (title, value) => (value ? `${title}:\n${readable(value).slice(0, 6000)}` : '');
+        return [
+          say(row),
+          part('Request headers', row.asked),
+          start('Sent', row.sent),
+          part('Response headers', row.answered),
+          start('Answer', row.body),
+        ]
+          .filter(Boolean)
+          .join('\n');
+      }
+      const found = rows.map((row, i) => [i + 1, row]).filter(([, row]) => matches(row, words, errors));
+      const failed = rows.filter(didFail).length;
+      return found.length
+        ? `${rows.length} requests, ${failed} failed\n` +
+            found
+              .slice(-60)
+              .map(([n, row]) => `${n}. ${say(row)}`)
+              .join('\n')
+        : rows.length
+          ? 'No request fits this.'
+          : 'The app has not asked other servers for anything.';
+    },
+  },
+  read_review: {
+    description:
+      'What the person last drew on a screen for you: numbered marks with what should change, the code behind each, and the picture.',
     input: {},
     async run() {
-      const rows = await onPhone(() =>
-        (
-          document.querySelector('#phone iframe').contentWindow.AppPathDevice?.settings?.network.rows() || []
-        ).map(
-          ({ method, url, status, failed, ms }) =>
-            `${method} ${url} ${failed || status || 'waiting'} ${ms ?? '?'} ms`,
-        ),
-      );
-      return rows.slice(-60).join('\n') || 'The app has not asked other servers for anything.';
+      const review = readReview();
+      if (!review)
+        return 'There is no review. The person makes one with the pencil below the phone, and Send to your agent.';
+      toldOf = review.time;
+      const ago = Math.round((Date.now() - review.time) / 60000);
+      return {
+        parts: [
+          { text: `${review.text}\n(Sent ${ago < 1 ? 'just now' : ago + ' minutes ago'})` },
+          { image: review.picture },
+        ],
+      };
+    },
+  },
+  ask_person: {
+    description:
+      'Ask the person who has AppPath open, and wait for the answer. Use it for a choice that is theirs, such as which of two versions they like. It shows in the Agent tab of their viewer. If it says that there is no answer yet, ask the same again to go on waiting, or go on without it.',
+    input: {
+      question: text('One short question'),
+      choices: {
+        type: 'array',
+        items: { type: 'string' },
+        maxItems: 6,
+        description: 'Answers to choose from, if there are some. The person can always write another',
+      },
+      seconds: { type: 'integer', minimum: 5, maximum: 600, description: 'How long to wait. Usually 50' },
+    },
+    need: ['question'],
+    waits: true,
+    async run({ question: words, choices = [], seconds = 50 }, stopped) {
+      const { base } = await start();
+      const state = await hotState(base);
+      if (!state?.people)
+        throw Error(
+          'Nobody has AppPath open now, so there is nobody to ask here. Ask in your own conversation.',
+        );
+      const said = words.trim().slice(0, 500);
+      if (!said) throw Error('Write a question.');
+      if (question?.text !== said)
+        question = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          text: said,
+          choices: choices.slice(0, 6).map((choice) => String(choice).slice(0, 80)),
+        };
+      tellViewer();
+      const mine = question;
+      const end = Date.now() + Math.max(5, Math.min(600, seconds)) * 1000;
+      while (Date.now() < end && !stopped() && question === mine) {
+        const answer = readAnswer();
+        if (answer !== undefined) {
+          question = undefined;
+          return 'The person answered: ' + answer;
+        }
+        await new Promise((next) => setTimeout(next, 250));
+      }
+      if (stopped()) question = undefined;
+      return 'No answer yet. The question stays open in the Agent tab.';
     },
   },
   read_map: {
@@ -1083,6 +1217,7 @@ const looks = [
   'find_source',
   'check_text',
   'read_network',
+  'read_review',
   'read_map',
   'list_runs',
   'read_run',
@@ -1117,6 +1252,7 @@ async function answer({ method, params = {} }, stopped) {
   if (method === 'tools/call') {
     const tool = Object.hasOwn(tools, params.name) && tools[params.name];
     if (!tool) throw Object.assign(Error(unknown('tool', params.name, tools)), { code: -32602 });
+    let done = () => {};
     try {
       const args = params.arguments || {};
       for (const [key, value] of Object.entries(args)) {
@@ -1133,15 +1269,31 @@ async function answer({ method, params = {} }, stopped) {
       }
       const missing = (tool.need || []).filter((key) => args[key] === undefined);
       if (missing.length) throw Error('Missing ' + missing.join(', '));
+      done = log.begin(params.name, args);
       const result = await tool.run(args, stopped);
+      done();
+      // An answer that came after the agent stopped waiting for it.
+      const late = params.name !== 'ask_person' && readAnswer();
+      const review = params.name !== 'read_review' && newReview();
+      const more = late ? [{ text: `The person answered “${question.text}”: ${late}` }] : [];
+      if (review) {
+        toldOf = review.time;
+        more.push({ text: 'The person drew on a screen for you. read_review has it.' });
+      }
+      if (late) {
+        question = undefined;
+        tellViewer();
+      }
       return {
-        content: (result.parts || [typeof result === 'string' ? { text: result } : result]).map((part) =>
-          part.image
-            ? { type: 'image', data: part.image, mimeType: part.type || 'image/png' }
-            : { type: 'text', text: part.text },
+        content: [...(result.parts || [typeof result === 'string' ? { text: result } : result]), ...more].map(
+          (part) =>
+            part.image
+              ? { type: 'image', data: part.image, mimeType: part.type || 'image/png' }
+              : { type: 'text', text: part.text },
         ),
       };
     } catch (error) {
+      done(error.message.split('\n')[0]);
       return { content: [{ type: 'text', text: error.message.slice(0, 6000) }], isError: true };
     }
   }
@@ -1154,6 +1306,8 @@ createInterface({ input: process.stdin })
   .on('line', line.take)
   .on('close', () =>
     line.end().then(async () => {
+      question = undefined;
+      if (log.calls.length) tellViewer();
       await endRun().catch(() => {});
       await (await started?.catch(() => undefined))?.browser.close();
       process.exit(0);

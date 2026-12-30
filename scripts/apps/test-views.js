@@ -61,15 +61,19 @@ async function fitPhone(width, height) {
       const stage = bounds('#stage');
       const phone = bounds('#phone');
       const content = bounds('#phone iframe');
+      // The buttons are in the room below the phone.
+      const bar = bounds('#phone-bar');
+      const under = 58;
       return (
         innerWidth === w &&
         innerHeight === h &&
         Math.abs(phone.x * 2 + phone.width - stage.x * 2 - stage.width) < 2 &&
-        Math.abs(phone.y * 2 + phone.height - stage.y * 2 - stage.height) < 2 &&
+        Math.abs(phone.y * 2 + phone.height - stage.y * 2 - stage.height + under) < 2 &&
         phone.left >= stage.left + 16 &&
         phone.right <= stage.right - 16 &&
         phone.top >= stage.top + 18 &&
-        phone.bottom <= stage.bottom - 18 &&
+        phone.bottom <= bar.top - 4 &&
+        bar.bottom <= stage.bottom &&
         Math.abs(content.width - phone.width) < 1 &&
         Math.abs(content.height - phone.height) < 1 &&
         Math.abs(phone.width / phone.height - 402 / 874) < 0.002
@@ -204,20 +208,14 @@ try {
     );
     assert.equal(clipped, undefined, JSON.stringify(clipped));
     await page.locator('#browse').click();
+    await page.locator('#open-settings').click();
+    await page.locator('#settings-tabs [value=about]').click();
     assert.equal(
       await page.getByRole('link', { name: 'View guide' }).getAttribute('href'),
       'https://github.com/ahzs645/apppath/blob/main/VIEWS.md',
     );
-    assert(
-      await page.locator('footer a').evaluateAll((links) => {
-        const rect = links[0].closest('footer').getBoundingClientRect();
-        return links.every((link) => {
-          const bounds = link.getBoundingClientRect();
-          return bounds.left >= rect.left && bounds.right <= rect.right && bounds.bottom <= innerHeight;
-        });
-      }),
-      'The documentation links must fit the open catalogue',
-    );
+    await page.getByRole('button', { name: 'Close settings' }).click();
+    await page.locator('#browse').click();
     await page.locator('#search').fill('no-matching-screens');
     assert(await page.locator('#nothing').isVisible());
     await page.locator('#clear').click();
@@ -243,7 +241,11 @@ try {
   assert.equal(await page.locator('#items a').first().getAttribute('href'), '#uikit-pick-1-1');
   assert.deepEqual(errors, []);
   progress.finish();
-  console.log('Verified', ids.length, 'live views, picker filter, search, Play, Pause, portrait and landscape');
+  console.log(
+    'Verified',
+    ids.length,
+    'live views, picker filter, search, Play, Pause, portrait and landscape',
+  );
   if (progress.remaining) console.log(progress.remaining, 'pending. Use --resume with the same selection.');
 } catch (error) {
   console.log('Page errors', errors.slice(0, 5));

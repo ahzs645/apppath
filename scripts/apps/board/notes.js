@@ -54,13 +54,18 @@ export function createNotes({ tell, changed, open }) {
       tell('The browser did not allow copying.');
     }
   };
-  $('clear-notes').onclick = () => {
+  const clear = () => {
     list = [];
     keep();
     changed();
   };
+  $('clear-notes').onclick = clear;
   draw();
   return {
+    clear,
+    get count() {
+      return list.length;
+    },
     add(note) {
       list = [...list, note].slice(-most);
       keep();

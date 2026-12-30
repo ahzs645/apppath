@@ -1,6 +1,6 @@
 # Phone tools
 
-The **Tools** button above the phone in the [view browser](../../VIEWS.md) opens five panels. On a narrow screen the button is in the view list.
+The tabs at the right edge of the [view browser](../../VIEWS.md#the-panel) open these tools. On a narrow screen, open the panel first.
 
 ## Below the phone
 
@@ -69,6 +69,7 @@ These names work in the address of the viewer. A phone opened on its own takes t
 | `filter`       | Greys, or colours as people with a kind of colour blindness see them                                                | `none`     | `grey`, `protan`, `deutan`, `tritan`                                                                                                                                                                                                                                                                                                    |
 | `borders`      | Outline each part of the screen                                                                                     | `0`        | `1`                                                                                                                                                                                                                                                                                                                                     |
 | `slow`         | A slow connection: each request waits 1.5 seconds more                                                              | `0`        | `1`                                                                                                                                                                                                                                                                                                                                     |
+| `slowmo`       | Slow Animations: the app moves at a tenth of its speed, from the first touch on                                     | `0`        | `1`                                                                                                                                                                                                                                                                                                                                     |
 | `location`     | Where the phone says it is, by name or as latitude,longitude. off refuses the app, browser leaves it to the browser | `browser`  | `off`, `unbc`, `downtown`, `forests`, `vancouver`, `london`, or a place such as `53.9169,-122.7494`                                                                                                                                                                                                                                     |
 
 [settings.js](views/settings.js) has the one list that the viewer, the addresses, the agent's tools and this table follow. A test compares the table with it.
@@ -142,9 +143,27 @@ Then write what should change and press **Copy for your agent**. The text holds 
 - **Open link** hands the app a link as iOS does. PGMaps opens `pgmaps-field://map/transit` and its other maps. TCGer has no code that opens links.
 - **Push notification** draws a banner as iOS would. Tap it to open its link. Neither app sends notifications yet, so this is only a picture of one.
 
+## Draw on a screen
+
+The pencil below the phone, or `N`, makes a picture of the screen to draw on. Use **Box**, **Arrow** or **Line**, or press once for a point. Each mark has a number and a note, and AppPath looks up the code behind its place, as **Code** does.
+
+- **Copy for your agent** has the notes, where each mark is, its code and a link to the screen. **Copy picture** has the picture with the marks.
+- **Keep as notes** puts each mark as a note with a pin on [the map](BOARD.md#notes).
+- **Send to your agent** is there while AppPath runs on your own computer. Your agent hears of it with its next step and reads it with `read_review`.
+
+The picture is made in your browser and goes nowhere unless you send it. [draw.js](views/draw.js) has all of it.
+
+## Slow Animations
+
+The switch is in **Device**, and `slowmo=1` in the address. The app then moves at a tenth of its speed, as in the iOS Simulator. It opens at its usual speed and slows down from your first touch. [slow-motion.js](views/slow-motion.js) slows CSS and Web Animations, the times and frames that scripts get, and waits of up to a second. Times on the screen stay right, and so do requests. The hinge of the iPhone Duo slows down too. An effect that the browser itself runs, such as scrolling, keeps its speed.
+
+An agent can turn it on with `set_phone` to photograph a movement on its way. `npm run frames` is better for exact steps.
+
 ## Network
 
 The list has every request the app makes to another server through `fetch`, `XMLHttpRequest`, images and its workers, with the status, time and size where the server gives one. It stays in the page and is not saved. **Offline** cuts those requests off and tells the app it has no connection. AppPath's own files keep working, as an installed app's would. **Slow connection** makes each of them wait 1.5 seconds more.
+
+Type words to filter by address, status or method. A minus leaves a word out, as in `tiles -fonts`. **Errors only** hides the rest. Open a request for its times, its headers and the first 20,000 characters of a text that was sent or answered. **Copy as cURL** gives the same request for a terminal. Values of headers, addresses and texts that look like a password or a key are replaced by `[hidden]` in the phone already, so you have to fill those in. The browser shows only the response headers that the other server allows, and adds a few request headers of its own that are not in the list.
 
 It does not cover frames from other sites, web sockets, video or images named in a style sheet. TCGer's sample asks for nothing.
 
@@ -153,6 +172,8 @@ export PAGES_URL=http://127.0.0.1:4677/
 npm run test:tools
 npm run test:devices
 npm run test:phone-bar
+npm run test:panel
+npm run test:agent-tab
 ```
 
 Set `PLAYWRIGHT_CLI` to the `cli.js` of an installed Playwright to run the exported test as well. The Maestro flow has not been run, because that needs the iPhone app and a Mac.

@@ -28,10 +28,11 @@ async function read(first) {
     if (seen.get(folder + file) === text) continue;
     seen.set(folder + file, text);
     if (folder === '.agent') {
-      // Not one from an earlier day.
       const news = parse(text);
-      if (news && Date.now() - news.time < 120000)
-        dispatchEvent(new CustomEvent('apppath-agent', { detail: news }));
+      // An earlier one is only for the list.
+      const old = !news || Date.now() - news.time > 120000;
+      if (news && Date.now() - news.time < 86400000)
+        dispatchEvent(new CustomEvent('apppath-agent', { detail: { ...news, old } }));
       continue;
     }
     const isFlow = folder === '.flows';

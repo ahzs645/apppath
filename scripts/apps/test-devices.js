@@ -71,7 +71,7 @@ const checks = {
   },
   async duo() {
     const page = await open('AppPath-Views.html?device=duo&hinge=0#uikit-home');
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     const inside = () =>
       page.locator('#phone iframe').evaluate(({ contentWindow: view }) => ({
         size: [view.innerWidth, view.innerHeight],
@@ -114,7 +114,9 @@ const checks = {
     const off = await page.evaluate(() => {
       const stage = document.querySelector('#stage').getBoundingClientRect();
       const body = document.querySelector('.fold-body').getBoundingClientRect();
-      return Math.abs(stage.left + stage.right - body.left - body.right) / 2;
+      // The panel stands over the end of the stage.
+      const end = document.querySelector('#details').getBoundingClientRect().left || stage.right;
+      return Math.abs(stage.left + end - body.left - body.right) / 2;
     });
     assert(off < 2, 'Off the middle by ' + off);
     assert(new URL(page.url()).search.includes('hinge=120'));
@@ -188,7 +190,7 @@ const checks = {
   },
   async solid() {
     const page = await open('AppPath-Views.html?device=duo#uikit-home');
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#look [value="3d"]');
     await page.locator('.solid-body').waitFor({ state: 'attached' });
     assert.match(page.url(), /look=3d/);
@@ -254,6 +256,34 @@ const checks = {
     );
     await page.close();
   },
+  // The app's own clock runs slower, and so does all that moves by it.
+  async slowly() {
+    const page = await open('AppPath-Views.html?slowmo=1#uikit-home');
+    const speed = () =>
+      phoneOf(page)
+        .locator('html')
+        .evaluate(async () => {
+          const [real, app] = [document.timeline.currentTime, performance.now()];
+          await new Promise((done) => parent.setTimeout(done, 1000));
+          return (performance.now() - app) / (document.timeline.currentTime - real);
+        });
+    assert((await speed()) > 0.9, 'It opens at its usual speed');
+    await phoneOf(page).locator('.ap-tabs [data-tab=settings]').click();
+    const slow = await speed();
+    assert(slow > 0.05 && slow < 0.15, 'Ran at ' + slow);
+    const rate = await phoneOf(page)
+      .locator('html')
+      .evaluate(async () => {
+        const moving = document.body.animate([{ opacity: 1 }, { opacity: 0.9 }], 200);
+        await new Promise((done) => parent.setTimeout(done, 100));
+        return moving.playbackRate;
+      });
+    assert.equal(rate, 0.1);
+    await page.locator('#tab-device').click();
+    await page.locator('#slowmo').uncheck();
+    assert((await speed()) > 0.9, 'It is quick again');
+    await page.context().close();
+  },
   async options() {
     const page = await open(
       'AppPath-Views.html?device=17-pro&contrast=more&transparency=reduce&zone=Asia/Tokyo&filter=grey&borders=1#maps',
@@ -274,7 +304,7 @@ const checks = {
     );
     assert.match(read.filter, /url/);
     assert(!/, 0\.|\/ 0/.test(read.bar), 'The tab bar is still see-through: ' + read.bar);
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     // Tinted glass covers as much as you ask.
     const wash = (tint) =>
       page.evaluate((n) => {
@@ -315,7 +345,7 @@ const checks = {
             ),
         );
     assert.deepEqual(await where(), [53.8925, -122.8136]);
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#tab-send');
     await page.selectOption('#place', 'spot');
     await page.fill('#spot-text', '49.5, -120.25');
@@ -363,7 +393,7 @@ const checks = {
   },
   async panel() {
     const page = await open('AppPath-Views.html#maps');
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.selectOption('#model', 'air');
     await page.waitForFunction(
       () => document.querySelector('#phone iframe').contentWindow.innerWidth === 420,
@@ -472,7 +502,7 @@ const checks = {
       real.join('\n'),
     );
     // The marks follow the list.
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#tab-checks');
     await page.click('#check-kind [value=speech]');
     const rows = await page.locator('#findings li').count();

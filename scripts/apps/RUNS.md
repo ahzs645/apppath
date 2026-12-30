@@ -4,7 +4,7 @@ A run keeps what was done on the phone, step by step, with what the app showed, 
 
 ## Look at one
 
-- **Your own.** In **Tools**, **Record**, press **Play**, then **See what happened**. The runs of this browser are also listed at `lab/run/`.
+- **Your own.** In the **Record** tab, press **Play**, then **See what happened**. The runs of this browser are also listed at `lab/run/`.
 - **Your agent's.** `finish_run` answers with a link that works while its server runs. With [hot reload](HOT-RELOAD.md) running, `http://127.0.0.1:4690/lab/run/` lists them too. The public site cannot reach your computer, so it does not show them.
 - **Someone else's.** Drop a saved run on `lab/run/`, or open it by itself.
 

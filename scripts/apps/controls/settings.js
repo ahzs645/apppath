@@ -8,6 +8,7 @@ import { installClock, installLocale, installTimeZone } from './locale.js';
 import { keepCanvas } from '../board/keep-canvas.js';
 import { installLocation } from './location.js';
 import { installNetwork } from './network.js';
+import { installSlowMotion } from '../views/slow-motion.js';
 
 // UIKit's content size categories with React Native's scale for each.
 export const textSizes = {
@@ -40,6 +41,7 @@ const usual = {
   filter: 'none',
   borders: false,
   slow: false,
+  slowmo: false,
   location: 'browser',
 };
 
@@ -63,6 +65,7 @@ export function clean(values) {
     filter: Object.hasOwn(colourFilters, filter) ? filter : 'none',
     borders: on(all.borders),
     slow: on(all.slow),
+    slowmo: on(all.slowmo),
     location:
       location === 'off' || Object.hasOwn(places, location) || isSpot(location) ? location : 'browser',
   };
@@ -109,6 +112,11 @@ export function createSettings(view = window) {
   const network = installNetwork(view, state);
   const location = installLocation(view, state.location);
   const views = new Set();
+  // The app opens at its usual speed. It is slow from the first touch.
+  const slowMotion = installSlowMotion(view);
+  const touched = () => slowMotion.set(state.slowmo);
+  for (const type of ['pointerdown', 'keydown', 'wheel'])
+    view.addEventListener(type, touched, { capture: true, once: true, passive: true });
 
   // Give a document's scripts and styles the chosen values. Widgets inside the
   // app have documents of their own.
@@ -198,6 +206,7 @@ export function createSettings(view = window) {
       state = next;
       network.set(state);
       location.set(state.location);
+      if (view.document.readyState === 'complete' || !state.slowmo) slowMotion.set(state.slowmo);
       for (const item of views) item.update();
       publish();
       if (text) view.dispatchEvent(new Event('dynamictypechange'));

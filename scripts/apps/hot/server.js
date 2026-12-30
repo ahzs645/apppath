@@ -10,7 +10,16 @@
 import { build } from 'esbuild';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  watch,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -260,9 +269,49 @@ const agentFolders = ['versions', 'flows', 'agent'];
 const agentFiles = () =>
   agentFolders.flatMap((name) =>
     readdirSync(place(name))
-      .filter((file) => file.endsWith(name === 'agent' ? '.json' : '.txt'))
+      .filter((file) => (name === 'agent' ? file === 'now.json' : file.endsWith('.txt')))
       .map((file) => ({ folder: '.' + name, file, text: readFileSync(join(place(name), file), 'utf8') })),
   );
+// The person's answer to what the agent asked, for the agent to read. A page of
+// another site cannot send it: a browser asks first for a PUT, and gets a no.
+function take(request, response, most, act) {
+  const say = (status, text = '') => response.writeHead(status, { 'Content-Type': 'text/plain' }).end(text);
+  const { origin, host } = request.headers;
+  if (origin !== 'http://' + host) return say(403);
+  let text = '';
+  request.setEncoding('utf8');
+  request.on('data', (part) => {
+    text += part;
+    if (text.length > most) request.destroy();
+  });
+  request.on('end', () => {
+    try {
+      say(...act(JSON.parse(text)));
+    } catch {
+      say(400, 'That is not what belongs here.');
+    }
+  });
+}
+function forAgent(name, value) {
+  const file = join(place('agent'), name);
+  writeFileSync(file + '.new', JSON.stringify(value));
+  renameSync(file + '.new', file);
+  return [204];
+}
+const takeAnswer = (request, response) =>
+  take(request, response, 10000, ({ id, text }) => {
+    const { question } = JSON.parse(readFileSync(join(place('agent'), 'now.json'), 'utf8'));
+    if (!question || id !== question.id) return [409, 'It is no longer asked.'];
+    if (typeof text !== 'string' || !text.trim()) return [400, 'It is empty.'];
+    return forAgent('answer.json', { id, text: text.trim().slice(0, 4000) });
+  });
+// What a person drew on a screen, with its picture.
+const takeReview = (request, response) =>
+  take(request, response, 2e7, ({ text, picture }) => {
+    if (typeof text !== 'string' || !text.trim()) return [400, 'It is empty.'];
+    if (typeof picture !== 'string' || !/^iVBOR[\w+/=]+$/.test(picture)) return [400, 'It has no picture.'];
+    return forAgent('review.json', { time: Date.now(), text: text.slice(0, 40000), picture });
+  });
 let agentWaiting;
 for (const name of agentFolders) {
   mkdirSync(place(name), { recursive: true });
@@ -365,6 +414,8 @@ const server = createServer((request, response) => {
     return response.writeHead(400).end();
   }
   if (space?.answer(request, response, path)) return;
+  if (path === 'lab/hot/answer' && request.method === 'PUT') return takeAnswer(request, response);
+  if (path === 'lab/hot/review' && request.method === 'PUT') return takeReview(request, response);
   if (request.method !== 'GET' && request.method !== 'HEAD') return response.writeHead(405).end();
   const send = (body, type, status = 200) =>
     response
@@ -391,6 +442,8 @@ const server = createServer((request, response) => {
         errors: Object.fromEntries(failed),
         warnings: [...apps.values()].flatMap(warnings),
         live: fromFiles,
+        // Viewers that a person has open. An agent's own does not listen.
+        people: [...clients].filter(({ app }) => app === 'versions').length,
       }),
       types['.json'],
     );

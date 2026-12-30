@@ -11,6 +11,7 @@
     <link rel="preload" href="./lab/mobile/Inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./lab/views/views.css" />
     <link rel="stylesheet" href="./lab/board/board.css" />
+    <script src="./lab/views/look.js"></script>
     <script type="module" src="./lab/views/views.js"></script>
   </head>
   <body>
@@ -104,6 +105,32 @@
       <symbol id="bell-icon" viewBox="0 0 24 24">
         <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.500H4S6 15 6 10m4 9.500a2.2 2.2 0 0 0 4 0" />
       </symbol>
+      <symbol id="info-icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 11v5M12 8v.01" />
+      </symbol>
+      <symbol id="check-icon" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="m8.5 12.3 2.5 2.5 4.7-5.3" />
+      </symbol>
+      <symbol id="send-icon" viewBox="0 0 24 24"><path d="M20 4 3.5 10.5l7 3 3 7ZM10.5 13.5 20 4" /></symbol>
+      <symbol id="code-icon" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5M13.5 5l-3 14" /></symbol>
+      <symbol id="network-icon" viewBox="0 0 24 24">
+        <path d="M8 20V5M4.5 8.5 8 5l3.5 3.5M16 4v15m-3.5-3.5L16 19l3.5-3.5" />
+      </symbol>
+      <symbol id="agent-icon" viewBox="0 0 24 24">
+        <rect x="4" y="8" width="16" height="11" rx="3.5" />
+        <path d="M12 8V4.5M9 12.5v2M15 12.5v2M1.8 12.5v3M22.2 12.5v3" />
+        <circle cx="12" cy="3.6" r="1" />
+      </symbol>
+      <symbol id="draw-icon" viewBox="0 0 24 24">
+        <path d="M4.5 19.5l1-4.2L16.2 4.6a2.1 2.1 0 0 1 3 3L8.5 18.3zM14 6.8l3 3M13 20h7" />
+      </symbol>
+      <symbol id="gear-icon" viewBox="0 0 24 24">
+        <path d="M4 7h9m5 0h2M4 17h2m5 0h9" />
+        <circle cx="15.5" cy="7" r="2.5" />
+        <circle cx="8.5" cy="17" r="2.5" />
+      </symbol>
       <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
       <symbol id="play-icon" viewBox="0 0 24 24">
         <path fill="currentColor" stroke-linejoin="round" d="M6 4v16l13-8Z" />
@@ -160,6 +187,9 @@
             <svg><use href="#history-icon" /></svg>History
           </button>
         </div>
+        <button type="button" id="open-settings" title="Settings" aria-haspopup="dialog">
+          <svg><use href="#gear-icon" /></svg>Settings
+        </button>
         <select id="group" aria-label="Section">
           <option value="">All sections</option>
         </select>
@@ -171,13 +201,6 @@
         <button id="clear">Clear filters</button>
       </div>
       <div id="status-home"></div>
-      <footer>
-        <a href="https://github.com/ahzs645/apppath/blob/main/VIEWS.md" target="_blank" rel="noopener"
-          >View guide</a
-        >
-        <a href="./lab/support/">UIKit support</a>
-        <a href="./lab/views/catalogue.json" download>View list ↓</a>
-      </footer>
     </aside>
     <button id="scrim" aria-label="Close view list" tabindex="-1" hidden></button>
     <main>
@@ -216,7 +239,7 @@
           <button id="board-out" class="plain" aria-label="Zoom out">−</button>
           <output id="board-zoom"></output>
           <button id="board-in" class="plain" aria-label="Zoom in">+</button>
-          <button id="board-overview" class="plain" title="Show the whole map (F)">Fit</button>
+          <button id="board-overview" class="plain" title="Show the whole map">Fit</button>
           <button
             id="board-tree"
             class="plain"
@@ -228,13 +251,13 @@
           </button>
         </div>
         <div class="buttons">
-          <button id="prev" class="round" aria-label="Previous view" title="Previous view (K)">
+          <button id="prev" class="round" aria-label="Previous view" title="Previous view">
             <svg><use href="#arrow" /></svg>
           </button>
           <button id="play" class="plain" title="Show each view in turn">
             <svg><use href="#play-icon" /></svg><span>Play</span>
           </button>
-          <button id="next" class="round" aria-label="Next view" title="Next view (J)">
+          <button id="next" class="round" aria-label="Next view" title="Next view">
             <svg><use href="#arrow" /></svg>
           </button>
         </div>
@@ -261,30 +284,7 @@
           >
             <span>Prefer SmartImposter</span><span>GPU</span>
           </button>
-          <div class="screen-options">
-            <div id="renderer" class="choice ios-only" role="group" aria-label="Screen renderer">
-              <button data-renderer="page" title="Page elements with live glass">Page</button>
-              <button data-renderer="skia" title="One Skia canvas draws the whole screen">Canvas</button>
-            </div>
-            <button
-              class="small"
-              id="touches"
-              aria-pressed="true"
-              aria-label="Show taps and haptics"
-              title="Show taps and haptics on the phone"
-            >
-              <svg><use href="#touch-icon" /></svg>
-            </button>
-            <button
-              class="small"
-              id="open-tools"
-              aria-expanded="false"
-              aria-controls="tools"
-              title="Phone tools"
-            >
-              <svg><use href="#tools-icon" /></svg><span>Tools</span>
-            </button>
-          </div>
+          <div class="screen-options"></div>
           <button class="small" id="reload" aria-label="Reload view" title="Reload view">
             <svg><use href="#restart" /></svg>
           </button>
@@ -303,10 +303,10 @@
           <button
             class="small"
             id="open-details"
-            aria-label="Details"
+            aria-label="Panel"
             aria-expanded="false"
             aria-controls="details"
-            title="Details of the screen"
+            title="Show or hide the panel"
           >
             <svg><use href="#details-icon" /></svg>
           </button>
@@ -335,20 +335,455 @@
           <div class="board-row" id="board-row"><button id="take-pictures" hidden></button></div>
         </div>
         <small id="board-arrows"></small>
-        <section id="details" aria-label="About this screen" hidden>
+        <section id="details" aria-label="Panel" hidden>
           <div class="details-head">
             <div>
+              <h2 id="panel-name"></h2>
               <h2 id="details-title"></h2>
               <p id="details-note"></p>
             </div>
             <div id="details-nav"></div>
-            <button id="close-details" class="round" aria-label="Close details">
+            <button id="close-details" class="round" aria-label="Close the panel">
               <svg><use href="#x" /></svg>
             </button>
           </div>
           <div id="details-phone"></div>
-          <div id="details-body"></div>
+          <div role="tabpanel" id="details-body" aria-labelledby="tab-details"></div>
+          <div id="tools" hidden>
+            <div role="tabpanel" id="panel-device" aria-labelledby="tab-device">
+              <section class="card">
+                <div class="setting">
+                  <label for="model" id="model-kind">iPhone</label
+                  ><select id="model"></select>
+                </div>
+                <div class="setting"><span>Screen</span><output id="model-size" for="model"></output></div>
+                <div class="setting">
+                  <span>Orientation</span>
+                  <div class="choice" id="turn" role="group" aria-label="Orientation">
+                    <button value="portrait">Portrait</button><button value="landscape">Landscape</button>
+                  </div>
+                </div>
+                <div class="setting">
+                  <span>Shown</span>
+                  <div class="choice" id="look" role="group" aria-label="How the phone is shown">
+                    <button value="flat">Flat</button><button value="3d">3D</button>
+                  </div>
+                </div>
+                <div class="setting ios-only">
+                  <span>Drawn with</span>
+                  <div class="choice" id="renderer" role="group" aria-label="Screen renderer">
+                    <button data-renderer="page" title="Page elements with live glass">Page</button
+                    ><button data-renderer="skia" title="One Skia canvas draws the whole screen">
+                      Canvas
+                    </button>
+                  </div>
+                </div>
+                <div id="turns" hidden>
+                  <div class="choice" id="sides" role="group" aria-label="Turn the phone to">
+                    <button value="front">Front</button><button value="angle">Angle</button
+                    ><button value="side">Side</button><button value="back">Back</button>
+                  </div>
+                  <p>Drag beside the phone to turn it. The app on it still works.</p>
+                </div>
+              </section>
+              <div id="fold" hidden>
+                <h3>Fold</h3>
+                <section class="card">
+                  <div class="setting tall">
+                    <label for="hinge">Hinge</label><output id="hinge-angle" for="hinge"></output
+                    ><input type="range" id="hinge" min="0" max="180" step="1" />
+                  </div>
+                  <div class="setting">
+                    <div class="choice" id="posture" role="group" aria-label="Posture">
+                      <button value="closed">Closed</button><button value="partial">Partial</button
+                      ><button value="open">Open</button>
+                    </div>
+                  </div>
+                  <label class="switch setting" id="flat-row"
+                    >Lay it flat, with the fold marked<input type="checkbox" role="switch" id="flat"
+                  /></label>
+                  <button class="setting act" id="fold-play" aria-pressed="false">Play folding</button>
+                </section>
+              </div>
+              <h3>Look</h3>
+              <section class="card">
+                <div class="setting">
+                  <span>Appearance</span>
+                  <div class="choice" id="scheme" role="group" aria-label="Appearance">
+                    <button value="auto" title="Automatic">Auto</button><button value="light">Light</button
+                    ><button value="dark">Dark</button>
+                  </div>
+                </div>
+                <div class="setting tall">
+                  <label for="text-size">Text size</label><output id="text-name" for="text-size"></output
+                  ><input type="range" id="text-size" min="0" step="1" />
+                </div>
+                <div class="setting ios-only">
+                  <span>Liquid Glass</span>
+                  <div class="choice" id="glass" role="group" aria-label="Liquid Glass">
+                    <button value="clear">Clear</button><button value="tinted">Tinted</button>
+                  </div>
+                </div>
+                <div id="tint-row" class="ios-only" hidden>
+                  <div class="setting tall">
+                    <label for="tint">Tint opacity</label><output id="tint-amount" for="tint"></output
+                    ><input type="range" id="tint" min="0" max="100" step="1" />
+                  </div>
+                  <p>Apple doesn't publish how strong its tint is, so this is an estimate.</p>
+                </div>
+                <label class="switch setting"
+                  >Clean status bar, 9:41<input type="checkbox" role="switch" id="clock"
+                /></label>
+                <label class="switch setting"
+                  ><span>Slow Animations<small>A tenth of the speed, from your first touch</small></span
+                  ><input type="checkbox" role="switch" id="slowmo"
+                /></label>
+              </section>
+              <div class="ios-only">
+                <h3>Accessibility</h3>
+                <section class="card">
+                  <label class="switch setting"
+                    >Reduce Motion<input type="checkbox" role="switch" id="motion"
+                  /></label>
+                  <label class="switch setting"
+                    >Reduce Transparency<input type="checkbox" role="switch" id="transparency"
+                  /></label>
+                  <label class="switch setting"
+                    >Increase Contrast<input type="checkbox" role="switch" id="contrast"
+                  /></label>
+                  <label class="switch setting"
+                    >Show borders<input type="checkbox" role="switch" id="borders"
+                  /></label>
+                  <div class="setting">
+                    <label for="filter">Colour filter</label
+                    ><select id="filter"></select>
+                  </div>
+                </section>
+                <h3>Language and time</h3>
+                <section class="card">
+                  <div class="setting">
+                    <label for="locale">Language and region</label
+                    ><select id="locale"></select>
+                  </div>
+                  <p id="locale-note" hidden>
+                    These apps are written in English. Dates, numbers and the direction change, and the app
+                    starts again.
+                  </p>
+                  <div class="setting">
+                    <label for="zone">Time zone</label
+                    ><select id="zone"></select>
+                  </div>
+                </section>
+              </div>
+              <section class="card">
+                <a class="setting act ios-only" id="compare" href="./lab/variants/">Compare side by side</a>
+                <button class="setting act" id="usual">Usual settings</button>
+              </section>
+            </div>
+            <div role="tabpanel" id="panel-checks" aria-labelledby="tab-checks" hidden>
+              <div class="choice ios-only" id="check-kind" role="group" aria-label="What to check">
+                <button value="design" aria-pressed="true">Design</button
+                ><button value="speech" aria-pressed="false">VoiceOver</button>
+              </div>
+              <div class="tool-line">
+                <output id="check-count"></output><button id="check-again">Check again</button>
+              </div>
+              <ol id="findings"></ol>
+              <div id="check-notes"></div>
+            </div>
+            <div role="tabpanel" id="panel-record" aria-labelledby="tab-record" hidden>
+              <div class="tool-actions">
+                <button class="tool-button main" id="record">Record</button>
+                <button class="tool-button" id="replay">Play</button>
+                <button class="tool-button" id="add-check" aria-pressed="false" hidden>Add a check</button>
+                <button class="tool-button" id="save-video" hidden>Save a video</button>
+                <a class="tool-button" href="./lab/run/" target="_blank">Runs</a>
+              </div>
+              <p id="record-note" role="status"></p>
+              <p id="record-help">
+                Record what you do on the phone, then play it back, share it or save it as a test. A check
+                looks for a text on the screen.
+              </p>
+              <ol id="steps"></ol>
+              <p id="typed-note">The text you typed is part of the link and the tests.</p>
+              <div class="tool-actions" id="share">
+                <button class="tool-button" id="copy-recording">Copy link</button>
+                <button class="tool-button" id="save-playwright">Save Playwright test</button>
+                <button class="tool-button" id="save-maestro">Save Maestro flow</button>
+                <button class="tool-button" id="save-flow">Save as a workflow</button>
+                <button class="tool-button" id="name-steps">Let your agent name it</button>
+              </div>
+              <div id="flows">
+                <h3>Workflows</h3>
+                <p>The steps between screens, as arrows on the board. The live phone goes along them.</p>
+                <ol id="flow-list" class="kept"></ol>
+                <p id="flow-none">There are none for this app yet.</p>
+                <details>
+                  <summary>Ask your agent for workflows</summary>
+                  <form id="flow-ask">
+                    <label for="flow-idea"><b>1. What should they cover?</b></label>
+                    <textarea
+                      id="flow-idea"
+                      rows="2"
+                      maxlength="2000"
+                      placeholder="Empty means the things that people do most"
+                    ></textarea>
+                    <div class="tool-actions"><button class="tool-button main">Copy the request</button></div>
+                  </form>
+                  <form id="flow-text">
+                    <label for="flow-answer"><b>2. Paste the answer</b></label>
+                    <textarea
+                      id="flow-answer"
+                      rows="4"
+                      spellcheck="false"
+                      placeholder="=== Flow: …"
+                    ></textarea>
+                    <div class="tool-actions">
+                      <button class="tool-button main">Show the workflows</button>
+                    </div>
+                  </form>
+                </details>
+                <p id="flow-note" role="status"></p>
+              </div>
+            </div>
+            <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden>
+              <h3><label for="place">Location</label></h3>
+              <select id="place"></select>
+              <div id="place-map" role="group" aria-label="Map of where the phone is"></div>
+              <p id="map-note" role="status">Loading the map</p>
+              <form id="spot" hidden>
+                <label for="spot-text">Latitude, longitude</label>
+                <div class="tool-field">
+                  <input id="spot-text" autocomplete="off" placeholder="53.9169, -122.7494" /><button
+                    class="tool-button"
+                  >
+                    Set
+                  </button>
+                </div>
+              </form>
+              <p id="place-note"></p>
+              <form id="link-form">
+                <h3><label for="link-text">Open link</label></h3>
+                <div class="tool-field">
+                  <input
+                    id="link-text"
+                    type="text"
+                    inputmode="url"
+                    autocomplete="off"
+                    placeholder="pgmaps-field://map/transit"
+                  /><button class="tool-button">Open</button>
+                </div>
+                <p id="link-note" role="status"></p>
+              </form>
+              <form id="notice-form">
+                <h3>Push notification</h3>
+                <label for="notice-title">Title</label>
+                <input id="notice-title" autocomplete="off" maxlength="120" />
+                <label for="notice-body">Message</label>
+                <textarea id="notice-body" rows="3" maxlength="400"></textarea>
+                <label for="notice-link">Link to open when tapped, optional</label>
+                <input id="notice-link" inputmode="url" autocomplete="off" />
+                <button class="tool-button main">Send</button>
+                <p>
+                  Neither app asks to send notifications yet. This shows how iOS would draw one over the
+                  screen.
+                </p>
+              </form>
+            </div>
+            <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" hidden>
+              <div class="tool-actions">
+                <button class="tool-button main" id="pick" aria-pressed="false">Pick on the phone</button>
+              </div>
+              <p id="code-note" role="status">Pick something on the phone to see the code that draws it.</p>
+              <div id="places" class="rows"></div>
+              <form id="hand-over" hidden>
+                <h3><label for="ask">For your coding agent</label></h3>
+                <textarea
+                  id="ask"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="What should change here?"
+                ></textarea>
+                <div class="tool-actions">
+                  <button class="tool-button main">Copy for your agent</button>
+                  <button type="button" class="tool-button" id="keep-note">Keep as a note</button>
+                </div>
+                <p>
+                  Copies your note with the place in the code, this view and the phone's settings. Nothing is
+                  sent.
+                </p>
+              </form>
+              <div id="notes" hidden>
+                <h3>Notes</h3>
+                <ol id="note-list" class="kept"></ol>
+                <div class="tool-actions">
+                  <button class="tool-button main" id="copy-notes"></button>
+                  <button class="tool-button" id="clear-notes">Remove all</button>
+                </div>
+              </div>
+              <div id="versions" hidden>
+                <h3>Versions of this screen</h3>
+                <a class="tool-button" href="./lab/compare/" target="_blank">Compare two versions of TCGer</a>
+                <div id="version-elsewhere" hidden>
+                  <p>Versions need the screens that are drawn from Swift source.</p>
+                  <button class="tool-button">Open one of them</button>
+                </div>
+                <div id="version-parts">
+                  <p>
+                    Your own coding agent writes two or three versions of the code. AppPath draws them side by
+                    side.
+                  </p>
+                  <form id="version-ask">
+                    <label for="idea"><b>1. Ask for them</b></label>
+                    <textarea
+                      id="idea"
+                      rows="3"
+                      maxlength="2000"
+                      placeholder="For example: make the totals easier to compare"
+                    ></textarea>
+                    <div class="tool-actions">
+                      <div class="choice" id="version-count" role="group" aria-label="How many versions">
+                        <button type="button" value="2" aria-pressed="false">Two</button
+                        ><button type="button" value="3" aria-pressed="true">Three</button>
+                      </div>
+                      <button class="tool-button main">Copy the request</button>
+                    </div>
+                  </form>
+                  <form id="version-answer">
+                    <label for="answer"><b>2. Paste the answer</b></label>
+                    <textarea id="answer" rows="4" spellcheck="false" placeholder="=== Version: …"></textarea>
+                    <button class="tool-button main">Show the versions</button>
+                  </form>
+                  <p id="version-note" role="status"></p>
+                  <ol id="version-list" class="kept"></ol>
+                  <div class="tool-actions">
+                    <a class="tool-button" id="version-run" hidden>Use them side by side</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
+              <section class="card">
+                <label class="switch setting"
+                  >Offline<input type="checkbox" role="switch" id="offline"
+                /></label>
+                <label class="switch setting"
+                  >Slow connection<input type="checkbox" role="switch" id="slow"
+                /></label>
+              </section>
+              <input
+                type="search"
+                id="network-filter"
+                class="filter"
+                aria-label="Filter requests"
+                placeholder="Filter: tiles 404 -fonts"
+              />
+              <div class="tool-line">
+                <output id="network-count"></output
+                ><label class="only"><input type="checkbox" id="network-errors" />Errors only</label
+                ><button id="clear-network">Clear</button>
+              </div>
+              <p id="network-empty">The app has not asked other servers for anything.</p>
+              <div id="requests" class="rows"></div>
+            </div>
+            <div role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+              <section id="agent-question" class="card" hidden></section>
+              <div class="tool-line">
+                <output id="agent-state"></output><button type="button" id="agent-watch">Watch</button>
+              </div>
+              <ol id="agent-calls"></ol>
+              <a id="agent-runs" href="./lab/run/" hidden>See each step with its screens</a>
+              <div id="agent-none">
+                <p id="agent-start"></p>
+                <button type="button" class="tool-button" id="agent-connect">How to connect</button>
+              </div>
+            </div>
+          </div>
         </section>
+        <div id="panel-tabs" role="tablist" aria-label="Panel" aria-orientation="vertical">
+          <button
+            role="tab"
+            id="tab-details"
+            data-panel="details"
+            aria-controls="details-body"
+            aria-selected="false"
+            title="About this screen"
+          >
+            <svg><use href="#info-icon" /></svg>Screen
+          </button>
+          <button
+            role="tab"
+            id="tab-device"
+            data-panel="device"
+            aria-controls="panel-device"
+            aria-selected="false"
+            title="Device settings"
+          >
+            <svg><use href="#phone-icon" /></svg>Device
+          </button>
+          <button
+            role="tab"
+            id="tab-checks"
+            data-panel="checks"
+            aria-controls="panel-checks"
+            aria-selected="false"
+            title="Checks"
+          >
+            <svg><use href="#check-icon" /></svg>Checks
+          </button>
+          <button
+            role="tab"
+            id="tab-record"
+            data-panel="record"
+            aria-controls="panel-record"
+            aria-selected="false"
+            title="Record and play"
+          >
+            <svg><use href="#record-icon" /></svg>Record
+          </button>
+          <button
+            role="tab"
+            id="tab-send"
+            data-panel="send"
+            aria-controls="panel-send"
+            aria-selected="false"
+            title="Send to the phone"
+            class="ios-only"
+          >
+            <svg><use href="#send-icon" /></svg>Send
+          </button>
+          <button
+            role="tab"
+            id="tab-code"
+            data-panel="code"
+            aria-controls="panel-code"
+            aria-selected="false"
+            title="Code and notes"
+          >
+            <svg><use href="#code-icon" /></svg>Code
+          </button>
+          <button
+            role="tab"
+            id="tab-network"
+            data-panel="network"
+            aria-controls="panel-network"
+            aria-selected="false"
+            title="Network"
+            class="ios-only"
+          >
+            <svg><use href="#network-icon" /></svg>Network
+          </button>
+          <button
+            role="tab"
+            id="tab-agent"
+            data-panel="agent"
+            aria-controls="panel-agent"
+            aria-selected="false"
+            title="Your agent"
+          >
+            <svg><use href="#agent-icon" /></svg>Agent
+          </button>
+        </div>
         <div id="phone-bar" role="toolbar" aria-label="Phone">
           <div>
             <button type="button" data-act="back" data-only="android" hidden aria-label="Back" title="Back">
@@ -362,6 +797,8 @@
               <svg><use href="#home-icon" /></svg></button
             ><button type="button" data-act="shot" aria-label="Take a picture" title="Take a picture">
               <svg><use href="#shot-icon" /></svg></button
+            ><button type="button" data-act="draw" aria-label="Draw on the screen" title="Draw on the screen">
+              <svg><use href="#draw-icon" /></svg></button
             ><button
               type="button"
               data-act="record"
@@ -423,370 +860,6 @@
         </div>
         <p id="message" role="status" hidden></p>
       </section>
-      <section id="tools" aria-label="Phone tools" hidden>
-        <div class="tool-head">
-          <div role="tablist" aria-label="Phone tools">
-            <button
-              role="tab"
-              data-panel="device"
-              aria-selected="true"
-              aria-controls="panel-device"
-              id="tab-device"
-            >
-              Device
-            </button>
-            <button
-              role="tab"
-              data-panel="checks"
-              aria-selected="false"
-              aria-controls="panel-checks"
-              id="tab-checks"
-            >
-              Checks
-            </button>
-            <button
-              role="tab"
-              data-panel="record"
-              aria-selected="false"
-              aria-controls="panel-record"
-              id="tab-record"
-            >
-              Record
-            </button>
-            <button
-              role="tab"
-              data-panel="send"
-              aria-selected="false"
-              class="ios-only"
-              aria-controls="panel-send"
-              id="tab-send"
-            >
-              Send
-            </button>
-            <button
-              role="tab"
-              data-panel="code"
-              aria-selected="false"
-              aria-controls="panel-code"
-              id="tab-code"
-            >
-              Code
-            </button>
-            <button
-              role="tab"
-              data-panel="network"
-              aria-selected="false"
-              class="ios-only"
-              aria-controls="panel-network"
-              id="tab-network"
-            >
-              Network
-            </button>
-          </div>
-          <button id="close-tools" class="small" aria-label="Close tools">
-            <svg><use href="#x" /></svg>
-          </button>
-        </div>
-        <div role="tabpanel" id="panel-device" aria-labelledby="tab-device">
-          <section class="card">
-            <div class="setting">
-              <label for="model" id="model-kind">iPhone</label
-              ><select id="model"></select>
-            </div>
-            <div class="setting"><span>Screen</span><output id="model-size" for="model"></output></div>
-            <div class="setting">
-              <span>Orientation</span>
-              <div class="choice" id="turn" role="group" aria-label="Orientation">
-                <button value="portrait">Portrait</button><button value="landscape">Landscape</button>
-              </div>
-            </div>
-            <div class="setting">
-              <span>Shown</span>
-              <div class="choice" id="look" role="group" aria-label="How the phone is shown">
-                <button value="flat">Flat</button><button value="3d">3D</button>
-              </div>
-            </div>
-            <div id="turns" hidden>
-              <div class="choice" id="sides" role="group" aria-label="Turn the phone to">
-                <button value="front">Front</button><button value="angle">Angle</button
-                ><button value="side">Side</button><button value="back">Back</button>
-              </div>
-              <p>Drag beside the phone to turn it. The app on it still works.</p>
-            </div>
-          </section>
-          <div id="fold" hidden>
-            <h3>Fold</h3>
-            <section class="card">
-              <div class="setting tall">
-                <label for="hinge">Hinge</label><output id="hinge-angle" for="hinge"></output
-                ><input type="range" id="hinge" min="0" max="180" step="1" />
-              </div>
-              <div class="setting">
-                <div class="choice" id="posture" role="group" aria-label="Posture">
-                  <button value="closed">Closed</button><button value="partial">Partial</button
-                  ><button value="open">Open</button>
-                </div>
-              </div>
-              <label class="switch setting" id="flat-row"
-                >Lay it flat, with the fold marked<input type="checkbox" role="switch" id="flat"
-              /></label>
-              <button class="setting act" id="fold-play" aria-pressed="false">Play folding</button>
-            </section>
-          </div>
-          <h3>Look</h3>
-          <section class="card">
-            <div class="setting">
-              <span>Appearance</span>
-              <div class="choice" id="scheme" role="group" aria-label="Appearance">
-                <button value="auto" title="Automatic">Auto</button><button value="light">Light</button
-                ><button value="dark">Dark</button>
-              </div>
-            </div>
-            <div class="setting tall">
-              <label for="text-size">Text size</label><output id="text-name" for="text-size"></output
-              ><input type="range" id="text-size" min="0" step="1" />
-            </div>
-            <div class="setting ios-only">
-              <span>Liquid Glass</span>
-              <div class="choice" id="glass" role="group" aria-label="Liquid Glass">
-                <button value="clear">Clear</button><button value="tinted">Tinted</button>
-              </div>
-            </div>
-            <div id="tint-row" class="ios-only" hidden>
-              <div class="setting tall">
-                <label for="tint">Tint opacity</label><output id="tint-amount" for="tint"></output
-                ><input type="range" id="tint" min="0" max="100" step="1" />
-              </div>
-              <p>Apple doesn't publish how strong its tint is, so this is an estimate.</p>
-            </div>
-            <label class="switch setting"
-              >Clean status bar, 9:41<input type="checkbox" role="switch" id="clock"
-            /></label>
-          </section>
-          <div class="ios-only">
-            <h3>Accessibility</h3>
-            <section class="card">
-              <label class="switch setting"
-                >Reduce Motion<input type="checkbox" role="switch" id="motion"
-              /></label>
-              <label class="switch setting"
-                >Reduce Transparency<input type="checkbox" role="switch" id="transparency"
-              /></label>
-              <label class="switch setting"
-                >Increase Contrast<input type="checkbox" role="switch" id="contrast"
-              /></label>
-              <label class="switch setting"
-                >Show borders<input type="checkbox" role="switch" id="borders"
-              /></label>
-              <div class="setting">
-                <label for="filter">Colour filter</label
-                ><select id="filter"></select>
-              </div>
-            </section>
-            <h3>Language and time</h3>
-            <section class="card">
-              <div class="setting">
-                <label for="locale">Language and region</label
-                ><select id="locale"></select>
-              </div>
-              <p id="locale-note" hidden>
-                These apps are written in English. Dates, numbers and the direction change, and the app starts
-                again.
-              </p>
-              <div class="setting">
-                <label for="zone">Time zone</label
-                ><select id="zone"></select>
-              </div>
-            </section>
-          </div>
-          <section class="card">
-            <a class="setting act ios-only" id="compare" href="./lab/variants/">Compare side by side</a>
-            <button class="setting act" id="usual">Usual settings</button>
-          </section>
-        </div>
-        <div role="tabpanel" id="panel-checks" aria-labelledby="tab-checks" hidden>
-          <div class="choice ios-only" id="check-kind" role="group" aria-label="What to check">
-            <button value="design" aria-pressed="true">Design</button
-            ><button value="speech" aria-pressed="false">VoiceOver</button>
-          </div>
-          <div class="tool-line">
-            <output id="check-count"></output><button id="check-again">Check again</button>
-          </div>
-          <ol id="findings"></ol>
-          <div id="check-notes"></div>
-        </div>
-        <div role="tabpanel" id="panel-record" aria-labelledby="tab-record" hidden>
-          <div class="tool-actions">
-            <button class="tool-button main" id="record">Record</button>
-            <button class="tool-button" id="replay">Play</button>
-            <button class="tool-button" id="add-check" aria-pressed="false" hidden>Add a check</button>
-            <button class="tool-button" id="save-video" hidden>Save a video</button>
-            <a class="tool-button" href="./lab/run/" target="_blank">Runs</a>
-          </div>
-          <p id="record-note" role="status"></p>
-          <p id="record-help">
-            Record what you do on the phone, then play it back, share it or save it as a test. A check looks
-            for a text on the screen.
-          </p>
-          <ol id="steps"></ol>
-          <p id="typed-note">The text you typed is part of the link and the tests.</p>
-          <div class="tool-actions" id="share">
-            <button class="tool-button" id="copy-recording">Copy link</button>
-            <button class="tool-button" id="save-playwright">Save Playwright test</button>
-            <button class="tool-button" id="save-maestro">Save Maestro flow</button>
-            <button class="tool-button" id="save-flow">Save as a workflow</button>
-            <button class="tool-button" id="name-steps">Let your agent name it</button>
-          </div>
-          <div id="flows">
-            <h3>Workflows</h3>
-            <p>The steps between screens, as arrows on the board. The live phone goes along them.</p>
-            <ol id="flow-list" class="kept"></ol>
-            <p id="flow-none">There are none for this app yet.</p>
-            <details>
-              <summary>Ask your agent for workflows</summary>
-              <form id="flow-ask">
-                <label for="flow-idea"><b>1. What should they cover?</b></label>
-                <textarea
-                  id="flow-idea"
-                  rows="2"
-                  maxlength="2000"
-                  placeholder="Empty means the things that people do most"
-                ></textarea>
-                <div class="tool-actions"><button class="tool-button main">Copy the request</button></div>
-              </form>
-              <form id="flow-text">
-                <label for="flow-answer"><b>2. Paste the answer</b></label>
-                <textarea id="flow-answer" rows="4" spellcheck="false" placeholder="=== Flow: …"></textarea>
-                <div class="tool-actions"><button class="tool-button main">Show the workflows</button></div>
-              </form>
-            </details>
-            <p id="flow-note" role="status"></p>
-          </div>
-        </div>
-        <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden>
-          <h3><label for="place">Location</label></h3>
-          <select id="place"></select>
-          <div id="place-map" role="group" aria-label="Map of where the phone is"></div>
-          <p id="map-note" role="status">Loading the map</p>
-          <form id="spot" hidden>
-            <label for="spot-text">Latitude, longitude</label>
-            <div class="tool-field">
-              <input id="spot-text" autocomplete="off" placeholder="53.9169, -122.7494" /><button
-                class="tool-button"
-              >
-                Set
-              </button>
-            </div>
-          </form>
-          <p id="place-note"></p>
-          <form id="link-form">
-            <h3><label for="link-text">Open link</label></h3>
-            <div class="tool-field">
-              <input
-                id="link-text"
-                type="text"
-                inputmode="url"
-                autocomplete="off"
-                placeholder="pgmaps-field://map/transit"
-              /><button class="tool-button">Open</button>
-            </div>
-            <p id="link-note" role="status"></p>
-          </form>
-          <form id="notice-form">
-            <h3>Push notification</h3>
-            <label for="notice-title">Title</label>
-            <input id="notice-title" autocomplete="off" maxlength="120" />
-            <label for="notice-body">Message</label>
-            <textarea id="notice-body" rows="3" maxlength="400"></textarea>
-            <label for="notice-link">Link to open when tapped, optional</label>
-            <input id="notice-link" inputmode="url" autocomplete="off" />
-            <button class="tool-button main">Send</button>
-            <p>
-              Neither app asks to send notifications yet. This shows how iOS would draw one over the screen.
-            </p>
-          </form>
-        </div>
-        <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" hidden>
-          <div class="tool-actions">
-            <button class="tool-button main" id="pick" aria-pressed="false">Pick on the phone</button>
-          </div>
-          <p id="code-note" role="status">Pick something on the phone to see the code that draws it.</p>
-          <div id="places" class="rows"></div>
-          <form id="hand-over" hidden>
-            <h3><label for="ask">For your coding agent</label></h3>
-            <textarea id="ask" rows="3" maxlength="2000" placeholder="What should change here?"></textarea>
-            <div class="tool-actions">
-              <button class="tool-button main">Copy for your agent</button>
-              <button type="button" class="tool-button" id="keep-note">Keep as a note</button>
-            </div>
-            <p>
-              Copies your note with the place in the code, this view and the phone's settings. Nothing is
-              sent.
-            </p>
-          </form>
-          <div id="notes" hidden>
-            <h3>Notes</h3>
-            <ol id="note-list" class="kept"></ol>
-            <div class="tool-actions">
-              <button class="tool-button main" id="copy-notes"></button>
-              <button class="tool-button" id="clear-notes">Remove all</button>
-            </div>
-          </div>
-          <div id="versions" hidden>
-            <h3>Versions of this screen</h3>
-            <a class="tool-button" href="./lab/compare/" target="_blank">Compare two versions of TCGer</a>
-            <div id="version-elsewhere" hidden>
-              <p>Versions need the screens that are drawn from Swift source.</p>
-              <button class="tool-button">Open one of them</button>
-            </div>
-            <div id="version-parts">
-              <p>
-                Your own coding agent writes two or three versions of the code. AppPath draws them side by
-                side.
-              </p>
-              <form id="version-ask">
-                <label for="idea"><b>1. Ask for them</b></label>
-                <textarea
-                  id="idea"
-                  rows="3"
-                  maxlength="2000"
-                  placeholder="For example: make the totals easier to compare"
-                ></textarea>
-                <div class="tool-actions">
-                  <div class="choice" id="version-count" role="group" aria-label="How many versions">
-                    <button type="button" value="2" aria-pressed="false">Two</button
-                    ><button type="button" value="3" aria-pressed="true">Three</button>
-                  </div>
-                  <button class="tool-button main">Copy the request</button>
-                </div>
-              </form>
-              <form id="version-answer">
-                <label for="answer"><b>2. Paste the answer</b></label>
-                <textarea id="answer" rows="4" spellcheck="false" placeholder="=== Version: …"></textarea>
-                <button class="tool-button main">Show the versions</button>
-              </form>
-              <p id="version-note" role="status"></p>
-              <ol id="version-list" class="kept"></ol>
-              <div class="tool-actions">
-                <a class="tool-button" id="version-run" hidden>Use them side by side</a>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
-          <section class="card">
-            <label class="switch setting">Offline<input type="checkbox" role="switch" id="offline" /></label>
-            <label class="switch setting"
-              >Slow connection<input type="checkbox" role="switch" id="slow"
-            /></label>
-          </section>
-          <div class="tool-line">
-            <output id="network-count"></output><button id="clear-network">Clear</button>
-          </div>
-          <p id="network-empty">The app has not asked other servers for anything.</p>
-          <div id="requests" class="rows"></div>
-        </div>
-      </section>
       <div class="transport">
         <div id="state" aria-live="polite">Starting</div>
         <div class="position">
@@ -804,6 +877,176 @@
         <button class="small" autofocus>Cancel</button>
         <button class="small" type="button" id="restart-ride">Restart ride</button>
       </form>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <header>
+        <h2 id="settings-title" tabindex="-1" autofocus>Settings</h2>
+        <form method="dialog">
+          <button class="round" aria-label="Close settings">
+            <svg><use href="#x" /></svg>
+          </button>
+        </form>
+      </header>
+      <nav id="settings-tabs" aria-label="Settings">
+        <button type="button" value="general">General</button
+        ><button type="button" value="kept">Kept here</button
+        ><button type="button" value="agent">Agent</button><button type="button" value="keys">Keys</button
+        ><button type="button" value="about">About</button>
+      </nav>
+      <div id="settings-body">
+        <section id="settings-general">
+          <div class="card">
+            <div class="setting">
+              <span>Look<small>AppPath itself. The phone has its own.</small></span>
+              <div class="choice" id="app-look" role="group" aria-label="Look">
+                <button type="button" value="system">System</button
+                ><button type="button" value="light">Light</button
+                ><button type="button" value="dark">Dark</button>
+              </div>
+            </div>
+            <div class="setting">
+              <span>Start with<small>When a link names no view.</small></span>
+              <div class="choice" id="front" role="group" aria-label="Start with">
+                <button type="button" value="tree">App tree</button
+                ><button type="button" value="map">Map</button
+                ><button type="button" value="phone">Phone</button>
+              </div>
+            </div>
+            <div class="setting">
+              <span>Phone<small>When a link does not say which.</small></span>
+              <div class="choice" id="phone-start" role="group" aria-label="Phone to start with">
+                <button type="button" value="usual">The usual</button
+                ><button type="button" value="last">As I left it</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <label class="switch setting"
+              ><span
+                >Show taps and haptics<small
+                  >A dot where you press and a wave for each vibration.</small
+                ></span
+              ><input type="checkbox" role="switch" id="touches" /></label
+            ><label class="switch setting"
+              ><span>Phone around pictures<small>For the picture button below the phone.</small></span
+              ><input type="checkbox" role="switch" id="frame-usual"
+            /></label>
+          </div>
+          <p>
+            These stay in this browser. What you set for one phone is in the panel under Device, and a copied
+            link carries it.
+          </p>
+        </section>
+        <section id="settings-kept" hidden>
+          <div class="card" id="kept-list"></div>
+          <p>All of this is only in this browser, or in your workspace while one is open. Nothing is sent.</p>
+        </section>
+        <section id="settings-agent" hidden>
+          <div class="card">
+            <div class="setting">
+              <span>When my agent uses the app<small>The phone here can do the same steps.</small></span>
+              <div class="choice" id="follow" role="group" aria-label="Follow my agent">
+                <button type="button" value="ask">Ask</button
+                ><button type="button" value="always">Follow</button
+                ><button type="button" value="never">Don’t</button>
+              </div>
+            </div>
+          </div>
+          <h3>Connect your coding agent</h3>
+          <p>
+            It can then open screens, tap, type, look and check. In a folder with AppPath’s code, build once
+            and add it to Claude Code:
+          </p>
+          <div class="copy-line">
+            <code id="connect-agent">claude mcp add apppath -- node "$PWD/scripts/apps/agent/server.js"</code
+            ><button type="button" class="tool-button" data-copy="connect-agent">Copy</button>
+          </div>
+          <p>
+            Other tools take the same command as an MCP server. The
+            <a
+              href="https://github.com/ahzs645/apppath/blob/main/scripts/apps/AGENT.md"
+              target="_blank"
+              rel="noopener"
+              >agent guide</a
+            >
+            lists what it can do, and
+            <a
+              href="https://github.com/ahzs645/apppath/blob/main/scripts/apps/LOCAL.md"
+              target="_blank"
+              rel="noopener"
+              >local use</a
+            >
+            shows how to work on the apps’ own code.
+          </p>
+        </section>
+        <section id="settings-keys" hidden><div id="keys-list"></div></section>
+        <section id="settings-about" hidden>
+          <div class="card">
+            <button type="button" class="setting act" id="settings-workspace" hidden>This workspace</button>
+            <a
+              class="setting act"
+              href="https://github.com/ahzs645/apppath/blob/main/VIEWS.md"
+              target="_blank"
+              rel="noopener"
+              >View guide</a
+            >
+            <a
+              class="setting act"
+              href="https://github.com/ahzs645/apppath/blob/main/CHANGES.md"
+              target="_blank"
+              rel="noopener"
+              >What is new</a
+            >
+            <a class="setting act" href="./lab/support/">UIKit support</a>
+            <a class="setting act" href="./lab/views/catalogue.json" download>List of views, as a file</a>
+            <a
+              class="setting act"
+              href="https://github.com/ahzs645/apppath/blob/main/CREDITS.md"
+              target="_blank"
+              rel="noopener"
+              >Credits</a
+            >
+          </div>
+          <p>
+            AppPath draws these apps in your browser. It is not an iPhone or an Android phone, and nothing in
+            it is from Apple or Google.
+          </p>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="draw" aria-labelledby="draw-title">
+      <div id="draw-view">
+        <canvas id="draw-picture" role="img" aria-label="The screen to draw on"></canvas>
+      </div>
+      <div id="draw-side">
+        <header>
+          <div>
+            <h2 id="draw-title"></h2>
+            <p>Draw on the screen, and say what should change.</p>
+          </div>
+          <form method="dialog">
+            <button class="icon" aria-label="Close">
+              <svg><use href="#x" /></svg>
+            </button>
+          </form>
+        </header>
+        <div class="draw-tools">
+          <div class="choice" id="draw-kind" role="group" aria-label="What to draw">
+            <button type="button" value="box">Box</button><button type="button" value="arrow">Arrow</button
+            ><button type="button" value="pen">Line</button><button type="button" value="point">Point</button>
+          </div>
+          <button type="button" id="draw-undo">Undo</button>
+        </div>
+        <p id="draw-none">Each mark gets a number and a note here.</p>
+        <ol id="draw-list"></ol>
+        <p id="draw-note" role="status"></p>
+        <div id="draw-ends">
+          <button type="button" class="tool-button" id="draw-keep">Keep as notes</button>
+          <button type="button" class="tool-button" id="draw-image">Copy picture</button>
+          <button type="button" class="tool-button main" id="draw-copy">Copy for your agent</button>
+          <button type="button" class="tool-button main" id="draw-send" hidden>Send to your agent</button>
+        </div>
+      </div>
     </dialog>
     <dialog id="shot" aria-labelledby="shot-name">
       <div id="shot-view">

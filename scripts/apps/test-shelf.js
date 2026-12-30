@@ -121,7 +121,7 @@ const checks = {
     const page = await open('uikit-home');
     const first = await mark(page);
     await waits(page, 'ap-view=uikit-recent');
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#scheme [value=dark]');
     await page.waitForFunction(() => !document.querySelector('#stage [aria-hidden=true] > iframe'));
     await press(page, '#next');

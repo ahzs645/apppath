@@ -76,7 +76,7 @@ const checks = {
   async settings() {
     const page = await open('AppPath-Views.html#android-more');
     assert.match(page.url(), /device=android/);
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     assert.equal(await page.locator('#model-size').innerText(), '412 × 915 pt');
     assert.equal(await page.locator('#glass').isVisible(), false);
     assert.equal(await page.locator('#tab-send').isVisible(), false);
@@ -112,7 +112,7 @@ const checks = {
 
   async use() {
     const page = await open('AppPath-Views.html#android-binders');
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#tab-record');
     await page.click('#record');
     await page.locator('#record[data-state=recording]').waitFor();
@@ -144,7 +144,7 @@ const checks = {
 
   async code() {
     const page = await open('AppPath-Views.html#android-binder');
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     await page.click('#tab-code');
     await page.click('#pick');
     const box = await page.locator('#phone').boundingBox();
@@ -171,7 +171,7 @@ const checks = {
     await page.click('#apps [data-app=TCGer]');
     await ready(page);
     assert.match(page.url(), /device=se/);
-    await page.click('#open-tools');
+    await page.click('#tab-device');
     assert.equal(await page.locator('#model').inputValue(), 'se');
     assert(await page.locator('#glass').isVisible());
   },

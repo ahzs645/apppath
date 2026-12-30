@@ -27,6 +27,12 @@ Added on December 30, 2026, after everything below. Not on the public site yet.
 | History                 | What each screen looked like in earlier versions, what changed since, and the map as it was.                                              | [History](scripts/apps/BOARD.md#history)                 |
 | A strip for the list    | Screens, Redline, Components, Links and History have their own place at the left edge.                                                    | [Views](VIEWS.md)                                        |
 | Settings on one screen  | The phone's settings as single lines in cards, all visible without scrolling.                                                             | [Device](scripts/apps/TOOLS.md#device)                   |
+| One panel               | The open screen and all tools in one panel on the right, with a strip of tabs at the edge.                                                | [Panel](VIEWS.md#the-panel)                              |
+| Settings and keys       | One window for the look of AppPath, what comes first, what is kept here, your agent and every key.                                        | [Settings](VIEWS.md#settings-and-keys)                   |
+| Requests in full        | Filter the app's requests, open one for its times, headers and texts, or copy it as cURL. Keys are hidden.                                | [Network](scripts/apps/TOOLS.md#network)                 |
+| Slow Animations         | iPhone and Android apps move at a tenth of their speed, so that you can see what a movement does.                                         | [Slow Animations](scripts/apps/TOOLS.md#slow-animations) |
+| Agent tab               | A live list of what your agent does. It can ask you something there and gets your answer.                                                 | [Agent](scripts/apps/AGENT.md#watch-it)                  |
+| Draw on a screen        | Numbered marks with notes and the code behind them, for your agent or as pins on the map.                                                 | [Draw](scripts/apps/TOOLS.md#draw-on-a-screen)           |
 | Views at once           | Going back, and often going on, takes a few thousandths of a second, because phones wait ready out of sight. Other views open sooner too. | [Views](VIEWS.md)                                        |
 
 ## PGMaps of late December, drawn as on a phone

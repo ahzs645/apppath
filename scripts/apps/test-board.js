@@ -125,9 +125,12 @@ const checks = {
     await inPlace(page, 'flow-tcger-app-map-new-binder');
     await page.locator('#open-details').click();
     await within();
-    await page.locator('#open-tools').click();
-    await inPlace(page, 'flow-tcger-app-map-new-binder');
-    await page.locator('#open-tools').click();
+    // A tool is in the same panel, and leaves the phone more than its own room.
+    await page.locator('#tab-device').click();
+    await page.locator('#panel-device').waitFor();
+    const [small, tool] = [await box(page, '#phone'), await box(page, '#tools')];
+    assert(small.y + small.height < tool.y && tool.height > 250, JSON.stringify([small, tool]));
+    await page.locator('#tab-details').click();
     await within();
     const last = await mark();
     await page.locator('#open-phone').click();
@@ -197,7 +200,7 @@ const checks = {
     await at(page, 'flow-tcger-find-a-card-search');
 
     // Ask an agent, and paste its answer.
-    await page.locator('#open-tools').click();
+    await page.locator('#tab-device').click();
     await page.locator('#tab-record').click();
     await page.locator('#flows summary').click();
     await page.locator('#flow-idea').fill('Finding things');
@@ -390,7 +393,7 @@ const checks = {
       const spot = await app.getByRole('button', { name }).boundingBox();
       await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
     };
-    await page.locator('#open-tools').click();
+    await page.locator('#tab-device').click();
     await page.locator('#tab-record').click();
     await page.locator('#record').click();
     await page.locator('#live-bar').waitFor();
@@ -504,7 +507,8 @@ const checks = {
     assert.doesNotMatch(page.url(), /board/);
     // Without the board the phone is in the middle again.
     const [stage, now] = [await box(page, '#stage'), await box(page, '#phone')];
-    assert(Math.abs(stage.x + stage.width / 2 - now.x - now.width / 2) < 1);
+    const strip = await box(page, '#panel-tabs');
+    assert(Math.abs((stage.x + strip.x) / 2 - now.x - now.width / 2) < 1);
     await page.context().close();
   },
   // The wheel, a drag, the keys, and a pinch over the live app.
@@ -597,17 +601,19 @@ const checks = {
     await ready(page);
     await page.locator('#search').fill('instant swift preview home');
     await pictured(page, 'instant-home');
-    await page.locator('#open-tools').click();
+    await page.locator('#tab-device').click();
     await page.locator('#usual').click();
     await rest(page);
     await pictured(page, 'instant-home');
     assert.deepEqual(asked, [], 'A kept picture was asked for again');
     // A larger phone needs a new place and has no picture yet.
     await page.locator('#model').selectOption('17-pro-max');
+    await page.locator('#close-details').click();
     await rest(page);
     await inPlace(page, 'instant-home');
     await pictured(page, 'instant-home', 'other');
     // The solid phone has the stage for itself.
+    await page.locator('#tab-device').click();
     await page.locator('#look [value="3d"]').click();
     await page.locator('#stage[data-board]').waitFor({ state: 'detached' });
     await page.context().close();
@@ -638,7 +644,7 @@ const checks = {
   async notes() {
     const page = await open('instant-home');
     await rest(page);
-    await page.locator('#open-tools').click();
+    await page.locator('#tab-device').click();
     await page.locator('#tab-code').click();
     await rest(page);
     await page.locator('#pick').click();
@@ -674,7 +680,7 @@ const checks = {
   // An agent's versions, side by side and live.
   async versions() {
     const page = await open('instant-home', { query: 'clock=test' });
-    await page.locator('#open-tools').click();
+    await page.locator('#tab-device').click();
     await page.locator('#tab-code').click();
     await page.locator('#idea').fill('Another title');
     await page.locator('#version-count [value="2"]').click();
@@ -760,8 +766,9 @@ ${edit('            .navigationTitle("Something else")', '')}`,
     const page = await open('instant-home', { query: 'board=1&device=duo&hinge=0&scheme=dark' });
     await rest(page);
     await inPlace(page, 'instant-home');
-    await page.locator('#open-tools').click();
+    await page.locator('#tab-device').click();
     await page.locator('#posture [value=open]').click();
+    await page.locator('#close-details').click();
     await page.waitForTimeout(1600);
     await inPlace(page, 'instant-home');
     const android = page.locator('#apps [data-app=Android]');

@@ -61,9 +61,9 @@ The viewer is plain JavaScript modules without a build step. A new file must be 
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Anything              | `npm test`, `npm run check:site`                                                                                                                                           |
 | Viewer                | `npm run test:view-header`, `npm run test:shelf`, `npm run test:views -- uikit-home explore`                                                                               |
-| Phone tools           | `npm run test:tools`, `npm run test:devices`, `npm run test:phone-bar`                                                                                                     |
+| Phone tools           | `npm run test:tools`, `npm run test:devices`, `npm run test:phone-bar`, `npm run test:panel`                                                                               |
 | Map                   | `npm run test:board`. Add names to run a part, such as `-- links notes`                                                                                                    |
-| Runs, agent tools     | `npm run test:runs`, `npm run test:agent`                                                                                                                                  |
+| Runs, agent tools     | `npm run test:runs`, `npm run test:agent`, `npm run test:agent-tab`                                                                                                        |
 | Comparison            | `npm run test:compare`                                                                                                                                                     |
 | Hot reload, workspace | `npm run test:hot`, `npm run test:workspace`                                                                                                                               |
 | PGMaps, controls      | The browser tests in the [motion guide](scripts/apps/MOTION.md#checks), `npm run test:pgmaps`, `npm run test:controls`, `npm run test:maplibre`, `npm run test:navigation` |
