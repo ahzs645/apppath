@@ -10,6 +10,8 @@ It opens the built site in `dist/pages`. To see edits as they are saved, run `np
 
 | Tool              | What it does                                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `status`          | Says which repository, branch and commit this is, and which screens run from your files                                |
+| `wait_for_change` | Waits until a saved edit is on the phone, or gives the error                                                           |
 | `list_views`      | Finds a screen by its words                                                                                            |
 | `open_view`       | Opens a screen on a fresh phone, with any device setting                                                               |
 | `set_phone`       | Changes the iPhone, its hinge and any other device setting                                                             |

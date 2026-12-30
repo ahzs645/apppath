@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { strToU8, zipSync } from 'fflate';
+import { loadOrLeave } from '../scripts/apps/hot/modules.js';
 import { connect } from '../scripts/apps/workspace/cli.js';
 import { reviewSource, sayReview } from '../scripts/apps/workspace/review.js';
 import { repoName, sayStamp, sourceOf, stampOf } from '../scripts/apps/workspace/source.js';
@@ -250,4 +251,18 @@ test('finds what App Review can refuse in the source', (t) => {
   );
   assert.deepEqual(found.hidden, [{ place: 'Widget/B.swift:2', why: 'calls a private function by name' }]);
   assert.match(sayReview(found), /NSPrivacyAccessedAPICategoryFileTimestamp/);
+});
+
+test('a change that no longer fits leaves the file, except for the launch hook', async () => {
+  const unfitted = new Map();
+  const fails = (message) => () => {
+    throw Error(message);
+  };
+  const args = { path: '/app/MapChrome.tsx' };
+  assert.equal(await loadOrLeave(fails('Check PGMaps notice anchor'), args, unfitted), undefined);
+  assert.deepEqual([...unfitted], [['/app/MapChrome.tsx', 'notice anchor']]);
+  assert.deepEqual(await loadOrLeave(() => ({ contents: 'x' }), args, unfitted), { contents: 'x' });
+  assert.equal(unfitted.size, 0);
+  await assert.rejects(loadOrLeave(fails('Check PGMaps launch hook'), args, unfitted), /launch hook/);
+  await assert.rejects(loadOrLeave(fails('Something else'), args, unfitted), /Something else/);
 });

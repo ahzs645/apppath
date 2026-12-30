@@ -123,6 +123,16 @@ async function pgmaps() {
   assert.equal(second.kind, 'swapped');
   assert(second.files > 1, 'Only one file ran again');
   await page.getByText('Around the town').first().waitFor();
+  // An edit where AppPath changes the file itself does not stop the app.
+  const third = await result(() =>
+    edit(
+      'pgmaps/apps/mobile/src/components/MapChrome.tsx',
+      '<View style={[styles.notice,',
+      '<View accessible style={[styles.notice,',
+    ),
+  );
+  assert.equal(third.kind, 'swapped');
+  assert.match(log, /“notice anchor” no longer fits apps\/mobile\/src\/components\/MapChrome\.tsx/);
   assert(await whole(), 'PGMaps reloaded');
   return [first.ms, second.ms];
 }

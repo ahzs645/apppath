@@ -519,6 +519,7 @@ const tools = {
         state
           ? `${ofFiles.length} views run from the files, and take a saved edit at once. ${older} are builds of an earlier commit, and an edit does not show there.`
           : 'All views are builds of an earlier commit. Edits do not show. Start apppath open, or npm run hot.',
+        ...(state?.warnings || []),
         ...Object.entries(state?.errors || {}).map(([name, error]) => `${name} does not compile:\n${error}`),
         opened && `Open now: ${opened.id}, “${opened.title}”`,
       ]

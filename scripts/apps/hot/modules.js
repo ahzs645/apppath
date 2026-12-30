@@ -11,7 +11,31 @@ import { refreshCalls } from './refresh-calls.js';
 const own = (path) => /\.[jt]sx?$/.test(path) && !path.includes('/node_modules/');
 const inner = Symbol('inner');
 
+// AppPath changes some files of PGMaps for the browser, and checks that each
+// change still fits. In a checkout that you are editing one may not. The file is
+// then used as it is, which is better than no app. Without the launch hook no
+// view could open its screen, so that one stays an error.
+export async function loadOrLeave(load, args, unfitted) {
+  try {
+    const result = await load(args);
+    if (result) unfitted.delete(args.path);
+    return result;
+  } catch (error) {
+    if (!/^Check PGMaps (?!launch hook)/.test(error.message)) throw error;
+    unfitted.set(
+      args.path,
+      error.message
+        .replace(/^Check PGMaps /, '')
+        .split('\n')[0]
+        .slice(0, 120),
+    );
+    // The next loader reads the file.
+    return undefined;
+  }
+}
+
 export function createModules(id) {
+  const unfitted = new Map();
   const bundle = appBundle(id);
   const lines = traceSources(bundle);
   const { options, repo, root } = bundle;
@@ -69,7 +93,7 @@ export function createModules(id) {
         ...b,
         onLoad: (filter, load) =>
           b.onLoad(filter, async (args) => {
-            const result = await load(args);
+            const result = await loadOrLeave(load, args, unfitted);
             return typeof result?.contents === 'string' && args.namespace === 'file' && !args.suffix
               ? { ...result, contents: extend(result.contents, args.path) }
               : result;
@@ -141,6 +165,7 @@ export function createModules(id) {
     entry,
     make,
     files,
+    unfitted,
     // The modules made from a file on disk.
     from: (path) => [...known.values()].filter((module) => module.path === path).map(({ name }) => name),
     paths: () => [...new Set([...known.values()].filter((m) => m.namespace === 'file').map((m) => m.path))],
