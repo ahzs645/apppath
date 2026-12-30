@@ -58,7 +58,7 @@ The viewer is plain JavaScript modules without a build step. A new file must be 
 | Changed               | Run                                                                                                                                                                        |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Anything              | `npm test`, `npm run check:site`                                                                                                                                           |
-| Viewer                | `npm run test:view-header`, `npm run test:views -- uikit-home explore`                                                                                                     |
+| Viewer                | `npm run test:view-header`, `npm run test:shelf`, `npm run test:views -- uikit-home explore`                                                                               |
 | Phone tools           | `npm run test:tools`, `npm run test:devices`                                                                                                                               |
 | Map                   | `npm run test:board`. Add names to run a part, such as `-- links notes`                                                                                                    |
 | Runs, agent tools     | `npm run test:runs`, `npm run test:agent`                                                                                                                                  |

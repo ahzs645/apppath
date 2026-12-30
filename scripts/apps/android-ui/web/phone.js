@@ -1,6 +1,7 @@
 // The phone around TCGer's Android app: its bars, its settings and what the
 // viewer asks of it.
 import { reportFeedback } from '../views/feedback.js';
+import { still } from '../views/still.js';
 import { keepCanvas } from '../board/keep-canvas.js';
 
 keepCanvas(window);
@@ -79,7 +80,10 @@ addEventListener('tcger-android', ({ detail: { name, value } }) => {
   root.dataset.screen = value;
   if (value.split(/[/?]/)[0] !== wanted.split('/')[0] || root.dataset.android) return;
   status.remove();
-  setTimeout(() => (root.dataset.android = 'ready'), 500);
+  // The screen comes in with a movement.
+  still({ contentDocument: document, isConnected: true }, { most: 500 }).then(
+    () => (root.dataset.android = 'ready'),
+  );
 });
 try {
   app = await import('./app.mjs');

@@ -231,9 +231,12 @@ export function createBoard({
     hold();
     update();
   }
+  // Where a flight ends.
+  let bound;
   // The way there passes the same number of sizes each moment.
   function fly(to, done) {
     land();
+    bound = to;
     const from = { ...camera };
     const [w, h] = [room() / 2, stage.clientHeight / 2];
     const middle = ({ x, y, z }) => [(w - x) / z, (h - y) / z];
@@ -303,11 +306,10 @@ export function createBoard({
     const z = Math.max(camera.z, Math.min(0.26, full()));
     if (z !== camera.z || !inSight(frame)) fly(middleOf(box(frame), z));
   }
-  function inSight(frame) {
-    const x = frame.x * camera.z + camera.x,
-      y = frame.y * camera.z + camera.y;
+  function inSight(frame, { x, y, z } = camera) {
+    const [left, top] = [frame.x * z + x, frame.y * z + y];
     return (
-      x >= 0 && y >= 0 && x + size[0] * camera.z <= room() && y + size[1] * camera.z <= stage.clientHeight
+      left >= 0 && top >= 0 && left + size[0] * z <= room() && top + size[1] * z <= stage.clientHeight
     );
   }
 
@@ -541,7 +543,9 @@ export function createBoard({
       mark();
       drawArrows();
       const frame = places.get(row.id);
-      if (frame && !flight && !inSight(frame)) fly(middleOf(box(frame), clamp(camera.z, 0.2, full())));
+      // The board can still be on its way to the view before.
+      const end = flight ? bound : camera;
+      if (frame && !inSight(frame, end)) fly(middleOf(box(frame), clamp(end.z, 0.2, full())));
       else update();
     },
     resized() {
