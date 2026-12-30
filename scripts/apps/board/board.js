@@ -510,7 +510,9 @@ export function createBoard({
       camera.x = from.x - frame.x * camera.z;
       camera.y = from.y - frame.y * camera.z;
       show();
-      fly(first(frame));
+      // In its place the phone has to be large enough to use.
+      const near = clamp(room() / (size[0] * 5.2), whole().z, from.scale * 0.55);
+      fly(plan.frames.length > 60 ? middleOf(box(frame), near) : whole());
     },
     close() {
       land();

@@ -58,7 +58,8 @@ const screenOf = (page) => phoneOf(page).locator('html').getAttribute('data-scre
 const checks = {
   async screens() {
     const page = await open('AppPath-Views.html#android-home');
-    assert.equal(await page.locator('#count').innerText(), screens.length + ' views');
+    // Workflows have more screens of their own.
+    assert.equal(await page.locator('#items a:not([data-id^=flow-])').count(), screens.length);
     const pictures = new Set();
     for (const [id, title, route] of screens) {
       await page.locator(`#items [data-id=${id}]`).click();

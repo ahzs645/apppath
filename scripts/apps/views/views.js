@@ -134,8 +134,11 @@ function showDetails(on) {
 }
 // The room for the board and the phone changed.
 function relay() {
+  const was = $('stage').hasAttribute('data-docked');
   arrange();
   board?.resized();
+  // The phone goes back to the board, where it has to be large enough to use.
+  if (was && board.on && !docked() && selected) board.goTo(selected.id);
   fit();
 }
 // How wide the stage is beside the details.
