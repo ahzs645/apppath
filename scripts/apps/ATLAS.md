@@ -38,6 +38,8 @@ npm run atlas -- --app pgmaps --watch
 
 Open the address it prints. Choose, then press **Start**. A ring shows the screens it is on, and **Follow along** keeps the current one in view. **Pause** holds it. A choice counts at once: a screen that is blocked is left, and goes from the map. **Stop and save** checks the ways to what was found and saves the map. Your choices are saved in the app's settings file. The page is only served to this computer (`--port`, usually 4690). Ctrl+C ends it, and a crawl that is still running is not saved.
 
+At the end the crawler says which names in the plan matched nothing.
+
 On the website the choices stay in your browser. **Copy the plan** gives the text for the settings file:
 
 ```json

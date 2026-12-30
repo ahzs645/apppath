@@ -32,7 +32,7 @@ import {
   waysFrom,
 } from './model.js';
 import { whyNever } from './never.js';
-import { cutOff, isNamed, ruleOf } from './plan.js';
+import { cutOff, isNamed, ruleOf, unmatched } from './plan.js';
 import { appIds, loadApp, savePlan, sessionFile } from './settings.js';
 import { watch } from './watch.js';
 
@@ -891,6 +891,8 @@ async function mapApp(app, live) {
   if (app.source) Object.assign(map, coverageOf(map, openedViews(app.source)));
   writeFileSync(fileOf(app.id), JSON.stringify(map) + '\n');
   if (old) console.log(`  ${kept} of ${old.screens.length} saved screens found again, with their ids`);
+  for (const words of unmatched(app.plan || {}, map.screens))
+    console.warn(`  The plan matches nothing here: ${words}`);
   if (app.source) printCoverage(map, 8);
 }
 

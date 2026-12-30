@@ -1,23 +1,6 @@
-@font-face {
-  font-family: Inter;
-  src: url('../mobile/Inter.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
+/* The colours are the viewer's, from theme.css. */
 :root {
-  --ink: #182f32;
-  --muted: #607174;
-  --line: #dfe6e4;
-  --teal: #086956;
-  --wash: #e3f5ec;
-  color: var(--ink);
-  background: #ecf2f0;
-  font:
-    14px/1.4 -apple-system,
-    BlinkMacSystemFont,
-    Inter,
-    system-ui,
-    sans-serif;
+  background: var(--sidebar);
 }
 * {
   box-sizing: border-box;
@@ -34,7 +17,7 @@ header {
   align-items: center;
   gap: 10px 16px;
   padding: 12px max(20px, env(safe-area-inset-left));
-  background: #fff;
+  background: var(--canvas);
   border-bottom: 1px solid var(--line);
 }
 h1 {
@@ -44,7 +27,7 @@ h1 {
   letter-spacing: -0.5px;
 }
 a {
-  color: var(--teal);
+  color: var(--tint);
   font-weight: 600;
   text-decoration: none;
 }
@@ -53,9 +36,9 @@ button {
   font: inherit;
   color: inherit;
   min-height: 40px;
-  border: 1px solid #d7dfdc;
-  border-radius: 10px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
   padding: 0 12px;
 }
 select {
@@ -68,10 +51,10 @@ button {
   font-weight: 570;
 }
 button:hover {
-  background: #eff4f2;
+  background: var(--fill);
 }
 :focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 #set {
@@ -81,8 +64,8 @@ button:hover {
 }
 #set [aria-pressed='true'] {
   background: var(--wash);
-  border-color: #9fd6bf;
-  color: #086047;
+  border-color: transparent;
+  color: var(--tint);
 }
 label {
   display: flex;
@@ -96,7 +79,7 @@ label {
 label input {
   width: 18px;
   height: 18px;
-  accent-color: var(--teal);
+  accent-color: var(--tint);
 }
 main {
   display: flex;
@@ -133,9 +116,9 @@ figcaption span {
 .frame {
   border-radius: calc(var(--scale) * var(--corner) * 1px);
   box-shadow:
-    0 0 0 4px #101718,
-    0 0 0 6px #5d6968,
-    0 14px 34px #132e2b2b;
+    0 0 0 4px #101012,
+    0 0 0 5.5px #6e6e73,
+    var(--lift);
 }
 figure[data-folds] {
   width: calc(var(--body-w) * var(--scale) * 1px);
@@ -158,13 +141,13 @@ figure[data-folds] .device {
   pointer-events: none;
 }
 .fold-body path {
-  fill: #101718;
-  stroke: #5d6968;
+  fill: #101012;
+  stroke: #6e6e73;
   stroke-width: 4;
   stroke-linejoin: round;
 }
 .fold-body .fold-spine {
-  fill: #5d6968;
+  fill: #6e6e73;
 }
 .fold-shade {
   position: absolute;
@@ -178,6 +161,7 @@ iframe {
   border: 0;
   transform: scale(var(--scale));
   transform-origin: top left;
+  color-scheme: normal;
   background: #fff;
 }
 #message {
@@ -190,8 +174,8 @@ iframe {
   margin: 0;
   padding: 11px 17px;
   border-radius: 14px;
-  background: #152d31f2;
-  color: #fff;
+  background: var(--ink);
+  color: var(--canvas);
   font-size: 13px;
   text-align: center;
 }

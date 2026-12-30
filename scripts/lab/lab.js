@@ -225,7 +225,7 @@ for (const example of catalog) {
     result.style.cssText = 'font-size:12px;overflow-wrap:anywhere;margin:4px 0';
     if (example.result === 'pass') {
       result.textContent = 'Type check passed';
-      result.style.color = '#136a50';
+      result.style.color = 'var(--ok)';
     } else result.textContent = example.result;
     row.append(result);
   }

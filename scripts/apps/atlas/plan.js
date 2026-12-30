@@ -92,3 +92,18 @@ export function cutOff(screens, links, first, isCut) {
   const [all, left] = [reach(links), reach(links.filter((link) => !isCut(link)))];
   return new Set(screens.map(({ id }) => id).filter((id) => all.has(id) && !left.has(id)));
 }
+
+// What a plan names that the crawl did not find, so that a name which is a
+// little different does not go unnoticed.
+export function unmatched(plan, screens) {
+  const words = [];
+  for (const [name, { block = [], follow = [] }] of Object.entries(plan)) {
+    const on = screens.filter(({ title }) => name === '*' || title === name);
+    if (!on.length) words.push(`no screen “${name}”`);
+    else
+      for (const phrase of [...follow, ...block])
+        if (!on.some(({ items }) => items.some((item) => isNamed([phrase], item))))
+          words.push(`no “${phrase}” on ${name === '*' ? 'any screen' : `“${name}”`}`);
+  }
+  return words;
+}

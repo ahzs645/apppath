@@ -3,22 +3,15 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:," />
   <title>Renderer lab · AppPath</title>
+  <link rel="stylesheet" href="./views/theme.css" />
   <style>
-    @font-face {
-      font-family: Inter;
-      src: url(../tcger/fonts/Inter-Variable.ttf);
-    }
     * {
       box-sizing: border-box;
     }
     body {
       margin: 0;
-      color: #182d34;
-      background: #f5f6f4;
-      font:
-        14px/1.5 Inter,
-        system-ui,
-        sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
     }
     a {
       color: inherit;
@@ -40,8 +33,8 @@
     }
     header {
       padding: 16px 5vw;
-      border-bottom: 1px solid #dfe4df;
-      background: white;
+      border-bottom: 1px solid var(--line);
+      background: var(--sidebar);
     }
     header a {
       text-decoration: none;
@@ -76,18 +69,18 @@
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 1.4px;
-      color: #197368;
+      color: var(--muted);
     }
     p {
-      color: #54646b;
+      color: var(--muted);
       margin: 4px 0 14px;
     }
     button,
     select {
       font: inherit;
       color: inherit;
-      background: white;
-      border: 1px solid #d6deda;
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 10px;
       padding: 9px 12px;
       cursor: pointer;
@@ -99,16 +92,16 @@
     }
     button:hover,
     select:hover {
-      border-color: #126354;
+      border-color: var(--tint);
     }
     .actions {
       gap: 7px;
       margin: 6px 0;
     }
     .actions button[aria-pressed='true'] {
-      background: #183d3c;
-      color: white;
-      border-color: #183d3c;
+      background: var(--tint);
+      color: var(--on-tint);
+      border-color: var(--tint);
     }
     .grid {
       display: grid;
@@ -118,8 +111,8 @@
     }
     article {
       min-width: 0;
-      background: white;
-      border: 1px solid #dbe3de;
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 20px;
       padding: 16px;
     }
@@ -130,7 +123,7 @@
     .side {
       display: grid;
       place-items: center;
-      background: #dff4ec;
+      background: var(--fill);
       width: 32px;
       height: 32px;
       border-radius: 50%;
@@ -145,26 +138,24 @@
       position: relative;
       overflow: hidden;
       border-radius: 14px;
-      background: #e6efed;
+      background: var(--fill);
       display: grid;
       place-items: center;
       padding: 14px 0;
-      background-image:
-        radial-gradient(at top right, #cedaf5, transparent 65%),
-        radial-gradient(at bottom left, #bfe6d8, transparent 65%);
     }
     .viewport {
       position: relative;
       overflow: hidden;
       border-radius: 25px;
       background: white;
-      box-shadow: 0 4px 16px #203a4020;
+      box-shadow: 0 4px 16px #0000001f;
     }
     iframe {
       border: 0;
       width: 402px;
       height: 874px;
       transform-origin: 0 0;
+      color-scheme: normal;
       display: block;
     }
     .tune {
@@ -186,8 +177,8 @@
       font-size: 13px;
     }
     details {
-      background: white;
-      border: 1px solid #dbe3de;
+      background: var(--surface);
+      border: 1px solid var(--line);
       padding: 15px 18px;
       border-radius: 14px;
     }
