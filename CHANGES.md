@@ -1,5 +1,20 @@
 # Changes
 
+## iPhone Duo, more iPhones and more settings
+
+Added on December 30, 2026, after everything below. The public site shows it after its next publication.
+
+| Feature                | What it does                                                                                          | Guide                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| iPhone Duo             | Opens and closes on a hinge while the app keeps running, with both screens and a tab bar at the side. | [iPhone Duo](scripts/apps/TOOLS.md#iphone-duo) |
+| Nineteen other iPhones | From the iPhone 14 to the 18 Pro Max, with the Air and the SE.                                        | [Device](scripts/apps/TOOLS.md#device)         |
+| Accessibility settings | Increase Contrast, Reduce Transparency, colour filters, Liquid Glass with its tint, and borders.      | [Device](scripts/apps/TOOLS.md#device)         |
+| 35 locales, time zones | More languages and regions, and the time zone the app sees.                                           | [Device](scripts/apps/TOOLS.md#device)         |
+| Send panel             | A simulated location, a link and a push notification.                                                 | [Send](scripts/apps/TOOLS.md#send)             |
+| Slow connection        | Each request waits 1.5 seconds more.                                                                  | [Network](scripts/apps/TOOLS.md#network)       |
+
+Tested in desktop Chromium on Linux. The measurements of the Duo come from a recording and Apple's guidelines, not from a phone.
+
 ## Instant Swift preview, iPhones and checks
 
 Added on December 30, 2026, after everything below. The public site shows it after its next publication.

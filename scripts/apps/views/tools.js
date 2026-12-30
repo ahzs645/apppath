@@ -5,8 +5,18 @@ import { maestroFlow, playwrightTest } from './export-test.js';
 import { describePlace, readLines, sourceAt } from './source.js';
 import { readAloud } from './accessibility.js';
 import { checkScreen, kinds } from './checks.js';
-import { deviceOf, devices, locales } from './devices.js';
-import { textSizes, usual, writeSettings } from './settings.js';
+import {
+  colourFilters,
+  deviceOf,
+  devices,
+  families,
+  isSpot,
+  locales,
+  places as spots,
+  timeZones,
+} from './devices.js';
+import { postureOf, postures } from './fold.js';
+import { phoneSize, textSizes, usual, writeSettings } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -15,7 +25,7 @@ const make = (tag, props = {}, ...children) => {
   return el;
 };
 
-export function createTools({ settings, change, restart, tell, remember }) {
+export function createTools({ settings, hinge, fit, change, restart, tell, remember }) {
   const panel = $('tools');
   const tabs = [...panel.querySelectorAll('[role=tab]')];
   let frame, row, phoneReady;
@@ -58,50 +68,158 @@ export function createTools({ settings, change, restart, tell, remember }) {
   }
 
   // Device
+  const groups = ['scheme', 'turn', 'glass'];
+  const switches = {
+    motion: 'reduce',
+    transparency: 'reduce',
+    contrast: 'more',
+    clock: 'test',
+    borders: true,
+    offline: true,
+    slow: true,
+  };
   const size = $('text-size');
   size.max = textSizes.length - 1;
-  $('model').append(...Object.entries(devices).map(([id, { name }]) => new Option(name, id)));
+  $('model').append(
+    ...families.map(([label, ids]) =>
+      ids.length > 1
+        ? make('optgroup', { label }, ...ids.map((id) => new Option(devices[id].name, id)))
+        : new Option(devices[ids[0]].name, ids[0]),
+    ),
+  );
+  const list = (id, first, rows) =>
+    $(id).append(new Option(...first), ...Object.entries(rows).map(([key, name]) => new Option(name, key)));
+  const firstOf = (rows) => Object.fromEntries(Object.entries(rows).map(([key, [name]]) => [key, name]));
+  list('zone', ['As in the browser', 'auto'], timeZones);
+  list('filter', ['None', 'none'], firstOf(colourFilters));
+  list('place', ['As in the browser', 'browser'], {
+    off: 'Not allowed',
+    ...firstOf(spots),
+    spot: 'Another place…',
+  });
   $('locale').append(
     new Option('As in the browser', 'auto'),
     ...Object.entries(locales).map(([id, name]) => new Option(name, id)),
   );
   function drawSettings() {
-    for (const group of ['scheme', 'turn'])
+    for (const group of groups)
       for (const button of $(group).children)
         button.setAttribute('aria-pressed', String(button.value === settings[group]));
     const index = textSizes.findIndex(([id]) => id === settings.text);
     size.value = index;
     size.setAttribute('aria-valuetext', textSizes[index][1]);
     $('text-name').textContent = textSizes[index][1];
-    $('motion').checked = settings.motion === 'reduce';
+    for (const [id, on] of Object.entries(switches)) $(id).checked = settings[id] === on;
+    $('tint-row').hidden = settings.glass !== 'tinted';
+    $('tint').value = settings.tint;
+    $('tint-amount').textContent = settings.tint + '%';
     $('model').value = settings.device;
-    $('model-size').textContent = deviceOf(settings.device).size.join(' × ') + ' pt';
+    const folds = !!deviceOf(settings.device).screens;
+    $('fold').hidden = !folds;
+    showHinge(folds ? (hinge.angle ?? settings.hinge) : 180);
+    // Opened, it is wider than it is high before you turn it.
+    const [upright, turned] = $('turn').children;
+    upright.textContent = folds ? 'Upright' : 'Portrait';
+    turned.textContent = folds ? 'Turned' : 'Landscape';
+    $('zone').value = settings.zone;
+    $('filter').value = settings.filter;
+    const spot = isSpot(settings.location);
+    $('place').value = spot ? 'spot' : settings.location;
+    $('spot').hidden = !spot;
+    if (spot) $('spot-text').value = settings.location.replace(',', ', ');
+    $('place-note').textContent =
+      {
+        browser:
+          'PGMaps opens as if location were off. Its campus map can ask this browser when you press the button.',
+        off: 'The app is told that you did not allow it.',
+      }[settings.location] || 'The app is allowed to know where it is, and is told this place.';
     $('locale').value = settings.locale;
     $('locale-note').hidden = settings.locale === 'auto';
-    $('clock').checked = settings.clock === 'test';
-    $('offline').checked = settings.offline;
     $('usual').disabled = Object.keys(usual).every((key) => settings[key] === usual[key]);
     const query = new URLSearchParams({ view: row?.id || 'explore' });
     writeSettings(query, settings);
     $('compare').href = './lab/variants/?' + query;
   }
-  const set = (next) => {
+  function showHinge(angle) {
+    const at = Math.round(angle);
+    $('hinge').value = at;
+    $('hinge-angle').textContent = at + '°';
+    for (const button of $('posture').children)
+      button.setAttribute('aria-pressed', String(button.value === postureOf(at)));
+    $('flat').closest('label').hidden = postureOf(at) !== 'partial';
+    $('model-size').textContent = phoneSize({ ...settings, hinge: angle }).join(' × ') + ' pt';
+  }
+  const set = (next, sudden = false) => {
+    const before = { ...settings };
     const changed = Object.fromEntries(
       Object.entries(next).filter(([key, value]) => settings[key] !== value),
     );
     Object.assign(settings, next);
     drawSettings();
-    change(changed);
+    change(sudden ? { ...changed, sudden } : changed, before);
     checkSoon();
   };
-  for (const group of ['scheme', 'turn'])
+  for (const group of groups)
     $(group).onclick = (event) => event.target.value && set({ [group]: event.target.value });
+  for (const [id, on] of Object.entries(switches))
+    $(id).onchange = (event) => set({ [id]: event.target.checked ? on : usual[id] });
+  for (const id of ['locale', 'zone', 'filter'])
+    $(id).onchange = (event) => set({ [id]: event.target.value });
   size.oninput = () => set({ text: textSizes[size.value][0] });
-  $('motion').onchange = (event) => set({ motion: event.target.checked ? 'reduce' : 'auto' });
   $('model').onchange = (event) => set({ device: event.target.value });
-  $('locale').onchange = (event) => set({ locale: event.target.value });
-  $('clock').onchange = (event) => set({ clock: event.target.checked ? 'test' : 'real' });
-  $('offline').onchange = (event) => set({ offline: event.target.checked });
+  $('posture').onclick = ({ target }) => {
+    if (!target.value) return;
+    hinge.stop();
+    set({ hinge: postures[target.value] });
+    // It can already have the setting and still be on its way or playing.
+    if (hinge.angle !== settings.hinge) hinge.set(settings.hinge);
+  };
+  $('tint').oninput = (event) => set({ tint: Number(event.target.value) });
+  $('hinge').oninput = (event) => set({ hinge: Number(event.target.value) }, true);
+  $('fold-play').onclick = () => {
+    if (hinge.playing) hinge.set(settings.hinge);
+    else hinge.play();
+    folded(hinge.angle, hinge.playing);
+  };
+  $('flat').onchange = fit;
+  function folded(angle, playing) {
+    if ($('fold').hidden) return;
+    showHinge(angle);
+    $('fold-play').textContent = playing ? 'Stop folding' : 'Play folding';
+    $('fold-play').setAttribute('aria-pressed', String(!!playing));
+  }
+
+  // Send
+  $('place').onchange = ({ target }) => {
+    if (target.value !== 'spot') return set({ location: target.value });
+    $('spot').hidden = false;
+    $('spot-text').focus();
+  };
+  $('spot').onsubmit = (event) => {
+    event.preventDefault();
+    const text = $('spot-text').value.replace(/\s/g, '');
+    if (isSpot(text)) set({ location: text });
+    else tell('Write the place as latitude, longitude. For example 53.9169, -122.7494');
+  };
+  const inPhone = () => frame?.contentWindow?.AppPathDevice;
+  $('link-form').onsubmit = (event) => {
+    event.preventDefault();
+    const link = $('link-text').value.trim();
+    if (!link || !inPhone()?.openLink) return;
+    inPhone().openLink(link);
+    $('link-note').textContent =
+      row.app === 'PGMaps'
+        ? 'Sent to PGMaps. It opens links such as pgmaps-field://map/transit and leaves web pages alone.'
+        : 'Sent, but TCGer has no code that opens links yet.';
+  };
+  $('notice-form').onsubmit = (event) => {
+    event.preventDefault();
+    inPhone()?.notify?.({
+      title: $('notice-title').value.trim(),
+      body: $('notice-body').value.trim() || 'This is how a notification looks over this screen.',
+      link: $('notice-link').value.trim(),
+    });
+  };
   $('usual').onclick = () => set(usual);
 
   // Checks
@@ -423,6 +541,10 @@ export function createTools({ settings, change, restart, tell, remember }) {
   return {
     toggle,
     show,
+    folded,
+    get flat() {
+      return $('flat').checked;
+    },
     // The view has a new phone. Its document arrives a little later.
     opened(nextFrame, nextRow) {
       unlisten();

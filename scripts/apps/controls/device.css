@@ -335,6 +335,32 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
  .ap-tabs svg{width:20px;height:20px}
  .ap-tab-track button{flex-direction:row;gap:8px;font-size:12px}
 }
+/* iPhone Duo's cover screen, and its inside screen held as it opens. Apple
+   stands the camera, the status bar and the app's tab bar at the right side.
+   rail.js has the first two. */
+html[data-rail]{--ap-nav:var(--ap-top)}
+html[data-rail] .ap-tabs{
+  inset:auto 23px 23px auto;
+  margin:0;
+  width:50px;
+  height:calc(var(--ap-tab-count) * 52px + 8px);
+  padding:4px;
+  border-radius:25px;
+}
+html[data-rail=turned] .ap-tabs{bottom:78px}
+html[data-rail] .ap-tab-track{flex-direction:column}
+html[data-rail] .ap-tab-lens{width:100%;height:calc(100% / var(--ap-tab-count));border-radius:21px}
+html[data-rail] .ap-tab-track button{flex:1 1 0;margin:0;min-height:0;padding:0}
+html[data-rail] .ap-tab-track button span{display:none}
+html[data-rail] .ap-tab-track button svg{width:24px;height:24px}
+/* PGMaps makes a UITabBar of its own, which Apple leaves at the bottom. */
+html[data-rail] .pg-tab-host{right:var(--ap-right)}
+html[data-rail] #mobile [data-ios-toolbar=true]{padding-inline:0;padding-right:var(--ap-right)}
+html[data-rail] #mobile .pg-sheet [data-ios-toolbar=true]{padding-right:0}
+/* The Device panel's own settings. */
+html[data-borders=true] body :not(.ap-status,.ap-status *,.ap-notice *,script,style){outline:.75px solid rgb(255 0 80/.6);outline-offset:-.75px}
+/* Swift paints one canvas. Its controls are elements that nobody sees. */
+html[data-borders=true] #app > div > *{opacity:1!important;color:transparent!important;background:none!important}
 [data-ios-toolbar=true] {padding-top:calc(var(--ap-nav) + 5px)}
 .pg-sheet [data-ios-toolbar=true] {padding-top:0}
 [data-external-credits=true] [data-testid=street-credits]{display:none !important}

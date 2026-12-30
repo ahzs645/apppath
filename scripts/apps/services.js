@@ -178,6 +178,15 @@ const none = async () => ({ canceled: true }),
   noop = () => {},
   denied = async () => ({ granted: false, status: 'denied', canAskAgain: false }),
   no = async () => false;
+// Only a place chosen in the Device panel. The browser's own is never asked for
+// here, because the app wants it as soon as it opens.
+const simulatedPlace = () => window.AppPathDevice?.settings?.place();
+const mayLocate = async () =>
+  simulatedPlace() ? { granted: true, status: 'granted', canAskAgain: true } : denied();
+const locate = () =>
+  new Promise((done) =>
+    simulatedPlace() ? navigator.geolocation.getCurrentPosition(done, () => done(null)) : done(null),
+  );
 const store = new SQLiteStorage();
 export const services = {
   'expo-sqlite': {
@@ -238,13 +247,21 @@ export const services = {
   },
   'expo-location': {
     Accuracy: { Balanced: 3, High: 4, Highest: 5, BestForNavigation: 6 },
-    getForegroundPermissionsAsync: denied,
+    getForegroundPermissionsAsync: mayLocate,
     getBackgroundPermissionsAsync: denied,
-    requestForegroundPermissionsAsync: denied,
+    requestForegroundPermissionsAsync: mayLocate,
     requestBackgroundPermissionsAsync: denied,
     hasStartedLocationUpdatesAsync: no,
-    hasServicesEnabledAsync: no,
-    getLastKnownPositionAsync: async () => null,
+    hasServicesEnabledAsync: async () => !!simulatedPlace(),
+    getLastKnownPositionAsync: locate,
+    getCurrentPositionAsync: async () => (await locate()) ?? unavailable(),
+    async watchPositionAsync(options, found) {
+      if (!simulatedPlace()) unavailable();
+      const id = navigator.geolocation.watchPosition(found, noop);
+      return { remove: () => navigator.geolocation.clearWatch(id) };
+    },
+    // A browser has no compass to ask.
+    watchHeadingAsync: async () => ({ remove: noop }),
   },
   'expo-haptics': haptics,
   'expo-task-manager': { defineTask: noop, isTaskRegisteredAsync: no },

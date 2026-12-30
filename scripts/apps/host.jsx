@@ -155,7 +155,13 @@ const rn = {
   Linking: {
     ...Native.Linking,
     getInitialURL: async () => null,
-    addEventListener: () => ({ remove: noop }),
+    // The Device panel opens a link as Safari or Messages would.
+    addEventListener(type, listener) {
+      if (type !== 'url') return { remove: noop };
+      const open = (event) => listener({ url: event.detail });
+      window.addEventListener('apppath-link', open);
+      return { remove: () => window.removeEventListener('apppath-link', open) };
+    },
     openURL: createOpenURL(window),
   },
   Alert: {

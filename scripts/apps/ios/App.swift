@@ -116,8 +116,9 @@ final class EnvironmentStore: ObservableObject {
     // draws the bar in the same display list as the screen.
     var usesMaterialBar: Bool { bar?.add.function != nil }
     var safeTop: CGFloat { CGFloat(bar?.safeTop.number ?? 0) }
-    // The rounded ends of an iPhone on its side.
-    var safeSide: CGFloat { CGFloat(bar?.safeSide.number ?? 0) }
+    // The rounded ends of an iPhone on its side, or iPhone Duo's side controls.
+    var safeLeading: CGFloat { CGFloat(bar?.safeLeading.number ?? 0) }
+    var safeTrailing: CGFloat { CGFloat(bar?.safeTrailing.number ?? 0) }
     func attachBar() {
         guard usesMaterialBar, let bar, selection == nil else { return }
         let callback = JSClosure { [weak self] args in
@@ -484,6 +485,7 @@ struct TCGerRoot: View {
                 Text("Local demo • TCGer for iOS").foregroundColor(.secondary).padding(.top, 8)
                 Spacer()
             }
-        }.padding(.top, store.safeTop).padding(.horizontal, store.safeSide)
+        }.padding(.top, store.safeTop)
+            .padding(.leading, store.safeLeading).padding(.trailing, store.safeTrailing)
     }
 }

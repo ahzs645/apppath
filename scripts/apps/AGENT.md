@@ -12,7 +12,7 @@ It opens the built site in `dist/pages`. To see edits as they are saved, run `np
 | ----------------- | ---------------------------------------------------------------------- |
 | `list_views`      | Finds a screen by its words                                            |
 | `open_view`       | Opens a screen on a fresh phone, with any device setting               |
-| `set_phone`       | Changes the iPhone, appearance, text size, orientation and language    |
+| `set_phone`       | Changes the iPhone, its hinge and any other device setting             |
 | `read_screen`     | Lists what is on the screen, as VoiceOver would say it, with its place |
 | `take_screenshot` | Returns a picture of the phone                                         |
 | `tap`             | Presses a control by name, or a place                                  |

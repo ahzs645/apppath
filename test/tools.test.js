@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { clean, resolveQuery } from '../scripts/apps/controls/settings.js';
 import { components } from '../scripts/apps/hot/refresh-calls.js';
 import { originalLine } from '../scripts/apps/source-lines.js';
 import { maestroFlow, playwrightTest } from '../scripts/apps/views/export-test.js';
 import { cleanSteps, packSteps, sayStep, unpackSteps } from '../scripts/apps/views/recorder.js';
-import { phoneAddress, readSettings, usual, writeSettings } from '../scripts/apps/views/settings.js';
+import {
+  phoneAddress,
+  phoneSize,
+  readSettings,
+  startsAgain,
+  usual,
+  writeSettings,
+} from '../scripts/apps/views/settings.js';
+import { installTimeZone } from '../scripts/apps/controls/locale.js';
+import { devices, families, safeArea, screenOf } from '../scripts/apps/views/devices.js';
+import { foldShape, placeFold, postureOf } from '../scripts/apps/views/fold.js';
 import { findWords } from '../scripts/apps/views/source.js';
 
 const row = { id: 'maps', title: 'Maps', app: 'PGMaps', url: 'lab/pgmaps-uikit/?page=maps' };
@@ -37,18 +48,110 @@ test('A link holds only settings that differ, and ignores unknown values', () =>
   assert.equal(query.toString(), 'other=1&scheme=dark&turn=landscape&offline=1');
   const address = new URL(phoneAddress(row, settings, 'skia', 'https://site.example/'));
   assert.equal(address.search, '?page=maps&ap-renderer=skia&ap-scheme=dark&ap-offline=1');
-  assert.deepEqual(clean({ scheme: 'pink', text: '__proto__', motion: 1, offline: 'yes' }), {
-    scheme: 'auto',
-    text: 'L',
-    motion: 'auto',
-    offline: false,
-    device: '17-pro',
-    locale: 'auto',
-    clock: 'real',
-  });
+  // The phone and the viewer agree on what is usual. How the phone is held
+  // stays with the viewer.
+  const { turn, hinge, ...inside } = usual;
+  assert.deepEqual(clean({ scheme: 'pink', text: '__proto__', motion: 1, offline: 'yes' }), inside);
+  assert.deepEqual(
+    clean({ location: '91,0', zone: 'Mars', filter: 'constructor', device: 'toString', tint: 101 }),
+    inside,
+  );
+  const duo = readSettings(new URLSearchParams('device=duo&hinge=400&location=53.9,-122.7&slow=1'));
+  assert.deepEqual([duo.hinge, duo.location, duo.slow], [180, '53.9,-122.7', true]);
+  assert(!phoneAddress(row, { ...duo, hinge: 20 }, 'page', 'https://site.example/').includes('hinge'));
   const other = readSettings(new URLSearchParams('device=se&locale=ar&clock=test'));
   assert.deepEqual([other.device, other.locale, other.clock], ['se', 'ar', 'test']);
   assert.equal(readSettings(new URLSearchParams('device=ipad&locale=xx')).device, usual.device);
+});
+
+test('An app starts again when an iPhone would start it again', () => {
+  const again = (a, b) => startsAgain({ ...usual, ...a }, { ...usual, ...b });
+  assert(again({}, { locale: 'ar' }) && again({}, { zone: 'UTC' }) && again({}, { location: 'unbc' }));
+  assert(again({ location: 'unbc' }, { location: 'off' }));
+  assert(!again({ location: 'unbc' }, { location: '1,2' }) && !again({}, { device: 'duo', hinge: 0 }));
+});
+
+test('Every iPhone is in the list once, with sizes and insets that fit', () => {
+  assert.deepEqual(families.flatMap(([, ids]) => ids).sort(), Object.keys(devices).sort());
+  for (const [id, device] of Object.entries(devices))
+    for (const hinge of device.screens ? [0, 180] : [180])
+      for (const turn of ['portrait', 'landscape']) {
+        const [width, height] = phoneSize({ device: id, turn, hinge });
+        const area = safeArea(device, width, height);
+        for (const inset of Object.values(area)) assert(inset >= 0 && inset < 100, id);
+        assert(Math.max(width, height) > 660 && Math.min(width, height) >= 375, id);
+      }
+  assert.deepEqual(phoneSize({ device: 'duo', turn: 'portrait', hinge: 0 }), [466, 678]);
+  assert.deepEqual(phoneSize({ device: 'duo', turn: 'portrait', hinge: 180 }), [951, 669]);
+  assert.equal(screenOf(devices.duo, 669, 951).rail, false);
+  assert.equal(screenOf(devices.duo, 678, 466).turned, true);
+});
+
+test('A folding phone turns one half round the hinge', () => {
+  const { duo } = devices;
+  const box = (points) => {
+    const xs = points.map(([x]) => x),
+      ys = points.map(([, y]) => y);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map((n) => Math.round(n) + 0);
+  };
+  assert.deepEqual(box(foldShape(duo, 180).screen), [0, 0, 951, 669]);
+  assert.deepEqual(box(foldShape(duo, 0).screen), [0, 0, 466, 678]);
+  assert.deepEqual(box(foldShape(duo, 180, true).screen), [0, 0, 669, 951]);
+  assert.deepEqual(box(foldShape(duo, 0, true).screen), [0, 0, 678, 466]);
+  let last = Infinity;
+  for (let angle = 180; angle >= 0; angle -= 2) {
+    const shape = foldShape(duo, angle);
+    // The half with the rear camera never moves.
+    assert.deepEqual(box(shape.half), [0, -355, 497, 355]);
+    // The phone stays in the middle and moves there without a jump.
+    const { x, scale } = placeFold(shape, 1200, 900);
+    const hinge = x - (shape.at[0] + shape.size[0] / 2) * scale;
+    if (last !== Infinity) assert(Math.abs(hinge - last) < 25, 'A jump at ' + angle);
+    last = hinge;
+    for (const [px, py] of shape.screen) assert(Number.isFinite(px + py));
+    if (shape.onCover) assert.equal(shape.screen.length, foldShape(duo, 0).screen.length);
+  }
+  assert.deepEqual([0, 84, 85, 120, 170, 171].map(postureOf), [
+    'closed',
+    'closed',
+    'partial',
+    'partial',
+    'partial',
+    'open',
+  ]);
+});
+
+test('The time zone reaches Date and Intl', () => {
+  const run = (zone, work) => {
+    // Its own Date, as a page has.
+    const view = runInNewContext('({ Date, Intl })');
+    installTimeZone(view, zone);
+    return work(view);
+  };
+  run('America/St_Johns', ({ Date, Intl }) => {
+    const date = new Date('2026-07-01T00:15:00Z');
+    assert.deepEqual([date.getDate(), date.getHours(), date.getMinutes()], [30, 21, 45]);
+    assert.equal(date.getTimezoneOffset(), 150);
+    assert.match(String(date), /^Tue Jun 30 2026 21:45:00 GMT-0230 \(Newfoundland Daylight Time\)$/);
+    assert.equal(new Intl.DateTimeFormat().resolvedOptions().timeZone, 'America/St_Johns');
+    assert.equal(date.toLocaleTimeString('en-GB'), '21:45:00');
+    assert.equal(new Date(2026, 0, 5, 9, 41).toISOString(), '2026-01-05T13:11:00.000Z');
+    assert.equal(new Date('2026-06-09T09:41:00').toISOString(), '2026-06-09T12:11:00.000Z');
+    assert.equal(new Date('2026-06-09').toISOString(), '2026-06-09T00:00:00.000Z');
+    assert.equal(new Date('nonsense').getHours(), NaN);
+    assert(new Date() instanceof Date && Math.abs(Date.now() - new Date()) < 1000);
+  });
+  run('America/Vancouver', ({ Date }) => {
+    // Midnight to midnight over the change to summer time is 23 hours.
+    const day = new Date(2026, 2, 8);
+    const start = day.getTime();
+    day.setDate(9);
+    assert.equal((day - start) / 3600000, 23);
+    assert.equal(day.getHours(), 0);
+    day.setHours(9, 41);
+    assert.equal(day.toISOString(), '2026-03-09T16:41:00.000Z');
+  });
+  run('Asia/Kathmandu', ({ Date }) => assert.equal(new Date(0).getMinutes(), 30));
 });
 
 test('Media queries take the chosen values and keep the rest', () => {
@@ -62,6 +165,13 @@ test('Media queries take the chosen values and keep the rest', () => {
   assert.equal(resolveQuery('(prefers-color-scheme:light)', state), no);
   assert.equal(resolveQuery('(prefers-reduced-motion)', state), yes);
   assert.equal(resolveQuery('(prefers-reduced-motion: no-preference)', state), no);
+  const more = { contrast: 'more', transparency: 'reduce' };
+  assert.equal(resolveQuery('(prefers-contrast: more)', more), yes);
+  assert.equal(resolveQuery('(prefers-contrast:no-preference)', more), no);
+  assert.equal(
+    resolveQuery('(prefers-reduced-transparency: reduce), (forced-colors: active)', more),
+    yes + ', (forced-colors: active)',
+  );
   const untouched = '(prefers-color-scheme: dark)';
   assert.equal(resolveQuery(untouched, { scheme: 'auto', motion: 'auto' }), untouched);
 });

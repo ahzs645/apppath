@@ -28,7 +28,7 @@ index 3e86053..b348675 100644
 -                        (Some(g.tab_width), cell)
 +                        // Many tabs share what the screen leaves: 21 pt stay free at each side.
 +                        let count = items.len() as f32;
-+                        let room = self.screen.size.width - 42.0 - 2.0 * g.tab_inset;
++                        let room = self.screen.safe_area.width - 42.0 - 2.0 * g.tab_inset;
 +                        let shared = (room + g.tab_overlap * (count - 1.0)) / count;
 +                        (Some(g.tab_width.min(shared)), cell)
                      };

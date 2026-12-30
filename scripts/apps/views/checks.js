@@ -2,6 +2,7 @@
 // what is on show, so it says nothing about rows that are scrolled away.
 import { readScreen } from '../atlas/screen.js';
 import { deviceOf, safeArea } from './devices.js';
+import { postureOf } from './fold.js';
 
 export const kinds = {
   touch: 'Small touch target',
@@ -10,6 +11,7 @@ export const kinds = {
   overlap: 'Controls overlap',
   safe: 'Outside the safe area',
   offscreen: 'Runs off the screen',
+  fold: 'On the fold',
 };
 const most = 25;
 const target = 44;
@@ -111,7 +113,11 @@ export function checkScreen(view, settings) {
   const add = (kind, el, text, box = el.getBoundingClientRect()) =>
     items.push({ kind, text, box: boxOf(box), el });
   const swift = !!doc.querySelector('#app canvas');
-  const area = safeArea(deviceOf(settings.device), w > h);
+  const area = safeArea(deviceOf(settings.device), w, h);
+  // Partly open, the middle of iPhone Duo's inside screen is bent.
+  const bent =
+    deviceOf(settings.device).screens && Math.max(w, h) > 800 && postureOf(settings.hinge) === 'partial';
+  const across = w > h ? ['left', 'right', w / 2] : ['top', 'bottom', h / 2];
 
   const controls = readScreen(doc)
     .filter(({ el, off }) => !off && !el.closest(chrome))
@@ -156,10 +162,27 @@ export function checkScreen(view, settings) {
         add('safe', el, `${label} is ${Math.round(above)} pt under the status bar.`, box);
       else if (area.bottom && below > 2)
         add('safe', el, `${label} is ${Math.round(below)} pt into the home bar.`, box);
-      else if (area.left && side > 4 && box.width < w * 0.8)
-        add('safe', el, `${label} is ${Math.round(side)} pt into the rounded side of the screen.`, box);
+      else if (area.right && side > 4 && box.width < w * 0.8 && !el.closest('.ap-tabs'))
+        add(
+          'safe',
+          el,
+          `${label} is ${Math.round(side)} pt into ${area.left ? 'the rounded side of the screen' : 'the side with the camera and the status bar'}.`,
+          box,
+        );
     }
   }
+  if (bent)
+    for (const { el, name, kind, box } of controls) {
+      const [from, to, middle] = across;
+      // Apple's diagram has about 27 pt for the hinge. Rows may cross it.
+      if (box[to] - box[from] < middle && box[from] < middle + 13 && box[to] > middle - 13)
+        add(
+          'fold',
+          el,
+          `${quote(name || kind)} lies on the fold, where it is hard to see and to press.`,
+          box,
+        );
+    }
   // A tab bar floats over the screen by design.
   for (const [i, a] of controls.entries())
     for (const b of controls.slice(i + 1)) {

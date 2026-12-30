@@ -4,20 +4,37 @@ The **Tools** button above the phone in the [view browser](../../VIEWS.md) opens
 
 ## Device
 
-Change the iPhone, appearance, text size, orientation, language and Reduce Motion while the app runs. The choices go into the page's address, so a copied link opens the phone the same way:
+Change the iPhone and its settings while the app runs. The choices go into the page's address, so a copied link opens the phone the same way:
 
 `AppPath-Views.html?scheme=dark&text=AXL&motion=reduce&turn=landscape#maps`
 
 - Text sizes are the twelve of iOS, from `XS` to `AXXXXL`. PGMaps scales its text by React Native's figure for each. TCGer's Swift code gets the size itself and chooses its own layout. Titles in navigation bars and tab bars keep their size, as on an iPhone.
 - [settings.js](controls/settings.js) answers the app's media queries and rewrites the same conditions in its style sheets. The browser's own preference applies wherever the panel says Automatic.
-- The phones are the iPhone SE, 16e, 17 Pro, Air and 17 Pro Max. Their [sizes, safe areas and corners](views/devices.js) are the ones that Apple's iOS 26 Simulator reports, as recorded by [SwiftPeek](https://github.com/Michalogene/swiftpeek/tree/b3a1a25cb3a85c612447811d5911afc0b3e45dc2/fixtures/conformance). TCGer's tab bar follows the same record.
+- The phones run from the iPhone 14 to the 18 Pro Max, with the Air, the SE and the [iPhone Duo](#iphone-duo). Their [sizes, safe areas and corners](views/devices.js) come from Apple's iOS 26 Simulator, as recorded by [SwiftPeek](https://github.com/Michalogene/swiftpeek/tree/b3a1a25cb3a85c612447811d5911afc0b3e45dc2/fixtures/conformance), where it has them. The rest are Apple's published sizes. The 18 Pro and 18 Pro Max use the safe areas of the 17 Pro and 17 Pro Max. TCGer's tab bar follows the same record.
 - **Language and region** changes dates, numbers and, for Arabic and Hebrew, the direction of the layout. The apps are written in English, so their words stay. The last choice turns the layout around without another language. The app starts again, as on an iPhone. The compiled TCGer screens and PGMaps' tab bar keep their direction.
-- **Fixed clock** starts each view at 9:41 on June 9, 2026 and runs on from there, so two pictures of one screen match.
-- A phone opened on its own takes `ap-device`, `ap-scheme`, `ap-text`, `ap-motion`, `ap-locale`, `ap-clock` and `ap-offline`.
+- **Time zone** changes what `Date` and `Intl` tell the app, and starts it again. The compiled TCGer screens use sample dates and don't react.
+- **Clean status bar** starts each view at 9:41 on June 9, 2026 and runs on from there, so two pictures of one screen match.
+- **Show borders** outlines every element, and in TCGer every control.
+- A phone opened on its own takes the same settings with `ap-` in front, such as `ap-device=17e` or `ap-contrast=more`.
+
+These show what the setting is for, but are estimates:
+
+- **Liquid Glass, Tinted** and its opacity. Apple doesn't publish the strength of its tint.
+- **Increase Contrast** and **Reduce Transparency** answer the app's media queries and change AppPath's own bars and glass. An iPhone also changes the system colours that TCGer uses. The compiled screens don't.
+- **Colour filters** use the published figures of [Machado, Oliveira and Fernandes](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html) to show what a person with that colour vision sees. The filters of iOS do the reverse: they shift colours to help that person.
+
+### iPhone Duo
+
+**Hinge** opens and closes the phone. The app keeps running and moves between the cover screen, 466 × 678 points, and the inside screen, 951 × 669. **Play folding** repeats the movement. **Lay it flat** shows a partly open phone from straight ahead with the area of the fold marked.
+
+- The sizes, the camera, the status area and the tab bar at the side are measured from a recording of iOS 27.1 and from [Apple's design guidelines](https://developer.apple.com/design/human-interface-guidelines/). The area kept clear at the top of the inside screen when it is held upright is assumed. The screens change over at 90°. In the recording the inside screen lit up at about 97°.
+- TCGer's tab bar is the system's, so it stands at the side. PGMaps builds its own, which stays at the bottom, as Apple describes for custom bars.
+- On a real Duo, toolbar buttons move to the side too. Here they stay on top.
+- The phone is [drawn as a flat picture](views/fold.js) with the app live inside it. The idea of blurring and shading the half that moves is from [iphone-duo](https://github.com/chuspeeism/iphone-duo) (MIT). None of its code, model or pictures are used.
 
 ## Side by side
 
-**Compare side by side** opens one view in up to six phones, each with one setting changed: `lab/variants/?view=maps&set=light,dark,XXXL`. What you tap, scroll or type on one phone is repeated on the others. Turn that off to use each alone.
+**Compare side by side** opens one view in up to six phones, each with one setting changed: `lab/variants/?view=maps&set=light,dark,XXXL`. What you tap, scroll or type on one phone is repeated on the others. Turn that off to use each alone. The iPhone Duo is there closed, partly open and open.
 
 ## Checks
 
@@ -48,9 +65,15 @@ Change the iPhone, appearance, text size, orientation, language and Reduce Motio
 - Swift keeps no such record. For TCGer the panel looks up the words of the control in [an index of the Swift sources](views/swift-index.js) and lists the best matches. Run `npm run build:swift-words` after changing the pinned app.
 - The code is loaded from GitHub only when you open a result.
 
+## Send
+
+- **Location** tells the app it is at UNBC, at one of the other places or at a point you type, or that it may not know. PGMaps asks for it. TCGer doesn't.
+- **Open link** hands the app a link as iOS does. PGMaps opens `pgmaps-field://map/transit` and its other maps. TCGer has no code that opens links.
+- **Push notification** draws a banner as iOS would. Tap it to open its link. Neither app sends notifications yet, so this is only a picture of one.
+
 ## Network
 
-The list has every request the app makes to another server through `fetch`, `XMLHttpRequest`, images and its workers, with the status, time and size where the server gives one. It stays in the page and is not saved. **Offline** cuts those requests off and tells the app it has no connection. AppPath's own files keep working, as an installed app's would.
+The list has every request the app makes to another server through `fetch`, `XMLHttpRequest`, images and its workers, with the status, time and size where the server gives one. It stays in the page and is not saved. **Offline** cuts those requests off and tells the app it has no connection. AppPath's own files keep working, as an installed app's would. **Slow connection** makes each of them wait 1.5 seconds more.
 
 It does not cover frames from other sites, web sockets, video or images named in a style sheet. TCGer's sample asks for nothing.
 

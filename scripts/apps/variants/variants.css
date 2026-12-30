@@ -137,6 +137,40 @@ figcaption span {
     0 0 0 6px #5d6968,
     0 14px 34px #132e2b2b;
 }
+figure[data-folds] {
+  width: calc(var(--body-w) * var(--scale) * 1px);
+}
+figure[data-folds] .frame {
+  position: relative;
+  width: calc(var(--phone-w) * var(--scale) * 1px);
+  margin: calc(var(--body-y) * var(--scale) * 1px) 0 0 calc(var(--body-x) * var(--scale) * 1px);
+  margin-bottom: calc((var(--body-h) - var(--body-y) - var(--phone-h)) * var(--scale) * 1px);
+  border-radius: 0;
+  box-shadow: none;
+}
+figure[data-folds] .device {
+  border-radius: 0;
+  background: #000;
+}
+.fold-body {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.fold-body path {
+  fill: #101718;
+  stroke: #5d6968;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.fold-body .fold-spine {
+  fill: #5d6968;
+}
+.fold-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 iframe {
   display: block;
   width: calc(var(--phone-w) * 1px);
