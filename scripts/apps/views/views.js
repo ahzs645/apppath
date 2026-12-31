@@ -271,7 +271,11 @@ function fit() {
   const below = $('phone-bar').clientHeight + 18;
   stage.style.setProperty('--below', below + 'px');
   stage.style.setProperty('--under', stage.clientHeight - above() + 'px');
-  const whole = slot ? [slot.width, slot.height] : [beside(), above() - below];
+  // What says that the last commit is on the phone is above it.
+  const bar = $('code-bar');
+  const over = !slot && bar && !bar.hidden ? bar.offsetHeight + 14 : 0;
+  stage.style.setProperty('--over', over + 'px');
+  const whole = slot ? [slot.width, slot.height] : [beside(), above() - below - over];
   const room = slot ? [slot.width - 8, slot.height - 8] : [whole[0] - 36, whole[1] - 40];
   let scale = Math.max(0.1, Math.min(1, room[0] / width, room[1] / height)),
     x = 0,
@@ -293,7 +297,7 @@ function fit() {
   } else fold.remove();
   const placed = model.screens || slot;
   device.style.left = placed ? left + (whole[0] - width * scale) / 2 + x + 'px' : '';
-  device.style.top = placed ? top + (whole[1] - height * scale) / 2 + y + 'px' : '';
+  device.style.top = placed ? top + over + (whole[1] - height * scale) / 2 + y + 'px' : '';
   stage.style.setProperty('--w', width * scale + 'px');
   stage.style.setProperty('--h', height * scale + 'px');
   stage.style.setProperty('--phone-w', width + 'px');
@@ -774,6 +778,20 @@ addEventListener('apppath-versions', ({ detail }) => {
     );
   } else versionsChanged(detail.added);
   if (detail.problems?.length) tell(detail.problems.join(' '), 9000);
+});
+
+// On your own computer: your files or the last commit is on the phone, or one of
+// them has changed. See workspace/client.js.
+addEventListener('apppath-code', ({ detail }) => {
+  fit();
+  if (selected) details.draw();
+  if (detail.switched && selected) {
+    if (!appPathWorkspace.isLive(selected))
+      return tell('This screen is a build of an older commit. It is the same either way.', 6000);
+    // The app starts again and goes back to this screen by your taps.
+    live.iframe?.appPathReload?.();
+  }
+  if (detail.say) tell(detail.say, 7000, detail.label, detail.act);
 });
 
 function showMenu(open) {
@@ -1336,6 +1354,7 @@ document.addEventListener('keydown', (e) => {
       map: () => showBoard(!board.on),
       tab: (key) => panel.pick(Number(key)),
       keys: () => preferences.open('keys'),
+      code: () => globalThis.appPathWorkspace?.turn(),
     },
   });
   // Otherwise Firefox opens its own search for a slash.

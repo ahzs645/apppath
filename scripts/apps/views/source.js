@@ -118,8 +118,13 @@ function fromInstant(view, x, y) {
     }
   );
 }
-export const sourceAt = (view, x, y) =>
-  (view.appPathInstant ? fromInstant : view.appPathSource ? fromReact : fromSwift)(view, x, y);
+export function sourceAt(view, x, y) {
+  const found = (view.appPathInstant ? fromInstant : view.appPathSource ? fromReact : fromSwift)(view, x, y);
+  // Its lines are those of the last commit, not of the file as it is now.
+  if (found && new URLSearchParams(view.location.search).get('ap-code') === 'commit')
+    found.version = 'commit';
+  return found;
+}
 
 export async function describePlace(place, app, version) {
   pins ||= await load('sources.json');
@@ -133,7 +138,8 @@ export async function describePlace(place, app, version) {
     from = pins.apppath;
     file = path.slice(8);
   }
-  if (version && root === 'tcger') from = { ...from, sha: version };
+  const committed = version === 'commit';
+  if (version && !committed && root === 'tcger') from = { ...from, sha: version };
   const nested = pins.nested.find(({ folder }) => root === 'pgmaps' && file.startsWith(folder));
   if (nested) {
     file = file.slice(nested.folder.length);
@@ -141,15 +147,19 @@ export async function describePlace(place, app, version) {
   }
   const local = pins.local?.roots[root];
   // The computer that runs the hot reload server has the file itself.
-  const live = local && (root === 'apppath' || pins.local.live.includes(id)) && !nested;
+  const live = local && (root === 'apppath' || pins.local.live.includes(id));
+  const { pushed, commit, repo } = globalThis.appPathWorkspace?.source || {};
+  const asked = new URLSearchParams({ app: id, path, ...(committed && { 'ap-code': 'commit' }) });
   return {
     name: file,
     line: Number(line),
     href: live
-      ? `${pins.local.editor}://file${encodeURI(local + '/' + file)}:${line}`
+      ? committed && pushed && repo && !nested && root !== 'apppath'
+        ? `https://github.com/${repo}/blob/${commit}/${encodeURI(file)}#L${line}`
+        : `${pins.local.editor}://file${encodeURI(local + '/' + (root === 'apppath' ? file : path))}:${line}`
       : `https://github.com/${from.repo}/blob/${from.sha}/${encodeURI(file)}#L${line}`,
     text: live
-      ? './lab/hot/source?' + new URLSearchParams({ app: id, path })
+      ? './lab/hot/source?' + asked
       : `https://raw.githubusercontent.com/${from.repo}/${from.sha}/${encodeURI(file)}`,
     live,
   };

@@ -27,6 +27,7 @@ import { checkout } from '../checkout.js';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
 import { localSource, pageName, swiftFiles } from '../instant/pack.js';
 import { runFiles } from '../run/files.js';
+import { committedFiles, followCode, moveTo } from '../workspace/code.js';
 import { workspaceAt } from '../workspace/workspace.js';
 import { serveWorkspace } from '../workspace/serve.js';
 import { asScript, createModules } from './modules.js';
@@ -94,6 +95,13 @@ const digest = (path) => {
     return undefined;
   }
 };
+const leaving = new Map();
+function gone(file) {
+  if (existsSync(file) || !digests.get(file)) return;
+  digests.set(file, undefined);
+  for (const call of watching.get(file) || []) call(file);
+  if (!watching.has(file)) instantChanged(file);
+}
 function observe(paths, changed) {
   for (const path of paths) {
     if (!watching.has(path)) {
@@ -113,7 +121,13 @@ function observe(paths, changed) {
         file,
         setTimeout(() => {
           const next = digest(file);
-          if (next === undefined || next === digests.get(file)) return;
+          if (next === digests.get(file)) return;
+          // An editor can take a file away for a moment to put the new one there.
+          if (next === undefined && !file.endsWith('~')) {
+            clearTimeout(leaving.get(file));
+            leaving.set(file, setTimeout(gone, 400, file));
+            return;
+          }
           digests.set(file, next);
           for (const call of watching.get(file) || []) call(file);
           if (!watching.has(file)) instantChanged(file);
@@ -124,6 +138,116 @@ function observe(paths, changed) {
     });
   }
 }
+
+// What is committed and what is not, for each checkout. Git is only read.
+const codes = new Map();
+const checkouts = new Map();
+let commitVersion = 0;
+for (const name of new Set(values.app)) {
+  const root = checkout(name);
+  if (!existsSync(root)) continue;
+  const follow = followCode(root, {
+    changed(now, { moved }) {
+      if (moved) {
+        commits.delete(name);
+        commitVersion++;
+        say(name, 'is at', now.commit?.slice(0, 7), now.title);
+        for (const app of name === 'tcger' ? ['tcger', 'instant'] : [name])
+          tell({ type: 'reload', app: app + '@commit', version: commitVersion, names: ['a new commit'] });
+      }
+      tell({ type: 'code', app: 'versions', name });
+    },
+  });
+  codes.set(name, follow);
+  checkouts.set(follow.root, name);
+}
+process.on('exit', () => codes.forEach((code) => code.close()));
+// Files that no phone is made of are not watched. They are only in the list.
+setInterval(() => {
+  if ([...clients].some(({ app }) => app === 'versions')) for (const code of codes.values()) code.refresh();
+}, 8000).unref();
+
+// The app as the last commit has it. It is built when somebody first looks, and
+// again after a commit.
+const commits = new Map();
+const commitPaths = new Map();
+async function buildCommit(name) {
+  const began = Date.now();
+  const code = codes.get(name);
+  for (let turn = 1; ; turn++) {
+    const { folder, commit, state } = await code.committed();
+    const modules = createModules(name + '-web', { at: folder, home: moveTo(code.root, folder) });
+    const parts = await modules.make([modules.entry]);
+    // What had not changed was read from the checkout. A save meanwhile spoils it.
+    const now = await code.refresh();
+    if ((now.commit !== commit || now.state !== state) && turn < 4) continue;
+    for (const [file, bytes] of modules.files) {
+      const path = `lab/${name}-web/${file}`;
+      if (!memory.has(path)) memory.set(path, bytes);
+    }
+    const back = moveTo(folder, code.root);
+    commitPaths.set(name, new Set(modules.paths().map(back)));
+    say(name, 'last commit', commit.slice(0, 7), Date.now() - began + ' ms');
+    return asScript(parts) + `\nwindow.appPathHot.start(${JSON.stringify(modules.entry)});`;
+  }
+}
+function commitScript(name) {
+  if (!commits.has(name)) {
+    const made = buildCommit(name);
+    commits.set(name, made);
+    made.catch(() => commits.get(name) === made && commits.delete(name));
+  }
+  return commits.get(name);
+}
+// The files that the commit has otherwise, as they are at this moment.
+async function commitFiles(name) {
+  const code = codes.get(name);
+  const now = await code.refresh();
+  if (!now.commit) throw Error('This folder has no commit yet.');
+  return committedFiles(code.root, now);
+}
+// For each file that is not committed: whether the phone shows it.
+const needsStart =
+  /(?:^|\/)(?:package\.json|package-lock\.json|pnpm-lock\.yaml|tsconfig\.json|app\.json|app\.config\.\w+)$/;
+function onPhone(name) {
+  const code = codes.get(name);
+  const app = apps.get(name);
+  const used = new Set(app?.modules.paths());
+  return ({ path, state }) => {
+    const file = join(code.root, path);
+    if (app?.pending.has(file)) return 'behind';
+    if (used.has(file)) return 'yes';
+    if (instant && name === 'tcger' && pageName(join(checkout('tcger'), path))) return 'yes';
+    return needsStart.test(path) && state !== 'new' ? 'start' : 'no';
+  };
+}
+/** What the viewer and the agent are told about the code. */
+function codeFor(name) {
+  const code = codes.get(name);
+  if (!code) return undefined;
+  const { files, ...about } = code.now;
+  const shown = onPhone(name);
+  const all = files.map((file) => ({
+    path: file.path,
+    state: file.state,
+    staged: !!file.staged,
+    unstaged: !!file.unstaged,
+    ...(file.from && { from: file.from }),
+    ...(file.in && { in: file.in }),
+    phone: shown(file),
+  }));
+  const count = (test) => all.filter(({ phone }) => test.includes(phone)).length;
+  return {
+    ...about,
+    count: all.length,
+    phone: count(['yes', 'behind']),
+    behind: count(['behind']),
+    start: count(['start']),
+    // Those on the phone first. A list of thousands helps nobody.
+    files: all.sort((a, b) => rank(a) - rank(b)).slice(0, 200),
+  };
+}
+const rank = ({ phone }) => ['behind', 'yes', 'start', 'no'].indexOf(phone);
 
 const apps = new Map();
 const warnings = ({ modules }) =>
@@ -159,6 +283,8 @@ async function start(name) {
   async function rebuilt() {
     building++;
     try {
+      // Another branch writes many files. They become one update.
+      await codes.get(name)?.quiet();
       await rebuild();
     } finally {
       building--;
@@ -167,13 +293,28 @@ async function start(name) {
   async function rebuild() {
     // A file that did not compile stays here until it does.
     const paths = [...app.pending];
-    const ids = paths.flatMap(modules.from);
-    if (!ids.length) return app.error ? undefined : app.pending.clear();
+    const removed = paths.filter((path) => !existsSync(path));
+    // Nothing imports the app's first file, so that one is built to say so.
+    const lost = removed.flatMap(modules.from).filter((id) => id !== modules.entry);
+    // What imported a removed file has to do without it, or says that it cannot.
+    const importers = [...app.made.keys()].filter((id) =>
+      lost.some((other) => app.made.get(id).includes(`"${other}"`)),
+    );
+    const ids = [...new Set([...paths.flatMap(modules.from), ...importers])].filter(
+      (id) => !lost.includes(id),
+    );
+    if (!ids.length) {
+      if (!app.error) app.pending.clear();
+      codes.get(name)?.soon();
+      return;
+    }
     const began = Date.now();
     try {
       const next = await modules.make(ids);
       app.pending.clear();
       app.error = null;
+      for (const id of lost) app.made.delete(id);
+      for (const path of removed) modules.forget(path);
       for (const [id, code] of next) app.made.set(id, code);
       for (const [file, bytes] of modules.files) memory.set(`lab/${name}-web/${file}`, bytes);
       publish();
@@ -184,6 +325,7 @@ async function start(name) {
       say(name, names.join(', '), Date.now() - began + ' ms');
       app.warn();
       tell({ type: 'update', app: name, version, ids, names });
+      codes.get(name)?.soon();
       observe(
         modules.paths().filter((path) => !path.includes('/node_modules/')),
         changed,
@@ -192,6 +334,8 @@ async function start(name) {
       app.error = explain(error);
       say(name, 'did not compile\n' + app.error);
       tell({ type: 'error', app: name, message: app.error });
+      codes.get(name)?.soon();
+      tell({ type: 'code', app: 'versions', name });
     }
   }
   observe(
@@ -248,18 +392,28 @@ const hostChanged = (path) => {
 
 // The instant preview reads the source itself, so it only needs the new text.
 const instant = existsSync(site + '/lab/instant/engine.wasm.gz') && values.app.includes('tcger');
+const redrawn = new Set();
 function instantChanged(path) {
-  const name = instant && pageName(path);
-  if (!name) return;
-  version++;
-  say('Swift', name.replace('TCGer/', ''), 'drawn from its source');
-  tell({
-    type: 'source',
-    app: 'instant',
-    version,
-    files: { [name]: readFileSync(path, 'utf8') },
-    names: [name],
-  });
+  if (!instant || !pageName(path)) {
+    for (const [root, name] of checkouts) if (path.startsWith(root)) codes.get(name).soon();
+    return;
+  }
+  redrawn.add(path);
+  if (redrawn.size > 1) return;
+  building++;
+  // Files that change together, as with another branch, are drawn together.
+  setTimeout(async () => {
+    await codes.get('tcger')?.quiet();
+    const files = {};
+    for (const file of redrawn) files[pageName(file)] = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    redrawn.clear();
+    building--;
+    version++;
+    const names = Object.keys(files);
+    say('Swift', names.map((name) => name.replace('TCGer/', '')).join(', '), 'drawn from its source');
+    tell({ type: 'source', app: 'instant', version, files, names });
+    codes.get('tcger')?.soon();
+  }, 30);
 }
 
 // A coding agent can leave versions of a screen here for the viewer to show.
@@ -397,9 +551,15 @@ const fromFiles = Object.entries(phones)
     app === 'instant' ? instant : app === 'swift' ? values.swift : values.app.includes(app),
   )
   .map(([folder]) => folder);
+// The same phones can show the last commit. A compiled Swift app cannot, because
+// that would compile the whole app a second time.
+const ofCommits = fromFiles.filter((folder) => folder !== 'lab/tcger-ios/');
 const space =
   workspace &&
   serveWorkspace(workspace, {
+    commits: ofCommits,
+    editor: values.editor,
+    code: () => codeFor(values.app[0]),
     live: fromFiles,
     flows: () => readFileSync(resolve(site, 'lab/board/flows.txt'), 'utf8'),
   });
@@ -431,9 +591,14 @@ const server = createServer((request, response) => {
     const item = { response, app: url.searchParams.get('app') };
     clients.add(item);
     request.on('close', () => clients.delete(item));
+    const ofCommit = item.app?.endsWith('@commit');
     response.write(
       'data: ' +
-        JSON.stringify({ type: 'hello', version, error: apps.get(item.app)?.error || undefined }) +
+        JSON.stringify({
+          type: 'hello',
+          version: ofCommit ? commitVersion : version,
+          error: apps.get(item.app)?.error || undefined,
+        }) +
         '\n\n',
     );
     return;
@@ -447,6 +612,8 @@ const server = createServer((request, response) => {
         errors: Object.fromEntries(failed),
         warnings: [...apps.values()].flatMap(warnings),
         live: fromFiles,
+        commits: ofCommits,
+        code: Object.fromEntries([...codes.keys()].map((name) => [name, codeFor(name)])),
         // Viewers that a person has open. An agent's own does not listen.
         people: [...clients].filter(({ app }) => app === 'versions').length,
       }),
@@ -468,6 +635,23 @@ const server = createServer((request, response) => {
     const asked = url.searchParams.get('path');
     const swiftFile =
       instant && swiftFiles().find((name) => 'mobile-apps/ios/TCGer/' + pageName(name) === asked);
+    const past = url.searchParams.get('ap-code') === 'commit' && url.searchParams.get('app');
+    if (past && codes.has(past) && asked) {
+      const file = join(codes.get(past).root, asked);
+      // Only what is in the app. Other files of the checkout are nobody's business.
+      if (
+        !commitPaths.get(past)?.has(file) &&
+        !(instant && past === 'tcger' && pageName(join(checkout(past), asked)))
+      )
+        return send('Not found', 'text/plain', 404);
+      return commitFiles(past).then(
+        (files) =>
+          files.get(asked) === null
+            ? send('Not found', 'text/plain', 404)
+            : send(files.get(asked)?.content || readFileSync(file), 'text/plain; charset=utf-8'),
+        () => send('Not found', 'text/plain', 404),
+      );
+    }
     if (swiftFile) return send(readFileSync(swiftFile), 'text/plain; charset=utf-8');
     // Only files that the running apps are made of.
     const app = apps.get(url.searchParams.get('app'));
@@ -479,7 +663,22 @@ const server = createServer((request, response) => {
       : send('Not found', 'text/plain', 404);
   }
   if (path === '' || path.endsWith('/')) path += 'index.html';
+  const ofCommit = url.searchParams.get('ap-code') === 'commit';
+  if (ofCommit && path === 'lab/instant/source.json')
+    return commitFiles('tcger').then(
+      (files) => send(localSource(files), types['.json']),
+      (error) => send(explain(error), 'text/plain', 500),
+    );
   if (instant && path === 'lab/instant/source.json') return send(localSource(), types['.json']);
+  const built = ofCommit && path.match(/^lab\/(tcger|pgmaps)-web\/bundle\.js$/)?.[1];
+  if (built && codes.has(built))
+    return commitScript(built).then(
+      (script) => send(script, types['.js']),
+      (error) => {
+        const text = 'The last commit cannot be shown.\n' + explain(error);
+        send(`window.appPathHotSay(${JSON.stringify(text)}, 'error');`, types['.js']);
+      },
+    );
   let body = memory.get(path);
   if (body === undefined) {
     const file = resolve(site, path);
@@ -492,9 +691,18 @@ const server = createServer((request, response) => {
       .toString()
       .replace('</head>', '<script type="module" src="/lab/hot/versions.js"></script>\n</head>');
   if (path === 'AppPath-Views.html' && space) body = space.page(body);
+  // Side by side can have your files and the last commit.
+  if (path === 'lab/variants/index.html') {
+    const at = Object.fromEntries([...codes].map(([name, { now }]) => [name, now.commit?.slice(0, 7)]));
+    const about = JSON.stringify({ at, folders: ofCommits });
+    body = body
+      .toString()
+      .replace('<head>', () => `<head>\n<script>globalThis.appPathCode=${about}</script>`);
+  }
   const app = path.endsWith('index.html') && phones[path.slice(0, -10)];
   if (app) {
-    const tag = `<script src="/lab/hot/client.js" data-app="${app}" data-version="${version}"></script>`;
+    const old = ofCommit && ofCommits.some((folder) => path.startsWith(folder));
+    const tag = `<script src="/lab/hot/client.js" data-app="${app + (old ? '@commit' : '')}" data-version="${old ? commitVersion : version}"></script>${old ? '<script>window.appPathBundle = "bundle.js?ap-code=commit"</script>' : ''}`;
     // Ahead of the scripts which start the app.
     const html = body.toString();
     body = html.includes('<body>')
@@ -528,6 +736,7 @@ const server = createServer((request, response) => {
   send(body, types[extname(path)] || 'application/octet-stream');
 });
 
+await Promise.all([...codes.values()].map(({ ready }) => ready));
 const [hostFiles] = await Promise.all([host(), ...values.app.map(start)]);
 observe(hostFiles, hostChanged);
 if (instant) observe(swiftFiles(), instantChanged);

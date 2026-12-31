@@ -162,6 +162,9 @@ export function phoneAddress(row, settings, renderer, base = location.href) {
   if (renderer === 'skia') url.searchParams.set('ap-renderer', 'skia');
   const seen = { ...settings, ...Object.fromEntries(held.map((key) => [key, usual[key]])) };
   writeSettings(url.searchParams, seen, 'ap-');
+  // On your own computer the last commit can be on the phone instead of your files.
+  if (row.code === 'commit' || globalThis.appPathWorkspace?.shows?.(row) === 'commit')
+    url.searchParams.set('ap-code', 'commit');
   return url.href;
 }
 export function phoneSize({ turn, device, hinge = usual.hinge }) {

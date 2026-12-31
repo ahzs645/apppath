@@ -9,7 +9,7 @@ try {
   await init(kind === 'pgmaps' ? await AppPathDevice.swiftOptions?.('PGMaps') : undefined);
   if (window.appPathUIKit?.name !== 'UIKitWeb') throw Error('UIKitWeb failed to initialize');
   await import('./uikit.js');
-  await import(new URL('bundle.js', window.mobileBase));
+  await import(new URL(window.appPathBundle || 'bundle.js', window.mobileBase));
   if(kind==='pgmaps'&&new URL(location.href).searchParams.has('ap-view')){
     await import('../views/open-panel.js').catch(()=>{
       document.documentElement.dataset.shortcut='manual';

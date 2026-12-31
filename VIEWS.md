@@ -34,26 +34,27 @@ One panel stands on the right. The strip at the edge chooses what it shows, and 
 
 **Settings** has what belongs to AppPath and not to one phone: light or dark, what comes first, taps and haptics, the notes and other things that are kept in this browser, and your agent. They stay in this browser.
 
-| Key       | What it does            |
-| --------- | ----------------------- |
-| `J` `→`   | Next view               |
-| `K` `←`   | Previous view           |
-| `/`       | Search                  |
-| `L`       | Reload the view         |
-| `M`       | Map or phone            |
-| `F` `Esc` | Show the whole map      |
-| `+` `=`   | Zoom in                 |
-| `-`       | Zoom out                |
-| `P`       | Take a picture          |
-| `N`       | Draw on the screen      |
-| `R`       | Record, or stop         |
-| `T`       | Turn the phone          |
-| `D`       | Dark appearance         |
-| `H`       | First screen of the app |
-| `I`       | Show or hide the panel  |
-| `1–8`     | A tab of the panel      |
-| `,`       | Settings                |
-| `?`       | These keys              |
+| Key       | What it does                                       |
+| --------- | -------------------------------------------------- |
+| `J` `→`   | Next view                                          |
+| `K` `←`   | Previous view                                      |
+| `/`       | Search                                             |
+| `L`       | Reload the view                                    |
+| `M`       | Map or phone                                       |
+| `F` `Esc` | Show the whole map                                 |
+| `+` `=`   | Zoom in                                            |
+| `-`       | Zoom out                                           |
+| `P`       | Take a picture                                     |
+| `N`       | Draw on the screen                                 |
+| `R`       | Record, or stop                                    |
+| `T`       | Turn the phone                                     |
+| `C`       | Your files or the last commit, with `apppath open` |
+| `D`       | Dark appearance                                    |
+| `H`       | First screen of the app                            |
+| `I`       | Show or hide the panel                             |
+| `1–8`     | A tab of the panel                                 |
+| `,`       | Settings                                           |
+| `?`       | These keys                                         |
 
 [keys.js](scripts/apps/views/keys.js) has the one list that the page, the buttons' names, Settings and this table follow. The keys rest while you type or have a window open.
 

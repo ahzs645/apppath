@@ -50,6 +50,9 @@ async function read(first) {
 if (!globalThis.appPathAgent) {
   await read(true);
   new EventSource('/lab/hot/events?app=versions').onmessage = ({ data }) => {
-    if (JSON.parse(data).type === 'versions') read();
+    const { type } = JSON.parse(data);
+    if (type === 'versions') read();
+    // A save, a commit or another branch.
+    if (type === 'code') dispatchEvent(new Event('apppath-code-changed'));
   };
 }
