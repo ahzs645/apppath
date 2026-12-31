@@ -1,0 +1,440 @@
+/* The colours are the viewer's, from theme.css. */
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+input,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+a,
+summary {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button {
+  border: 0;
+  background: none;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+a {
+  color: var(--tint);
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tint) 60%, transparent);
+  outline-offset: 1px;
+}
+small,
+#hint,
+#ways p {
+  font-size: 12px;
+  color: var(--muted);
+}
+h2,
+h3 {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* The list on the left */
+#side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 14px 14px max(14px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+}
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+h1 {
+  font-size: 17px;
+  font-weight: 670;
+  letter-spacing: -0.3px;
+}
+#back {
+  font-weight: 500;
+}
+#open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+#open label {
+  font-weight: 600;
+}
+.line {
+  display: flex;
+  gap: 6px;
+}
+input,
+select {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+}
+#link {
+  flex: 1;
+}
+.main,
+.tool {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 570;
+  white-space: nowrap;
+}
+.main {
+  background: var(--tint);
+  color: var(--on-tint);
+}
+.tool {
+  background: var(--fill);
+}
+.tool:hover:enabled {
+  background: var(--fill-2);
+}
+.plain {
+  padding: 4px 0;
+  color: var(--tint);
+  font-size: 12px;
+  font-weight: 500;
+}
+#state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+#state[data-wrong] #said {
+  font-weight: 570;
+}
+#ways {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+#ways:empty {
+  display: none;
+}
+#progress {
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--fill);
+}
+#progress i {
+  display: block;
+  height: 100%;
+  background: var(--tint);
+}
+.rows {
+  width: 100%;
+}
+.row,
+#recent a,
+#tries a {
+  display: grid;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.row:hover,
+#recent a:hover,
+#tries a:hover {
+  background: var(--fill);
+}
+#recent li {
+  display: flex;
+  align-items: center;
+}
+#recent a,
+#tries a {
+  margin-left: -8px;
+}
+#recent li a {
+  flex: 1;
+}
+#recent li button {
+  min-width: 32px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+}
+#found {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.title h2 {
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.title .tool {
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.apps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.apps select {
+  flex: 1;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 12px;
+  font-size: 12px;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  overflow-wrap: anywhere;
+}
+details {
+  font-size: 12px;
+}
+summary {
+  font-weight: 570;
+}
+details ul {
+  display: grid;
+  gap: 5px;
+  padding: 7px 0 0 18px;
+  list-style: disc;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+#screens h3 {
+  padding: 10px 8px 4px;
+}
+#screens h3:first-child {
+  padding-top: 0;
+}
+#screens a {
+  display: block;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#screens a:hover {
+  background: var(--fill);
+}
+#screens [aria-current] {
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+/* The phone */
+#stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 24px;
+  overflow: auto;
+}
+#bar,
+#below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+#bar {
+  flex-wrap: nowrap;
+}
+#bar select {
+  max-width: 260px;
+}
+#bar .tool {
+  min-width: 34px;
+  padding: 0;
+  font-size: 17px;
+}
+#device {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+#device[data-on] {
+  width: calc(var(--w) * var(--scale));
+  height: calc(var(--h) * var(--scale));
+  border-radius: calc(var(--corner) * var(--scale));
+  overflow: hidden;
+  isolation: isolate;
+  margin: 6px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 4px #101012,
+    0 0 0 5.5px #6e6e73,
+    var(--lift);
+}
+#empty {
+  color: var(--muted);
+}
+iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  border: 0;
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+  color-scheme: normal;
+}
+.choice {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--fill);
+}
+.choice button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.choice [aria-pressed='true'] {
+  background: var(--picked);
+  box-shadow: 0 1px 3px #0000002e;
+  font-weight: 600;
+}
+#gaps {
+  max-width: 460px;
+  color: var(--muted);
+}
+#gaps ul {
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+@media (pointer: coarse) {
+  .tool,
+  .main,
+  .choice button,
+  #side .plain,
+  input,
+  select {
+    min-height: 44px;
+  }
+  .choice button {
+    min-height: 40px;
+  }
+  .title .tool {
+    min-height: 40px;
+  }
+  #bar .tool,
+  #recent li button {
+    min-width: 44px;
+  }
+  .row,
+  #screens a,
+  #recent a,
+  #tries a,
+  summary {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 750px) {
+  body {
+    display: block;
+    height: auto;
+    overflow: auto;
+  }
+  #side {
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  /* The menu over the phone has the same screens. */
+  #screens {
+    display: none;
+  }
+  #stage {
+    padding: 16px 12px max(24px, env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+  #bar {
+    width: 100%;
+  }
+  #bar select {
+    flex: 1;
+    max-width: none;
+  }
+  /* Safari zooms into smaller fields. */
+  input,
+  select {
+    font-size: 16px;
+  }
+}

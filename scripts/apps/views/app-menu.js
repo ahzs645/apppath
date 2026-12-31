@@ -29,6 +29,8 @@ const systems = { TCGer: { iOS: 'TCGer', Android: 'Android' } };
 const phones = ['iPhone'];
 const appOf = (rows) =>
   Object.keys(systems).find((app) => Object.values(systems[app]).includes(rows)) || rows;
+/** The tree of an app is a workflow, and its button says App tree. So does all that you read. */
+export const sayGroup = (name) => (name === 'Workflow: App map' ? 'App tree' : name);
 // The same screen on the other system. Screens with one title need no row.
 const twins = [
   ['uikit-home', 'android-home'],
@@ -98,7 +100,7 @@ export function createAppMenu(choose) {
     if (target.value && target.value !== here) choose(target.value);
   };
   menu.onkeydown = (event) => {
-    const all = items();
+    const all = [...menu.querySelectorAll('button, a')];
     const at = all.indexOf(document.activeElement);
     const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
     if (next === undefined) return;
@@ -146,6 +148,10 @@ export function createAppMenu(choose) {
           'Whole phone',
           order.filter((app) => phones.includes(app)),
         ),
+        // The engine that draws it is there with the instant preview.
+        ...(rows.some(({ id }) => id.startsWith('instant-'))
+          ? [make('a', { href: './lab/github/', textContent: 'Open a GitHub link…' })]
+          : []),
       );
       // With one app there is nothing to choose.
       button.disabled = order.length < 2;

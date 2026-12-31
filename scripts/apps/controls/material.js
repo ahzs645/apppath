@@ -12,7 +12,21 @@ function svg(name, props) {
   return node;
 }
 
+// A bar that changes its width a pixel at a time, such as the scale of a map, would
+// need a new picture for each. One for every eight pixels is stretched to fit.
+const pictures = new Map();
 function optics(width, height, radius, kind) {
+  const drawn = width > 48 && kind !== 'lens' ? Math.round(width / 8) * 8 : width;
+  const key = [drawn, height, radius, kind].join('-');
+  let picture = pictures.get(key);
+  if (!picture) {
+    picture = drawOptics(drawn, height, radius, kind);
+    pictures.set(key, picture);
+    if (pictures.size > 96) pictures.delete(pictures.keys().next().value);
+  }
+  return drawn === width ? picture : { ...picture, width, preserveAspectRatio: 'none' };
+}
+function drawOptics(width, height, radius, kind) {
   const sheet = kind === 'sheet';
   const lens = kind === 'lens';
   // Sheets only need a displacement field along the rounded top edge.

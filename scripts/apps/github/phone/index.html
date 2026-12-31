@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The code of a repository is only read, never run as a script. This keeps
+         it so, and lets nothing leave to other addresses. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://data.jsdelivr.com; base-uri 'self'; form-action 'none'"
+    />
+    <!-- The instant preview looks for its engine beside its own page. -->
+    <base href="../../instant/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="data:," />
+    <title>App from GitHub</title>
+    <script type="module" src="../github/phone/phone.js"></script>
+  </head>
+  <body>
+    <div id="status" role="status">Reading the Swift source…</div>
+  </body>
+</html>

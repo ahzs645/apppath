@@ -102,6 +102,7 @@
     "build:instant": "bash scripts/apps/instant/build.sh && node scripts/apps/instant/pack.js",
     "build:android": "bash scripts/apps/android-ui/build.sh",
     "test:android": "node scripts/apps/test-android.js",
+    "test:github": "node --test scripts/apps/github/github.test.js && node scripts/apps/github/test-github.js",
     "test:instant": "node scripts/apps/test-instant.js",
     "test:runs": "node scripts/apps/test-runs.js",
     "test:agent": "node scripts/apps/test-agent.js",

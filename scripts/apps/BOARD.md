@@ -46,13 +46,13 @@ A workflow is a set of screens with an arrow for each step between them. Choose 
 
 - Press the name on a line, or the next screen. The live phone does that step without starting again.
 - Press the control in the app itself, and the board goes along with it.
-- Point at a screen to see every arrow to and from it. The other screens fade.
+- Point at a screen to see the ways to and from it. The other screens fade.
 - A state is a screen too, such as "No results". Lines can branch and come back.
 - A step that no longer works says so in its frame.
 
 [Open "Find a card" on the board](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#flow-tcger-find-a-card-home).
 
-The site has three workflows that a coding agent recorded by using the apps. **Workflow: App map** shows every screen that the [crawler](ATLAS.md) reached. The instant preview of TCGer has one of its own. States, such as a search sheet pulled higher, are left out to keep the map readable. If a screen is only reached through one, its arrow has both taps. A large map always shows the shortest way to each screen, and the other arrows of the screen that is live.
+The site has three workflows that a coding agent recorded by using the apps. **App tree** shows every screen that the [crawler](ATLAS.md) reached. The instant preview of TCGer has one of its own. States, such as a search sheet pulled higher, are left out to keep the map readable. If a screen is only reached through one, its arrow has both taps. A large map always shows the shortest way to each screen, and the other arrows of the screen that is live.
 
 ### Get workflows from your agent
 
@@ -79,7 +79,13 @@ The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter
 
 ## App tree
 
-**App tree** shows the screens of an app from the top down, each below the one that leads to it. A line starts at the control that opens the next screen, leaves through the nearer side of the phone and goes down the gap beside it. The controls of the open screen are lit. A dotted line goes back, and a purple one is yours. Every other way shows when you point at a screen.
+**App tree** shows the screens of an app from the top down, each below the one that leads to it.
+
+- **One line for many.** The ways on from a screen share a line that is thicker where it carries more, and gets thinner after each branch. Each large family of screens has a lane of its own at the edge.
+- **Names on demand.** Rest on a branch to see what is pressed there, and press it to go there. Zoomed out, a screen says its name when you point at it.
+- **Numbers.** Below the open screen is how many ways lead out and in. Press a number for the list. Pointing at a row draws that one line.
+- The controls of the open screen are lit. A dotted line goes back, and a purple one is yours.
+- For each line on its own, choose **Settings › General › Lines on the map › Each one**.
 
 ## Redline
 
@@ -89,7 +95,9 @@ Below that are the findings of all measured screens, by kind. A finding that is 
 
 ## Components
 
-**Components** shows the parts that an app is built from, each cut out of a real screen. Choose one to mark it wherever it is used, to see which screens have it and to open its code.
+**Components** shows the parts that an app is built from, each cut out of a real screen. Choose one to see it large in the panel on the right, with its code, the parts it uses and every screen that has it. The arrow keys, or the arrows in the panel, go through them. On the phone it is marked wherever it is used.
+
+Drag the edge of the list or of the panel to make it wider. The arrow keys work on the edge too, and a double click gives the usual width.
 
 PGMaps names its components itself. TCGer's come from the [instant Swift preview](INSTANT.md), because the compiled app does not say which component drew what. That preview joins a button with what is in it, so a component that is only used inside buttons is missing. The Android app has none.
 
@@ -184,16 +192,16 @@ npm run test:board
 
 The pictures are in `.sources/pictures`, which is not in the source branch. The site build copies them. A screen of the App map that has none yet shows the smaller picture that the crawler took. The browser never takes pictures of the train ride, because it is a whole game.
 
-| File                                                                                           | What it does                                  |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [board.js](board/board.js), [layout.js](board/layout.js)                                       | The sheet, its camera and where screens lie   |
-| [pictures.js](board/pictures.js)                                                               | The kept pictures                             |
-| [camera.js](board/camera.js), [capture.js](board/capture.js)                                   | Pictures taken in the browser                 |
-| [versions.js](board/versions.js), [panel.js](board/panel.js)                                   | An agent's versions and their panel           |
-| [flows.js](board/flows.js), [arrows.js](board/arrows.js), [flow-panel.js](board/flow-panel.js) | Workflows, their arrows and their panel       |
-| [inspect.js](board/inspect.js), [measure.js](board/measure.js), [parts.js](views/parts.js)     | Redline, components and links beside the list |
-| [links.js](board/links.js)                                                                     | Links as text                                 |
-| [notes.js](board/notes.js)                                                                     | Notes and pins                                |
-| [shoot.js](board/shoot.js), [pack.js](board/pack.js)                                           | The site's own pictures                       |
+| File                                                                                                                     | What it does                                  |
+| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| [board.js](board/board.js), [layout.js](board/layout.js)                                                                 | The sheet, its camera and where screens lie   |
+| [pictures.js](board/pictures.js)                                                                                         | The kept pictures                             |
+| [camera.js](board/camera.js), [capture.js](board/capture.js)                                                             | Pictures taken in the browser                 |
+| [versions.js](board/versions.js), [panel.js](board/panel.js)                                                             | An agent's versions and their panel           |
+| [flows.js](board/flows.js), [arrows.js](board/arrows.js), [ways.js](board/ways.js), [flow-panel.js](board/flow-panel.js) | Workflows, their arrows and their panel       |
+| [inspect.js](board/inspect.js), [measure.js](board/measure.js), [parts.js](views/parts.js)                               | Redline, components and links beside the list |
+| [links.js](board/links.js)                                                                                               | Links as text                                 |
+| [notes.js](board/notes.js)                                                                                               | Notes and pins                                |
+| [shoot.js](board/shoot.js), [pack.js](board/pack.js)                                                                     | The site's own pictures                       |
 
 The ideas come from the public pages of [Dessn](https://dessn.ai) and [Reference](https://example.com/docs/peach/guides/canvas). The code is AppPath's own.

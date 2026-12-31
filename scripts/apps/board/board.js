@@ -1,8 +1,10 @@
 // All the views of the list on one large sheet, as still pictures. The one that
 // you play is the viewer's own phone, standing in its place on the sheet, so
 // that every tool still works on it.
+import { sayGroup } from '../views/app-menu.js';
 import { createArrows } from './arrows.js';
 import { fall, heading, layoutBoard } from './layout.js';
+import { createWays } from './ways.js';
 
 const smallest = 0.02,
   largest = 1.6;
@@ -28,6 +30,7 @@ export function createBoard({
   linked,
   docked,
   room,
+  every = () => false,
 }) {
   const $ = (id) => document.getElementById(id);
   const sheet = make('div');
@@ -50,15 +53,29 @@ export function createBoard({
 
   // Pointing at a screen of a workflow shows its arrows and fades the rest.
   // The opened screen stands out in the same way until the empty board is clicked.
-  let pointed, way, held;
+  let pointed, way, held, traced;
   function drawArrows() {
-    const hidden = arrows.draw(places, size, current, pointed, way);
-    $('board-arrows').textContent = hidden
-      ? `Point at a screen to see all of its lines. ${hidden} are hidden.`
-      : '';
+    const hidden = arrows.draw(places, size, current, pointed, {
+      way,
+      traced,
+      every: every(),
+    });
+    $('board-arrows').textContent = hidden ? 'Point at a screen to see its lines.' : '';
     const near = way && new Set([...way].flatMap((key) => key.split(' ')));
     sheet.toggleAttribute('data-way', !!way);
-    for (const [id, node] of nodes) node.toggleAttribute('data-off-way', !!near && !near.has(id));
+    const named = sheet.querySelector('.ways')?.dataset.id;
+    for (const [id, node] of nodes) {
+      node.toggleAttribute('data-off-way', !!near && !near.has(id));
+      node.toggleAttribute('data-named', id === named);
+      node.toggleAttribute('data-traced', !!traced && traced.split(' ').includes(id));
+    }
+  }
+  // One line that somebody asks for, by pointing at its name in a list.
+  function trace(link) {
+    const next = link && link.from + ' ' + link.to;
+    if (next === traced) return;
+    traced = next;
+    if (on) drawArrows();
   }
   const isLinked = (row) =>
     !!row &&
@@ -85,9 +102,19 @@ export function createBoard({
     const node = event.target.closest('.frame');
     const row = node && places.get(node.dataset.id)?.row;
     if (node) return point(isLinked(row) ? row : undefined);
-    if (!event.target.closest('.arrow-label')) point(undefined);
+    if (!event.target.closest('.arrow-label,.ways') && !ways.open) point(undefined);
   });
-  stage.addEventListener('pointerleave', () => point(undefined));
+  stage.addEventListener('pointerleave', () => ways.open || point(undefined));
+  // The screens behind a number, as a list.
+  const ways = createWays({
+    titleOf: (id) => places.get(id)?.row.title,
+    trace,
+    go(link, side) {
+      const { row } = places.get(side === 'in' ? link.from : link.to);
+      goTo(row.id);
+      if (row !== current) play(row, side === 'in' ? undefined : link.from);
+    },
+  });
 
   // The sheet
   function lay() {
@@ -104,7 +131,7 @@ export function createBoard({
     nodes.clear();
     sheet.replaceChildren(
       ...plan.titles.map(({ title, x, y, width, count }) => {
-        const label = make('h3', 'board-title', title);
+        const label = make('h3', 'board-title', sayGroup(title));
         label.append(' ', make('small', '', String(count)));
         label.style.cssText = `left:${x}px;top:${y}px;max-width:${width}px`;
         return label;
@@ -219,7 +246,26 @@ export function createBoard({
     const [w, h] = [room(), stage.clientHeight];
     camera.x = clamp(camera.x, 80 - plan.width * camera.z, w - 80);
     camera.y = clamp(camera.y, 80 - plan.height * camera.z, h - 80);
+    // Between two sections there can be nothing. The nearest screen then stays at the edge.
+    const [wide, tall] = size.map((side) => side * camera.z);
+    const [rimX, rimY] = [Math.min(60, wide), Math.min(60, tall)];
+    let best, far;
+    for (const frame of plan.frames) {
+      const x = frame.x * camera.z + camera.x,
+        y = frame.y * camera.z + camera.y;
+      const dx = x > w - rimX ? w - rimX - x : x + wide < rimX ? rimX - x - wide : 0;
+      const dy = y > h - rimY ? h - rimY - y : y + tall < rimY ? rimY - y - tall : 0;
+      if (!dx && !dy) return;
+      const away = Math.abs(dx) + Math.abs(dy);
+      if (!best || away < far) [best, far] = [[dx, dy], away];
+    }
+    if (best) {
+      camera.x += best[0];
+      camera.y += best[1];
+    }
   }
+  const middleAt = (frame) =>
+    ['x', 'y'].map((side, i) => (frame[side] + size[i] / 2) * camera.z + camera[side]);
   function zoomAt(x, y, times) {
     land();
     const z = clamp(camera.z * times, smallest, largest);
@@ -406,6 +452,8 @@ export function createBoard({
       if (!fingers.size) delete stage.dataset.panning;
     });
   sheet.addEventListener('click', (event) => {
+    const count = event.target.closest('.ways button');
+    if (count) return ways.show(count);
     const label = event.target.closest('.arrow-label');
     if (label) {
       if (dragged && event.detail) return;
@@ -441,16 +489,24 @@ export function createBoard({
     if (frame && event.target.matches(':focus-visible') && !inSight(frame))
       fly(middleOf(box(frame), Math.min(camera.z, full())));
   });
+  let rolling;
   function wheel(event, point = at(event)) {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? stage.clientHeight : 1;
     if (event.ctrlKey || event.metaKey)
-      return zoomAt(...point, Math.exp(-clamp(event.deltaY * unit, -60, 60) * 0.011));
+      return zoomAt(...point, Math.exp(-clamp(event.deltaY * unit, -24, 24) * 0.011));
     pan(-event.deltaX * unit, -event.deltaY * unit);
   }
   stage.addEventListener(
     'wheel',
-    (event) => on && !event.target.closest('#board-bar,#details') && wheel(event),
+    (event) => {
+      if (!on || event.target.closest('#board-bar,#details')) return;
+      wheel(event);
+      // A phone that comes under the pointer does not take the movement over.
+      stage.dataset.panning ??= '';
+      clearTimeout(rolling);
+      rolling = setTimeout(() => fingers.size || delete stage.dataset.panning, 180);
+    },
     {
       passive: false,
     },
@@ -571,6 +627,7 @@ export function createBoard({
         drawPins(node, row);
       }
     },
+    trace,
     // Every picture that is near, for when the map shows another version.
     repaintAll() {
       for (const [id, node] of nodes) {
@@ -582,6 +639,8 @@ export function createBoard({
     // Other marks on the pictures.
     // The lines of a way through the app, or nothing.
     set way(links) {
+      // Every press in the app ends a way, also when there is none.
+      if (!links && !way) return;
       way = links && new Set(links.map(({ from, to }) => from + ' ' + to));
       if (on) drawArrows();
     },
@@ -613,7 +672,12 @@ export function createBoard({
       fly(middleOf({ x: left, y: top, width, height }, clamp(z, whole().z, Math.min(0.5, full()))));
     },
     goTo,
-    zoomBy: (times) => zoomAt(room() / 2, stage.clientHeight / 2, times),
+    // Around the open screen where you see it, or else around the middle.
+    zoomBy(times) {
+      const frame = current && places.get(current.id);
+      const [x, y] = frame && inSight(frame) ? middleAt(frame) : [room() / 2, stage.clientHeight / 2];
+      zoomAt(x, y, times);
+    },
     // A pinch over the live phone reaches its own page.
     wheel,
     seen: () =>

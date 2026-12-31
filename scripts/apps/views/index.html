@@ -198,7 +198,7 @@
             <svg><use href="#history-icon" /></svg>History
           </button>
           <a href="./lab/atlas/" id="open-atlas" title="What the crawler found, and where it may go">
-            <svg><use href="#route-icon" /></svg>App map
+            <svg><use href="#route-icon" /></svg>Crawler
           </a>
         </div>
         <button type="button" id="open-settings" title="Settings" aria-haspopup="dialog">
@@ -250,19 +250,23 @@
           ><button id="open-phone" aria-pressed="true" title="Only the phone">Phone</button>
         </div>
         <div id="board-tools" role="group" aria-label="Map" hidden>
-          <button id="board-out" class="plain" aria-label="Zoom out">−</button>
-          <output id="board-zoom"></output>
-          <button id="board-in" class="plain" aria-label="Zoom in">+</button>
-          <button id="board-overview" class="plain" title="Show the whole map">Fit</button>
-          <button
-            id="board-tree"
-            class="plain"
-            aria-pressed="false"
-            title="The app as a tree of screens"
-            hidden
-          >
-            App tree
-          </button>
+          <div role="group" aria-label="Zoom">
+            <button id="board-out" class="plain" aria-label="Zoom out">−</button>
+            <output id="board-zoom"></output>
+            <button id="board-in" class="plain" aria-label="Zoom in">+</button>
+            <button id="board-overview" class="plain" title="Show the whole map">Fit</button>
+          </div>
+          <div>
+            <button
+              id="board-tree"
+              class="plain"
+              aria-pressed="false"
+              title="The app as a tree of screens"
+              hidden
+            >
+              App tree
+            </button>
+          </div>
         </div>
         <div class="buttons">
           <button id="prev" class="round" aria-label="Previous view" title="Previous view">
@@ -530,7 +534,7 @@
               </div>
               <div id="flows">
                 <h3>Workflows</h3>
-                <p>The steps between screens, as arrows on the board. The live phone goes along them.</p>
+                <p>The steps between screens, as arrows on the map. The live phone goes along them.</p>
                 <ol id="flow-list" class="kept"></ol>
                 <p id="flow-none">There are none for this app yet.</p>
                 <details>
@@ -925,10 +929,33 @@
               </div>
             </div>
             <div class="setting">
+              <span>Lines on the map<small>Joined into one, or each on its own.</small></span>
+              <div class="choice" id="lines" role="group" aria-label="Lines on the map">
+                <button type="button" value="few">Joined</button
+                ><button type="button" value="all">Each one</button>
+              </div>
+            </div>
+            <div class="setting">
               <span>Phone<small>When a link does not say which.</small></span>
               <div class="choice" id="phone-start" role="group" aria-label="Phone to start with">
                 <button type="button" value="usual">The usual</button
                 ><button type="button" value="last">As I left it</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" id="settings-github">
+            <div class="setting">
+              <span>Apps from GitHub<small>Kept here, they open again without the internet.</small></span>
+              <div class="choice" id="github-keep" role="group" aria-label="Apps from GitHub">
+                <button type="button" value="yes">Keep</button
+                ><button type="button" value="no">Forget</button>
+              </div>
+            </div>
+            <div class="setting">
+              <span>When GitHub says wait<small>jsDelivr has a copy of the list of files.</small></span>
+              <div class="choice" id="github-copy" role="group" aria-label="When GitHub says wait">
+                <button type="button" value="use">Use it</button
+                ><button type="button" value="wait">Wait</button>
               </div>
             </div>
           </div>

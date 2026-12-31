@@ -9,6 +9,7 @@ import {
   catalogue,
   compareFiles,
   compareNotices,
+  githubFiles,
   hasAndroid,
   hasPhone,
   hasInstant,
@@ -52,7 +53,12 @@ for (const [publicFile, original] of [
   ['lab/pgmaps/ride-support.js', '../pgmaps/ride-support.js'],
   ['lab/mobile/uikit-boot.js', '../uikit-boot.js'],
   ['lab/tcger-ios/index.html', '../ios/index.html'],
-  ...(hasInstant(site) ? [['lab/instant/index.html', '../instant/page/index.html']] : []),
+  ...(hasInstant(site)
+    ? [
+        ['lab/instant/index.html', '../instant/page/index.html'],
+        ...githubFiles.map((file) => ['lab/github/' + file, '../github/' + file]),
+      ]
+    : []),
   ...(hasAndroid(site)
     ? ['index.html', 'phone.js', 'phone.css'].map((file) => [
         'lab/tcger-android/' + file,

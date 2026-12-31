@@ -65,3 +65,82 @@
     --pop: 0 0 0 0.5px #ffffff2e, 0 8px 28px #0009;
   }
 }
+
+/* The lists of a select, where the browser lets a page draw them. Others show their own. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  select::picker-icon {
+    content: '';
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    background: var(--muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 9.500 4-4 4 4m0 5-4 4-4-4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  select > button,
+  selectedcontent {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  ::picker(select) {
+    min-width: max(anchor-size(width), 180px);
+    max-width: min(320px, 100vw - 16px);
+    max-height: min(420px, 70vh);
+    margin-block: 5px;
+    padding: 5px;
+    border: 0;
+    border-radius: 13px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--pop);
+    scrollbar-width: thin;
+    text-align: start;
+    text-align-last: start;
+  }
+  option {
+    min-height: 32px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  option:is(:hover, :focus-visible) {
+    background: var(--fill);
+    outline: 0;
+  }
+  option:checked {
+    font-weight: 600;
+  }
+  option::checkmark {
+    content: '';
+    order: 1;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    background: var(--tint);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 4.500L19 7.500'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  optgroup {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  optgroup option {
+    font-weight: 450;
+    color: var(--ink);
+  }
+}

@@ -16,9 +16,10 @@ import {
 } from './settings.js';
 import { createFold, createHinge, foldShape, placeFold, postureOf } from './fold.js';
 import { deviceOf, isAndroid } from './devices.js';
+import { createSizers } from './sizers.js';
 import { createPanel } from './panel.js';
 import { createTools } from './tools.js';
-import { createAppMenu, nameOf, twinOf } from './app-menu.js';
+import { createAppMenu, nameOf, sayGroup, twinOf } from './app-menu.js';
 import { handOverScreens } from './source.js';
 import { createBoard } from '../board/board.js';
 import { nameKeys, pressKey } from './keys.js';
@@ -44,7 +45,7 @@ import { restingFor, still } from './still.js';
 import { describe, find, signature, similarity } from '../atlas/screen.js';
 
 const $ = (id) => document.getElementById(id);
-const small = matchMedia('(max-width:750px)');
+const small = matchMedia('(max-width:750px),(max-height:500px) and (max-width:950px)');
 const phone = $('phone');
 const state = $('state');
 const prepareSwift = galleryPrograms();
@@ -102,8 +103,14 @@ $('renderer').onclick = (event) => {
 // Each control has its place in the toolbar, in the list or in the details,
 // where there is room for it.
 const options = document.querySelector('.screen-options');
-const narrow = matchMedia('(max-width: 960px)');
+// The toolbar has less room when the window is small or the list is wide.
+const narrow = {
+  get matches() {
+    return document.querySelector('main').clientWidth < 760;
+  },
+};
 const steppers = document.querySelector('.buttons');
+const searchBox = $('search').closest('label');
 const panel = createPanel({
   small,
   saved,
@@ -117,16 +124,14 @@ const panel = createPanel({
 const docked = () => !!board?.on && panel.open && !small.matches;
 function arrange() {
   if (narrow.matches) {
-    document.querySelector('.filters').append(document.querySelector('.search'), options);
+    document.querySelector('.filters').append(searchBox, options);
     options.prepend($('mode'));
     options.append($('copy'), $('open-app'));
     $('board-row').prepend($('board-tools'));
   } else {
-    $('mode').before(document.querySelector('.search'));
-    $('mode').after($('board-tools'));
+    document.querySelector('header .description').after(searchBox, $('mode'), $('board-tools'));
     $('reload').before(options);
     $('reload').after($('copy'), $('open-app'));
-    document.querySelector('.search').after($('mode'));
   }
   panel.draw();
   if (small.matches) {
@@ -141,6 +146,8 @@ function arrange() {
     steppers.append($('next'));
   }
   $('stage').toggleAttribute('data-docked', docked());
+  // Beside a phone and its buttons, the map's credit needs a corner of its own.
+  document.querySelector('main').toggleAttribute('data-corner', docked() || beside() > 760);
   if (docked()) $('details-phone').after($('phone-bar'));
   else $('live-bar').before($('phone-bar'));
 }
@@ -155,10 +162,17 @@ function relay() {
 }
 // The part of the stage that the panel leaves: how wide it is beside it, and on
 // a phone how high it is above it.
-const beside = () =>
-  $('stage').clientWidth -
-  (small.matches ? 0 : $('panel-tabs').offsetWidth + (panel.open ? $('details').offsetWidth : 0));
-const above = () => $('stage').clientHeight - (small.matches && panel.open ? $('details').offsetHeight : 0);
+// On a phone the panel is a sheet from below. On one on its side it stands beside the screen.
+const lying = matchMedia('(max-height:500px) and (max-width:950px) and (orientation:landscape)');
+const beside = () => {
+  const sheet = small.matches && !lying.matches;
+  const tabs = small.matches ? 0 : $('panel-tabs').offsetWidth;
+  return $('stage').clientWidth - tabs - (panel.open && !sheet ? $('details').offsetWidth : 0);
+};
+const above = () => {
+  const sheet = small.matches && !lying.matches;
+  return $('stage').clientHeight - (panel.open && sheet ? $('details').offsetHeight : 0);
+};
 showRenderer();
 feedback.enabled = saved('touches') !== 'hide';
 const menu = $('items');
@@ -261,7 +275,7 @@ function fit() {
     device.removeAttribute('data-away');
     const wide = $('details').clientWidth - 40;
     // The tools need more room below the phone than the details do.
-    const part = panel.tab === 'details' ? 0.6 : 0.42;
+    const part = panel.tab === 'details' ? 0.6 : 0.32;
     const tall = Math.min((wide * height) / width, stage.clientHeight * part);
     $('details-phone').style.height = tall + 'px';
   }
@@ -310,7 +324,15 @@ function fit() {
 // stage observer. Fit on the viewport change as well as on layout changes.
 window.addEventListener('resize', fit);
 new ResizeObserver(relay).observe($('stage'));
-for (const query of [narrow, small]) query.addEventListener('change', relay);
+createSizers({
+  saved,
+  sized(name) {
+    relay();
+    if (name === 'details') details.draw();
+    else if (inspector.lens === 'components') inspector.show();
+  },
+});
+small.addEventListener('change', relay);
 $('open-details').onclick = panel.toggle;
 $('close-details').onclick = () => (panel.close(), $('open-details').focus());
 // What is done in the details is not done to the board or the 3D phone.
@@ -475,7 +497,15 @@ const inspector = createInspector({
   },
   linksChanged: () => rowsChanged(),
   tryLink,
-  drawn: () => details.draw(),
+  drawn(chosen) {
+    // Where there is room, a chosen component opens the panel on the other side.
+    if (chosen && (small.matches || panel.tab !== 'details')) {
+      if (small.matches) showMenu(false);
+      panel.show('details');
+    }
+    details.draw();
+    if (chosen) $('details-body').scrollTop = 0;
+  },
 });
 const details = createDetails({
   rows: () => catalogue,
@@ -518,6 +548,7 @@ board = createBoard({
   pins: (row) => [...notes.pins(row), ...inspector.marks(row)],
   startsOf: (row) => ({ ...pictures.starts(row), ...inspector.starts(row) }),
   linked: inspector.linked,
+  every: () => saved('lines') === 'all',
   docked,
   room: beside,
   // An arrow also says which screen it comes from.
@@ -723,8 +754,15 @@ function allRows() {
     ...flowRows(without(ownFlows(), siteFlows), shipped, true),
   ];
   for (const row of rows) row.key ||= addKey(row);
-  joinLinks(rows, [...siteLinks, ...savedLinks()]);
-  return rows;
+  joinLinks(rows, [...siteLinks, ...savedLinks().map((link) => ({ ...link, yours: true }))]);
+  // A section comes once, with everything that is in it.
+  const sections = new Map();
+  for (const row of rows) {
+    const key = row.app + '/' + row.group;
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push(row);
+  }
+  return [...sections.values()].flat();
 }
 function rowsChanged(isNew) {
   catalogue = allRows();
@@ -826,7 +864,7 @@ function updateControls() {
   button.disabled = (filtered.length < 2 && currentIndex === 0) || !filtered.length;
   $('position').textContent = (currentIndex < 0 ? '–' : currentIndex + 1) + ' / ' + filtered.length;
   $('details-note').textContent = [
-    selected?.story || selected?.group,
+    selected?.story || (selected && sayGroup(selected.group)),
     currentIndex >= 0 && `${currentIndex + 1} of ${filtered.length}`,
   ]
     .filter(Boolean)
@@ -843,6 +881,13 @@ function highlight(scroll) {
   }
   updateControls();
 }
+// The section travels in the address, so that a reload and a copied link keep it.
+function keepSection() {
+  const url = new URL(location.href);
+  if (group.value) url.searchParams.set('section', group.value);
+  else url.searchParams.delete('section');
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
 function filter(scroll = false) {
   if (!selected) return;
   const words = normalized(search.value).split(/\s+/);
@@ -856,6 +901,7 @@ function filter(scroll = false) {
   $('nothing').hidden = !!filtered.length;
   showTreeButton();
   board?.list(filtered);
+  keepSection();
   menu.hidden = !filtered.length;
   const list = document.createDocumentFragment();
   let last;
@@ -863,7 +909,7 @@ function filter(scroll = false) {
     if (last !== row.group) {
       last = row.group;
       const heading = document.createElement('h3');
-      heading.textContent = last;
+      heading.textContent = sayGroup(last);
       list.append(heading);
     }
     const a = document.createElement('a');
@@ -895,7 +941,7 @@ function chooseApp(app) {
   search.value = '';
   search.setAttribute('aria-label', 'Search ' + nameOf(app) + ' views');
   group.replaceChildren(new Option('All sections', ''));
-  for (const label of new Set(rows.map((r) => r.group))) group.add(new Option(label, label));
+  for (const name of new Set(rows.map((r) => r.group))) group.add(new Option(sayGroup(name), name));
 }
 
 function phase(key, label) {
@@ -1076,7 +1122,7 @@ function nameView(row) {
   document.title = row.title + ' · ' + row.app + ' · AppPath';
   $('title').textContent = row.title;
   $('title').title = row.title;
-  $('context').textContent = row.app + ' / ' + (row.story || row.group);
+  $('context').textContent = row.app + ' / ' + (row.story || sayGroup(row.group));
   $('context').title = $('context').textContent;
 }
 
@@ -1276,7 +1322,10 @@ const preferences = createPreferences({
     },
   },
   frame: shot.frame,
-  changed: (name) => name === 'phone-start' && keepPhone(),
+  changed(name) {
+    if (name === 'phone-start') keepPhone();
+    if (name === 'lines') board.refresh();
+  },
   move: {
     rows: () => catalogue,
     app: () => selected?.app,
@@ -1294,6 +1343,20 @@ const preferences = createPreferences({
       remove() {
         saveLinks([]);
         rowsChanged();
+      },
+    },
+    {
+      name: 'Apps from GitHub',
+      count: async () => {
+        try {
+          return JSON.parse(saved('github-recent'))?.length || 0;
+        } catch {
+          return 0;
+        }
+      },
+      async remove() {
+        localStorage.removeItem('apppath-github-recent');
+        await globalThis.caches?.delete('apppath-github');
       },
     },
     {
@@ -1334,7 +1397,7 @@ $('open-settings').onclick = () => {
 };
 nameKeys();
 document.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.querySelector('dialog[open],:popover-open') || e.metaKey || e.ctrlKey || e.altKey) return;
   const inMenu = document.body.classList.contains('menu');
   if (e.key === 'Escape' && inMenu) return closeMenu();
   if (e.target.closest('input:not([type=checkbox]),select,textarea,[contenteditable=true]')) {
@@ -1383,7 +1446,12 @@ try {
   // Only a site with the Android build has its button.
   appMenu.show(catalogue);
   const asked = location.hash.length > 1;
+  const section = new URLSearchParams(location.search).get('section');
   followHash();
+  if (section && asked && selected?.group === section) {
+    group.value = section;
+    filter(true);
+  }
   // Without a view in the address, the app's map is the first thing to see.
   const wanted = new URLSearchParams(location.search).get('board');
   if (wanted === '1') showBoard(true);
