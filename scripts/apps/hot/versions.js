@@ -49,10 +49,9 @@ async function read(first) {
 // An agent's own viewer must not follow what the agent itself saves.
 if (!globalThis.appPathAgent) {
   await read(true);
-  new EventSource('/lab/hot/events?app=versions').onmessage = ({ data }) => {
-    const { type } = JSON.parse(data);
+  window.appPathHotListen('versions', ({ type }) => {
     if (type === 'versions') read();
     // A save, a commit or another branch.
     if (type === 'code') dispatchEvent(new Event('apppath-code-changed'));
-  };
+  });
 }
