@@ -1,5 +1,14 @@
 # Changes
 
+## Android Source, Preview and Full APK
+
+- [Read Kotlin directly](scripts/apps/ANDROID.md#try-kotlin-without-a-build) with **Source**. Try the two examples, open local files or watch a folder with `npm run compose`. Use `--compose` with hot reload to see Kotlin and Swift edits without compiling either app.
+- Switch between TCGer's Compose screens and a running APK. [Start WasmDroid locally](scripts/apps/ANDROID.md#run-a-full-apk) for an offline Android 17 phone. The site still starts in Preview.
+- Choose a light or dark Android phone independently of the browser. The phone keeps that choice while it runs.
+- [Try a Kotlin edit](scripts/apps/ANDROID.md#try-an-edit-on-the-counter) with the sample counter. **Run and watch** installs new debug builds on the same phone. Use `--android` with hot reload to rebuild TCGer's Compose preview too.
+- **Show APK** brings back the same Android phone from any preview, including [Swift](scripts/apps/INSTANT.md). A Swift rebuild waits for you to return to Preview before restarting that screen.
+- When an Instant Swift sheet overlaps a search box, typing now goes to the field on the sheet. Card pictures that finish loading while a menu is open wait for the selection.
+
 ## A calmer map and apps from GitHub
 
 Added on December 31, 2026, after everything below. Tested in desktop Chromium on Linux, also at phone sizes. Not tested in Safari, Firefox or on a real phone.

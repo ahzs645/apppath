@@ -112,7 +112,12 @@ The agent has its own phone. Your viewer follows it when you turn on [watching](
 | PGMaps                                  | Yes                          |
 | TCGer, React Native and instant preview | Yes. The preview estimates   |
 | TCGer, compiled Swift                   | With `--swift` and Swift 6.4 |
-| TCGer for Android                       | No                           |
+| TCGer for Android, Source               | With [`--compose`](ANDROID.md#try-kotlin-without-a-build). Draws supported calls with sample data. |
+| TCGer for Android, Preview              | With [`--android`](ANDROID.md#rebuild-tcger-on-save) and Gradle |
+
+Use `apppath open --compose` to watch Kotlin without compiling. Add `--wasmdroid` to check an existing APK on the same page. You can also try `npm run compose -- path/to/project` directly for a Compose folder or a single Kotlin file.
+
+Use `apppath open --wasmdroid` to [run a full APK](ANDROID.md#run-a-full-apk) alongside your checkout. Add `--android` on a trusted TCGer checkout to build the Android app on save. **Run and watch** follows the debug build. If this workspace is already open without those options, stop its server with Control-C first.
 
 The pictures on the map, the app tree, **Components** and the list in **Redline** are those of the published site.
 

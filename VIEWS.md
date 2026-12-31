@@ -9,6 +9,7 @@ Choose **Browse views** on the [homepage](https://projects.ahmadjalil.com/apppat
 - **Copy link** shares the starting destination. **Open app** opens that route directly. Both start new sessions. Edits and map movements stay in the current session.
 - The strip at the left edge changes what the list shows: the **Screens**, what the design checks found ([Redline](scripts/apps/BOARD.md#redline)), the [components](scripts/apps/BOARD.md#components), your own [links](scripts/apps/BOARD.md#your-own-links), or the [history](scripts/apps/BOARD.md#history) of each screen.
 - **Map** shows [all views of the list on one sheet](scripts/apps/BOARD.md), with the live phone and the details of its screen beside it. **Phone** shows only the phone. Without a view in the address, the map comes first.
+- **Android** opens TCGer's compiled Compose preview. Choose **Source** to [try Kotlin edits without a build](scripts/apps/ANDROID.md#try-kotlin-without-a-build) or **Full APK** to [run a signed app in WasmDroid](scripts/apps/ANDROID.md#run-a-full-apk). **Show APK** returns to the running phone from any preview.
 - On your own computer, [`apppath open`](scripts/apps/LOCAL.md) shows the app of your checkout here.
 - The strip at the right edge has the tabs of [the panel](#the-panel).
 - **Settings**, at the bottom left, has [what belongs to AppPath itself](#settings-and-keys).

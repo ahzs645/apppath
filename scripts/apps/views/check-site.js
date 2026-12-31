@@ -20,6 +20,7 @@ import {
 } from './build.js';
 import { flowText, pictureFile, siteFlowRows } from '../board/pack.js';
 import inventory from '../pgmaps/inventory.cjs';
+import { composeAsset, composeFiles } from '../compose/assets.js';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
 const read = (path) => readFileSync(join(site, path));
@@ -43,6 +44,7 @@ assert.match(read('index.html').toString(), /href="\.\/AppPath-Views\.html"/);
 for (const [publicFile, original] of [
   ['AppPath-Views.html', 'index.html'],
   ...viewerFiles.map((file) => ['lab/views/' + file, file]),
+  ...composeFiles.map((file) => ['lab/compose/' + file, '../compose/' + composeAsset(file)]),
   ...variantFiles.map((file) => ['lab/variants/' + file, '../variants/' + file]),
   ...boardFiles.map((file) => ['lab/board/' + file, '../board/' + file]),
   ...runFiles.map((file) => ['lab/run/' + file, '../run/' + file]),

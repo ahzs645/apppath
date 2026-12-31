@@ -27,6 +27,7 @@ import { createDraw } from './draw.js';
 import { createPreferences } from './preferences.js';
 import { createPhoneBar } from './phone-bar.js';
 import { createShot } from './shot.js';
+import { createApk } from './apk.js';
 import { createPictures } from '../board/pictures.js';
 import { createCamera } from '../board/camera.js';
 import { createNotes } from '../board/notes.js';
@@ -378,6 +379,7 @@ function keepPhone() {
   writeSettings(query, settings);
   saved('phone-last', query.toString());
 }
+const apk = createApk({ pause, closeMenu });
 const shot = createShot({ settings, hinge, frame: () => phone.querySelector('iframe'), tell });
 // AppPath runs on this computer, so an agent here can get what a person sends.
 const local = !!document.querySelector('script[src^="/lab/hot/"]');
@@ -933,6 +935,7 @@ const appMenu = createAppMenu((app) => {
 });
 function chooseApp(app) {
   appMenu.pick(app);
+  apk.choose(app);
   const rows = catalogue.filter((row) => row.app === app);
   search.value = '';
   search.setAttribute('aria-label', 'Search ' + nameOf(app) + ' views');
@@ -1010,7 +1013,12 @@ function open(row, preference, fresh = true) {
   iframe.appPathReload = () => {
     prepareSwift.forget(programOf(row.view || row));
     shelf.clear();
-    tools.resume(row);
+    // Restarting can replay taps and open the keyboard. Keep the running
+    // APK in front and wait until this preview can receive input again.
+    const current = selected;
+    apk.reloadPreview(() => {
+      if (live.iframe === iframe && selected === current) tools.resume(row);
+    });
   };
   if (!shelf.from(iframe)) iframe.src = phoneAddress(row, settings, renderer);
   iframe.title = row.app + ' · ' + row.title;
@@ -1178,6 +1186,7 @@ function watchArrow({ clientX: x, clientY: y, target }) {
 }
 function navigate(row, mode = 'push') {
   if (!row) return;
+  apk.preview();
   const link =
     live.row === selected &&
     !live.touched &&
@@ -1258,6 +1267,14 @@ menu.onclick = (event) => {
   navigate(filtered.find((r) => r.id === link.dataset.id));
   closeMenu();
 };
+// A list action always belongs to the selected preview, never the guest.
+$('library').addEventListener(
+  'click',
+  (event) => {
+    if (event.target.closest('#lens,#mode,#open-settings')) apk.preview();
+  },
+  true,
+);
 $('clear').onclick = () => {
   pause();
   search.value = group.value = '';
@@ -1391,6 +1408,10 @@ $('open-settings').onclick = () => {
 nameKeys();
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open],:popover-open') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (apk.active) {
+    if (e.key === 'Escape') apk.preview();
+    return;
+  }
   const inMenu = document.body.classList.contains('menu');
   if (e.key === 'Escape' && inMenu) return closeMenu();
   if (e.target.closest('input:not([type=checkbox]),select,textarea,[contenteditable=true]')) {
@@ -1445,6 +1466,8 @@ try {
     group.value = section;
     filter(true);
   }
+  if (selected?.app === 'Android' && new URLSearchParams(location.search).get('source') === '1')
+    $('compose-open').click();
   // Without a view in the address, the app's map is the first thing to see.
   const wanted = new URLSearchParams(location.search).get('board');
   if (wanted === '1') showBoard(true);

@@ -127,7 +127,8 @@ function* missingPictures() {
   }
 }
 const bringPictures = createPictures(missingPictures, (files) => {
-  if (touch) return false;
+  // Reloading an image can close a menu between opening it and choosing an item.
+  if (touch || page.dataset.presented === 'menu') return false;
   engine.update(files);
   refresh();
 });
@@ -186,7 +187,8 @@ function describe() {
   shown = next;
   for (const el of [...layer.children]) if (!rows.includes(el)) el.remove();
   rows.forEach((el, i) => layer.children[i] !== el && layer.insertBefore(el, layer.children[i] || null));
-  for (const row of data.presentations || []) row.ref && (page.dataset.presented = row.kind || 'yes');
+  for (const row of data.presentations || [])
+    if (row.ref) page.dataset.presented = row.role || row.kind || 'yes';
   if (!data.presentations?.length) delete page.dataset.presented;
   page.dataset.screenTitle = data.title || '';
 }
@@ -205,11 +207,17 @@ function act(kind, [x, y], more) {
 function tapAt(at) {
   const { editing } = act('tap', at);
   describe();
+  // A quick second tap can replace this screen before the delayed redraw.
+  // Start fetching its pictures now, even if a sheet is about to cover it.
+  bringPictures();
+  // A sheet can put a new field on top of the previous screen's search box.
+  // Trust the engine's focus first, then test the frontmost visible field.
+  const fields = editing ? [...layer.querySelectorAll('input,textarea')] : [];
   const field =
-    editing &&
-    [...layer.querySelectorAll('input,textarea')].find(({ appPathNode: node }) => {
-      const [x, y, width, height] = node.frame;
-      return node.focused || (at[0] >= x && at[0] <= x + width && at[1] >= y && at[1] <= y + height);
+    fields.findLast((el) => el.appPathNode.focused) ||
+    fields.findLast(({ appPathNode: node }) => {
+      const [x, y, width, height] = node.visibleFrame || node.frame;
+      return at[0] >= x && at[0] <= x + width && at[1] >= y && at[1] <= y + height;
     });
   if (field) field.focus({ preventScroll: true });
   else if (document.activeElement?.matches('input,textarea')) document.activeElement.blur();

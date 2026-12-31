@@ -13,9 +13,18 @@ The command prints a link for each app. Save a file in a checkout and the phone 
 | `-- --app pgmaps` | Runs one app. The other keeps its last build.                                         |
 | `-- --port 4700`  | Uses another port. The usual one is 4690.                                             |
 | `-- --editor zed` | Opens code links in Zed, Cursor, Windsurf or VS Code Insiders instead of VS Code.     |
+| `-- --wasmdroid`  | Adds [Full APK](ANDROID.md#run-a-full-apk) to Android. Pick a build in the viewer.    |
+| `-- --compose`    | Watches [Kotlin Source](ANDROID.md#try-kotlin-without-a-build) directly. No Gradle build. |
+| `-- --android`    | [Rebuilds TCGer's Android Preview](ANDROID.md#rebuild-tcger-on-save). With `--wasmdroid` it also runs the checkout's Gradle wrapper for a debug APK. |
 | `-- --swift`      | Also compiles TCGer's Swift app when a Swift file changes. Needs the Swift toolchain. |
 
 TCGer's Swift files need no option. The [instant preview](INSTANT.md) draws them from their source as soon as they are saved.
+
+With `--wasmdroid`, editing Swift leaves **Full APK** on screen. If a change needs a restart, the viewer waits for you to choose **Preview** and opens the latest build. Choosing another screen skips the pending restart.
+
+For fast feedback on both languages, use `npm run hot -- --app tcger --compose --wasmdroid`. **Source** draws Kotlin layouts with sample data, **Instant Swift** follows iOS edits and **Full APK** runs the signed build you pick. Use `TCGER_ANDROID` if the Kotlin sources are in a separate TCGer checkout. Omit `--wasmdroid` to skip the Android download.
+
+To check the compiled result, use `npm run hot -- --app tcger --android --wasmdroid` on a trusted checkout. This also keeps Source available during the build. Add `--swift` for compiled Swift. On Android, **Run and watch** follows the Kotlin app. For a smaller example try the [counter](ANDROID.md#try-an-edit-on-the-counter).
 
 ## What happens after a save
 
@@ -28,8 +37,11 @@ TCGer's Swift files need no option. The [instant preview](INSTANT.md) draws them
 | A file that is removed                             | What imported it is built again, and says what is missing                                           |
 | Another branch, a pull or a stash                  | All files come as one update, after Git is done                                                     |
 | AppPath's own files in `scripts/apps`              | The app starts again. In the view browser, the phone then repeats your taps to return to the screen |
-| A Swift file, on an instant screen                 | The screen is drawn again from the source and keeps its state. It is an estimate.                   |
+| A Swift file, on an instant screen                 | The screen can keep the tab and search text. Changes to sample data can be lost.                    |
 | A Swift file, with `--swift`                       | The app is compiled and starts again the same way. State is not kept.                               |
+| A Kotlin file, with `--compose`                    | Source redraws supported calls. Simple counters and switches keep their values. An unfinished quote keeps the last drawing. |
+| A Kotlin screen, with `--android`                  | Gradle rebuilds Preview. AppPath can replay taps after the preview restarts. A build error leaves the last working screen open. |
+| Android app source, with **Run and watch**        | Gradle builds a debug APK. WasmDroid installs changed builds in the same phone. The process restarts and saved app data can survive. |
 
 In the test, a saved TCGer component reached the phone in 0.1 seconds. A PGMaps component took 0.5 to 0.8 seconds, and a shared PGMaps list took about 1 second. A changed Swift file took 0.2 seconds on the instant preview. Compiling TCGer's Swift dashboard took 16 seconds. These times come from one Linux machine.
 
@@ -46,7 +58,8 @@ With `--swift`, the server compiles once when it starts, and each compiled edit 
 ## Limits
 
 - React Native files are swapped. Changes to native modules, `app.config.ts` or packages need a new `npm run hot`.
-- The two apps run in their web form, as everywhere in AppPath. This is not Metro and does not update an iPhone. For any other Expo project, see [your Expo app on the phone](EXPO.md).
+- The Swift and React Native previews run in their web form. Editing them does not update an iPhone. For any other Expo project, see [your Expo app on the phone](EXPO.md).
+- The Android Preview uses a development WebAssembly build in memory. Only **Run and watch** installs APKs. Editing a Kotlin file does not swap code into a running process.
 - Newer PGMaps files that AppPath stages outside the checkout are watched too, but editing them does not change the checkout.
 
 ```sh
