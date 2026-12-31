@@ -29,7 +29,7 @@ const all = {
           'ahzs645/' +
             app +
             '/blob/' +
-            (tc ? '4a67a93699ebf881eafa8128bb114947e2b3d329' : 'b861bd0c742815acb2d022b53928dec94282ca4c') +
+            (tc ? '4a67a93699ebf881eafa8128bb114947e2b3d329' : '3e16038e0cd08efbf9a606e65b53349031cad7f9') +
             '/apps/mobile/src/App.tsx',
           './' + key + '/' + (peach ? '?embed' : ''),
         ],
@@ -225,7 +225,7 @@ for (const example of catalog) {
     result.style.cssText = 'font-size:12px;overflow-wrap:anywhere;margin:4px 0';
     if (example.result === 'pass') {
       result.textContent = 'Type check passed';
-      result.style.color = '#136a50';
+      result.style.color = 'var(--ok)';
     } else result.textContent = example.result;
     row.append(result);
   }

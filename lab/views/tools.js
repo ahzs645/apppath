@@ -1,6 +1,19 @@
 // The panel beside the phone: device settings, recordings, the code behind the
 // screen, and what the app asks of other servers.
-import { cleanSteps, createRecorder, packSteps, replay, sayStep, unpackSteps } from './recorder.js';
+import { flowOfRecording, requestNames } from '../board/flows.js';
+import { listen } from '../run/phone.js';
+import { keepReplay } from '../run/replay.js';
+import { canFilm, film } from './film.js';
+import {
+  cleanSteps,
+  createRecorder,
+  packSteps,
+  perform,
+  replay,
+  sayStep,
+  textAt,
+  unpackSteps,
+} from './recorder.js';
 import { maestroFlow, playwrightTest } from './export-test.js';
 import { createPlaceMap } from './place-map.js';
 import { describePlace, handOver, readLines, sourceAt } from './source.js';
@@ -18,6 +31,7 @@ import {
   places as spots,
   timeZones,
 } from './devices.js';
+import { createNetworkPanel } from './network-panel.js';
 import { postureOf, postures } from './fold.js';
 import { describeSettings, phoneSize, textSizes, usual, usualFor, writeSettings } from './settings.js';
 
@@ -28,47 +42,30 @@ const make = (tag, props = {}, ...children) => {
   return el;
 };
 
-export function createTools({ settings, hinge, turnTo, fit, change, restart, tell, remember }) {
-  const panel = $('tools');
-  const tabs = [...panel.querySelectorAll('[role=tab]')];
+export function createTools({
+  settings,
+  hinge,
+  turnTo,
+  fit,
+  change,
+  restart,
+  goTo,
+  tell,
+  link,
+  picks = () => {},
+  keepNote,
+  drawn = () => {},
+  fits = () => {},
+  openTab,
+  followAgent = () => 'ask',
+}) {
   let frame, row, phoneReady;
 
-  // Panels
-  function show(name, focus) {
-    for (const tab of tabs) {
-      const chosen = tab.dataset.panel === name;
-      tab.setAttribute('aria-selected', String(chosen));
-      tab.tabIndex = chosen ? 0 : -1;
-      $('panel-' + tab.dataset.panel).hidden = !chosen;
-      if (chosen && focus) tab.focus();
-    }
-    if (name !== 'code') pick(false);
-    showChecks(name === 'checks');
-    remember(name);
-  }
-  function toggle(open) {
-    panel.hidden = !open;
-    $('open-tools').setAttribute('aria-expanded', String(open));
-    if (!open) {
-      pick(false);
-      showChecks(false);
-      remember('');
-    } else show(tabs.find((tab) => tab.ariaSelected === 'true')?.dataset.panel || 'device');
-  }
-  $('open-tools').onclick = () => toggle(panel.hidden);
-  $('close-tools').onclick = () => {
-    toggle(false);
-    $('open-tools').focus();
-  };
-  for (const tab of tabs) {
-    tab.onclick = () => show(tab.dataset.panel);
-    tab.onkeydown = (event) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!step) return;
-      event.stopPropagation();
-      const shown = tabs.filter((item) => item.getClientRects().length);
-      show(shown.at((shown.indexOf(tab) + step) % shown.length).dataset.panel, true);
-    };
+  // Another tab of the panel is open, or none.
+  function show(name) {
+    if (name !== 'code' && picking === 'code') pick(false);
+    if (!name && picking) pick(false);
+    if (checking !== (name === 'checks')) showChecks(name === 'checks');
   }
 
   // Device
@@ -82,6 +79,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     borders: true,
     offline: true,
     slow: true,
+    slowmo: true,
   };
   const size = $('text-size');
   size.max = textSizes.length - 1;
@@ -102,8 +100,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     $('model').replaceChildren(...(android ? androidPhones() : iPhones()));
     $('model-kind').textContent = android ? 'Phone' : 'iPhone';
     if (android) {
-      if (tabs.some((tab) => tab.ariaSelected === 'true' && tab.classList.contains('ios-only')))
-        show('device');
+      fits();
       $('check-kind').querySelector('[value=speech]').click();
     }
   }
@@ -159,7 +156,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     $('place-note').textContent =
       {
         browser:
-          'PGMaps opens as if location were off. Its campus map can ask this browser when you press the button.',
+          'PGMaps opens as if location were off. Its main and campus maps can ask this browser when you press the button.',
         off: 'The app is told that you did not allow it.',
       }[settings.location] || 'The app is allowed to know where it is, and is told this place.';
     $('locale').value = settings.locale;
@@ -168,6 +165,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     const query = new URLSearchParams({ view: row?.id || 'explore' });
     writeSettings(query, settings);
     $('compare').href = './lab/variants/?' + query;
+    drawn();
   }
   const usualNow = () => ({ ...usual, device: usualFor(row || {}) });
   function showHinge(angle) {
@@ -178,6 +176,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       button.setAttribute('aria-pressed', String(button.value === postureOf(at)));
     $('flat').closest('label').hidden = postureOf(at) !== 'partial';
     $('model-size').textContent = phoneSize({ ...settings, hinge: angle }).join(' × ') + ' pt';
+    drawn();
   }
   const set = (next, sudden = false) => {
     const before = { ...settings };
@@ -332,7 +331,10 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
   let state = 'idle',
     recording = [],
     recordedOn,
-    stopReplay;
+    stopReplay,
+    began,
+    ticking,
+    heard = [];
   const recorder = createRecorder(() => {
     if (state !== 'recording') return;
     recording = recorder.steps();
@@ -342,6 +344,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     $('record').textContent = state === 'recording' ? 'Stop' : recording.length ? 'Record again' : 'Record';
     $('record').dataset.state = state;
     $('record').disabled = state === 'replaying' || state === 'opening';
+    drawn();
     $('replay').textContent = state === 'replaying' ? 'Stop' : 'Play';
     $('replay').disabled = !recording.length || state === 'recording' || state === 'opening';
     for (const button of $('share').children) button.disabled = !recording.length || state !== 'idle';
@@ -350,20 +353,66 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     $('record-help').hidden = !!recording.length || state !== 'idle';
     $('steps').replaceChildren(
       ...recording.map((step, i) => {
-        const item = make('li', { textContent: sayStep(step) });
+        const item = make('li', {}, make('span', { textContent: sayStep(step) }));
         if (i === current) item.setAttribute('aria-current', 'step');
+        if (state !== 'idle') return item;
+        const act = (sign, name, onclick) => {
+          const button = make('button', { textContent: sign, title: name, onclick });
+          button.setAttribute('aria-label', `${name} ${i + 1}: ${sayStep(step)}`);
+          item.append(button);
+        };
+        act('▸', 'Do only step', async () => {
+          const problem = await perform(frame, step, { patience: 2500, fingers: true });
+          note(problem ? `Step ${i + 1}: ${problem}` : `Step ${i + 1} worked`);
+        });
+        act('×', 'Remove step', () => {
+          recording = recording.toSpliced(i, 1);
+          drawSteps();
+        });
         return item;
       }),
     );
+    drawLive();
     (
       $('steps').querySelector('[aria-current]') ||
       (state === 'recording' && $('steps').lastElementChild)
     )?.scrollIntoView?.({ block: 'nearest' });
   }
-  const note = (text) => ($('record-note').textContent = text);
+  const seeRun = make('p', { hidden: true });
+  $('record-note').after(seeRun);
+  const note = (text) => {
+    $('record-note').textContent = text;
+    seeRun.hidden = true;
+  };
+  // On the stage, so that it is in sight without the panel.
+  function drawLive() {
+    const on = state === 'recording' || state === 'watching';
+    $('live-bar').hidden = !on;
+    $('live-bar').dataset.who = state === 'watching' ? 'agent' : 'you';
+    $('live-check').hidden = state !== 'recording';
+    $('add-check').hidden = !['recording', 'idle'].includes(state) || (state === 'idle' && !recording.length);
+    $('save-video').hidden = !canFilm() || !recording.length;
+    $('save-video').disabled = state !== 'idle';
+    clearInterval(ticking);
+    if (!on) return;
+    const many = recording.length + (recording.length === 1 ? ' step' : ' steps');
+    const last = recording.at(-1);
+    $('live-name').textContent = state === 'watching' ? 'Your agent' : 'Recording';
+    const say = () => {
+      const seconds = Math.floor((Date.now() - began) / 1000);
+      const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      $('live-note').textContent =
+        state === 'watching' ? (last ? sayStep(last) : 'Opening the view…') : `${time} · ${many}`;
+    };
+    say();
+    if (state === 'recording') ticking = setInterval(say, 500);
+  }
+  $('live-stop').onclick = () => (state === 'watching' ? stopWatching() : $('record').click());
+  $('live-check').onclick = $('add-check').onclick = () => pick(!picking, 'check');
   $('record').onclick = () => {
     if (state === 'recording') {
       state = 'idle';
+      pick(false);
       note(
         recording.length
           ? recording.length + (recording.length === 1 ? ' step' : ' steps')
@@ -378,25 +427,43 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     drawSteps();
     phoneReady = () => {
       state = 'recording';
+      began = Date.now();
       recorder.start();
       note('Recording. Use the phone.');
       drawSteps();
     };
     restart(row);
   };
-  async function run(steps, quick) {
+  async function run(steps, { quick, keep = true } = {}) {
     state = 'replaying';
     stopReplay = new AbortController();
     note('Playing…');
+    drawSteps();
+    // What the app shows at each step is kept, to look at afterwards.
+    const kept =
+      keep &&
+      (await keepReplay({
+        ...{ frame, settings, row: recordedOn, messages: heard },
+        phone: describeSettings(settings),
+      }).catch(() => undefined));
     const { done, problem, at } = await replay(frame, steps, {
       signal: stopReplay.signal,
       quick,
       onstep: drawSteps,
+      ...(kept && { around: kept.step }),
     });
     state = 'idle';
     drawSteps(problem ? at : -1);
     note(done ? 'Every step worked' : problem ? `Step ${at + 1}: ${problem}` : 'Stopped');
     $('panel-record').dataset.result = done ? 'done' : problem ? 'problem' : 'stopped';
+    const said = $('record-note').firstChild;
+    const page = await kept?.finish().catch(() => undefined);
+    // Unless something else has been said since.
+    if (!page || !said.isConnected) return;
+    seeRun.replaceChildren(
+      make('a', { id: 'see-run', href: page, target: '_blank', textContent: 'See what happened' }),
+    );
+    seeRun.hidden = false;
   }
   $('replay').onclick = () => {
     if (state === 'replaying') return stopReplay.abort();
@@ -406,6 +473,94 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     drawSteps();
     phoneReady = () => run(recording);
     restart(recordedOn);
+  };
+  $('save-video').onclick = async () => {
+    const problem = await film($('phone').parentElement, {
+      name: recordedOn.id,
+      save: (url, name) => make('a', { href: url, download: name }).click(),
+      act: () =>
+        new Promise((done) => {
+          state = 'opening';
+          drawSteps();
+          phoneReady = () => run(recording, { keep: false }).then(done, done);
+          restart(recordedOn);
+        }),
+    });
+    if (problem) tell(problem);
+  };
+
+  // An agent on this computer uses its own phone. This one does the same.
+  let agent;
+  const stopWatching = (text = 'Stopped watching') => {
+    if (state !== 'watching') return;
+    state = 'idle';
+    agent.on = false;
+    note(text);
+    drawSteps();
+  };
+  async function watchAgent(news) {
+    if (agent?.id !== news.id) agent = { id: news.id, on: agent?.on && state === 'watching' };
+    agent.news = news;
+    // It never takes the phone from a person who did not ask.
+    const follow = followAgent();
+    if (follow === 'never') return;
+    if (follow === 'always' && !agent.asked) agent.asked = agent.on = true;
+    if (!agent.on && !agent.asked) {
+      const mine = agent;
+      mine.asked = true;
+      tell('Your agent is using the app.', 20000, 'Watch', () => {
+        mine.on = true;
+        watchAgent(agent.news);
+      });
+    }
+    if (!agent.on || agent.busy) return;
+    const mine = agent;
+    mine.busy = true;
+    try {
+      if (!mine.open) {
+        state = 'watching';
+        recording = [];
+        mine.open = true;
+        const opened = new Promise((done) => (phoneReady = done));
+        drawSteps();
+        recordedOn = goTo(news.view);
+        if (!recordedOn) return stopWatching('The agent opened a view that this list does not have.');
+        await opened;
+        state = 'watching';
+        drawSteps();
+      }
+      while (agent === mine && mine.on && recording.length < mine.news.steps.length) {
+        const [step] = cleanSteps([mine.news.steps[recording.length]]);
+        if (!step) break;
+        recording = [...recording, step];
+        drawSteps(recording.length - 1);
+        const problem = await perform(frame, step, { fingers: true });
+        if (problem) note(`Step ${recording.length}: ${problem}`);
+        await new Promise((next) => setTimeout(next, 500));
+      }
+    } finally {
+      mine.busy = false;
+    }
+    if (agent !== mine && agent.on) return watchAgent(agent.news);
+  }
+  $('name-steps').onclick = async () => {
+    const start = recordedOn.view || recordedOn;
+    const text = requestNames({
+      app: start.app === 'Android' ? 'TCGer for Android' : start.app,
+      link: await addressOf(),
+      folder: document.documentElement.dataset.flows,
+      text: flowOfRecording(wholeRecording(), {
+        name: start.title,
+        start: start.id,
+        first: start.title.replaceAll(/[:\n]|->|→/g, ' '),
+      }),
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      tell('Copied. Paste the answer under Workflows.');
+    } catch {
+      tell('The browser did not allow copying.');
+    }
   };
   const addressOf = async () => {
     const url = new URL(location.href);
@@ -422,6 +577,11 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       tell('Copy the address in your browser to share this recording.');
     }
   };
+  // A screen of a workflow is some steps after a view.
+  const wholeRecording = () => [
+    ...(recordedOn.steps || []).map((step) => ({ wait: 600, ...step })),
+    ...recording,
+  ];
   function save(name, text) {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     make('a', { href: url, download: name }).click();
@@ -431,26 +591,35 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     const query = new URLSearchParams();
     writeSettings(query, settings);
     const text = playwrightTest({
-      row: recordedOn,
-      steps: recording,
+      row: recordedOn.view || recordedOn,
+      steps: wholeRecording(),
       settings: query.toString(),
       site: new URL('./', location.href).href,
     });
     save(recordedOn.id + '.spec.js', text);
   };
   $('save-maestro').onclick = () =>
-    save(recordedOn.id + '.yaml', maestroFlow({ row: recordedOn, steps: recording }));
+    save(
+      recordedOn.id + '.yaml',
+      maestroFlow({ row: recordedOn.view || recordedOn, steps: wholeRecording() }),
+    );
   drawSteps();
 
   // Code
   const outline = $('outline');
   let picking = false;
-  function pick(on) {
-    picking = on;
+  function pick(on, purpose = 'code') {
+    picking = on && purpose;
+    const checks = on && purpose === 'check';
+    for (const id of ['live-check', 'add-check']) {
+      $(id).setAttribute('aria-pressed', String(checks));
+      $(id).textContent = checks ? 'Click a text on the phone' : 'Add a check';
+    }
+    on = on && !checks;
     $('pick').setAttribute('aria-pressed', String(on));
     $('pick').textContent = on ? 'Click something on the phone' : 'Pick on the phone';
-    $('picker').hidden = !on;
-    if (!on) outline.hidden = true;
+    $('picker').hidden = !picking;
+    if (!picking) outline.hidden = true;
   }
   $('pick').onclick = () => pick(!picking);
   const spot = (event) => {
@@ -461,7 +630,14 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       ((event.clientY - box.top) / box.height) * view.innerHeight,
     ];
   };
-  const look = (event) => frame?.contentDocument && sourceAt(frame.contentWindow, ...spot(event));
+  const look = (event) => {
+    if (!frame?.contentDocument) return undefined;
+    if (picking !== 'check') return sourceAt(frame.contentWindow, ...spot(event));
+    const found = textAt(frame.contentWindow, ...spot(event));
+    if (!found) return undefined;
+    const [left, top, width, height] = found.box;
+    return { text: found.text, box: { left, top, width, height } };
+  };
   $('picker').onpointermove = (event) => {
     const found = look(event);
     outline.hidden = !found;
@@ -472,16 +648,44 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
   };
   // What a coding agent needs to know about the thing that was picked.
   let picked;
-  $('hand-over').onsubmit = async (event) => {
-    event.preventDefault();
-    const text = handOver(picked, {
+  const sayPhone = () =>
+    [...new Set([deviceOf(settings.device).name, ...describeSettings(settings).split(', ')])].join(', ');
+  const prompt = () =>
+    handOver(picked, {
       note: $('ask').value,
-      link: location.href,
-      settings: [
-        ...new Set([deviceOf(settings.device).name, ...describeSettings(settings).split(', ')]),
-      ].join(', '),
+      link: link(),
+      settings: sayPhone(),
       size: phoneSize({ ...settings, hinge: hinge.angle ?? settings.hinge }),
     });
+  // The code of the whole screen, for a request without a picked part.
+  async function around() {
+    const view = frame?.contentWindow;
+    if (!view?.appPathInstant) return [];
+    const found = sourceAt(view, view.innerWidth / 2, view.innerHeight / 2);
+    if (!found) return [];
+    const files = new Map();
+    for (const place of (await found.places()).toReversed()) files.set(place.replace(/:\d+$/, ''), place);
+    return Promise.all(
+      [...files.values()].toReversed().map((place) => describePlace(place, row.app, found.version)),
+    );
+  }
+  $('keep-note').onclick = () => {
+    const { innerWidth: w, innerHeight: h } = frame.contentWindow;
+    const { left, top, width, height } = picked.box;
+    keepNote({
+      view: row.id,
+      title: row.title,
+      label: picked.label,
+      said: $('ask').value.trim(),
+      text: prompt(),
+      spot: [(left + width / 2) / w, (top + height / 2) / h],
+    });
+    $('ask').value = '';
+    tell('Kept in this browser, with a pin on the board.');
+  };
+  $('hand-over').onsubmit = async (event) => {
+    event.preventDefault();
+    const text = prompt();
     try {
       await navigator.clipboard.writeText(text);
       tell('Copied. Paste it into your coding agent.');
@@ -491,6 +695,13 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
   };
   $('picker').onclick = async (event) => {
     const found = look(event);
+    if (picking === 'check') {
+      if (!found) return tell('There is no text here.');
+      if (state === 'recording') recorder.check(found.text.slice(0, 200));
+      else recording = [...recording, { do: 'see', text: found.text.slice(0, 200), wait: 300 }];
+      pick(false);
+      return drawSteps();
+    }
     if (!found) {
       $('code-note').textContent = 'Nothing here has a known source.';
       $('hand-over').hidden = true;
@@ -506,6 +717,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     const rows = await Promise.all(places.map((place) => describePlace(place, app, found.version)));
     picked = { label: found.label, exact: found.exact, box: found.box, app, title: row.title, rows };
     $('hand-over').hidden = false;
+    picks(picked);
     $('places').replaceChildren(
       ...rows.map((place, i) => {
         const code = make('pre', { tabIndex: 0 });
@@ -547,56 +759,49 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
 
   // Network
   let unlisten = () => {};
-  const open = new Set();
-  function drawNetwork(rows) {
-    const failed = rows.filter((request) => request.failed || request.status >= 400).length;
-    $('network-count').textContent =
-      rows.length +
-      (rows.length === 1 ? ' request' : ' requests') +
-      (failed ? ', ' + failed + ' failed' : '');
-    $('network-empty').hidden = !!rows.length;
-    $('requests').replaceChildren(
-      ...rows
-        .slice(-150)
-        .reverse()
-        .map((request) => {
-          const { id, url, method, type, status, failed, ms, size: bytes, source } = request;
-          const { hostname, pathname } = new URL(url);
-          const facts = [
-            failed || status || 'waiting',
-            ms !== undefined && ms + ' ms',
-            bytes && Math.max(1, Math.round(bytes / 1024)) + ' KB',
-          ].filter(Boolean);
-          const details = make(
-            'details',
-            {},
-            make(
-              'summary',
-              {},
-              make('b', { textContent: pathname.split('/').filter(Boolean).at(-1) || '/' }),
-              make('small', { textContent: hostname }),
-              make('i', { textContent: facts.join(' · ') }),
-            ),
-            make('p', { textContent: method + ' ' + url }),
-            make('p', { textContent: `Asked with ${type} by the ${source}` }),
-          );
-          if (failed || status >= 400) details.dataset.failed = '';
-          details.open = open.has(id);
-          details.ontoggle = () => (details.open ? open.add(id) : open.delete(id));
-          return details;
-        }),
-    );
-  }
+  const network = createNetworkPanel({
+    list: $('requests'),
+    filter: $('network-filter'),
+    errors: $('network-errors'),
+    count: $('network-count'),
+    empty: $('network-empty'),
+    copy: (text, done) =>
+      navigator.clipboard.writeText(text).then(
+        () => tell(done),
+        () => tell('Copying is not allowed here'),
+      ),
+    make,
+  });
   $('clear-network').onclick = () => frame?.contentWindow?.AppPathDevice?.settings.network.clear();
-  drawNetwork([]);
   drawSettings();
   pick(false);
 
   return {
-    toggle,
     show,
     folded,
     draw: drawSettings,
+    sayPhone,
+    around,
+    watchAgent,
+    // From the Agent tab. It begins where the agent began.
+    watchNow() {
+      if (!agent) return;
+      agent.asked = agent.on = true;
+      watchAgent(agent.news);
+    },
+    recording: () => ({ row: recordedOn, steps: recording }),
+    // The same phone is at another screen of its workflow.
+    moved(nextRow) {
+      row = nextRow;
+      picked = undefined;
+      $('hand-over').hidden = true;
+      $('places').replaceChildren();
+      checkSoon();
+    },
+    set,
+    get watching() {
+      return state === 'watching';
+    },
     get marking() {
       return checking;
     },
@@ -606,15 +811,24 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
     // The view has a new phone. Its document arrives a little later.
     opened(nextFrame, nextRow) {
       unlisten();
-      drawNetwork([]);
+      network.clear();
       if (state === 'replaying') stopReplay.abort();
+      if (state === 'watching' && !phoneReady) stopWatching();
       if (state === 'recording' || (nextRow !== recordedOn && state === 'opening')) {
         state = 'idle';
         phoneReady = undefined;
         note(recording.length ? 'Stopped when another view opened' : '');
       }
+      if (nextRow !== row) {
+        picked = undefined;
+        $('hand-over').hidden = true;
+        $('places').replaceChildren();
+        $('code-note').textContent = 'Pick something on the phone to see the code that draws it.';
+      }
       frame = nextFrame;
       row = nextRow;
+      // A map has to keep its picture for the run. This is before the app starts.
+      if (state === 'opening') frame.appPathPictures = true;
       drawSettings();
       drawSteps();
       $('marks').replaceChildren();
@@ -626,10 +840,15 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
         frame.contentDocument.addEventListener(type, checkSoon, { capture: true, passive: true });
       recorder.start();
       recorder.attach(frame);
-      const network = frame.contentWindow.AppPathDevice?.settings?.network;
-      if (!network) return false;
-      unlisten = network.subscribe(drawNetwork);
-      drawNetwork(network.rows());
+      if (
+        state === 'opening' &&
+        listen(frame.contentWindow, (item) => heard.length < 500 && heard.push(item))
+      )
+        heard = [];
+      const asked = frame.contentWindow.AppPathDevice?.settings?.network;
+      if (!asked) return false;
+      unlisten = asked.subscribe(network.draw);
+      network.draw(asked.rows());
       return true;
     },
     ready() {
@@ -642,6 +861,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       if (!phoneReady) return;
       phoneReady = undefined;
       state = 'idle';
+      if (agent) agent.on = false;
       note('The view did not open.');
       drawSteps();
     },
@@ -662,8 +882,7 @@ export function createTools({ settings, hinge, turnTo, fit, change, restart, tel
       recording = steps;
       recordedOn = forRow;
       state = 'idle';
-      toggle(true);
-      show('record');
+      openTab('record');
       note('This link has a recording. Check the steps, then press Play.');
       drawSteps();
     },

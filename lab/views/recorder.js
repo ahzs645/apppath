@@ -2,6 +2,8 @@
 // control that was used where it has a name, because names outlast layouts.
 // Everything else is a place on the screen in hundredths of its size.
 import { find, inside, readScreen } from '../atlas/screen.js';
+import { readAloud } from './accessibility.js';
+import { still } from './still.js';
 
 const mostSteps = 200;
 const scrolls = (el) => {
@@ -15,7 +17,8 @@ const round = (n) => Math.round(n * 100) / 100;
 const point = (view, x, y) => [round((100 * x) / view.innerWidth), round((100 * y) / view.innerHeight)];
 const place = (view, [x, y]) => [(x * view.innerWidth) / 100, (y * view.innerHeight) / 100];
 const named = ({ kind, name, nth }) => ({ kind, name, ...(nth && { nth }) });
-const secret = (el) => el.type === 'password' || /password|one-time-code|cc-/.test(el.autocomplete || '');
+export const isSecret = (el) =>
+  el.type === 'password' || /password|one-time-code|cc-/.test(el.autocomplete || '');
 
 // The smallest named control under a point. UIKitWeb draws on a canvas and
 // lays its controls over it without taking touches, so look by position too.
@@ -31,6 +34,34 @@ function controlAt(doc, x, y) {
       );
     })
     .sort((a, b) => a.box[2] * a.box[3] - b.box[2] * b.box[3])[0];
+}
+
+// What is on the screen in words. A check looks for some of them.
+const plain = (text) => (text || '').replace(/\s+/g, ' ').trim();
+const itsText = ({ el, speech }) =>
+  plain(el && (el.getAttribute('aria-label') || el.innerText || el.value || el.placeholder)) || plain(speech);
+export const onScreen = (view) =>
+  [
+    ...readAloud(view).flatMap((item) => [itsText(item), plain(item.speech)]),
+    ...readScreen(view.document).flatMap(({ el, name }) => [name, plain(el.value)]),
+  ].join('\n');
+// Compiled Swift reads the names of its symbols aloud. Nobody looks for those.
+const symbols = 'Folder|Rectangle Stack Fill|Square On Square|Dollarsign Circle Fill|Forward|Backward';
+const readable = (text) => text.replace(new RegExp(`^(?:(?:${symbols}) )+|(?: (?:${symbols}))+$`, 'g'), '');
+// The text under a point that a check can look for, and where it is.
+export function textAt(view, x, y) {
+  const holds = ({ box: [left, top, width, height] }) =>
+    x >= left && y >= top && x <= left + width && y <= top + height;
+  const size = ({ box }) => box[2] * box[3];
+  const controls = readScreen(view.document).map(({ el, name, box }) => ({
+    text: plain(el.value) || name,
+    box,
+  }));
+  const words = readAloud(view).map((item) => ({ text: itsText(item), box: item.box }));
+  const [found] = [...words, ...controls]
+    .filter((item) => item.text && holds(item))
+    .sort((a, b) => size(a) - size(b));
+  return found && { ...found, text: readable(found.text) };
 }
 
 export function createRecorder(onstep = () => {}) {
@@ -158,7 +189,7 @@ export function createRecorder(onstep = () => {}) {
         do: 'type',
         // A field's name can be the text in it. Keep the first one.
         ...(again ? named(typed) : item ? named({ ...item, name: fieldName(el, item) }) : {}),
-        ...(secret(el) ? { secret: true } : { text: el.value.slice(0, 500) }),
+        ...(isSecret(el) ? { secret: true } : { text: el.value.slice(0, 500) }),
       };
       Object.defineProperty(step, 'target', { value: el });
       typed = add(step, again ? typed : undefined);
@@ -175,10 +206,24 @@ export function createRecorder(onstep = () => {}) {
       last = Date.now();
     },
     detach: () => release(),
+    check: (text) => add({ do: 'see', text }),
     steps: () => [...steps],
   };
 }
 const fieldName = (el, item) => el.getAttribute('aria-label') || el.placeholder || item.name;
+
+// The field that a step types into. Without a name it is the one with the cursor.
+export function fieldOf(doc, step) {
+  const items = readScreen(doc).filter(({ el }) => /^(?:input|textarea)$/.test(el.localName));
+  return (
+    items.filter((item) => fieldName(item.el, item) === step.name)[step.nth || 0]?.el ||
+    (step.name &&
+      items.filter((item) => fieldName(item.el, item).toLowerCase().includes(step.name.toLowerCase()))[
+        step.nth || 0
+      ]?.el) ||
+    items.find(({ el }) => el === doc.activeElement)?.el
+  );
+}
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 async function until(check, ms) {
@@ -253,10 +298,33 @@ export function pointer(view, touch) {
   };
 }
 
+// A named control is pressed without a finger. Show where one would be.
+async function showFinger(frame, el) {
+  const { left, top, width, height } = el.getBoundingClientRect();
+  const { innerWidth, innerHeight } = frame.contentWindow;
+  const send = (phase) =>
+    frame.appPathFeedback?.({
+      type: 'touch',
+      phase,
+      id: 'step',
+      x: (left + width / 2) / innerWidth,
+      y: (top + height / 2) / innerHeight,
+    });
+  send('down');
+  await pause(180);
+  return () => send('up');
+}
+
 // Do one step. Returns an explanation if it cannot be done.
-export async function perform(frame, step, { patience = 8000 } = {}) {
+// Whether a text is on the screen now.
+export const shows = (view, text) => onScreen(view).toLowerCase().includes(plain(text).toLowerCase());
+export async function perform(frame, step, { patience = 8000, fingers = false } = {}) {
   const view = frame.contentWindow;
   const doc = frame.contentDocument;
+  if (step.do === 'see') {
+    const seen = await until(() => shows(view, step.text), patience);
+    return seen ? undefined : '“' + step.text + '” is not on the screen.';
+  }
   let at = step.at && place(view, step.at);
   let control;
   if (step.name && step.do !== 'type') {
@@ -268,8 +336,10 @@ export async function perform(frame, step, { patience = 8000 } = {}) {
   }
   if (step.do === 'tap' && control) {
     control.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const lift = fingers && (await showFinger(frame, control.el));
     if (/^(?:field)$/.test(control.kind)) control.el.focus();
     control.el.click();
+    if (lift) lift();
   } else if (step.do === 'tap' || step.do === 'hold') {
     if (control) {
       control.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -322,15 +392,10 @@ export async function perform(frame, step, { patience = 8000 } = {}) {
     }
   } else if (step.do === 'type') {
     if (step.secret) return 'Type the password on the phone, then continue.';
-    const field = () => {
-      const items = readScreen(doc).filter(({ el }) => /^(?:input|textarea)$/.test(el.localName));
-      return (
-        items.filter((item) => fieldName(item.el, item) === step.name)[step.nth || 0]?.el ||
-        items.find(({ el }) => el === doc.activeElement)?.el
-      );
-    };
-    const el = await until(field, patience);
+    const el = await until(() => fieldOf(doc, step), patience);
     if (!el) return 'Could not find the field “' + (step.name || '') + '”.';
+    const lift = fingers && (await showFinger(frame, el));
+    if (lift) lift();
     el.focus();
     const type = el.localName === 'input' ? view.HTMLInputElement : view.HTMLTextAreaElement;
     Object.getOwnPropertyDescriptor(type.prototype, 'value').set.call(el, step.text);
@@ -347,15 +412,26 @@ export async function perform(frame, step, { patience = 8000 } = {}) {
   return undefined;
 }
 
-export async function replay(frame, steps, { signal, onstep = () => {}, quick = false } = {}) {
+// `around` does the step, and can look at the phone before and after it.
+export async function replay(
+  frame,
+  steps,
+  { signal, onstep = () => {}, quick = false, around = (step, act) => act() } = {},
+) {
+  let since;
   for (const [i, step] of steps.entries()) {
-    await pause(quick ? 250 : Math.max(350, Math.min(step.wait || 0, 2500)));
+    // A named control is looked for, so the next step can come as soon as the
+    // screen is at rest. A place on the screen needs the full wait.
+    if (!quick) await pause(Math.max(350, Math.min(step.wait || 0, 2500)));
+    else if (step.name || step.do === 'see') await still(frame, { quiet: 80, most: 250, since });
+    else await pause(250);
     if (signal?.aborted || !frame.isConnected) return { done: false, stopped: true, at: i };
     onstep(i, step);
-    const problem = await perform(frame, step);
+    if (step.do !== 'see') since = performance.now();
+    const problem = await around(step, () => perform(frame, step, { fingers: !quick }));
     if (problem) return { done: false, problem, at: i };
   }
-  return { done: true };
+  return { done: true, since };
 }
 
 // Steps can come from a link that someone else made. Keep only what a
@@ -368,7 +444,7 @@ export function cleanSteps(list) {
   const pair = (value) => [number(value?.[0], -1e6, 1e6), number(value?.[1], -1e6, 1e6)];
   return list
     .slice(0, mostSteps)
-    .filter((step) => ['tap', 'hold', 'drag', 'scroll', 'type', 'key'].includes(step?.do))
+    .filter((step) => ['tap', 'hold', 'drag', 'scroll', 'type', 'key', 'see'].includes(step?.do))
     .map((step) => ({
       do: step.do,
       ...(step.name && { kind: text(step.kind, 20), name: text(step.name, 90) }),
@@ -387,12 +463,19 @@ export function cleanSteps(list) {
         ...(step.zoom && { zoom: true }),
       }),
       ...(step.do === 'type' && (step.secret ? { secret: true } : { text: text(step.text, 500) })),
+      ...(step.do === 'see' && { text: plain(text(step.text, 200)) }),
       ...(step.do === 'key' && { key: step.key === 'Enter' ? 'Enter' : 'Escape' }),
       wait: number(step.wait, 0, 60000),
     }))
     .filter(
       (step) =>
-        (step.do === 'type' || step.do === 'key' || step.at) && (step.do !== 'drag' || step.path.length),
+        (step.do === 'see'
+          ? step.text
+          : step.do === 'type' ||
+            step.do === 'key' ||
+            step.at ||
+            (step.name && ['tap', 'hold'].includes(step.do))) &&
+        (step.do !== 'drag' || step.path.length),
     );
 }
 
@@ -402,6 +485,7 @@ export function sayStep(step) {
     : step.at
       ? `at ${step.at.map(Math.round).join('%, ')}%`
       : '';
+  if (step.do === 'see') return 'Check that “' + step.text + '” is there';
   if (step.do === 'tap') return 'Tap ' + what;
   if (step.do === 'hold') return 'Hold ' + what;
   if (step.do === 'drag') return 'Drag';

@@ -138,6 +138,10 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
         await credits();
       }
     }else if(id==='unbc-flat'){
+      // The map opens outdoors. Only a floor has a 2D and a 3D drawing to compare.
+      await press('indoor-floor'); await press('indoor-floor-1');
+      await wait(byLabel('Floor, Floor 1'));
+      await wait(()=>!(/Opening (UNBC|floor)/).test(document.body.innerText));
       await label('Show in 2D');await wait(byLabel('Show in 3D'));
     }else if(id==='unbc-search'||id==='unbc-library-desk'){
       await label('Find a place'); await show('Suggested places');
@@ -147,17 +151,18 @@ if (Object.hasOwn(panels, shortcut) && panels[shortcut] === route) {
       const number='05-136', detail='Floor 1 · Library Services Desk';
       const input=await see('indoor-search');
       const sheet=input.closest('[role=dialog],dialog');
-      if(!sheet||input.value||input.readOnly||input.placeholder!=='Room, name or path')throw Error('Check campus search');
-      await fill('Room, name or path',number);
+      if(!sheet||input.value||input.readOnly||input.placeholder!=='Room, office, person or locker')throw Error('Check campus search');
+      await fill('Room, office, person or locker',number);
       await tap(()=>{
-        if(input.value!==number||!byText('Matches',()=>sheet)())return;
+        if(input.value!==number||!byText('Rooms and paths',()=>sheet)())return;
         const row=byText(number,()=>sheet)()?.closest('button,[role=button]');
         if(row&&!row.closest('[inert],[aria-disabled=true],[disabled]')&&byText(detail,()=>row)())return row;
       });
-      // The result row and selected-place card have the same two labels.
+      // The card names the office in the room, and the map names the desk.
       // Only a directory destination offers Start here outside the sheet.
       await wait(()=>!visible(sheet)&&!byTest('indoor-search')()&&byLabel('Floor, Floor 1')()&&
-        byLabel('Clear place')()&&byLabel('Start here')()&&byText(number)()&&byText(detail)());
+        byLabel('Clear place')()&&byLabel('Start here')()&&byText('Library desk · '+number)()&&
+        byText('Library and archives · '+number+' · Floor 1')());
     }else{
       await label('Directions'); await see('indoor-example-0');
       if(id==='unbc-directions')return;

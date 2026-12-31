@@ -541,7 +541,31 @@ html[data-device=pgmaps][data-status-style=light] .ap-status {
   background:linear-gradient(to bottom,rgb(14 16 18 / .57),rgb(14 16 18 / .28) 60%,transparent);
   text-shadow:0 0 3px #0006;
 }
+/* Only the text of a list scrolls under the status bar. The phone draws
+   nothing behind it over a map. */
+html[data-device=pgmaps]:not([data-store-view],:has([data-testid=current-maps],[data-testid=current-saved])) .ap-status {
+  background:transparent !important;
+  text-shadow:none !important;
+}
+html[data-device=pgmaps][data-cutout=island] .ap-status {padding-top:3px}
 html[data-device=pgmaps][data-status-style=hidden] .ap-status {display:none}
+.ap-charge {
+  fill:#fff;
+  font-size:11.6px;
+  font-weight:700;
+  letter-spacing:-.2px;
+}
+html[data-appearance=dark]:not([data-status-style=dark]) .ap-charge,
+html[data-status-style=light] .ap-charge {fill:#000}
+/* The arrow that iOS puts after the time while an app follows your place. */
+html[data-locating] .ap-status .ap-clock::after {
+  content:"";
+  width:12.5px;
+  height:12.5px;
+  margin-left:4px;
+  background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M2.63 11.72L23.54 2.2C25.14 1.47 26.58 2.87 25.82 4.54L16.31 25.31C15.5 27.07 13.65 26.6 13.55 24.88L13.08 14.97L3.14 14.48C1.36 14.36.92 12.5 2.63 11.72Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
 /* Captured iOS views reserve the safe area but omit the physical cutout
    and transient home indicator. The clock continues to use local time. */
 html[data-device=pgmaps] .ap-island {visibility:hidden}
@@ -1304,6 +1328,40 @@ html[data-app-font=inter] .pg-sheet[data-ios-ride] [data-ios-heading] {letter-sp
 }
 .pg-sheet[data-ios-ride][data-detent=medium] .ap-picker {color:var(--ap-foreground)}
 .pg-sheet[data-ios-ride] .ap-picker > svg {color:var(--ride-tint);opacity:1}
+
+/* An open legend covers a large part of the map. The phone frosts a card of
+   this size more than a button, so the rows stay readable. */
+html[data-device=pgmaps][data-appearance=light] [data-testid=glass]:has(> div > [data-testid=toggle-legend][aria-expanded=true]) {
+  --ios-tint:rgb(250 252 250 / 58%);
+  --ios-shadow:0 4px 18px rgb(28 32 36 / 11%);
+}
+
+/* The results table lays its rows out on an opaque card. Its bar sits beside
+   the handle, over the search field and the two section controls. */
+.pg-sheet[data-ios-table] {
+  -webkit-backdrop-filter:blur(24px);
+  backdrop-filter:blur(24px);
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] {
+  border-radius:40px 40px 54px 54px;
+  box-shadow:0 0 0 .5px rgb(9 13 25 / 32%),0 -3px 16px rgb(17 32 51 / 9%);
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] .pg-handle {width:120px;align-self:center;margin-bottom:-7px}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] .pg-handle span {left:calc(50% - 29px)}
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-table] [data-ios-navigation] {margin:0 16px 7px !important}
+.pg-sheet[data-ios-table] [data-bar-item=cancellationAction] img {width:27px;height:27px}
+.pg-sheet[data-ios-table] [data-bar-item] img[data-symbol=ellipsis] {width:25px;height:25px}
+.pg-sheet[data-ios-table] .pg-segments {flex-shrink:0}
+.pg-sheet[data-ios-table] [data-symbol=magnifyingglass] + input {
+  outline:none;font-size:calc(19px * var(--ap-text,1)) !important;letter-spacing:-.4px !important;
+}
+.pg-sheet[data-ios-table] img[data-symbol=magnifyingglass] {width:21px;height:21px;opacity:.75}
+[data-appearance=light] .pg-sheet[data-ios-table] {
+  background-color:rgb(255 255 255 / 97%) !important;
+  .pg-segments {--control-track:rgb(60 60 67 / 17%)}
+  .pg-segments .pg-form-thumb {box-shadow:none !important}
+  [data-symbol=magnifyingglass] + input::placeholder {color:#b1b1b7}
+}
 
 /* iOS alerts remain inside the device, including under keyboard navigation. */
 dialog.ap-alert {

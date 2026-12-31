@@ -1,6 +1,12 @@
 // The phone around TCGer's Android app: its bars, its settings and what the
 // viewer asks of it.
 import { reportFeedback } from '../views/feedback.js';
+import { still } from '../views/still.js';
+import { keepCanvas } from '../board/keep-canvas.js';
+import { installSlowMotion } from '../views/slow-motion.js';
+
+keepCanvas(window);
+const slowMotion = installSlowMotion(window);
 
 const root = document.documentElement;
 const status = document.querySelector('#status');
@@ -17,6 +23,7 @@ let app,
     scheme: query.get('ap-scheme') || 'auto',
     text: query.get('ap-text') || 'L',
     clock: query.get('ap-clock') || 'real',
+    slowmo: query.get('ap-slowmo') === '1',
   };
 if (matchMedia('(pointer: coarse) and (max-width: 600px)').matches && window === window.top)
   root.dataset.alone = '';
@@ -39,13 +46,17 @@ setInterval(tellTime, 5000);
 window.AppPathDevice = {
   settings: {
     set(next) {
-      settings = { ...settings, scheme: next.scheme, text: next.text, clock: next.clock };
+      const { scheme, text, clock, slowmo } = next;
+      settings = { ...settings, scheme, text, clock, slowmo };
+      slowMotion.set(slowmo);
       show();
     },
   },
 };
 show();
 reportFeedback();
+// The app opens at its usual speed. It is slow from the first touch.
+addEventListener('pointerdown', () => slowMotion.set(settings.slowmo), { capture: true, once: true });
 
 // The programs are sent compressed. Some hosts name that in a header, and the
 // browser has then unpacked them already.
@@ -76,7 +87,10 @@ addEventListener('tcger-android', ({ detail: { name, value } }) => {
   root.dataset.screen = value;
   if (value.split(/[/?]/)[0] !== wanted.split('/')[0] || root.dataset.android) return;
   status.remove();
-  setTimeout(() => (root.dataset.android = 'ready'), 500);
+  // The screen comes in with a movement.
+  still({ contentDocument: document, isConnected: true }, { most: 500 }).then(
+    () => (root.dataset.android = 'ready'),
+  );
 });
 try {
   app = await import('./app.mjs');
