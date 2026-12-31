@@ -9,6 +9,7 @@ import { keepCanvas } from '../board/keep-canvas.js';
 import { installLocation } from './location.js';
 import { installNetwork } from './network.js';
 import { installSlowMotion } from '../views/slow-motion.js';
+import { options, optionValue } from '../views/options.js';
 
 // UIKit's content size categories with React Native's scale for each.
 export const textSizes = {
@@ -43,6 +44,7 @@ const usual = {
   slow: false,
   slowmo: false,
   location: 'browser',
+  ...Object.fromEntries(Object.entries(options).map(([key, { usual }]) => [key, usual])),
 };
 
 export function clean(values) {
@@ -68,6 +70,7 @@ export function clean(values) {
     slowmo: on(all.slowmo),
     location:
       location === 'off' || Object.hasOwn(places, location) || isSpot(location) ? location : 'browser',
+    ...Object.fromEntries(Object.entries(options).map(([key, option]) => [key, optionValue(option, all[key])])),
   };
 }
 
@@ -110,7 +113,7 @@ export function createSettings(view = window) {
   if (state.clock === 'test') installClock(view);
   const listeners = new Set();
   const network = installNetwork(view, state);
-  const location = installLocation(view, state.location);
+  const location = installLocation(view, state.location, () => state);
   const views = new Set();
   // The app opens at its usual speed. It is slow from the first touch.
   const slowMotion = installSlowMotion(view);
@@ -186,6 +189,8 @@ export function createSettings(view = window) {
     dataset.glass = state.glass;
     view.document.documentElement.style.setProperty('--ap-tint-amount', state.tint + '%');
     dataset.borders = state.borders;
+    // The style sheets read these.
+    for (const key of ['island', 'keys', 'swell', 'tabs', 'rim', 'back']) dataset[key] = state[key];
     paintFilter(view.document, state.filter);
   };
   publish();
@@ -194,6 +199,8 @@ export function createSettings(view = window) {
     // Where the phone says it is: a place, null when it may not say, or
     // undefined when that is up to the browser.
     place: () => location.get(),
+    // The whole phone asks somebody before an app is told.
+    guardPlace: (ask) => location.guard(ask),
     adopt,
     get: () => ({ ...state }),
     fontScale: () => textSizes[state.text],

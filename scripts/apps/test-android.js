@@ -165,10 +165,10 @@ const checks = {
   // The phone that you had for the other apps comes back.
   async back() {
     const page = await open('AppPath-Views.html?device=se#uikit-home');
-    await page.click('#apps [data-app=Android]');
+    await page.click('#system [value=Android]');
     await ready(page);
     assert.match(page.url(), /device=android#android-home/);
-    await page.click('#apps [data-app=TCGer]');
+    await page.click('#system [value=TCGer]');
     await ready(page);
     assert.match(page.url(), /device=se/);
     await page.click('#tab-device');

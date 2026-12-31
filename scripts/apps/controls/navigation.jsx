@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { profiles, sampleDrag, springCurve } from './motion.js';
-import { keepBack, picture } from './picture.js';
+import { holdBack, picture } from './picture.js';
 
 // The inline toolbar owns its leading item. A nested sheet starts a new
 // stack and must never inherit the parent page's Back action.
@@ -29,7 +29,7 @@ export class PageStack extends React.Component {
     page.prepend(under);
     old.scroll();
     const front = page.querySelector(':scope > .pg-page-front');
-    const back = under.querySelector('[data-bar-item=back]') ? undefined : keepBack(page, front, true);
+    const back = holdBack(page, front, under, { arriving: true });
     const motion = front.getAnimations().find((item) => item.animationName === 'pg-forward');
     // A drag or Back takes over with the live page, so the picture goes at once.
     const done = () => {
@@ -154,6 +154,8 @@ export function PushedPage({ onBack, underneath, children, enter = true }) {
   // the entrance, even when a quick swipe ends before the next paint.
   useLayoutEffect(() => {
     const view = node.current;
+    // The Back button keeps its place under a finger too.
+    if (phase === 'dragging') return holdBack(view, front.current, under.current);
     if (phase === 'idle') {
       view.style.removeProperty('--progress');
       const previous = restore.current;
@@ -190,9 +192,7 @@ export function PushedPage({ onBack, underneath, children, enter = true }) {
     const easing = CSS.supports('animation-timing-function', 'linear(0,1)')
       ? springCurve({ ...profiles.push, duration, omega: (omega * full) / duration }, velocity)
       : 'cubic-bezier(.2,.78,.2,1)';
-    const settled = under.current?.querySelector('[data-bar-item=back]')
-      ? undefined
-      : keepBack(view, front.current, false, drag.pop && duration);
+    const settled = holdBack(view, front.current, under.current, { leaving: drag.pop && duration });
     const animations = pages.map((page, i) =>
       page.animate(
         [{ transform: starts[i] }, { transform: getComputedStyle(page).transform }],

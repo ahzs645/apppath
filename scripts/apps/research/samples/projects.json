@@ -1,0 +1,692 @@
+[
+  {
+    "name": "uikit-catalog-code",
+    "repo": "kamilgomolka/uikit-catalog-code",
+    "commit": "0e586c3cb06cedc684b1cbe7f93e09884f8423f3",
+    "licence": "MIT",
+    "sources": ["UIKitCatalogCode"],
+    "screens": []
+  },
+  {
+    "name": "ComponentLab-iOS27",
+    "repo": "roVeloupe/ComponentLab-iOS27",
+    "commit": "12893101d9a333cdc19dd3d910d30c8608290dc7",
+    "licence": "none given",
+    "sources": ["ComponentLab", "Shared"],
+    "flags": ["IOS27_SDK"],
+    "alone": ["ComponentLabWidgets", "Shared"],
+    "screens": "LabItem"
+  },
+  {
+    "name": "uikit-catalog-storyboard",
+    "repo": "kamilgomolka/uikit-catalog-storyboard",
+    "commit": "1b1a34f0da822cffe7ea194de35ecf8771e0a76d",
+    "licence": "MIT",
+    "sources": ["UIKitCatalogStoryboard"],
+    "screens": []
+  },
+  {
+    "name": "LiquidGlassLab",
+    "repo": "cagatayegilmez/LiquidGlassLab",
+    "commit": "75155b16ecfff49a795f931c21cce6863a616772",
+    "licence": "Apache-2.0",
+    "sources": [
+      "Projects/DesignKit/Sources",
+      "Projects/SwiftUIShowcase/Sources",
+      "Projects/UIKitShowcase/Sources",
+      "Projects/App/Sources"
+    ],
+    "screens": [
+      {
+        "name": "portfolio",
+        "view": "ShowcaseRootView(environment: ShowcaseEnvironment(initialScreen: .portfolio, onSwitchShowcase: { _ in }))"
+      },
+      {
+        "name": "market",
+        "view": "ShowcaseRootView(environment: ShowcaseEnvironment(initialScreen: .market, onSwitchShowcase: { _ in }))"
+      },
+      {
+        "name": "trade",
+        "view": "ShowcaseRootView(environment: ShowcaseEnvironment(initialScreen: .trade, onSwitchShowcase: { _ in }))"
+      },
+      {
+        "name": "search",
+        "view": "ShowcaseRootView(environment: ShowcaseEnvironment(initialScreen: .search, onSwitchShowcase: { _ in }))"
+      },
+      {
+        "name": "labSurface",
+        "view": "ShowcaseRootView(environment: ShowcaseEnvironment(initialScreen: .labSurface, onSwitchShowcase: { _ in }))"
+      },
+      {
+        "name": "GlassSurfaceLabView",
+        "view": "NavigationStack { GlassSurfaceLabView() }"
+      },
+      {
+        "name": "GlassMorphLabView",
+        "view": "NavigationStack { GlassMorphLabView() }"
+      },
+      {
+        "name": "GlassButtonsLabView",
+        "view": "NavigationStack { GlassButtonsLabView() }"
+      },
+      {
+        "name": "ConcentricLabView",
+        "view": "NavigationStack { ConcentricLabView() }"
+      },
+      {
+        "name": "AntiPatternLabView",
+        "view": "NavigationStack { AntiPatternLabView() }"
+      }
+    ],
+    "draw": ["Projects/DesignKit/Sources", "Projects/SwiftUIShowcase/Sources"],
+    "modules": {
+      "DesignKit": ["Projects/DesignKit/Sources"],
+      "UIKitShowcase": ["Projects/UIKitShowcase/Sources"],
+      "SwiftUIShowcase": ["Projects/SwiftUIShowcase/Sources"],
+      "Sample": ["Projects/App/Sources"]
+    },
+    "mainActor": true
+  },
+  {
+    "name": "ios-tabbar-a11y-lab",
+    "repo": "lylc0000/ios-tabbar-a11y-lab",
+    "commit": "fc5a9e4c9181ac42b2dc0df4fdcf179ab3c3ed89",
+    "licence": "none given",
+    "sources": ["App"],
+    "screens": [
+      {
+        "name": "SwiftUILegacyTabItemView",
+        "view": "SwiftUILegacyTabItemView()"
+      },
+      {
+        "name": "SwiftUIModernTabView",
+        "view": "SwiftUIModernTabView()"
+      },
+      {
+        "name": "SwiftUIHiddenCustomBarView",
+        "view": "SwiftUIHiddenCustomBarView()"
+      },
+      {
+        "name": "SwiftUIPageOverlayBarView",
+        "view": "SwiftUIPageOverlayBarView()"
+      }
+    ]
+  },
+  {
+    "name": "liquid-glass-showcase",
+    "repo": "heyparsadev/liquid-glass-showcase",
+    "commit": "4d7fe2b977ddf83f822f26b1f305a59ed3ee6bc3",
+    "licence": "MIT",
+    "sources": ["Sources"],
+    "screens": [
+      {
+        "name": "Launcher",
+        "view": "Launcher()"
+      },
+      {
+        "name": "ExploreScreen",
+        "view": "ExploreScreen()"
+      },
+      {
+        "name": "PlaceScreen",
+        "view": "PlaceScreen()"
+      },
+      {
+        "name": "DiscoverScreen",
+        "view": "DiscoverScreen()"
+      },
+      {
+        "name": "TripScreen",
+        "view": "TripScreen()"
+      },
+      {
+        "name": "NavigationScreen",
+        "view": "NavigationScreen()"
+      },
+      {
+        "name": "BookingScreen",
+        "view": "BookingScreen()"
+      }
+    ],
+    "draw": ["Sources", "Resources"],
+    "mainActor": true
+  },
+  {
+    "name": "iphone-duo-companion",
+    "repo": "ihormalovanyi/iphone-duo-companion",
+    "commit": "0cdd885b2e9beae314975fda776b27917c39dda6",
+    "licence": "MIT",
+    "sources": ["DuoLab", "Shared"],
+    "screens": [
+      {
+        "name": "DemoCatalogView",
+        "view": "DemoCatalogView()"
+      },
+      {
+        "name": "SceneGeometryScreen",
+        "view": "NavigationStack { SceneGeometryScreen() }"
+      },
+      {
+        "name": "ProbeWalkthroughScreen",
+        "view": "NavigationStack { ProbeWalkthroughScreen() }"
+      },
+      {
+        "name": "ViewThatFitsScreen",
+        "view": "NavigationStack { ViewThatFitsScreen() }"
+      },
+      {
+        "name": "AnyLayoutScreen",
+        "view": "NavigationStack { AnyLayoutScreen() }"
+      },
+      {
+        "name": "GeometryChangeScreen",
+        "view": "NavigationStack { GeometryChangeScreen() }"
+      },
+      {
+        "name": "ContainerRelativeFrameScreen",
+        "view": "NavigationStack { ContainerRelativeFrameScreen() }"
+      },
+      {
+        "name": "RootBranchScreen",
+        "view": "NavigationStack { RootBranchScreen() }"
+      },
+      {
+        "name": "SafeAreaEdgesScreen",
+        "view": "NavigationStack { SafeAreaEdgesScreen() }"
+      },
+      {
+        "name": "BackgroundBleedScreen",
+        "view": "NavigationStack { BackgroundBleedScreen() }"
+      },
+      {
+        "name": "ConcentricCornersScreen",
+        "view": "NavigationStack { ConcentricCornersScreen() }"
+      },
+      {
+        "name": "BackgroundExtensionScreen",
+        "view": "NavigationStack { BackgroundExtensionScreen() }"
+      },
+      {
+        "name": "SplitViewScreen",
+        "view": "NavigationStack { SplitViewScreen() }"
+      },
+      {
+        "name": "TabSidebarScreen",
+        "view": "NavigationStack { TabSidebarScreen() }"
+      },
+      {
+        "name": "SheetPlacementScreen",
+        "view": "NavigationStack { SheetPlacementScreen() }"
+      },
+      {
+        "name": "PopoverMenuAlertScreen",
+        "view": "NavigationStack { PopoverMenuAlertScreen() }"
+      },
+      {
+        "name": "ToolbarOrderingScreen",
+        "view": "NavigationStack { ToolbarOrderingScreen() }"
+      },
+      {
+        "name": "OverflowScreen",
+        "view": "NavigationStack { OverflowScreen() }"
+      },
+      {
+        "name": "BadgesScreen",
+        "view": "NavigationStack { BadgesScreen() }"
+      },
+      {
+        "name": "OpenWindowScreen",
+        "view": "NavigationStack { OpenWindowScreen() }"
+      },
+      {
+        "name": "ScenePhaseLogScreen",
+        "view": "NavigationStack { ScenePhaseLogScreen() }"
+      },
+      {
+        "name": "MetalScreen",
+        "view": "NavigationStack { MetalScreen() }"
+      },
+      {
+        "name": "SpriteKitScreen",
+        "view": "NavigationStack { SpriteKitScreen() }"
+      },
+      {
+        "name": "LetterboxScreen",
+        "view": "NavigationStack { LetterboxScreen() }"
+      },
+      {
+        "name": "WebScreen",
+        "view": "NavigationStack { WebScreen() }"
+      },
+      {
+        "name": "BiometryScreen",
+        "view": "NavigationStack { BiometryScreen() }"
+      },
+      {
+        "name": "AccessibilityScreen",
+        "view": "NavigationStack { AccessibilityScreen() }"
+      },
+      {
+        "name": "AvailabilityGateScreen",
+        "view": "NavigationStack { AvailabilityGateScreen() }"
+      },
+      {
+        "name": "CompressionScreen",
+        "view": "NavigationStack { CompressionScreen() }"
+      },
+      {
+        "name": "HingeEffectScreen",
+        "view": "NavigationStack { HingeEffectScreen() }"
+      },
+      {
+        "name": "SizeClassReadout",
+        "view": "NavigationStack { SizeClassReadout() }"
+      },
+      {
+        "name": "AxisBehaviorScreen",
+        "view": "NavigationStack { AxisBehaviorScreen() }"
+      },
+      {
+        "name": "KeypadScreen",
+        "view": "NavigationStack { KeypadScreen() }"
+      },
+      {
+        "name": "VerticalEdgeScreen",
+        "view": "NavigationStack { VerticalEdgeScreen() }"
+      },
+      {
+        "name": "QueryRegionsScreen",
+        "view": "NavigationStack { QueryRegionsScreen() }"
+      },
+      {
+        "name": "DrawRegionsScreen",
+        "view": "NavigationStack { DrawRegionsScreen() }"
+      },
+      {
+        "name": "CustomBarScreen",
+        "view": "NavigationStack { CustomBarScreen() }"
+      },
+      {
+        "name": "EvenColumnsScreen",
+        "view": "NavigationStack { EvenColumnsScreen() }"
+      },
+      {
+        "name": "LayoutDirectionScreen",
+        "view": "NavigationStack { LayoutDirectionScreen() }"
+      },
+      {
+        "name": "ArrangementBasicScreen",
+        "view": "NavigationStack { ArrangementBasicScreen() }"
+      },
+      {
+        "name": "SplitRatioScreen",
+        "view": "NavigationStack { SplitRatioScreen() }"
+      },
+      {
+        "name": "SplitSizeScreen",
+        "view": "NavigationStack { SplitSizeScreen() }"
+      },
+      {
+        "name": "SplitFixedSizeScreen",
+        "view": "NavigationStack { SplitFixedSizeScreen() }"
+      },
+      {
+        "name": "SplitAxesScreen",
+        "view": "NavigationStack { SplitAxesScreen() }"
+      },
+      {
+        "name": "OverlayEdgeScreen",
+        "view": "NavigationStack { OverlayEdgeScreen() }"
+      },
+      {
+        "name": "OverlayZIndexScreen",
+        "view": "NavigationStack { OverlayZIndexScreen() }"
+      },
+      {
+        "name": "CustomStyleScreen",
+        "view": "NavigationStack { CustomStyleScreen() }"
+      },
+      {
+        "name": "SecondaryVanishesScreen",
+        "view": "NavigationStack { SecondaryVanishesScreen() }"
+      },
+      {
+        "name": "HingeReadoutScreen",
+        "view": "NavigationStack { HingeReadoutScreen() }"
+      },
+      {
+        "name": "PoseAdaptiveScreen",
+        "view": "NavigationStack { PoseAdaptiveScreen() }"
+      },
+      {
+        "name": "CameraScreen",
+        "view": "NavigationStack { CameraScreen() }"
+      },
+      {
+        "name": "CaptureAccessoryScreen",
+        "view": "NavigationStack { CaptureAccessoryScreen() }"
+      }
+    ],
+    "draw": ["DuoLab", "Shared"]
+  },
+  {
+    "name": "iphone-duo-companion (UIKit)",
+    "repo": "ihormalovanyi/iphone-duo-companion",
+    "commit": "0cdd885b2e9beae314975fda776b27917c39dda6",
+    "licence": "MIT",
+    "sources": ["DuoLabUIKit", "Shared"],
+    "screens": [],
+    "folder": "iphone-duo-companion"
+  },
+  {
+    "name": "iphone-duo-sample",
+    "repo": "marpies/iphone-duo-sample",
+    "commit": "9959c72a07c88557b30861e9299936c9f47fc242",
+    "licence": "MIT",
+    "sources": ["iPhoneDuoSample"],
+    "screens": [],
+    "mainActor": true
+  },
+  {
+    "name": "ios27-control-gallery",
+    "repo": "Breast-dressing/ios27-control-gallery",
+    "commit": "c4a2b94161c344bd822707a9f19b7c939b4b1a2c",
+    "licence": "none given",
+    "sources": ["Sources/ControlGallery"],
+    "screens": [
+      {
+        "name": "RootView",
+        "view": "RootView().environmentObject(GalleryStore())"
+      },
+      {
+        "name": "TypographySection",
+        "view": "NavigationStack { TypographySection() }.environmentObject(GalleryStore())"
+      },
+      {
+        "name": "ColorSection",
+        "view": "NavigationStack { ColorSection() }.environmentObject(GalleryStore())"
+      },
+      {
+        "name": "SpacingSection",
+        "view": "NavigationStack { SpacingSection() }.environmentObject(GalleryStore())"
+      },
+      {
+        "name": "ControlsSection",
+        "view": "NavigationStack { ControlsSection() }.environmentObject(GalleryStore())"
+      },
+      {
+        "name": "ContainerSection",
+        "view": "NavigationStack { ContainerSection() }.environmentObject(GalleryStore())"
+      },
+      {
+        "name": "NewComponentsSection",
+        "view": "NavigationStack { NewComponentsSection() }.environmentObject(GalleryStore())"
+      },
+      {
+        "name": "AboutSection",
+        "view": "NavigationStack { AboutSection() }.environmentObject(GalleryStore())"
+      }
+    ]
+  },
+  {
+    "name": "SwiftUICatalog",
+    "repo": "georgemaine/SwiftUICatalog",
+    "commit": "db3e1fcd96f03f961fac3e2ab5e3e2a92d361c26",
+    "licence": "Apple's MIT-style licence",
+    "sources": ["SwiftUICatalog"],
+    "screens": [
+      {
+        "name": "ButtonPage",
+        "view": "NavigationStack { ButtonPage() }"
+      },
+      {
+        "name": "MenuPage",
+        "view": "NavigationStack { MenuPage() }"
+      },
+      {
+        "name": "HoverPage",
+        "view": "NavigationStack { HoverPage() }"
+      },
+      {
+        "name": "PageControlPage",
+        "view": "NavigationStack { PageControlPage() }"
+      },
+      {
+        "name": "SearchPage",
+        "view": "NavigationStack { SearchPage() }"
+      },
+      {
+        "name": "SegmentedPage",
+        "view": "NavigationStack { SegmentedPage() }"
+      },
+      {
+        "name": "SliderPage",
+        "view": "NavigationStack { SliderPage() }"
+      },
+      {
+        "name": "TogglePage",
+        "view": "NavigationStack { TogglePage() }"
+      },
+      {
+        "name": "TextFieldPage",
+        "view": "NavigationStack { TextFieldPage() }"
+      },
+      {
+        "name": "StepperPage",
+        "view": "NavigationStack { StepperPage() }"
+      },
+      {
+        "name": "GaugePage",
+        "view": "NavigationStack { GaugePage() }"
+      },
+      {
+        "name": "ActivityIndicatorPage",
+        "view": "NavigationStack { ActivityIndicatorPage() }"
+      },
+      {
+        "name": "AlertsPage",
+        "view": "NavigationStack { AlertsPage() }"
+      },
+      {
+        "name": "TextEditorPage",
+        "view": "NavigationStack { TextEditorPage() }"
+      },
+      {
+        "name": "ImagePage",
+        "view": "NavigationStack { ImagePage() }"
+      },
+      {
+        "name": "SymbolsPage",
+        "view": "NavigationStack { SymbolsPage() }"
+      },
+      {
+        "name": "ProgressPage",
+        "view": "NavigationStack { ProgressPage() }"
+      },
+      {
+        "name": "StackPage",
+        "view": "NavigationStack { StackPage() }"
+      },
+      {
+        "name": "ToolbarPage",
+        "view": "NavigationStack { ToolbarPage() }"
+      },
+      {
+        "name": "MaterialsPage",
+        "view": "NavigationStack { MaterialsPage() }"
+      },
+      {
+        "name": "WebViewPage",
+        "view": "NavigationStack { WebViewPage() }"
+      },
+      {
+        "name": "DatePickerPage",
+        "view": "NavigationStack { DatePickerPage() }"
+      },
+      {
+        "name": "ColorPickerPage",
+        "view": "NavigationStack { ColorPickerPage() }"
+      },
+      {
+        "name": "FontsPage",
+        "view": "NavigationStack { FontsPage() }"
+      },
+      {
+        "name": "PhotosPickerPage",
+        "view": "NavigationStack { PhotosPickerPage() }"
+      },
+      {
+        "name": "PickerPage",
+        "view": "NavigationStack { PickerPage() }"
+      }
+    ]
+  },
+  {
+    "name": "SwiftUI-iOS26-Showcase",
+    "repo": "muhittincamdali/SwiftUI-iOS26-Showcase",
+    "commit": "e41ed269ca4aa54badc201ace4fd56c9cd4c1e7c",
+    "licence": "MIT",
+    "sources": ["Sources/SwiftUIiOS26Showcase"],
+    "screens": [
+      {
+        "name": "ShowcaseGallery",
+        "view": "ShowcaseGallery()"
+      },
+      {
+        "name": "GlassEffectDemo",
+        "view": "NavigationStack { GlassEffectDemo() }"
+      },
+      {
+        "name": "GlassMorphingDemo",
+        "view": "NavigationStack { GlassMorphingDemo() }"
+      },
+      {
+        "name": "GlassButtonsDemo",
+        "view": "NavigationStack { GlassButtonsDemo() }"
+      },
+      {
+        "name": "ToolbarSpacerDemo",
+        "view": "NavigationStack { ToolbarSpacerDemo() }"
+      },
+      {
+        "name": "NavigationSubtitleDemo",
+        "view": "NavigationStack { NavigationSubtitleDemo() }"
+      },
+      {
+        "name": "ScrollEdgeEffectDemo",
+        "view": "NavigationStack { ScrollEdgeEffectDemo() }"
+      },
+      {
+        "name": "BackgroundExtensionDemo",
+        "view": "NavigationStack { BackgroundExtensionDemo() }"
+      },
+      {
+        "name": "LabelSpacingDemo",
+        "view": "NavigationStack { LabelSpacingDemo() }"
+      },
+      {
+        "name": "RichTextEditorDemo",
+        "view": "NavigationStack { RichTextEditorDemo() }"
+      },
+      {
+        "name": "WebViewDemo",
+        "view": "NavigationStack { WebViewDemo() }"
+      },
+      {
+        "name": "Chart3DDemo",
+        "view": "NavigationStack { Chart3DDemo() }"
+      },
+      {
+        "name": "SymbolDrawDemo",
+        "view": "NavigationStack { SymbolDrawDemo() }"
+      },
+      {
+        "name": "AnimatableMacroDemo",
+        "view": "NavigationStack { AnimatableMacroDemo() }"
+      },
+      {
+        "name": "FoundationModelsDemo",
+        "view": "NavigationStack { FoundationModelsDemo() }"
+      },
+      {
+        "name": "TabBarMinimizeDemo",
+        "view": "NavigationStack { TabBarMinimizeDemo() }"
+      },
+      {
+        "name": "SectionIndexDemo",
+        "view": "NavigationStack { SectionIndexDemo() }"
+      }
+    ]
+  },
+  {
+    "name": "whats-new-swiftui-ios27",
+    "repo": "BleepingSwift/whats-new-swiftui-ios27",
+    "commit": "77846152a1e45a488a3cf6fa94978836f48c89b3",
+    "licence": "MIT",
+    "sources": ["WhatsNewSWIFTUIIos27/Sources"],
+    "screens": [
+      {
+        "name": "ContentView",
+        "view": "ContentView()"
+      },
+      {
+        "name": "DeckListView",
+        "view": "NavigationStack { DeckListView() }"
+      },
+      {
+        "name": "DeckGridView",
+        "view": "NavigationStack { DeckGridView() }"
+      },
+      {
+        "name": "PhotoGalleryView",
+        "view": "NavigationStack { PhotoGalleryView() }"
+      },
+      {
+        "name": "StudyToolbarView",
+        "view": "NavigationStack { StudyToolbarView() }"
+      },
+      {
+        "name": "SwipeableDeckView",
+        "view": "NavigationStack { SwipeableDeckView() }"
+      }
+    ]
+  },
+  {
+    "name": "uikit-scene-based-life-cycle-ios-27",
+    "repo": "BleepingSwift/uikit-scene-based-life-cycle-ios-27",
+    "commit": "55d0dabf58dc4997ae190d85594346ba0d5ce8ff",
+    "licence": "MIT",
+    "sources": ["UIKITSceneBasedLifeCycleIOS27/Sources"],
+    "screens": [
+      {
+        "name": "ContentView",
+        "view": "ContentView()"
+      },
+      {
+        "name": "SceneDiagnosticsView",
+        "view": "NavigationStack { SceneDiagnosticsView() }"
+      }
+    ]
+  },
+  {
+    "name": "uinavigationitem-title-alignment-ios-27-2",
+    "repo": "BleepingSwift/uinavigationitem-title-alignment-ios-27-2",
+    "commit": "fdce9ed32fd6f77a3d212694c07a8298a95af894",
+    "licence": "MIT",
+    "sources": ["UinavigationitemTitleAlignmentIOS272/Sources"],
+    "screens": [
+      {
+        "name": "ContentView",
+        "view": "ContentView()"
+      }
+    ]
+  },
+  {
+    "name": "apple-uikit-catalog",
+    "zip": "https://docs-assets.developer.apple.com/published/b311f3c6a450/UIKitCatalogCreatingAndCustomizingViewsAndControls.zip",
+    "commit": "sha256:3698bf0845725a28de389ebc09fc727564bab35789a3ab1d9843715dbaef629c",
+    "licence": "Apple's MIT-style licence",
+    "sources": ["UIKitCatalog"],
+    "screens": []
+  }
+]

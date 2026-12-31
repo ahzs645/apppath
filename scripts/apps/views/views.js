@@ -18,6 +18,7 @@ import { createFold, createHinge, foldShape, placeFold, postureOf } from './fold
 import { deviceOf, isAndroid } from './devices.js';
 import { createPanel } from './panel.js';
 import { createTools } from './tools.js';
+import { createAppMenu, nameOf, twinOf } from './app-menu.js';
 import { handOverScreens } from './source.js';
 import { createBoard } from '../board/board.js';
 import { nameKeys, pressKey } from './keys.js';
@@ -883,13 +884,16 @@ function filter(scroll = false) {
   highlight(scroll);
 }
 
+const appMenu = createAppMenu((app) => {
+  if (app === selected?.app) return;
+  pause();
+  navigate(twinOf(catalogue, selected, app));
+});
 function chooseApp(app) {
-  for (const button of $('apps').children)
-    button.setAttribute('aria-pressed', String(button.dataset.app === app));
+  appMenu.pick(app);
   const rows = catalogue.filter((row) => row.app === app);
   search.value = '';
-  search.setAttribute('aria-label', 'Search ' + app + ' views');
-  $('app-name').textContent = app === 'Android' ? 'TCGer for Android' : app;
+  search.setAttribute('aria-label', 'Search ' + nameOf(app) + ' views');
   group.replaceChildren(new Option('All sections', ''));
   for (const label of new Set(rows.map((r) => r.group))) group.add(new Option(label, label));
 }
@@ -904,7 +908,9 @@ function phase(key, label) {
         ? 'Drawn from the Swift source without compiling it. Fonts, spacing and animation can differ from the app.'
         : selected?.app === 'Android'
           ? 'TCGer’s Compose screens · Fresh session for each view'
-          : 'UIKitWeb · Fresh session for each view';
+          : selected?.app === 'iPhone'
+            ? 'The whole phone · Your notes, photos and permissions stay in this browser'
+            : 'UIKitWeb · Fresh session for each view';
 }
 
 function pause() {
@@ -958,6 +964,8 @@ function open(row, preference, fresh = true) {
   // So that a picture of the screen has the map in it. This is before the app starts.
   if (matchMedia('(hover: hover)').matches) iframe.appPathPictures = true;
   iframe.appPathFeedback = feedback.send;
+  // The phone's own Settings app moves the controls of the Device panel.
+  iframe.appPathSettings = tools.set;
   // The hot reload server has new code, which can be a new Swift program.
   iframe.appPathReload = () => {
     prepareSwift.forget(programOf(row.view || row));
@@ -1211,12 +1219,6 @@ menu.onclick = (event) => {
   navigate(filtered.find((r) => r.id === link.dataset.id));
   closeMenu();
 };
-$('apps').onclick = (event) => {
-  const app = event.target.dataset.app;
-  if (!app || app === selected?.app) return;
-  pause();
-  navigate(catalogue.find((r) => r.app === app));
-};
 $('clear').onclick = () => {
   pause();
   search.value = group.value = '';
@@ -1372,14 +1374,14 @@ try {
   catalogue = allRows();
   for (const row of catalogue) {
     if (
-      !/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit|tcger-android|instant)\/\?/.test(row.url) ||
+      !/^lab\/(?:pgmaps-uikit|tcger-ios|tcger-uikit|tcger-android|instant|phone)\/\?/.test(row.url) ||
       !/^[\w-]+$/.test(row.id)
     )
       throw Error('Invalid preview');
     addKey(row);
   }
   // Only a site with the Android build has its button.
-  $('apps').querySelector('[data-app=Android]').hidden = !catalogue.some(({ app }) => app === 'Android');
+  appMenu.show(catalogue);
   const asked = location.hash.length > 1;
   followHash();
   // Without a view in the address, the app's map is the first thing to see.

@@ -76,6 +76,33 @@
   --ios-saturation: 130%;
   --ios-shadow: 0 3px 16px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 4%);
 }
+/* In the dark a bar has a faint edge. The bright one is for small round buttons. */
+[data-appearance='dark']:not([data-rim='bright']) :is([data-ios-material='bar'], [data-testid='glass-tabs']) {
+  --ios-light: rgb(255 255 255 / 19%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 9%),
+    0 0 0 0.5px var(--ios-ring),
+    var(--ios-shadow) !important;
+}
+[data-appearance='dark'][data-rim='none'] :is([data-ios-material='bar'], [data-testid='glass-tabs']) {
+  --ios-light: transparent;
+  --ios-ring: transparent;
+  box-shadow: var(--ios-shadow) !important;
+}
+/* In the dark, iOS sinks the selected tab into the bar instead of lighting it. */
+[data-appearance='dark']:not([data-tabs='light']) :is(.pg-selector, .ap-tab-lens) {
+  --ios-selection: rgb(0 0 0 / 62%);
+}
+/* Touched glass swells a little, and what is under the finger grows with it. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ap-tabs, .pg-tabs[data-control='UITabBar']) {
+    transition: scale var(--ap-press-time, 285ms) var(--ap-press-spring, cubic-bezier(0.22, 1.4, 0.5, 1));
+  }
+  html:not([data-swell='off'])
+    :is(.ap-tabs:has([data-held='true']), .pg-tabs[data-control='UITabBar'][data-held='true']) {
+    scale: 1.03;
+  }
+}
 /* Some compositors accept backdrop-filter but skip it inside a scaled
    iframe. Keep scrolling text legible on either side of the glass. */
 :is([data-ios-material='bar'], [data-testid='glass-tabs']):not([data-ios-sampled='true']) {

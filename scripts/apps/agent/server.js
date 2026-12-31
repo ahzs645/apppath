@@ -23,6 +23,7 @@ import {
   textSizes,
   usual,
 } from '../views/settings.js';
+import { options } from '../views/options.js';
 import { readFlows, slug, writeFlow, writeStep } from '../board/flows.js';
 import { readLinks, writeLinks } from '../board/links.js';
 import { format, readVersions } from '../board/versions.js';
@@ -578,7 +579,7 @@ const tools = {
       'List the screens that can be opened, with their ids. Search by words from a title or a group.',
     input: {
       search: text('Words to look for'),
-      app: { type: 'string', enum: ['PGMaps', 'TCGer', 'Android'] },
+      app: { type: 'string', enum: ['PGMaps', 'TCGer', 'Android', 'iPhone'] },
     },
     async run({ search = '', app }) {
       const { views } = await start();
@@ -638,7 +639,11 @@ const tools = {
             const $ = (id) => document.getElementById(id);
             const pick = (id, value) => (($(id).value = value), $(id).dispatchEvent(new Event('change')));
             if ($('model').value !== next.device) pick('model', next.device);
-            for (const id of ['filter']) pick(id, next[id]);
+            pick('filter', next.filter);
+            for (const id of next.options) {
+              $('option-' + id).value = next[id];
+              for (const type of ['input', 'change']) $('option-' + id).dispatchEvent(new Event(type));
+            }
             if (!$('fold').hidden) {
               $('hinge').value = next.hinge;
               $('hinge').dispatchEvent(new Event('input'));
@@ -667,7 +672,7 @@ const tools = {
             ])
               if ($(id).checked !== on) $(id).click();
           },
-          { ...settings, index: textSizes.findIndex(([id]) => id === settings.text) },
+          { ...settings, options: Object.keys(options), index: textSizes.findIndex(([id]) => id === settings.text) },
         );
         await settle(900);
       };
@@ -1115,7 +1120,7 @@ const tools = {
     description:
       'List the screens of an app that AppPath knows a way to, with the steps that lead from one to the next, which of them this run has visited, and where the phone is now. Use go_to to get to one.',
     input: {
-      app: { type: 'string', enum: ['PGMaps', 'TCGer', 'Android'] },
+      app: { type: 'string', enum: ['PGMaps', 'TCGer', 'Android', 'iPhone'] },
       search: text('Only screens with these words in their title, id or group'),
     },
     async run({ app = run?.run.app || opened?.app || 'TCGer', search = '' }) {

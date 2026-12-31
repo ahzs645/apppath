@@ -9,6 +9,10 @@ import { haptics } from '../controls/haptics.js';
 import { AppScrollView } from '../controls/scroll.jsx';
 import { SymbolView, lucide } from '../icons.jsx';
 import { Glass, ui, modifiers } from '../ui.jsx';
+import { createExpoSystem } from '../system/expo.js';
+import { withCamera } from '../system/camera-part.jsx';
+
+const files = new Map();
 
 const useSafeAreaInsets = () =>
   React.useSyncExternalStore(
@@ -19,6 +23,8 @@ const useSafeAreaInsets = () =>
     () => window.appPathSafeArea,
   );
 const modules = {
+  // The camera, photos, place, sharing, notifications and Face ID.
+  ...withCamera(createExpoSystem(files), files),
   react: React,
   'react/jsx-runtime': jsx,
   'react-native': {

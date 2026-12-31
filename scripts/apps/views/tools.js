@@ -16,6 +16,7 @@ import {
 } from './recorder.js';
 import { maestroFlow, playwrightTest } from './export-test.js';
 import { createPlaceMap } from './place-map.js';
+import { optionGroups, options, sayOption } from './options.js';
 import { describePlace, handOver, readLines, sourceAt } from './source.js';
 import { readAloud } from './accessibility.js';
 import { checkScreen, kinds } from './checks.js';
@@ -118,6 +119,37 @@ export function createTools({
     new Option('As in the browser', 'auto'),
     ...Object.entries(locales).map(([id, name]) => new Option(name, id)),
   );
+  // Every option of options.js, with the control that fits it.
+  $('options').append(
+    ...optionGroups.flatMap((name) => [
+      make('h3', { textContent: name }),
+      make(
+        'section',
+        { className: 'card' },
+        ...Object.entries(options)
+          .filter(([, { group }]) => group === name)
+          .map(([key, option]) => {
+            const id = 'option-' + key;
+            const label = make('label', { htmlFor: id, textContent: option.title });
+            const field = option.range
+              ? make('input', { type: 'range', min: option.range[0], max: option.range[1], step: 1 })
+              : make('select', {}, ...option.values.map((value) => new Option(option.labels[value], value)));
+            field.id = id;
+            field[option.range ? 'oninput' : 'onchange'] = ({ target }) =>
+              set({ [key]: option.range ? Number(target.value) : target.value });
+            return option.range
+              ? make('div', { className: 'setting tall' }, label, make('output', { id: id + '-said' }), field)
+              : make('div', { className: 'setting' }, label, field);
+          }),
+      ),
+    ]),
+  );
+  function showOptions() {
+    for (const [key, option] of Object.entries(options)) {
+      $('option-' + key).value = settings[key];
+      if (option.range) $('option-' + key + '-said').textContent = sayOption(option, settings[key]);
+    }
+  }
   function drawSettings() {
     for (const group of groups)
       for (const button of $(group).children)
@@ -148,6 +180,7 @@ export function createTools({
     turned.textContent = folds ? 'Turned' : 'Landscape';
     $('zone').value = settings.zone;
     $('filter').value = settings.filter;
+    showOptions();
     const spot = isSpot(settings.location);
     placeMap.set(settings.location);
     $('place').value = spot ? 'spot' : settings.location;
@@ -158,6 +191,8 @@ export function createTools({
         browser:
           'PGMaps opens as if location were off. Its main and campus maps can ask this browser when you press the button.',
         off: 'The app is told that you did not allow it.',
+        walk: 'The phone moves, a little every second, while an app follows it.',
+        drive: 'The phone moves, a little every second, while an app follows it.',
       }[settings.location] || 'The app is allowed to know where it is, and is told this place.';
     $('locale').value = settings.locale;
     $('locale-note').hidden = settings.locale === 'auto';

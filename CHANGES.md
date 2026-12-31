@@ -1,5 +1,20 @@
 # Changes
 
+## A whole phone
+
+Added on December 31, 2026, after everything below. Tested in desktop Chromium on Linux. Nothing was compared with a real iPhone.
+
+| Feature           | What it does                                                                                                                                                                                 | Guide                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| iPhone            | Home screen, app switcher, search, lock screen, Control Centre, notices and working Settings, with PGMaps and TCGer on it.                                                                   | [The whole phone](scripts/apps/PHONE.md)                   |
+| Its own apps      | Camera, Photos, Clock, Notes, Controls and Expo.                                                                                                                                             | [The apps](scripts/apps/PHONE.md#the-apps)                 |
+| What an app gets  | Camera, photos, a place that walks or drives, notifications, sharing, Face ID and a permission for each.                                                                                     | [What an app gets](scripts/apps/PHONE.md#what-an-app-gets) |
+| Options           | Each new behaviour can be changed in the phone's Settings, the Device panel, the address and by an agent.                                                                                    | [Settings](scripts/apps/PHONE.md#settings)                 |
+| `npm run expo`    | Your own Expo project on the phone, from its development server.                                                                                                                             | [Expo](scripts/apps/EXPO.md)                               |
+| Choosing an app   | One button with the app's icon and a menu. The tabs did not fit with four apps.                                                                                                              | [Design](scripts/apps/DESIGN.md#what-was-improved-so-far)  |
+| Bars and keyboard | The selected tab in the dark is darker than its bar, whose edge is faint. Bar and icon grow under a finger. Back stays in its place in a swipe back. The keyboard is taller on wide iPhones. | [Design](scripts/apps/DESIGN.md#what-was-improved-so-far)  |
+| Swift samples     | 15 public projects with 274 screens, measured in both Swift previews.                                                                                                                        | [Results](scripts/apps/research/samples/README.md)         |
+
 ## Closer to the iOS Simulator
 
 Added on December 31, 2026, after everything below. PGMaps was compared with its own app in the iOS 27.2 Simulator, on an iPhone 17. The instant preview was compared with three open-source apps there.

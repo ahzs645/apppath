@@ -12,7 +12,7 @@ import { replay } from './recorder.js';
 import { still } from './still.js';
 
 // What one more phone takes, in megabytes, as measured with four of each.
-const costs = { TCGer: 35, Android: 50, PGMaps: 240 };
+const costs = { TCGer: 35, Android: 50, PGMaps: 240, iPhone: 60 };
 export const costOf = ({ app }) => costs[app] || 60;
 // What all of them may take. Nothing where the browser has little memory.
 export function roomFor({ memory = 4, phone = false } = {}) {
@@ -35,7 +35,7 @@ export function outgrown(items, cost, room, most = 6) {
 // How long a screen has to be at rest before it counts as there. PGMaps goes on
 // after its first picture, for example to scroll to a chapter.
 export const restOf = ({ app }) =>
-  app === 'PGMaps' ? { quiet: 250, most: 1250 } : { quiet: 100, most: 320 };
+  app === 'PGMaps' || app === 'iPhone' ? { quiet: 250, most: 1250 } : { quiet: 100, most: 320 };
 
 const longest = 10 * 60000;
 const used = ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown', 'input', 'wheel', 'scroll'];

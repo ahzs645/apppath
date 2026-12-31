@@ -10,6 +10,8 @@ import { withCreditMotion } from './controls/credit-motion.js';
 import { isolateWidget, useDOMWindow } from './controls/dom.jsx';
 import { platformColor } from './controls/native/colors.js';
 import { prepareSQLite, services } from './services.js';
+import { files } from './memory-files.js';
+import { withCamera } from './system/camera-part.jsx';
 import { ui, modifiers, Glass, MapTabs } from './ui.jsx';
 import { lucide, SymbolView } from './icons.jsx';
 import { maps } from './maps.jsx';
@@ -366,7 +368,7 @@ if (!PEACH)
     return found;
   };
 window.AppPathModules = {
-  ...services,
+  ...withCamera(services, files),
   'expo-status-bar': { StatusBar },
   'lucide-react-native': lucide,
   react: R,

@@ -31,7 +31,7 @@ export function tabBar(entries, onSelect, name) {
   const n=entries.length;
   root.style.setProperty('--ap-tab-count',String(n));
   let selected=0, drag, motion;
-  const tabs=entries.map(({id,title,symbol,badge},i)=>{
+  const tabs=entries.map(({id,title,symbol,shape,badge},i)=>{
     const el=document.createElement('button');
     el.type='button';
     el.dataset.tab=id;
@@ -41,7 +41,7 @@ export function tabBar(entries, onSelect, name) {
     image.setAttribute('viewBox','0 0 26 26');
     image.setAttribute('aria-hidden','true');
     image.dataset.symbol=symbol ?? id;
-    image.innerHTML=shapes[id] || shapes.home;
+    image.innerHTML=shape || shapes[id] || shapes.home;
     const label=document.createElement('span');
     label.textContent=title;
     el.append(image,label);
@@ -74,6 +74,8 @@ export function tabBar(entries, onSelect, name) {
   const turned=()=>getComputedStyle(root).direction==='rtl';
   // On iPhone Duo the bar stands at the side and its tabs don't overlap.
   const upright=()=>!!document.documentElement.dataset.rail;
+  // The tab that a held lens is over.
+  const under=index=>tabs.forEach((el,i)=>el.toggleAttribute('data-under',i===index));
   const place=index=>{
     if(upright())return void(lens.style.transform='translate3d(0,'+index*100+'%,0)');
     const along=turned()?-index:index;
@@ -107,19 +109,25 @@ export function tabBar(entries, onSelect, name) {
     track.setPointerCapture(drag);
     lens.style.removeProperty('--ap-release');
     motion={lastY:finger(e),lastTime:e.timeStamp,velocity:0};
+    // The bar grows from the finger, so the lens stays under it.
+    const {left,top}=root.getBoundingClientRect();
+    root.style.transformOrigin=(e.clientX-left)+'px '+(e.clientY-top)+'px';
     lens.dataset.held='true';
     place(position(e));
+    under(Math.round(position(e)));
   });
   track.addEventListener('pointermove',e=>{
     if(e.pointerId!==drag)return;
     sampleDrag(motion,finger(e),e.timeStamp);
     if(!upright())stretch.move(e.clientX,e.timeStamp);
     place(position(e));
+    under(Math.round(position(e)));
   });
   function finish(e) {
     if(e.pointerId!==drag)return;
     drag=undefined;
     lens.dataset.held='false';
+    under();
     stretch.reset();
     const from=position(e);
     const b=track.getBoundingClientRect();

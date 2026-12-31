@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Controls</title>
+  <script src="../mobile/device.js"></script>
+  <script>
+    // PGMaps asks UIKit how high a sheet is. Without UIKit the page answers, so the
+    // controls here are the ones of today and not the ones from before.
+    window.appPathUIKit = {
+      name: 'page',
+      mapTabs: true,
+      detentHeight: (asked, most) => ({ medium: most * 0.52, large: most })[asked] ?? Math.min(asked, most),
+    };
+  </script>
+  <link rel="stylesheet" href="../material.css" />
+  <link rel="stylesheet" href="../mobile/glass.css" />
+  <link rel="stylesheet" href="../mobile/device.css" />
+  <div id="mobile" style="height: 100%"></div>
+  <script type="module" src="controls.js"></script>
+</html>

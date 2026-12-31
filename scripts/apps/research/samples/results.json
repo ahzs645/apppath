@@ -1,0 +1,380 @@
+{
+  "instant": {
+    "ComponentLab-iOS27": {
+      "screens": 141,
+      "drawn": {
+        "clean": 78,
+        "gaps": 53,
+        "near": 10
+      },
+      "controls": {
+        "changed": 61,
+        "bar only": 80
+      }
+    },
+    "LiquidGlassLab": {
+      "screens": 10,
+      "drawn": {
+        "gaps": 7,
+        "clean": 3
+      },
+      "controls": {
+        "bar only": 5,
+        "changed": 3,
+        "no change": 1,
+        "no control": 1
+      }
+    },
+    "ios-tabbar-a11y-lab": {
+      "screens": 4,
+      "drawn": {
+        "clean": 2,
+        "gaps": 2
+      },
+      "controls": {
+        "bar only": 4
+      }
+    },
+    "liquid-glass-showcase": {
+      "screens": 7,
+      "drawn": {
+        "clean": 2,
+        "gaps": 5
+      },
+      "controls": {
+        "changed": 3,
+        "no change": 2,
+        "bar only": 1,
+        "no control": 1
+      }
+    },
+    "iphone-duo-companion": {
+      "screens": 52,
+      "drawn": {
+        "near": 2,
+        "gaps": 30,
+        "clean": 19,
+        "stopped": 1
+      },
+      "controls": {
+        "changed": 17,
+        "no control": 30,
+        "bar only": 1,
+        "no change": 4
+      }
+    },
+    "ios27-control-gallery": {
+      "screens": 8,
+      "drawn": {
+        "gaps": 2,
+        "near": 5,
+        "clean": 1
+      },
+      "controls": {
+        "changed": 7,
+        "no control": 1
+      }
+    },
+    "SwiftUICatalog": {
+      "screens": 26,
+      "drawn": {
+        "clean": 22,
+        "gaps": 3,
+        "near": 1
+      },
+      "controls": {
+        "changed": 14,
+        "no change": 5,
+        "no control": 6,
+        "bar only": 1
+      }
+    },
+    "SwiftUI-iOS26-Showcase": {
+      "screens": 17,
+      "drawn": {
+        "near": 1,
+        "clean": 5,
+        "gaps": 11
+      },
+      "controls": {
+        "changed": 15,
+        "no control": 1,
+        "no change": 1
+      }
+    },
+    "whats-new-swiftui-ios27": {
+      "screens": 6,
+      "drawn": {
+        "clean": 1,
+        "gaps": 5
+      },
+      "controls": {
+        "changed": 2,
+        "no change": 1,
+        "no control": 3
+      }
+    },
+    "uikit-scene-based-life-cycle-ios-27": {
+      "screens": 2,
+      "drawn": {
+        "gaps": 1,
+        "clean": 1
+      },
+      "controls": {
+        "bar only": 1,
+        "changed": 1
+      }
+    },
+    "uinavigationitem-title-alignment-ios-27-2": {
+      "screens": 1,
+      "drawn": {
+        "gaps": 1
+      },
+      "controls": {
+        "bar only": 1
+      }
+    }
+  },
+  "compiled": {
+    "uikit-catalog-code": {
+      "files": 141,
+      "asWritten": {
+        "errors": 100,
+        "filesOk": 104,
+        "pages": 0,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 43,
+        "filesOk": 126,
+        "pages": 0,
+        "pagesOk": 0
+      }
+    },
+    "ComponentLab-iOS27": {
+      "files": 29,
+      "asWritten": {
+        "errors": 44,
+        "filesOk": 23,
+        "pages": 141,
+        "pagesOk": 126
+      },
+      "withoutObjC": {
+        "errors": 15,
+        "filesOk": 26,
+        "pages": 141,
+        "pagesOk": 133
+      }
+    },
+    "uikit-catalog-storyboard": {
+      "files": 144,
+      "asWritten": {
+        "errors": 157,
+        "filesOk": 51,
+        "pages": 0,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 20,
+        "filesOk": 130,
+        "pages": 0,
+        "pagesOk": 0
+      }
+    },
+    "LiquidGlassLab": {
+      "files": 81,
+      "asWritten": {
+        "errors": 40,
+        "filesOk": 65,
+        "pages": 10,
+        "pagesOk": 5
+      },
+      "withoutObjC": {
+        "errors": 35,
+        "filesOk": 66,
+        "pages": 10,
+        "pagesOk": 5
+      }
+    },
+    "ios-tabbar-a11y-lab": {
+      "files": 6,
+      "asWritten": {
+        "errors": 20,
+        "filesOk": 5,
+        "pages": 4,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 0,
+        "filesOk": 6,
+        "pages": 4,
+        "pagesOk": 4
+      }
+    },
+    "liquid-glass-showcase": {
+      "files": 13,
+      "asWritten": {
+        "errors": 5,
+        "filesOk": 10,
+        "pages": 7,
+        "pagesOk": 3
+      },
+      "withoutObjC": {
+        "errors": 5,
+        "filesOk": 10,
+        "pages": 7,
+        "pagesOk": 3
+      }
+    },
+    "iphone-duo-companion": {
+      "files": 29,
+      "asWritten": {
+        "errors": 59,
+        "filesOk": 20,
+        "pages": 52,
+        "pagesOk": 34
+      },
+      "withoutObjC": {
+        "errors": 59,
+        "filesOk": 20,
+        "pages": 52,
+        "pagesOk": 34
+      }
+    },
+    "iphone-duo-companion (UIKit)": {
+      "files": 22,
+      "asWritten": {
+        "errors": 77,
+        "filesOk": 8,
+        "pages": 0,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 74,
+        "filesOk": 8,
+        "pages": 0,
+        "pagesOk": 0
+      }
+    },
+    "iphone-duo-sample": {
+      "files": 21,
+      "asWritten": {
+        "errors": 26,
+        "filesOk": 14,
+        "pages": 0,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 19,
+        "filesOk": 15,
+        "pages": 0,
+        "pagesOk": 0
+      }
+    },
+    "ios27-control-gallery": {
+      "files": 12,
+      "asWritten": {
+        "errors": 2,
+        "filesOk": 11,
+        "pages": 8,
+        "pagesOk": 6
+      },
+      "withoutObjC": {
+        "errors": 2,
+        "filesOk": 11,
+        "pages": 8,
+        "pagesOk": 6
+      }
+    },
+    "SwiftUICatalog": {
+      "files": 9,
+      "asWritten": {
+        "errors": 4,
+        "filesOk": 6,
+        "pages": 26,
+        "pagesOk": 26
+      },
+      "withoutObjC": {
+        "errors": 1,
+        "filesOk": 8,
+        "pages": 26,
+        "pagesOk": 26
+      }
+    },
+    "SwiftUI-iOS26-Showcase": {
+      "files": 25,
+      "asWritten": {
+        "errors": 1,
+        "filesOk": 24,
+        "pages": 17,
+        "pagesOk": 15
+      },
+      "withoutObjC": {
+        "errors": 1,
+        "filesOk": 24,
+        "pages": 17,
+        "pagesOk": 15
+      }
+    },
+    "whats-new-swiftui-ios27": {
+      "files": 8,
+      "asWritten": {
+        "errors": 2,
+        "filesOk": 6,
+        "pages": 6,
+        "pagesOk": 4
+      },
+      "withoutObjC": {
+        "errors": 1,
+        "filesOk": 7,
+        "pages": 6,
+        "pagesOk": 4
+      }
+    },
+    "uikit-scene-based-life-cycle-ios-27": {
+      "files": 8,
+      "asWritten": {
+        "errors": 2,
+        "filesOk": 6,
+        "pages": 2,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 1,
+        "filesOk": 7,
+        "pages": 2,
+        "pagesOk": 0
+      }
+    },
+    "uinavigationitem-title-alignment-ios-27-2": {
+      "files": 9,
+      "asWritten": {
+        "errors": 18,
+        "filesOk": 3,
+        "pages": 1,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 13,
+        "filesOk": 4,
+        "pages": 1,
+        "pagesOk": 0
+      }
+    },
+    "apple-uikit-catalog": {
+      "files": 35,
+      "asWritten": {
+        "errors": 217,
+        "filesOk": 4,
+        "pages": 0,
+        "pagesOk": 0
+      },
+      "withoutObjC": {
+        "errors": 123,
+        "filesOk": 14,
+        "pages": 0,
+        "pagesOk": 0
+      }
+    }
+  }
+}

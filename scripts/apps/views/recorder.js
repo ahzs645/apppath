@@ -1,7 +1,7 @@
 // Records what a person does on the phone and does it again. A step names the
 // control that was used where it has a name, because names outlast layouts.
 // Everything else is a place on the screen in hundredths of its size.
-import { find, inside, readScreen } from '../atlas/screen.js';
+import { elementAt, find, readScreen } from '../atlas/screen.js';
 import { readAloud } from './accessibility.js';
 import { still } from './still.js';
 
@@ -23,7 +23,7 @@ export const isSecret = (el) =>
 // The smallest named control under a point. UIKitWeb draws on a canvas and
 // lays its controls over it without taking touches, so look by position too.
 function controlAt(doc, x, y) {
-  const hit = inside(doc).elementFromPoint(x, y);
+  const hit = elementAt(doc, x, y);
   return readScreen(doc)
     .filter(({ el, name, off, box: [left, top, width, height] }) => {
       if (off || !name || x < left || y < top || x > left + width || y > top + height) return false;
@@ -233,7 +233,7 @@ async function until(check, ms) {
   }
 }
 
-const under = (doc, x, y) => inside(doc).elementFromPoint(x, y) || doc.body;
+const under = (doc, x, y) => elementAt(doc, x, y) || doc.body;
 
 // An event made here has a pointer the browser does not know, so capturing it
 // would throw in the app.
@@ -254,12 +254,16 @@ function allowCapture(view) {
   }
 }
 export function pointer(view, touch) {
-  allowCapture(view);
   const doc = view.document;
-  const swift = !!doc.querySelector('#app canvas');
-  let target;
+  let target, swift;
   const send = (type, [x, y], buttons) => {
-    if (type === 'down') target = under(doc, x, y);
+    if (type === 'down') {
+      target = under(doc, x, y);
+      // In the whole phone this can be an app inside it.
+      view = target.ownerDocument.defaultView;
+      allowCapture(view);
+      swift = !!view.document.querySelector('#app canvas');
+    }
     const init = {
       bubbles: true,
       cancelable: true,
@@ -363,7 +367,7 @@ export async function perform(frame, step, { patience = 8000, fingers = false } 
     finger.up(place(view, step.path.at(-1)));
   } else if (step.do === 'scroll' && step.to) {
     const scroller = await until(() => {
-      for (let el = doc.elementFromPoint(...at); el; el = el.parentElement)
+      for (let el = elementAt(doc, ...at); el; el = el.parentElement)
         if (scrolls(el) && el.scrollHeight - el.clientHeight >= step.to[1] - 1) return el;
       return undefined;
     }, 1500);

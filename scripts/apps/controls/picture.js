@@ -25,10 +25,13 @@ export function picture(source) {
 }
 
 // iOS leaves the Back button in its place while the pages move below it. It comes
-// and goes through a blur. Returns what puts the real button back.
-export function keepBack(page, front, arriving, leaving) {
+// and goes through a blur, unless both pages have one: then it just stays.
+// Returns what puts the real buttons back.
+export function holdBack(page, front, under, { arriving, leaving } = {}) {
+  if (document.documentElement.dataset.back === 'move') return;
   const button = front.querySelector('[data-bar-item=back]');
   if (!button?.animate) return;
+  const other = under?.querySelector('[data-bar-item=back]');
   const bounds = button.getBoundingClientRect();
   const moved = front.getBoundingClientRect().left;
   const area = page.getBoundingClientRect();
@@ -38,13 +41,14 @@ export function keepBack(page, front, arriving, leaving) {
   node.tabIndex = -1;
   Object.assign(node.style, { left: bounds.left - moved + 'px', top: bounds.top - area.top + 'px' });
   page.append(node);
-  button.style.opacity = 0;
+  for (const real of [button, other]) if (real) real.style.opacity = 0;
   const away = { opacity: 0, filter: 'blur(7px)' };
   const here = { opacity: 1, filter: 'blur(0px)' };
-  if (arriving) node.animate([away, away, here], { duration: 230, easing: 'ease-out' });
-  if (leaving) node.animate([here, here, away], { duration: leaving, easing: 'ease-in', fill: 'forwards' });
+  if (arriving && !other) node.animate([away, away, here], { duration: 230, easing: 'ease-out' });
+  if (leaving && !other)
+    node.animate([here, here, away], { duration: leaving, easing: 'ease-in', fill: 'forwards' });
   return () => {
     node.remove();
-    button.style.removeProperty('opacity');
+    for (const real of [button, other]) real?.style.removeProperty('opacity');
   };
 }

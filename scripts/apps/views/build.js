@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sampleScreens } from '../instant/pack.js';
+import { screens as phoneScreens } from '../phone/screens.js';
 import { screens as androidScreens } from '../android-ui/screens.js';
 import { buildAtlas } from '../atlas/build.js';
 import { flowText, packPictures, siteFlowRows } from '../board/pack.js';
@@ -29,9 +30,12 @@ const panels = Object.fromEntries(
 // The instant preview needs its engine, which is built on its own.
 export const hasInstant = (site) => existsSync(join(site, 'lab/instant/engine.wasm.gz'));
 
+// The whole phone, with the apps on its home screen.
+export const hasPhone = (site) => existsSync(join(site, 'lab/phone/phone.js'));
+
 export const hasAndroid = (site) => existsSync(join(site, 'lab/tcger-android/app.wasm.gz'));
 
-export function catalogue({ instant = false, android = false } = {}) {
+export function catalogue({ instant = false, android = false, phone = false } = {}) {
   const rows = [],
     ids = new Set();
   function add(row) {
@@ -79,6 +83,15 @@ export function catalogue({ instant = false, android = false } = {}) {
         app: 'TCGer',
         url: 'lab/instant/?' + new URLSearchParams({ view: name }),
         note: 'Drawn from the Swift source without compiling it. An estimate.',
+      });
+  if (phone)
+    for (const [show, title, group] of phoneScreens)
+      add({
+        id: 'phone-' + show.replaceAll(':', '-'),
+        title,
+        group,
+        app: 'iPhone',
+        url: 'lab/phone/?' + new URLSearchParams({ show }),
       });
   if (android)
     for (const [id, title, view] of androidScreens)
@@ -143,6 +156,7 @@ export const viewerFiles = [
   'feedback.js',
   'film.js',
   'settings.js',
+  'options.js',
   'shelf.js',
   'shot.js',
   'still.js',
@@ -154,6 +168,7 @@ export const viewerFiles = [
   'keys.js',
   'look.js',
   'agent-panel.js',
+  'app-menu.js',
   'draw.js',
   'network-panel.js',
   'slow-motion.js',
@@ -275,7 +290,7 @@ export const packBundle = {
 // Loads esbuild here, because the deployment reads this file without packages.
 export async function buildViews(site) {
   const { buildSync } = await import('esbuild');
-  const rows = catalogue({ instant: hasInstant(site), android: hasAndroid(site) });
+  const rows = catalogue({ instant: hasInstant(site), android: hasAndroid(site), phone: hasPhone(site) });
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
   for (const name of viewerFiles) copyFileSync(join(root, name), join(dir, name));
