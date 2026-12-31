@@ -1,62 +1,84 @@
 // The phone around TCGer's Android app: its bars, its settings and what the
 // viewer asks of it.
+import { createSettings } from '../controls/settings.js';
+import { keepCanvas } from '../board/keep-canvas.js';
+import { deviceOf, isAndroid, rightToLeft, languageOf, safeArea, usualAndroid } from '../views/devices.js';
 import { reportFeedback } from '../views/feedback.js';
 import { still } from '../views/still.js';
-import { keepCanvas } from '../board/keep-canvas.js';
-import { installSlowMotion } from '../views/slow-motion.js';
+import { notify } from './notice.js';
+import { look } from './look.js';
 
-keepCanvas(window);
-const slowMotion = installSlowMotion(window);
+keepCanvas(window, window !== window.top);
+// Before the app, so that it finds the phone's language, clock and time zone.
+const settings = createSettings(window);
 
 const root = document.documentElement;
 const status = document.querySelector('#status');
 const clock = document.querySelector('time');
 const query = new URLSearchParams(location.search);
-const sideways = matchMedia('(orientation: landscape)');
 // Android has seven steps from 85% to 200%.
 const scales = { XS: 0.85, S: 0.85, M: 1, L: 1, XL: 1.15, XXL: 1.3, XXXL: 1.5, AXM: 1.8 };
 const scaleOf = (text) => scales[text] || (text?.startsWith('AX') ? 2 : 1);
 const themes = { light: 'light', dark: 'dark' };
 
-let app,
-  settings = {
-    scheme: query.get('ap-scheme') || 'auto',
-    text: query.get('ap-text') || 'L',
-    clock: query.get('ap-clock') || 'real',
-    slowmo: query.get('ap-slowmo') === '1',
-  };
+let app;
 if (matchMedia('(pointer: coarse) and (max-width: 600px)').matches && window === window.top)
   root.dataset.alone = '';
-const safe = () => ('alone' in root.dataset ? [0, 0] : [sideways.matches ? 28 : 40, 24]);
-const tellTime = () => {
+function area() {
+  if ('alone' in root.dataset) return { top: 0, bottom: 0, left: 0 };
+  const { device } = settings.get();
+  return safeArea(deviceOf(isAndroid(device) ? device : usualAndroid), innerWidth, innerHeight);
+}
+function tellTime() {
   const now = new Date();
-  clock.textContent =
-    settings.clock === 'test' ? '9:41' : now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
-};
+  clock.textContent = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+}
 function show() {
-  root.style.colorScheme = themes[settings.scheme] || 'light dark';
+  const { scheme, text, motion, borders } = settings.get();
+  const { top, bottom, left } = area();
+  root.style.colorScheme = themes[scheme] || 'light dark';
+  root.style.setProperty('--top', top + 'px');
+  root.style.setProperty('--left', left + 'px');
   tellTime();
   if (!app) return;
-  app.setTheme(themes[settings.scheme] || 'system');
-  app.setFontScale(scaleOf(settings.text));
-  app.setSafeArea(...safe());
+  app.setTheme(themes[scheme] || 'system');
+  app.setFontScale(scaleOf(text));
+  app.setSafeArea(top, bottom);
+  app.setReduceMotion(motion === 'reduce');
+  app.showLayoutBounds(borders);
 }
-sideways.addEventListener('change', show);
+// A dialog that opens later has not heard of the borders yet.
+setInterval(() => app && settings.get().borders && app.showLayoutBounds(true), 300);
+addEventListener('resize', show);
+settings.subscribe(show);
 setInterval(tellTime, 5000);
+const openLink = (link) => app?.openLink(link);
 window.AppPathDevice = {
-  settings: {
-    set(next) {
-      const { scheme, text, clock, slowmo } = next;
-      settings = { ...settings, scheme, text, clock, slowmo };
-      slowMotion.set(slowmo);
-      show();
-    },
-  },
+  settings,
+  openLink,
+  notify: (notice) => notify({ seconds: settings.get().banner, ...notice, open: openLink }),
+  /** The texts, the touch targets and the composables on the screen. See src/preview/Inspect.kt. */
+  look: () => app && look(app, area().left),
 };
 show();
 reportFeedback();
-// The app opens at its usual speed. It is slow from the first touch.
-addEventListener('pointerdown', () => slowMotion.set(settings.slowmo), { capture: true, once: true });
+
+// The preview has no network. What the app asks for still goes into the list.
+window.appPathAsked = (url, method, headers, body) =>
+  settings.network.note({
+    url,
+    method,
+    type: 'OkHttp',
+    asked: Object.fromEntries(
+      headers
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => [line.slice(0, line.indexOf(':')).toLowerCase(), line.slice(line.indexOf(':') + 2)]),
+    ),
+    ...(body && { sent: body.slice(0, 20000), sentLength: body.length }),
+    ms: 0,
+    failed: 'no network',
+  });
 
 // The programs are sent compressed. Some hosts name that in a header, and the
 // browser has then unpacked them already.
@@ -73,13 +95,16 @@ window.fetch = async (input, init) => {
 };
 
 const wanted = query.get('view') || 'home';
-const [top, bottom] = safe();
+const { scheme, text, motion, locale } = settings.get();
 globalThis.tcgerAndroid = {
-  theme: themes[settings.scheme] || 'system',
-  fontScale: scaleOf(settings.text),
+  theme: themes[scheme] || 'system',
+  fontScale: scaleOf(text),
   screen: wanted === 'home' ? '' : wanted,
-  safeTop: top,
-  safeBottom: bottom,
+  safeTop: area().top,
+  safeBottom: area().bottom,
+  reduceMotion: motion === 'reduce',
+  locale: locale === 'auto' ? navigator.language : languageOf(locale),
+  rightToLeft: rightToLeft(locale),
 };
 // The app names each screen that it opens. It starts on Home and goes on.
 addEventListener('tcger-android', ({ detail: { name, value } }) => {

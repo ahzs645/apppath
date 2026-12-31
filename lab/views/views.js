@@ -424,7 +424,6 @@ tools = createTools({
   turnTo: (side) => solid?.look(side),
   fit,
   tell,
-  fits: panel.fits,
   openTab: panel.show,
   followAgent: () => saved('follow') || 'ask',
   restart: (row) => navigate(row, 'replace'),

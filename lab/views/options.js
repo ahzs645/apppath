@@ -5,7 +5,7 @@
 //   title   its name on the screen
 //   labels  the name of each value
 //   unit    what a number counts
-//   note    a line of help
+//   android whether an Android phone has it too
 const onOff = { usual: 'on', values: ['on', 'off'], labels: { on: 'On', off: 'Off' } };
 export const options = {
   camera: {
@@ -129,6 +129,7 @@ export const options = {
   banner: {
     group: 'Look and feel',
     title: 'A notification stays for',
+    android: true,
     usual: 6,
     range: [2, 30],
     unit: 's',

@@ -76,9 +76,13 @@ const wasmMemory = wasmExports.memory;
 export { wasmMemory as memory }
 
 export const {
+    showLayoutBounds,
+    inspect,
     setTheme,
     setFontScale,
     openScreen,
+    setReduceMotion,
+    openLink,
     setSafeArea,
     _start
 } = exports

@@ -9,15 +9,6 @@
     "evidence": "tested"
   },
   {
-    "id": "peach",
-    "name": "PeachSim",
-    "kind": "Swift source",
-    "surface": "The vendor documents Xcode and SwiftPM projects, Swift and Objective-C sources, app and scene callbacks, UIHostingController, text input and gestures.",
-    "limits": "No storyboard roots, multiple connected scenes or multiple windows. Closed binary frameworks need replacements. The proof collection mixes frameworks.",
-    "repo": "https://peachsim.com/",
-    "evidence": "review"
-  },
-  {
     "id": "websim",
     "name": "Web Sim · nearbycoder",
     "kind": "ARM64 binary",

@@ -796,7 +796,10 @@ const js_code = {
     'androidx.navigation.compose.internal.WeakRef_$external_fun' : (p0) => new WeakRef(p0),
     'androidx.navigation.compose.internal.deref_$external_fun' : (_this, ) => _this.deref(),
     'com.ahmadjalil.tcger.preview.option' : (name, fallback) => String((globalThis.tcgerAndroid ?? {})[name] ?? fallback),
-    'com.ahmadjalil.tcger.preview.announce' : (name, value) => globalThis.dispatchEvent(new CustomEvent('tcger-android', { detail: { name, value } }))
+    'com.ahmadjalil.tcger.preview.announce' : (name, value) => globalThis.dispatchEvent(new CustomEvent('tcger-android', { detail: { name, value } })),
+    'java.text.writeNumber' : (value, locale, least, most, group, currency) => new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: most, useGrouping: group, ...(currency ? { style: 'currency', currency } : {}) }).format(value),
+    'java.util.phoneLanguage' : () => String(globalThis.tcgerAndroid?.locale || 'en-US'),
+    'okhttp3.tellPage' : (url, method, headers, body) => globalThis.appPathAsked?.(url, method, headers, body)
 }
 
 const StringConstantsProxy = new Proxy({}, {

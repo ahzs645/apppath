@@ -3,6 +3,7 @@
 import { readScreen } from '../atlas/screen.js';
 import { alignment } from './alignment.js';
 import { deviceOf, safeArea } from './devices.js';
+import { checkCompose } from './compose-checks.js';
 import { postureOf } from './fold.js';
 
 export const kinds = {
@@ -109,6 +110,7 @@ export function checkScreen(view, settings) {
         'These come from the estimate. Check the compiled screen before you change a colour or a size.',
       ],
     };
+  if (view.AppPathDevice?.look) return checkCompose(view, settings);
   const doc = view.document;
   const { innerWidth: w, innerHeight: h } = view;
   const items = [];
@@ -116,7 +118,6 @@ export function checkScreen(view, settings) {
   const add = (kind, el, text, box = el.getBoundingClientRect()) =>
     items.push({ kind, text, box: boxOf(box), el });
   const swift = !!doc.querySelector('#app canvas');
-  const android = !!view.tcgerAndroid;
   const area = safeArea(deviceOf(settings.device), w, h);
   // Partly open, the middle of iPhone Duo's inside screen is bent.
   const bent =
@@ -144,7 +145,7 @@ export function checkScreen(view, settings) {
     const passive = view.getComputedStyle(el).pointerEvents === 'none' || kind === 'tab';
     const [wide, high] = passive ? [box.width, box.height] : reach(doc, el, box);
     // A field takes touches along its whole row.
-    if (kind !== 'field' && !android && Math.min(wide, high) < target - 0.5)
+    if (kind !== 'field' && Math.min(wide, high) < target - 0.5)
       add(
         'touch',
         el,
@@ -281,10 +282,6 @@ export function checkScreen(view, settings) {
     const [left, top, width, height] = item.box;
     add(kind, item.el, `${quote(item.name)} ${text}`, { left, top, width, height });
   }
-  if (android)
-    notes.push(
-      'Compose gives a small button more room for touches than it says, so touch targets were not checked.',
-    );
   if (swift)
     notes.push(
       'This app draws its text into one picture, so contrast and cut-off text were not checked. The same screen under Instant Swift preview has both.',
