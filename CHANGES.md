@@ -12,6 +12,7 @@ Added on December 31, 2026, after everything below. Tested in desktop Chromium o
 | Toolbar and lists | Buttons stand in holders, and lists to choose from have AppPath's look in Chrome and Edge.                | [Design](scripts/apps/DESIGN.md#rules-for-the-viewer)     |
 | Address           | The section is in it, so that a reload and a copied link keep it.                                         | [The map](scripts/apps/BOARD.md)                          |
 | Apps from GitHub  | Paste a link to a public SwiftUI project and see its screens, as an estimate.                             | [From GitHub](scripts/apps/github/README.md)              |
+| Map credits       | Each map has its own. The viewer no longer repeats them.                                                  | [Maps](scripts/apps/MAPLIBRE.md)                          |
 | Less work         | Labels far off the screen are not painted, and glass that changes its width reuses its picture.           | [Design](scripts/apps/DESIGN.md#what-was-improved-so-far) |
 
 ## A whole phone
