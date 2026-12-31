@@ -99,8 +99,7 @@ Next from these:
 
 ## Still open from before
 
-- A location that moves along a route, for PGMaps' field screens.
-- A picture for the camera, once PGMaps' image services run here.
+- What public Swift apps still miss here: 121 of 274 sample screens have gaps in the instant preview, such as grouped glass, `safeAreaBar` and some toolbars. [What is worth fixing](scripts/apps/research/samples/README.md#what-is-worth-fixing) lists them by use and size.
 - State kept across an edit in the compiled Swift app. The instant preview keeps it.
 - Swift type errors in the instant preview, perhaps with [msf](scripts/apps/INSTANT.md#why-not-a-compiler-in-the-page).
 - The compiled TCGer screens and PGMaps' tab bar in a right to left layout.
