@@ -7,8 +7,27 @@ import { join, relative, sep } from 'node:path';
 
 export function watchTree(root, changed, { persistent = true, ignored, platform = process.platform } = {}) {
   const tell = (path) => changed(path?.split(sep).join('/'));
+  const skip = (name) => name.startsWith('.') || !!ignored?.has(name);
+  const inside = (folder) => {
+    if (folder.split(sep).some(skip)) return;
+    let entries = [];
+    try {
+      entries = readdirSync(join(root, folder), { withFileTypes: true });
+    } catch {
+      // A file, or a folder that is already gone.
+    }
+    for (const entry of entries) {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) inside(path);
+      else if (entry.isFile() && !skip(entry.name)) tell(path);
+    }
+  };
   if (platform !== 'linux') {
-    const watcher = watch(root, { recursive: true, persistent }, (_, path) => tell(path));
+    const watcher = watch(root, { recursive: true, persistent }, (kind, path) => {
+      tell(path);
+      // A Mac names only the folder when one arrives with files in it.
+      if (kind === 'rename' && path) inside(path);
+    });
     watcher.on('error', () => tell());
     return () => watcher.close();
   }
@@ -51,7 +70,6 @@ export function watchTree(root, changed, { persistent = true, ignored, platform 
       else if (fresh && entry.isFile()) tell(relative(root, path));
     }
   }
-  const skip = (name) => name.startsWith('.') || !!ignored?.has(name);
   add(root, false);
   return () => forget(root);
 }
