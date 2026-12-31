@@ -223,13 +223,45 @@ export const timeZones = {
   'Pacific/Auckland': 'Auckland',
 };
 
-// Where the phone says it is, as a name, a longitude and a latitude.
+// Where the phone says it is, as a name, a longitude and a latitude. Then its speed
+// and the line that it follows, for one that moves.
 export const places = {
   unbc: ['UNBC campus', -122.8136, 53.8925],
   downtown: ['Prince George, downtown', -122.7494, 53.9169],
   forests: ['Forests for the World', -122.8372, 53.9016],
   vancouver: ['Vancouver', -123.1207, 49.2827],
   london: ['London', -0.1276, 51.5072],
+  // These move, in metres a second, round and round. The corners were put on a map
+  // by hand, so they follow paths and roads only roughly.
+  walk: [
+    'Walking round UNBC',
+    -122.8136,
+    53.8925,
+    1.4,
+    [
+      [-122.8136, 53.8925],
+      [-122.8118, 53.8931],
+      [-122.8102, 53.8922],
+      [-122.8109, 53.8909],
+      [-122.8131, 53.8906],
+      [-122.8149, 53.8914],
+    ],
+  ],
+  drive: [
+    'Driving in Prince George',
+    -122.7494,
+    53.9169,
+    14,
+    [
+      [-122.7494, 53.9169],
+      [-122.7598, 53.9128],
+      [-122.7702, 53.9087],
+      [-122.7771, 53.9002],
+      [-122.7664, 53.8958],
+      [-122.7533, 53.9009],
+      [-122.7441, 53.9093],
+    ],
+  ],
 };
 // Nothing means the place that the browser gives, and null that it is not allowed.
 export function placeOf(choice) {
@@ -237,4 +269,24 @@ export function placeOf(choice) {
   if (choice === 'off') return null;
   const [, longitude, latitude] = places[choice] || [choice, ...choice.split(',').map(Number).reverse()];
   return { latitude, longitude };
+}
+
+const rad = Math.PI / 180;
+const metres = ([lng, lat], [lng2, lat2]) =>
+  Math.hypot((lng2 - lng) * Math.cos(((lat + lat2) / 2) * rad), lat2 - lat) * 111320;
+/** Where a phone that moves is after some seconds, or nothing for one that stays. */
+export function placeAfter(choice, seconds) {
+  const [, , , speed, line] = places[choice] || [];
+  if (!line) return undefined;
+  const legs = line.map((from, i) => [from, line[(i + 1) % line.length]]);
+  let left = (seconds * speed) % legs.reduce((sum, leg) => sum + metres(...leg), 0);
+  const [from, to] = legs.find((leg) => left <= metres(...leg) || void (left -= metres(...leg))) || legs[0];
+  const share = left / metres(from, to);
+  const east = (to[0] - from[0]) * Math.cos(from[1] * rad);
+  return {
+    longitude: from[0] + (to[0] - from[0]) * share,
+    latitude: from[1] + (to[1] - from[1]) * share,
+    heading: (Math.atan2(east, to[1] - from[1]) / rad + 360) % 360,
+    speed,
+  };
 }

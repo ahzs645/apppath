@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://data.jsdelivr.com; frame-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <title>App from GitHub · AppPath</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../views/theme.css" />
+    <link rel="stylesheet" href="./github.css" />
+    <script src="../views/look.js"></script>
+    <script type="module" src="./page.js"></script>
+  </head>
+  <body>
+    <aside id="side">
+      <header>
+        <a id="back" href="../../AppPath-Views.html">‹ Views</a>
+        <h1>App from GitHub</h1>
+      </header>
+      <form id="open" autocomplete="off">
+        <label for="link">Link to a public repository</label>
+        <div class="line">
+          <input
+            id="link"
+            type="text"
+            inputmode="url"
+            maxlength="1000"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="github.com/owner/name"
+            aria-describedby="hint"
+          />
+          <button id="go" class="main">Open</button>
+        </div>
+        <p id="hint">A branch, a commit or a folder works too. AppPath draws SwiftUI from its source.</p>
+      </form>
+      <div id="state" role="status" hidden>
+        <p id="said"></p>
+        <div id="progress" hidden><i></i></div>
+        <div id="ways"></div>
+      </div>
+      <section id="found" hidden aria-label="What was found"></section>
+      <nav id="screens" hidden aria-label="Screens"></nav>
+      <section id="recent" hidden aria-labelledby="recent-title">
+        <h2 id="recent-title">Opened before</h2>
+        <ul></ul>
+        <button type="button" class="plain" id="forget">Forget all</button>
+      </section>
+      <section id="tries" aria-labelledby="tries-title">
+        <h2 id="tries-title">Try one</h2>
+        <ul></ul>
+      </section>
+    </aside>
+    <main id="stage" aria-label="Phone">
+      <div id="bar" hidden>
+        <button type="button" id="prev" class="tool" aria-label="Screen before">‹</button>
+        <select id="screen" aria-label="Screen"></select>
+        <button type="button" id="next" class="tool" aria-label="Next screen">›</button>
+      </div>
+      <div id="device"><p id="empty">The app appears here.</p></div>
+      <div id="below" hidden>
+        <div class="choice" id="scheme" role="group" aria-label="Appearance">
+          <button type="button" value="auto">Automatic</button>
+          <button type="button" value="light">Light</button>
+          <button type="button" value="dark">Dark</button>
+        </div>
+        <select id="model" aria-label="Phone"></select>
+        <button type="button" id="again" class="tool">Start again</button>
+        <button type="button" id="copy" class="tool">Copy link</button>
+      </div>
+      <details id="gaps" hidden>
+        <summary></summary>
+        <ul></ul>
+      </details>
+    </main>
+    <noscript>JavaScript is required to show an app.</noscript>
+  </body>
+</html>

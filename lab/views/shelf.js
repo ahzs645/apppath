@@ -12,7 +12,7 @@ import { replay } from './recorder.js';
 import { still } from './still.js';
 
 // What one more phone takes, in megabytes, as measured with four of each.
-const costs = { TCGer: 35, Android: 50, PGMaps: 240 };
+const costs = { TCGer: 35, Android: 50, PGMaps: 240, iPhone: 60 };
 export const costOf = ({ app }) => costs[app] || 60;
 // What all of them may take. Nothing where the browser has little memory.
 export function roomFor({ memory = 4, phone = false } = {}) {
@@ -35,7 +35,7 @@ export function outgrown(items, cost, room, most = 6) {
 // How long a screen has to be at rest before it counts as there. PGMaps goes on
 // after its first picture, for example to scroll to a chapter.
 export const restOf = ({ app }) =>
-  app === 'PGMaps' ? { quiet: 250, most: 1250 } : { quiet: 100, most: 320 };
+  app === 'PGMaps' || app === 'iPhone' ? { quiet: 250, most: 1250 } : { quiet: 100, most: 320 };
 
 const longest = 10 * 60000;
 const used = ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown', 'input', 'wheel', 'scroll'];
@@ -80,10 +80,6 @@ export function createShelf({ stage, phone, prepare, addressOf, sizeOf, room }) 
     iframe.tabIndex = -1;
     iframe.appPathFeedback = () => {};
     iframe.appPathReload = clear;
-    iframe.showCredits = (credits) => {
-      iframe.appPathCredits = credits;
-      return true;
-    };
     stage.append(box);
     const item = { row, iframe, box, cost, key, used: performance.now(), state: 'opening' };
     items.push(item);
@@ -228,19 +224,12 @@ export function createShelf({ stage, phone, prepare, addressOf, sizeOf, room }) 
     from: (iframe) => taken.has(iframe),
     // Puts a phone in its place.
     show(iframe) {
-      const tell = iframe.showCredits;
       const item = taken.get(iframe);
-      if (tell)
-        iframe.showCredits = (credits) => {
-          iframe.appPathCredits = credits;
-          return tell(credits);
-        };
       if (!item) return phone.prepend(iframe);
       iframe.removeAttribute('tabindex');
       phone.moveBefore(iframe, phone.firstChild);
       iframe.style.cssText = '';
       item.box.remove();
-      if (iframe.appPathCredits) iframe.showCredits?.(iframe.appPathCredits);
     },
     // The view is there. `clean` says that nobody touched it on the way.
     settled(now, clean) {

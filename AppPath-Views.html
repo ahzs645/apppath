@@ -70,7 +70,7 @@
         <circle cx="18" cy="18.5" r="2.5" />
         <path d="M8.5 5.5H15a3.5 3.5 0 0 1 0 7H9a3 3 0 0 0 0 6h6.500" />
       </symbol>
-      <symbol id="back-icon" viewBox="0 0 24 24"><path d="M16.5 4.5 6 12l10.5 7.500Z" /></symbol>
+      <symbol id="back-icon" viewBox="0 0 24 24"><path d="M16.5 4.5 6 12l10.5 7.5Z" /></symbol>
       <symbol id="home-icon" viewBox="0 0 24 24">
         <path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.500h-13A1.5 1.5 0 0 1 4 19Zm5.5 9.500v-6h5v6" />
       </symbol>
@@ -106,7 +106,7 @@
         <path d="M12 3.500a8.5 8.5 0 0 1 0 17Z" fill="currentColor" />
       </symbol>
       <symbol id="solid-icon" viewBox="0 0 24 24">
-        <path d="m12 3 8 4.500v9L12 21l-8-4.500v-9Zm0 9 8-4.500M12 12 4 7.500M12 12v9" />
+        <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Zm0 9 8-4.5M12 12 4 7.5M12 12v9" />
       </symbol>
       <symbol id="bell-icon" viewBox="0 0 24 24">
         <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.500H4S6 15 6 10m4 9.500a2.2 2.2 0 0 0 4 0" />
@@ -137,6 +137,8 @@
         <circle cx="15.5" cy="7" r="2.5" />
         <circle cx="8.5" cy="17" r="2.5" />
       </symbol>
+      <symbol id="choose-icon" viewBox="0 0 24 24"><path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4" /></symbol>
+      <symbol id="done-icon" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
       <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
       <symbol id="play-icon" viewBox="0 0 24 24">
         <path fill="currentColor" stroke-linejoin="round" d="M6 4v16l13-8Z" />
@@ -168,14 +170,17 @@
         </button>
       </div>
       <div class="filters">
-        <div id="apps" class="choice" role="group" aria-label="Choose app">
-          <button data-app="PGMaps">PGMaps</button><button data-app="TCGer">TCGer</button
-          ><button data-app="Android" title="TCGer for Android" hidden>Android</button>
-        </div>
-        <div class="label-line">
-          <h1 id="app-name">Views</h1>
+        <div class="app-line">
+          <h1>
+            <button type="button" id="app-button" popovertarget="apps" aria-haspopup="true">
+              <i id="app-icon" aria-hidden="true"></i><span id="app-name">Views</span
+              ><svg><use href="#choose-icon" /></svg>
+            </button>
+          </h1>
           <output id="count"></output>
         </div>
+        <div class="choice" id="system" role="group" aria-label="System" hidden></div>
+        <div id="apps" popover role="group" aria-label="Choose app"></div>
         <div id="lens" role="group" aria-label="What the list shows">
           <button value="screens">
             <svg><use href="#phone-icon" /></svg>Screens
@@ -193,7 +198,7 @@
             <svg><use href="#history-icon" /></svg>History
           </button>
           <a href="./lab/atlas/" id="open-atlas" title="What the crawler found, and where it may go">
-            <svg><use href="#route-icon" /></svg>App map
+            <svg><use href="#route-icon" /></svg>Crawler
           </a>
         </div>
         <button type="button" id="open-settings" title="Settings" aria-haspopup="dialog">
@@ -245,19 +250,23 @@
           ><button id="open-phone" aria-pressed="true" title="Only the phone">Phone</button>
         </div>
         <div id="board-tools" role="group" aria-label="Map" hidden>
-          <button id="board-out" class="plain" aria-label="Zoom out">−</button>
-          <output id="board-zoom"></output>
-          <button id="board-in" class="plain" aria-label="Zoom in">+</button>
-          <button id="board-overview" class="plain" title="Show the whole map">Fit</button>
-          <button
-            id="board-tree"
-            class="plain"
-            aria-pressed="false"
-            title="The app as a tree of screens"
-            hidden
-          >
-            App tree
-          </button>
+          <div role="group" aria-label="Zoom">
+            <button id="board-out" class="plain" aria-label="Zoom out">−</button>
+            <output id="board-zoom"></output>
+            <button id="board-in" class="plain" aria-label="Zoom in">+</button>
+            <button id="board-overview" class="plain" title="Show the whole map">Fit</button>
+          </div>
+          <div>
+            <button
+              id="board-tree"
+              class="plain"
+              aria-pressed="false"
+              title="The app as a tree of screens"
+              hidden
+            >
+              App tree
+            </button>
+          </div>
         </div>
         <div class="buttons">
           <button id="prev" class="round" aria-label="Previous view" title="Previous view">
@@ -468,6 +477,7 @@
                     ><select id="filter"></select>
                   </div>
                 </section>
+                <div id="options"></div>
                 <h3>Language and time</h3>
                 <section class="card">
                   <div class="setting">
@@ -524,7 +534,7 @@
               </div>
               <div id="flows">
                 <h3>Workflows</h3>
-                <p>The steps between screens, as arrows on the board. The live phone goes along them.</p>
+                <p>The steps between screens, as arrows on the map. The live phone goes along them.</p>
                 <ol id="flow-list" class="kept"></ol>
                 <p id="flow-none">There are none for this app yet.</p>
                 <details>
@@ -593,10 +603,7 @@
                 <label for="notice-link">Link to open when tapped, optional</label>
                 <input id="notice-link" inputmode="url" autocomplete="off" />
                 <button class="tool-button main">Send</button>
-                <p>
-                  Neither app asks to send notifications yet. This shows how iOS would draw one over the
-                  screen.
-                </p>
+                <p>This shows how iOS would draw one over the screen.</p>
               </form>
             </div>
             <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" hidden>
@@ -922,10 +929,33 @@
               </div>
             </div>
             <div class="setting">
+              <span>Lines on the map<small>Joined into one, or each on its own.</small></span>
+              <div class="choice" id="lines" role="group" aria-label="Lines on the map">
+                <button type="button" value="few">Joined</button
+                ><button type="button" value="all">Each one</button>
+              </div>
+            </div>
+            <div class="setting">
               <span>Phone<small>When a link does not say which.</small></span>
               <div class="choice" id="phone-start" role="group" aria-label="Phone to start with">
                 <button type="button" value="usual">The usual</button
                 ><button type="button" value="last">As I left it</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" id="settings-github">
+            <div class="setting">
+              <span>Apps from GitHub<small>Kept here, they open again without the internet.</small></span>
+              <div class="choice" id="github-keep" role="group" aria-label="Apps from GitHub">
+                <button type="button" value="yes">Keep</button
+                ><button type="button" value="no">Forget</button>
+              </div>
+            </div>
+            <div class="setting">
+              <span>When GitHub says wait<small>jsDelivr has a copy of the list of files.</small></span>
+              <div class="choice" id="github-copy" role="group" aria-label="When GitHub says wait">
+                <button type="button" value="use">Use it</button
+                ><button type="button" value="wait">Wait</button>
               </div>
             </div>
           </div>

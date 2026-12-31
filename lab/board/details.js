@@ -1,5 +1,6 @@
 // The panel on the right: the open screen, how to get there, where it leads, and
 // where its code is.
+import { sayGroup } from '../views/app-menu.js';
 import { describePlace } from '../views/source.js';
 import { firstOf, wayTo } from './path.js';
 
@@ -15,6 +16,12 @@ export function createDetails({ rows, inspector, navigate, board, walk, choose }
     from,
     walking = false;
   const mine = () => rows().filter(({ app }) => app === row.app);
+  // Pointing at a name draws its line on the map.
+  const traced = (item, link) => {
+    item.onpointerenter = item.onfocus = () => board()?.trace(link);
+    item.onpointerleave = item.onblur = () => board()?.trace(undefined);
+    return item;
+  };
   const heading = (text) => make('h3', { textContent: text });
   const list = (...items) => make('ul', { className: 'group' }, ...items.map((item) => make('li', {}, item)));
   const line = (title, note, act) => {
@@ -96,7 +103,10 @@ export function createDetails({ rows, inspector, navigate, board, walk, choose }
   function draw() {
     if (!row) return;
     const all = mine();
-    $('details-title').textContent = row.title;
+    // A component that you chose in the list is here instead of the screen.
+    const part = inspector().part();
+    $('details-title').textContent = part ? part.title : row.title;
+    if (part) return $('details-body').replaceChildren(...part.body);
     const into = all.filter(({ links }) => links?.some(({ to }) => to === row.id));
     const out = (row.links || [])
       .map((link) => [link, all.find(({ id }) => id === link.to)])
@@ -126,16 +136,27 @@ export function createDetails({ rows, inspector, navigate, board, walk, choose }
       ...(out.length
         ? [
             heading('Goes to'),
-            list(...out.map(([link, item]) => line(item.title, link.label, () => navigate(item)))),
+            list(
+              ...out.map(([link, item]) =>
+                traced(
+                  line(item.title, link.label, () => navigate(item)),
+                  link,
+                ),
+              ),
+            ),
           ]
         : []),
       ...(into.length
         ? [
             heading('Comes from'),
             list(
-              ...into.map((item) =>
-                line(item.title, item.links.find(({ to }) => to === row.id).label, () => navigate(item)),
-              ),
+              ...into.map((item) => {
+                const link = item.links.find(({ to }) => to === row.id);
+                return traced(
+                  line(item.title, link.label, () => navigate(item)),
+                  link,
+                );
+              }),
             ),
           ]
         : []),
@@ -148,7 +169,7 @@ export function createDetails({ rows, inspector, navigate, board, walk, choose }
         ),
         ...(kinds ? [line('Components', String(kinds), () => choose('components'))] : []),
         line('Links', row.links?.length ? String(row.links.length) : 'Add one', () => choose('links')),
-        line('Section', row.story || row.group),
+        line('Section', row.story || sayGroup(row.group)),
         line('View', row.id),
         // Only on your own computer, where some screens run from your files.
         ...(globalThis.appPathWorkspace?.codeOf ? [line('Runs from', appPathWorkspace.codeOf(row))] : []),

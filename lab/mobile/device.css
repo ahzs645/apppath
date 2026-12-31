@@ -107,6 +107,33 @@
   --ios-saturation: 130%;
   --ios-shadow: 0 3px 16px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 4%);
 }
+/* In the dark a bar has a faint edge. The bright one is for small round buttons. */
+[data-appearance='dark']:not([data-rim='bright']) :is([data-ios-material='bar'], [data-testid='glass-tabs']) {
+  --ios-light: rgb(255 255 255 / 19%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 9%),
+    0 0 0 0.5px var(--ios-ring),
+    var(--ios-shadow) !important;
+}
+[data-appearance='dark'][data-rim='none'] :is([data-ios-material='bar'], [data-testid='glass-tabs']) {
+  --ios-light: transparent;
+  --ios-ring: transparent;
+  box-shadow: var(--ios-shadow) !important;
+}
+/* In the dark, iOS sinks the selected tab into the bar instead of lighting it. */
+[data-appearance='dark']:not([data-tabs='light']) :is(.pg-selector, .ap-tab-lens) {
+  --ios-selection: rgb(0 0 0 / 62%);
+}
+/* Touched glass swells a little, and what is under the finger grows with it. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ap-tabs, .pg-tabs[data-control='UITabBar']) {
+    transition: scale var(--ap-press-time, 285ms) var(--ap-press-spring, cubic-bezier(0.22, 1.4, 0.5, 1));
+  }
+  html:not([data-swell='off'])
+    :is(.ap-tabs:has([data-held='true']), .pg-tabs[data-control='UITabBar'][data-held='true']) {
+    scale: 1.03;
+  }
+}
 /* Some compositors accept backdrop-filter but skip it inside a scaled
    iframe. Keep scrolling text legible on either side of the glass. */
 :is([data-ios-material='bar'], [data-testid='glass-tabs']):not([data-ios-sampled='true']) {
@@ -570,6 +597,11 @@ html[data-locating] .ap-status .ap-clock::after {
    and transient home indicator. The clock continues to use local time. */
 html[data-device=pgmaps] .ap-island {visibility:hidden}
 html[data-device=pgmaps] .ap-home {display:none}
+/* Somebody can choose otherwise. See island in views/options.js. */
+html[data-island=show]:not([data-cutout=none]) .ap-island {visibility:visible}
+html[data-island=show]:not([data-cutout=none]) .ap-home {display:block}
+html[data-island=hide] .ap-island {visibility:hidden}
+html[data-island=hide] .ap-home {display:none}
 html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-status {
   padding-top:2px;
   background:transparent;
@@ -689,6 +721,9 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 .ap-tab-track button[aria-selected=true]{color:var(--ap-tint);font-weight:600}
 .ap-tab-track button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:-2px}
 .ap-tab-track button svg{width:26px;height:26px;fill:currentColor}
+/* The tab under a held lens takes the colour, as it would be chosen. */
+.ap-tabs:has([data-held=true]) button[aria-selected=true]:not([data-under]){color:var(--ap-tab-ink)}
+.ap-tab-track button[data-under]{color:var(--ap-tint)}
 /* Keep the optical centres of the glyphs on the label axes. The hand
    drawn handset and gear have different side bearings. */
 .ap-tab-track [data-tab=chats] svg{width:28px;translate:.25px .125px;scale:1.038}
@@ -711,7 +746,8 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 }
 .ap-tab-track [data-tab=contacts] b{left:calc(50% + 7.5px);width:16.75px;height:16.75px}
 @media (prefers-reduced-motion:no-preference) {
- .ap-tab-track button {transition:color .16s}
+ .ap-tab-track button {transition:color .16s,scale var(--ap-press-time,220ms) var(--ap-press-spring,ease-out)}
+ html:not([data-swell=off]) .ap-tab-track button[data-under]{scale:1.12}
  .ap-tabs .ap-tab-lens {
    transition:transform var(--ap-lens-time,360ms) var(--ap-release,var(--ap-lens-spring,cubic-bezier(.18,.92,.24,1.12))),
      scale var(--ap-press-time,220ms) var(--ap-press-spring,ease-out),background-color .18s;
@@ -943,7 +979,8 @@ html[data-renderer=skia] ::backdrop { opacity: 0 }
   bottom:0;
   width:100%;
   z-index:2137482900;
-  height:328.5em;
+  --kb-row:43em;
+  height:calc(156.5em + 4 * var(--kb-row));
   left:0;
   pointer-events:auto;
   border-radius:26em 26em 0 0;
@@ -954,6 +991,13 @@ html[data-renderer=skia] ::backdrop { opacity: 0 }
   touch-action:none;
   overscroll-behavior:none;
 }
+/* Apple's keys are taller on wide phones. It has been so since the iPhone 6 Plus,
+   whose keyboard was 226 points high beside 216. How much on iOS 27 is an estimate. */
+@media (min-width:414px) and (orientation:portrait) {
+  .ap-keyboard{--kb-row:45.125em}
+}
+html[data-keys=short] .ap-keyboard{--kb-row:43em}
+html[data-keys=tall] .ap-keyboard{--kb-row:45.125em}
 html[data-appearance=dark] .ap-keyboard {
   --kb-solid:#26272b;
   --key: #55575c;
@@ -1040,7 +1084,7 @@ html[data-appearance=dark] .ap-keyboard {
   background:none;
 }
 .ap-key-row {
-  height:43em;
+  height:var(--kb-row);
   padding-inline:6.5em;
   margin-bottom:11em;
   display:flex;

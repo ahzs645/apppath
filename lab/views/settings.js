@@ -14,6 +14,7 @@ import {
   usualDevice,
 } from './devices.js';
 import { postureOf, usesCover } from './fold.js';
+import { options, sayOption } from './options.js';
 
 export const textSizes = [
   ['XS', 'Extra small'],
@@ -37,6 +38,7 @@ export const textSizes = [
 //   held     about how you hold the phone, so the app is not told
 //   viewer   only for looking, so an agent has no use for it
 //   also     other values that are fine
+// The rest of them, about how the phone behaves, are in options.js.
 const onOff = (words) => ({ usual: false, values: [false, true], words });
 export const list = {
   scheme: { usual: 'auto', values: ['auto', 'light', 'dark'], words: 'Appearance' },
@@ -80,8 +82,9 @@ export const list = {
     values: ['browser', 'off', ...Object.keys(places)],
     also: isSpot,
     words:
-      'Where the phone says it is, by name or as latitude,longitude. off refuses the app, browser leaves it to the browser',
+      'Where the phone says it is, by name or as latitude,longitude. off refuses the app, browser leaves it to the browser. walk and drive move',
   },
+  ...options,
 };
 const each = (part) => Object.fromEntries(Object.entries(list).map(([key, item]) => [key, part(item)]));
 export const usual = each((item) => item.usual);
@@ -196,6 +199,9 @@ export const describeSettings = (settings) =>
     settings.location !== 'off' &&
       settings.location !== 'browser' &&
       (places[settings.location]?.[0] || settings.location),
+    ...Object.entries(options).map(
+      ([key, option]) => settings[key] !== option.usual && `${option.title}: ${sayOption(option, settings[key])}`,
+    ),
     settings.slow && 'Slow connection',
     settings.slowmo && 'Slow Animations',
     settings.offline && 'Offline',

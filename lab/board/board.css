@@ -17,29 +17,33 @@
 .frame-problem{position:absolute;left:50%;top:40%;width:calc(90%*var(--z));max-width:260px;transform:scale(calc(1/var(--z))) translate(-50%);transform-origin:0 0;font-size:12px;line-height:1.35;text-align:center;overflow-wrap:anywhere;color:var(--red)}
 #sheet[data-far] .frame-problem{display:none}
 /* Names keep their size while the sheet grows. */
-.frame-name{position:absolute;left:50%;top:100%;width:calc(118%*var(--z));transform-origin:0 0;transform:scale(calc(1/var(--z))) translateX(-50%);padding-top:8px;text-align:center;font-size:13px;line-height:1.25;font-weight:600;color:var(--ink);text-shadow:0 0 2px var(--canvas),0 0 2px var(--canvas),0 0 3px var(--canvas),0 0 4px var(--canvas);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frame-name{background:var(--canvas);position:absolute;left:50%;top:100%;width:calc(118%*var(--z));transform-origin:0 0;transform:scale(calc(1/var(--z))) translateX(-50%);padding-top:8px;text-align:center;font-size:13px;line-height:1.25;font-weight:600;color:var(--ink);text-shadow:0 0 2px var(--canvas),0 0 2px var(--canvas),0 0 3px var(--canvas),0 0 4px var(--canvas);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sheet[data-tiny] .frame-name{font-size:11px;padding-top:5px;font-weight:500}
 .board-title{position:absolute;margin:0;transform-origin:0 0;transform:scale(calc(1/var(--z))) translateY(calc(-100% - 10px));white-space:nowrap;font-size:15px;font-weight:700;line-height:1.3}
 .board-title small{margin-left:4px;font-size:12px;font-weight:400;color:var(--muted)}
 #sheet[data-far] :is(.frame-name,.board-title){display:none}
+/* Too small for all the names, it still says the one that you point at. */
+#sheet[data-tiny] .frame:is(:hover,:focus-visible){z-index:3}
+#sheet[data-tiny] .frame:is(:hover,:focus-visible) .frame-name{display:block;visibility:visible;width:max-content;max-width:220px;margin-top:calc(5px/var(--z));padding:3px 8px;border-radius:8px;background:var(--surface);box-shadow:var(--pop)}
 .pin{position:absolute;width:24px;height:24px;margin:-24px 0 0;border-radius:50% 50% 50% 0;background:#c93400;color:#fff;font:650 12px/24px system-ui;text-align:center;box-shadow:0 2px 6px #0004;transform-origin:0 100%;transform:scale(calc(1/var(--z)));z-index:1}
 #sheet[data-far] .pin{width:10px;height:10px;margin-top:-10px;font-size:0}
 /* The lines of a workflow. */
-.arrows{position:absolute;left:0;top:0;width:1px!important;height:1px!important;overflow:visible;pointer-events:none}
-.arrows path{fill:none;stroke:var(--way);stroke-width:calc(1.5px/var(--z));stroke-linecap:round;stroke-linejoin:round}
+/* A line is as wide on the screen at every size, until the map is so small that it
+   would fill the gap between two rows. From there it shrinks with the map. */
+.arrows{--hair:min(1px/var(--z),7px);position:absolute;left:0;top:0;width:1px!important;height:1px!important;overflow:visible;pointer-events:none}
+.arrows path{fill:none;stroke:var(--way);stroke-width:calc(1.5*var(--hair));stroke-linecap:round;stroke-linejoin:round}
 .arrows marker path{stroke:context-stroke;stroke-width:1.5}
-.arrows .back>path{stroke-dasharray:calc(1.5px/var(--z)) calc(4.5px/var(--z))}
+.arrows .back>path{stroke-dasharray:calc(1.5*var(--hair)) calc(4.5*var(--hair))}
 .arrows .drawn>path{stroke:var(--own)}
-.arrows .note>path{stroke-dasharray:calc(7px/var(--z)) calc(5px/var(--z))}
-.arrows circle{fill:var(--way);r:calc(3px/var(--z))}
+.arrows .note>path{stroke-dasharray:calc(7*var(--hair)) calc(5*var(--hair))}
+.arrows circle{fill:var(--way);r:calc(3*var(--hair))}
 .arrows .drawn circle{fill:var(--own)}
-.arrows.over path{stroke:var(--tint);stroke-width:calc(2.25px/var(--z))}
+.arrows.over path{stroke:var(--tint);stroke-width:calc(2.25*var(--hair))}
 .arrows.over marker path{stroke:context-stroke;stroke-width:1.5}
-.arrows.over .way>path{stroke-width:calc(3.5px/var(--z))}
+.arrows.over .way>path{stroke-width:calc(3.5*var(--hair))}
 .arrows.over .drawn>path{stroke:var(--own)}
-.arrows.over circle{fill:var(--tint);stroke:var(--canvas);stroke-width:calc(1.5px/var(--z));r:calc(4px/var(--z))}
+.arrows.over circle{fill:var(--tint);stroke:var(--canvas);stroke-width:calc(1.5*var(--hair));r:calc(4*var(--hair))}
 .arrows.under{transition:opacity .16s}
-#sheet:is([data-held],[data-way]) .arrows.under{opacity:.22}
 #sheet:is([data-held],[data-way]) .arrow-label:not([data-on]){display:none}
 /* The control that a line starts from. */
 .spot{position:absolute;border-radius:calc(8px/var(--z));background:color-mix(in srgb,var(--tint) 18%,transparent);box-shadow:0 0 0 calc(1.5px/var(--z)) var(--tint);pointer-events:none}
@@ -48,7 +52,37 @@
 .arrow-label:hover{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .arrow-label[data-on]{color:var(--tint);font-weight:600}
 .arrow-label[data-drawn]{color:var(--own)}
-#sheet[data-far] :is(.arrow-labels,.spot),#sheet[data-tiny] .arrow-labels,#sheet[data-tight] .arrow-label:not([data-on]){display:none}
+#sheet[data-far] :is(.arrow-labels,.spot),#sheet[data-tiny] .arrow-labels,#sheet[data-tight] .arrow-label:not([data-on],[data-joined]){display:none}
+.arrows .mine>path{stroke:var(--tint)}
+/* A joined line is clean until you point at one of its branches. Without a pointer that
+   can rest on something, the names are there when there is room. */
+@media(hover:hover){.arrow-label[data-joined]{opacity:0;min-width:44px;transition:opacity .12s}.arrow-label[data-joined]:is(:hover,:focus-visible){opacity:1;z-index:2}}
+@media(hover:none){#sheet[data-tight] .arrow-label[data-joined]{display:none}}
+#sheet[data-far] .arrows path{marker:none}
+.arrows .shared>path{stroke-linecap:square;stroke-width:calc(1.5*var(--thick,1)*var(--hair))}
+.shared-count{position:absolute;transform-origin:0 0;transform:scale(calc(1/var(--z))) translate(-50%,-50%);min-width:18px;padding:1px 5px;border-radius:9px;background:var(--tint);color:var(--on-tint,#fff);font:600 11px/16px system-ui;text-align:center;pointer-events:none}
+#sheet:is([data-held],[data-way]) .arrows.under{opacity:1}
+#sheet:is([data-held],[data-way]) .arrows.under g>g:not(.mine){opacity:.22}
+/* The name of the screen that you look at, with its numbers. Lines pass behind it. */
+.ways{position:absolute;transform-origin:0 0;transform:scale(calc(1/var(--z))) translate(-50%,6px);display:flex;align-items:center;gap:4px;padding:4px 5px 4px 10px;border-radius:11px;background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 2px 8px #0002;font-size:13px;white-space:nowrap;cursor:default}
+/* Small screens stand close, so the numbers go below the name. */
+#sheet[data-tight] .ways{flex-wrap:wrap;justify-content:center;gap:2px 4px;width:min-content;min-width:86px;padding:3px 5px 4px}
+#sheet[data-tight] .ways b{flex:1 0 100%;max-width:108px;margin:0;text-align:center}
+#sheet[data-tight] .ways button{flex:1;min-height:20px;padding:0 5px;font-size:11px}
+#sheet[data-tight] .ways button span{display:none}
+.ways::before{content:"";position:absolute;inset:-10px 0 auto;height:10px}
+.ways b{max-width:180px;overflow:hidden;text-overflow:ellipsis;font-weight:650;margin-right:3px}
+.ways button{min-height:24px;padding:0 8px;border-radius:7px;background:var(--fill);color:var(--tint);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.ways button::before{content:"↗ "}
+.ways [data-side=in]::before{content:"↘ "}
+#sheet[data-far] .ways{display:none}
+.frame[data-named] .frame-name{visibility:hidden}
+.frame[data-traced]{box-shadow:0 0 0 calc(4px/var(--z)) var(--tint)}
+#ways{position:fixed;inset:auto;margin:0;width:min(290px,100vw - 16px);max-height:min(380px,100vh - 16px);padding:5px;overflow:auto;overscroll-behavior:contain;border:0;border-radius:13px;background:var(--surface);color:var(--ink);box-shadow:var(--pop)}
+#ways h2{margin:7px 9px 5px;font-size:12px;font-weight:600;color:var(--muted)}
+#ways button{display:block;width:100%;min-height:40px;padding:5px 9px;border-radius:9px;text-align:start;font-size:13px;font-weight:550}
+#ways button:is(:hover,:focus-visible){background:var(--fill)}
+#ways small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:400;color:var(--muted)}
 #board-arrows{position:absolute;z-index:4;left:14px;bottom:12px;max-width:calc(100% - var(--panel) - 28px);padding:3px 8px;border-radius:7px;background:var(--bar);color:var(--muted);font-size:11px;pointer-events:none}
 #board-arrows:empty,#stage:not([data-board]) #board-arrows{display:none}
 #flows,#flow-ask,#flow-text{display:grid;gap:10px;min-width:0}
@@ -85,10 +119,10 @@
 .kept button:first-child{flex:1;min-width:0}
 .kept button:last-child:not(:first-child){min-width:36px;text-align:center;font-size:17px;color:var(--muted)}
 .kept b{display:block;font-weight:600}
-@media(max-width:750px){#board-arrows{display:none}#board-row{overflow:auto}}
+@media(max-width:750px),(max-height:500px) and (max-width:950px){#board-arrows{display:none}#board-row{overflow:auto}}
 /* The other sides of the list: redline, components and links. */
 body:is([data-lens=redline],[data-lens=components],[data-lens=links],[data-lens=history]) :is(#group,#items,#nothing){display:none!important}
-#lens-panel{flex:1;min-height:0;grid-auto-rows:max-content;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 12px 20px;display:grid;align-content:start;gap:8px}
+#lens-panel{flex:1;grid-template-columns:minmax(0,1fr);min-height:0;grid-auto-rows:max-content;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 12px 20px;display:grid;align-content:start;gap:8px}
 #lens-panel h3{padding:8px 4px 0;font-size:12.5px;font-weight:650}
 .lens-note{padding:0 4px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .lens-button{justify-self:start}
@@ -111,11 +145,25 @@ body:is([data-lens=redline],[data-lens=components],[data-lens=links],[data-lens=
 .lens-part b{margin-top:5px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .lens-part small{font-size:11.5px;color:var(--muted)}
 .lens-crop{display:block;max-width:100%;border-radius:6px;background-color:var(--fill);background-repeat:no-repeat;box-shadow:0 0 0 1px var(--line)}
-.lens-open{display:grid;gap:4px;border-radius:10px;box-shadow:0 0 0 2px var(--tint)}
-.lens-open .lens-part{box-shadow:none}
-.lens-open>:not(.lens-part){margin-inline:8px}
-.lens-open>:last-child{margin-bottom:8px}
-.lens-code{font:500 11.5px ui-monospace,Menlo,monospace;color:var(--tint);padding:4px;overflow-wrap:anywhere}
+.lens-part[aria-pressed=true]{box-shadow:0 0 0 2px var(--tint)}
+[data-lens=components] #lens-panel{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start}
+[data-lens=components] #lens-panel>:is(.search,.lens-note){grid-column:1/-1}
+[data-lens=components] .lens-part{height:100%;align-content:space-between}
+/* The chosen component, in the panel on the right. */
+.lens-show{display:grid;justify-items:center;align-content:center;gap:10px;min-height:150px;padding:18px 14px 12px;border-radius:12px;background:radial-gradient(var(--line) 1px,transparent 1.5px) 0 0/14px 14px,var(--surface);box-shadow:0 0 0 .5px var(--line)}
+.lens-show small{padding:1px 7px;border-radius:6px;background:var(--surface);font-size:11.5px;color:var(--muted)}
+.lens-steps{display:flex;align-items:center;gap:6px;padding:10px 2px;color:var(--muted)}
+.lens-steps span{margin-right:auto}
+.lens-steps .before svg{transform:rotate(180deg)}
+.lens-names{display:flex;flex-wrap:wrap;gap:5px}
+.lens-names>*{padding:4px 9px;border-radius:8px;background:var(--fill);font-size:12px}
+.lens-names button{color:var(--tint);font-weight:550}
+.lens-names button:hover{background:var(--fill-2)}
+.lens-uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.lens-uses button{display:grid;justify-items:start;align-content:space-between;gap:3px;min-width:0;padding:9px;border-radius:10px;background:var(--surface);box-shadow:0 0 0 .5px var(--line);text-align:start}
+.lens-uses button:hover{box-shadow:0 0 0 1px var(--faint)}
+.lens-uses b{margin-top:4px;font-size:12px;font-weight:550;overflow-wrap:anywhere}
+.lens-uses small{font-size:11px;color:var(--muted)}
 .lens-form,.lens-text{display:grid;gap:8px}
 .lens-form label{display:grid;gap:4px;font-size:12px;font-weight:550}
 #lens-panel :is(.lens-form input,.lens-text input,.lens-text textarea){width:100%;height:auto;min-height:34px;padding:7px 9px;font-size:12.5px}

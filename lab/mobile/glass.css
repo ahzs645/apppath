@@ -133,8 +133,6 @@ body:has(#mobile) {
   background: var(--indicator);
   pointer-events: none;
 }
-/* In the dark, iOS sinks the selected tab into the bar instead of lighting it. */
-[data-appearance=dark] .pg-selector { --ios-selection: rgb(0 0 0 / 62%); }
 @media (prefers-reduced-motion: no-preference) {
   .pg-tabs button { transition: color 140ms; }
   .pg-selector { transition: transform 260ms cubic-bezier(.2,.87,.34,1.16), scale 185ms; }

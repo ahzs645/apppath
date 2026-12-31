@@ -23,6 +23,8 @@
 // SOFTWARE.
 const svg = 'http://www.w3.org/2000/svg';
 const few = 14;
+// More lines than this at one screen say less than their number.
+const most = 6;
 const mix = (a, b, t) => a + (b - a) * t;
 const curveAt = ([a, b, c, d], t) =>
   [0, 1].map((i) => {
@@ -123,12 +125,50 @@ export function arrowPath(from, to, size, start, lane = 0, arrival = 0, frames =
   };
 }
 
+// Several ways on from a screen share one line, as in a family tree: down from the
+// phone, along each row of screens, and a short one to each. A part that carries more
+// of them is thicker. `left` is the edge of the tree, where the line goes down to the
+// rows that are not right below, `apart` from the line of the row that is.
+export function sharedLine(from, tos, [width, height], left, apart = 0) {
+  const middle = from.x + width / 2;
+  const foot = from.y + height;
+  const top = foot + 215;
+  const rows = new Map();
+  for (const to of tos) rows.set(to.y, [...(rows.get(to.y) || []), to.x + width / 2]);
+  const parts = [{ d: `M${middle} ${foot + 8}V${top}`, n: tos.length, first: true }];
+  const counts = [];
+  const far = [...rows].filter(([y]) => y >= from.y + height * 2).sort(([a], [b]) => a - b);
+  let below = far.reduce((sum, [, xs]) => sum + xs.length, 0);
+  let at = top - apart;
+  if (far.length) parts.push({ d: `M${middle} ${at}H${left}`, n: below });
+  for (const [y, xs] of [...rows].sort(([a], [b]) => a - b)) {
+    const near = y < from.y + height * 2;
+    const rail = near ? top : y - 60;
+    const start = near ? middle : left;
+    if (!near) {
+      parts.push({ d: `M${left} ${at}V${rail}`, n: below });
+      at = rail;
+      below -= xs.length;
+      counts.push({ x: left, y: rail, n: xs.length });
+    }
+    // Along the row it gets thinner after each screen.
+    for (const side of [-1, 1]) {
+      const on = xs.filter((x) => (x - start) * side > 0).sort((a, b) => (a - b) * side);
+      on.forEach((x, i) => parts.push({ d: `M${i ? on[i - 1] : start} ${rail}H${x}`, n: on.length - i }));
+    }
+    for (const x of xs) parts.push({ d: `M${x} ${rail}V${y - 8}`, n: 1, last: true });
+  }
+  return { parts, counts };
+}
+// One way is a thin line. Thirty are four times as thick, and no line is thicker.
+export const thickness = (n) => Math.min(4, 1 + 0.6 * Math.log2(n));
+
 export function createArrows(sheet, { startsOf }) {
   const layer = (name) => {
     const el = document.createElementNS(svg, 'svg');
     el.setAttribute('class', 'arrows ' + name);
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<defs><marker id="arrow-${name}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1.5 9 5 1 8.5"/></marker></defs><g></g>`;
+    el.innerHTML = `<defs><marker id="arrow-${name}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1.5 9 5 1 8.5"/></marker>${name === 'under' ? '<marker id="arrow-back" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto-start-reverse"><path d="M1 1.5 9 5 1 8.5"/></marker>' : ''}</defs><g></g>`;
     return el;
   };
   const [under, over] = [layer('under'), layer('over')];
@@ -142,7 +182,7 @@ export function createArrows(sheet, { startsOf }) {
     const el = document.createElementNS(svg, 'g');
     el.setAttribute(
       'class',
-      [link.drawn && 'drawn', link.note && 'note', back && 'back', on === 'way' && 'way']
+      [link.drawn && 'drawn', link.note && 'note', back && 'back', typeof on === 'string' && on]
         .filter(Boolean)
         .join(' '),
     );
@@ -158,17 +198,51 @@ export function createArrows(sheet, { startsOf }) {
     }
     return { el, path, link };
   };
+  // Under the screen that you look at: its name, and how many ways go on and come in.
+  function signOf({ row, x, y }, [width, height], out, into) {
+    const sign = document.createElement('div');
+    sign.className = 'ways';
+    sign.dataset.id = row.id;
+    const name = document.createElement('b');
+    name.textContent = row.title;
+    sign.append(name);
+    for (const [side, links, words] of [
+      ['out', out, 'out'],
+      ['in', into, 'in'],
+    ]) {
+      if (!links.length) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.side = side;
+      const said = document.createElement('span');
+      said.textContent = ' ' + words;
+      button.append(String(links.length), said);
+      button.title =
+        side === 'out'
+          ? `Goes to ${links.length} ${links.length > 1 ? 'screens' : 'screen'}`
+          : `Comes from ${links.length} ${links.length > 1 ? 'screens' : 'screen'}`;
+      button.setAttribute('aria-label', button.title);
+      button.links = links;
+      sign.append(button);
+    }
+    sign.style.cssText = `left:${x + width / 2}px;top:${y + height}px`;
+    return sign;
+  }
   return {
-    // Pointing at a screen shows every line to and from it. `way` has the lines
-    // of a chosen way through the app.
-    draw(places, size, live, pointed, way) {
+    // Pointing at a screen shows the lines to and from it. A busy screen says how many
+    // there are instead, unless `every` line is wanted. `way` has the lines of a chosen
+    // way through the app, and `traced` is one line that somebody asks for.
+    draw(places, size, live, pointed, { way, traced, every } = {}) {
       const current = pointed || live;
       let hidden = 0;
       const rows = [...places.values()].map(({ row }) => row).filter(({ links }) => links);
       const groups = new Map();
       for (const row of rows) groups.set(row.group, [...(groups.get(row.group) || []), row]);
       const base = [],
-        front = [];
+        front = [],
+        quiet = [];
+      let into = [],
+        out = [];
       for (const list of groups.values()) {
         const links = list
           .flatMap((row) => row.links)
@@ -181,15 +255,74 @@ export function createArrows(sheet, { startsOf }) {
           if (ways.has(key)) ways.get(key).more++;
           else ways.set(key, { link, more: 0 });
         }
-        for (const { link, more } of ways.values()) {
-          // On a large map only the shortest ways are always there.
+        const all = [...ways.values()];
+        const mine = all.filter(({ link }) => link.from === current?.id);
+        const others = all.filter(({ link }) => link.to === current?.id);
+        if (mine.length || others.length)
+          [out, into] = [out, into].map((list, i) => list.concat([mine, others][i].map(({ link }) => link)));
+        const isBusy = ({ from, drawn }) =>
+          !every && !drawn && (from === current?.id ? mine : others).length > most;
+        const isNext = (link) => !link.drawn && places.get(link.to).row.parentId === link.from;
+        const joined = !every && mine.filter(({ link }) => isNext(link)).length > 1;
+        for (const { link, more } of all) {
+          // On a large map only the shortest ways are always there, and the ones that
+          // you drew yourself.
           const first = places.get(link.to).row.parentId === link.from;
-          if (way?.has(link.from + ' ' + link.to)) front.push({ link, more, on: 'way' });
-          else if (!way && (link.from === current?.id || (pointed && link.to === pointed.id)))
-            front.push({ link, more, on: true });
-          else if (small || first || link.drawn) base.push({ link, more });
+          const key = link.from + ' ' + link.to;
+          const near = !way && (link.from === current?.id || (pointed && link.to === pointed.id));
+          if (way?.has(key) || traced === key) front.push({ link, more, on: 'way' });
+          else if (near && joined && link.from === current.id && isNext(link)) {
+            quiet.push(link);
+            base.push({ link, more, on: 'mine' });
+          } else if (near && !isBusy(link)) front.push({ link, more, on: true });
+          else if (near && link.from === current.id) {
+            quiet.push(link);
+            const [here, there] = [current, places.get(link.to)];
+            if (first || (there.row.group === here.row?.group && there.y > (places.get(here.id)?.y ?? 0)))
+              base.push({ link, more, on: 'mine' });
+          } else if (small || first || link.yours) base.push({ link, more });
           else hidden++;
         }
+      }
+      // The ways on from one screen share a line.
+      const shared = [];
+      const taken = [];
+      let lane = 0;
+      const from = Map.groupBy(
+        base.filter(({ link, on }) => !link.drawn && (on || places.get(link.to).row.parentId === link.from)),
+        ({ link }) => link.from,
+      );
+      const wrapping = [...from].filter(
+        ([id, items]) =>
+          items.length > most &&
+          items.some(({ link }) => places.get(link.to).y >= places.get(id).y + size[1] * 2),
+      ).length;
+      for (const [id, items] of every ? [] : [...from].sort(([, a], [, b]) => b.length - a.length)) {
+        if (items.length < 2) continue;
+        const start = places.get(id);
+        const tos = items.map(({ link }) => places.get(link.to));
+        if (tos.some((to) => to.y <= start.y)) continue;
+        const mine = id === current?.id;
+        const busy = mine || tos.length > most;
+        // Two families in one row each need their own part of the gap above it.
+        const xs = [start, ...tos.filter(({ y }) => y < start.y + size[1] * 2)].map(({ x }) => x);
+        const span = [start.y, Math.min(...xs), Math.max(...xs)];
+        if (!busy) {
+          if (tos.some(({ y }) => y >= start.y + size[1] * 2)) continue;
+          if (taken.some(([y, a, b]) => y === span[0] && a <= span[2] && b >= span[1])) continue;
+        }
+        taken.push(span);
+        const tree = [...places.values()].filter(({ row }) => row.group === start.row.group);
+        // The largest family has the outer lane, and each of the others one of its own.
+        const wraps = tos.some(({ y }) => y >= start.y + size[1] * 2);
+        const left =
+          Math.min(...tree.map(({ x }) => x)) - 45 - (wraps ? 34 * Math.max(0, wrapping - 1 - lane) : 0);
+        const apart = wraps && lane ? 34 : 0;
+        if (wraps) lane++;
+        const ids = new Set(items.map(({ link }) => link.to));
+        const back = mine ? into.some(({ from }) => ids.has(from)) : false;
+        shared.push({ items, ...sharedLine(start, tos, size, left, apart), mine, back });
+        for (const item of items) base.splice(base.indexOf(item), 1);
       }
       // Lines that leave one side of a screen: the highest takes the outer lane,
       // so that none crosses another. Lines into one screen spread along its top.
@@ -214,9 +347,40 @@ export function createArrows(sheet, { startsOf }) {
       }
       const make = (list, name) => list.map((item) => ({ ...line(item, name, places, size), ...item }));
       const [below, above] = [make(base, 'under'), make(front, 'over')];
-      under.querySelector('g').replaceChildren(...below.map(({ el }) => el));
+      const tracks = shared.map(({ parts, mine, back }) => {
+        const el = document.createElementNS(svg, 'g');
+        el.setAttribute('class', mine ? 'shared mine' : 'shared');
+        for (const { d, n, first, last } of parts) {
+          const path = document.createElementNS(svg, 'path');
+          path.setAttribute('d', d);
+          path.style.setProperty('--thick', thickness(n));
+          if (last) path.setAttribute('marker-end', 'url(#arrow-under)');
+          // Some of these screens lead back, so the line has a point at both ends.
+          if (first && back) path.setAttribute('marker-start', 'url(#arrow-back)');
+          el.append(path);
+        }
+        return el;
+      });
+      const counts = shared
+        .filter(({ mine }) => mine)
+        .flatMap(({ counts }) => counts)
+        .map(({ x, y, n }) => {
+          const el = document.createElement('i');
+          el.className = 'shared-count';
+          el.textContent = n;
+          el.title = `${n} screens in this row`;
+          el.style.cssText = `left:${x}px;top:${y}px`;
+          return el;
+        });
+      under.querySelector('g').replaceChildren(...tracks, ...below.map(({ el }) => el));
       over.querySelector('g').replaceChildren(...above.map(({ el }) => el));
-      const spots = above.flatMap(({ path, link }) => {
+      // The controls of a busy screen are marked too, without their lines.
+      const marked = quiet.flatMap((link) => {
+        const from = places.get(link.from);
+        const start = startsOf(from.row)?.[link.to];
+        return start ? [{ link, path: exitOf(from, size, start, 0) }] : [];
+      });
+      const spots = [...above, ...marked].flatMap(({ path, link }) => {
         if (!path.box) return [];
         const spot = document.createElement('i');
         spot.className = 'spot';
@@ -226,24 +390,37 @@ export function createArrows(sheet, { startsOf }) {
         return [spot];
       });
       const rank = new Map();
+      const about = !way && places.get(current?.id);
+      // On a joined line, each name is where its branch leaves.
+      const branches = shared.flatMap(({ items, mine }) =>
+        items.map((item) => {
+          const { x, y } = places.get(item.link.to);
+          return { ...item, on: mine, joined: true, path: { middle: [x + size[0] / 2, y - 57] } };
+        }),
+      );
       labels.replaceChildren(
         ...spots,
-        ...[...below, ...(above.length > few * 2 ? [] : above)].map(({ link, path, on, more }) => {
-          const button = document.createElement('button');
-          button.className = 'arrow-label';
-          button.textContent = link.label.replace(/^Tap “(.*)”$/, '$1') + (more ? ` +${more}` : '');
-          button.title = link.label + (more ? ` and ${more} more` : '');
-          button.dataset.to = link.to;
-          button.dataset.from = link.from;
-          if (link.drawn) button.dataset.drawn = '';
-          if (on) button.dataset.on = '';
-          // Names of lines into one screen go one above the other.
-          const n = rank.get(link.to) || 0;
-          rank.set(link.to, n + 1);
-          const [x, y] = path.middle;
-          button.style.cssText = `left:${x}px;top:${y}px;--n:${n}`;
-          return button;
-        }),
+        ...counts,
+        ...(about && (out.length || into.length) ? [signOf(about, size, out, into)] : []),
+        ...[...branches, ...below.filter(({ on }) => !on), ...(above.length > few * 2 ? [] : above)].map(
+          ({ link, path, on, more, joined }) => {
+            const button = document.createElement('button');
+            button.className = 'arrow-label';
+            button.textContent = link.label.replace(/^Tap “(.*)”$/, '$1') + (more ? ` +${more}` : '');
+            button.title = link.label + (more ? ` and ${more} more` : '');
+            button.dataset.to = link.to;
+            button.dataset.from = link.from;
+            if (link.drawn) button.dataset.drawn = '';
+            if (on) button.dataset.on = '';
+            if (joined) button.dataset.joined = '';
+            // Names of lines into one screen go one above the other.
+            const n = rank.get(link.to) || 0;
+            rank.set(link.to, n + 1);
+            const [x, y] = path.middle;
+            button.style.cssText = `left:${x}px;top:${y}px;--n:${n}`;
+            return button;
+          },
+        ),
       );
       sheet.prepend(under);
       sheet.append(over, labels);

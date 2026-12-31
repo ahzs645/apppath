@@ -18,7 +18,36 @@ const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
 // one element of its own.
 export const inside = (doc) => doc.querySelector('compose-component > div')?.shadowRoot || doc;
 
+// The whole phone has each of its apps in a frame that covers the screen.
+const appOn = (doc) => {
+  const frame = doc.querySelector('.ph-window:not([aria-hidden]) .ph-inside:not([inert]) iframe');
+  if (frame?.closest('[inert]')) return undefined;
+  try {
+    return frame?.contentDocument?.body && frame.contentDocument;
+  } catch {
+    // The page of somebody's own server keeps its contents to itself.
+    return undefined;
+  }
+};
+/** The element under a point, in the app too where the whole phone shows one. */
+export function elementAt(doc, x, y) {
+  const hit = inside(doc).elementFromPoint(x, y);
+  const app = hit?.localName === 'iframe' && appOn(doc);
+  return (app && inside(app).elementFromPoint(x, y)) || hit;
+}
+
 export function readScreen(page) {
+  const app = appOn(page);
+  if (!app || page.querySelector('[aria-modal=true]')) return read(page);
+  const seen = new Map();
+  return [...read(page), ...read(app)].map((item) => {
+    const key = item.kind + '\n' + item.name;
+    const nth = seen.get(key) || 0;
+    seen.set(key, nth + 1);
+    return { ...item, nth };
+  });
+}
+function read(page) {
   const doc = inside(page);
   const seen = new Map();
   // The front modal hides what is behind it, as it does for VoiceOver.

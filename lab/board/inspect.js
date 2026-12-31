@@ -221,11 +221,12 @@ export function createInspector(viewer) {
         target.paint();
       }
   });
-  function crop(item, [x, y, width, height]) {
+  // A part of a screen's picture. Small ones can grow to twice their size.
+  function crop(item, [x, y, width, height], [roomX, roomY] = [250, 84], most = 1) {
     const [w, h] = usualSize();
     const [left, top] = [Math.max(0, x), Math.max(0, y)];
     const [wide, high] = [Math.min(w, x + width) - left, Math.min(h, y + height) - top];
-    const scale = Math.min(1, 250 / wide, 84 / high);
+    const scale = Math.min(most, roomX / wide, roomY / high);
     const el = make('span', { className: 'lens-crop' });
     Object.assign(el.style, { width: wide * scale + 'px', height: high * scale + 'px' });
     el.paint = async () => {
@@ -239,9 +240,9 @@ export function createInspector(viewer) {
     return el;
   }
   let wanted = '';
-  function components() {
-    const app = { PGMaps: 'pgmaps', TCGer: 'tcger' }[row.app];
-    if (!app) return [about('The Android app runs compiled, and it does not say which component drew what.')];
+  const folderOf = () => ({ PGMaps: 'pgmaps', TCGer: 'tcger' })[row.app];
+  // Every component on the measured screens, with where it is.
+  function collect() {
     const all = new Map();
     const [w, h] = usualSize();
     for (const item of rowsNow())
@@ -249,7 +250,8 @@ export function createInspector(viewer) {
         const key = keyOf(part);
         if (!all.has(key)) all.set(key, { ...part, key, uses: new Map(), times: 0, best: undefined });
         const one = all.get(key);
-        one.uses.set(item, (one.uses.get(item) || 0) + 1);
+        const use = one.uses.get(item) || { times: 0, box: part.box };
+        one.uses.set(item, { ...use, times: use.times + 1 });
         one.times++;
         const [x, y, width, height] = part.box;
         const whole = x >= 0 && y >= 0 && x + width <= w + 1 && y + height <= h + 1;
@@ -257,12 +259,131 @@ export function createInspector(viewer) {
         if (!one.best || (has && !one.best.has)) one.best = { item, box: part.box, has };
       }
     const isPage = ({ best: { box } }) => box[2] * box[3] > w * h * 0.7;
-    const list = [...all.values()]
-      .filter(({ name }) => name.toLowerCase().includes(wanted.toLowerCase().trim()))
-      .sort((a, b) => isPage(a) - isPage(b) || b.uses.size - a.uses.size || b.times - a.times);
-    const written = Object.entries(index[app] || {}).flatMap(([file, found]) =>
+    return [...all.values()].sort(
+      (a, b) => isPage(a) - isPage(b) || b.uses.size - a.uses.size || b.times - a.times,
+    );
+  }
+  const written = () =>
+    Object.entries(index[folderOf()] || {}).flatMap(([file, found]) =>
       found.map(([name, line, , uses]) => ({ name, file, line, uses })),
     );
+  // How wide a picture can be in a card, where as many cards stand side by side as fit.
+  const cardOf = (width, least) => {
+    const across = Math.max(1, Math.floor((width + 8) / (least + 8)));
+    return (width - 8 * (across - 1)) / across - 22;
+  };
+  const isListed = ({ name }) => name.toLowerCase().includes(wanted.toLowerCase().trim());
+  const timesOf = ({ times, uses }) =>
+    `${times === 1 ? 'Once' : times + ' times'} on ${many(uses.size, 'screen')}`;
+  // The list stays as it is while you go through it. Only what is chosen changes.
+  function pick(part, { fly = true } = {}) {
+    chosen = part?.key;
+    for (const button of $('lens-panel').querySelectorAll('.lens-part'))
+      button.setAttribute('aria-pressed', String(button.dataset.key === chosen));
+    document.body.toggleAttribute('data-part', !!chosen);
+    marksChanged();
+    if (part && fly) viewer.board().frame([...part.uses.keys()].map(({ id }) => id));
+    viewer.drawn(!!part);
+  }
+  function step(by) {
+    const list = collect().filter(isListed);
+    const at = list.findIndex(({ key }) => key === chosen);
+    const next = list[(at + by + list.length) % list.length];
+    if (!next) return;
+    pick(next, { fly: false });
+    $('lens-panel').querySelector('.lens-part[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+  }
+  /** The chosen component, large, for the panel on the other side. */
+  function part() {
+    if (lens !== 'components' || !chosen || !data || !row) return undefined;
+    const all = collect();
+    const one = all.find(({ key }) => key === chosen);
+    if (!one) return undefined;
+    const code = written();
+    const round = (name, label, act) => {
+      const button = make('button', { className: 'round', type: 'button', onclick: act });
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.innerHTML = `<svg><use href="#${name}"/></svg>`;
+      return button;
+    };
+    const source = make('a', { className: 'row', target: '_blank', rel: 'noopener' });
+    source.append(
+      make('span', { textContent: 'Source' }),
+      make('small', { textContent: one.file.split('/').at(-1) + ':' + one.line }),
+    );
+    source.classList.add('lens-code');
+    const path = (row.app === 'TCGer' ? 'mobile-apps/ios/TCGer/' : '') + one.file;
+    describePlace(path + ':' + one.line, row.app).then(
+      ({ href }) => (source.href = href),
+      () => {},
+    );
+    // Those that are on a screen can be opened here too.
+    const names = (title, list) => {
+      if (!list.length) return [];
+      const chips = [...new Set(list)].slice(0, 24).map((name) => {
+        const known = all.find((other) => other.name === name);
+        return known
+          ? make('button', { type: 'button', textContent: name, onclick: () => pick(known) })
+          : make('span', { textContent: name });
+      });
+      return [make('h3', { textContent: title }), make('div', { className: 'lens-names' }, ...chips)];
+    };
+    const room = $('details-body').clientWidth - 40;
+    const before = round('arrow', 'Previous component', () => step(-1));
+    before.classList.add('before');
+    return {
+      title: one.name,
+      body: [
+        make(
+          'div',
+          { className: 'lens-show' },
+          crop(one.best.item, one.best.box, [room - 28, 340], 2),
+          make('small', { textContent: 'On ' + one.best.item.title }),
+        ),
+        make(
+          'div',
+          { className: 'lens-steps' },
+          make('span', { textContent: timesOf(one) }),
+          before,
+          round('arrow', 'Next component', () => step(1)),
+        ),
+        make('ul', { className: 'group' }, make('li', {}, source)),
+        ...names(
+          'Used in the code by',
+          code.filter(({ uses }) => uses.includes(one.name)).map(({ name }) => name),
+        ),
+        ...names('Uses', code.find(({ file, line }) => file === one.file && line === one.line)?.uses || []),
+        make('h3', { textContent: 'Screens' }),
+        make(
+          'div',
+          { className: 'lens-uses' },
+          ...[...one.uses].slice(0, 60).map(([item, { times, box }]) => {
+            const button = make(
+              'button',
+              { type: 'button', onclick: () => go(item) },
+              crop(item, box, [cardOf(room, 130) + 4, 70]),
+              make('b', { textContent: item.title }),
+              times > 1 ? make('small', { textContent: times + ' times' }) : undefined,
+            );
+            return button;
+          }),
+        ),
+        ...(one.uses.size > 60 ? [about(`And ${one.uses.size - 60} more. All are on the map.`)] : []),
+        make('button', {
+          className: 'details-button',
+          type: 'button',
+          textContent: 'Back to the screen',
+          onclick: () => pick(undefined),
+        }),
+      ],
+    };
+  }
+  function components() {
+    if (!folderOf())
+      return [about('The Android app runs compiled, and it does not say which component drew what.')];
+    const all = collect();
+    const list = all.filter(isListed);
     const search = make('input', {
       type: 'search',
       value: wanted,
@@ -275,65 +396,43 @@ export function createInspector(viewer) {
       show();
       $('lens-panel').querySelector('input[type=search]').focus();
     };
+    const room = cardOf($('lens-panel').clientWidth - 24, 210);
     return [
       make('label', { className: 'search' }, search),
       about(
-        `${many(all.size, 'component')} on the measured screens, of ${written.length} in the code.` +
-          (app === 'tcger'
+        `${many(all.length, 'component')} on the measured screens, of ${written().length} in the code.` +
+          (row.app === 'TCGer'
             ? ' They come from the instant Swift preview. The compiled app does not say which component drew what.'
             : ''),
       ),
-      ...list.map((part) => {
-        const on = part.key === chosen;
+      ...list.map((one) => {
         const button = make(
           'button',
           {
             className: 'lens-part',
-            onclick() {
-              chosen = on ? undefined : part.key;
-              show();
-              if (chosen) viewer.board().frame([...part.uses.keys()].map(({ id }) => id));
-              if (chosen)
-                $('lens-panel').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
-            },
+            type: 'button',
+            onclick: () => pick(one.key === chosen ? undefined : one),
           },
-          crop(part.best.item, part.best.box),
-          make('b', { textContent: part.name }),
-          make('small', {
-            textContent: `${part.times === 1 ? 'Once' : part.times + ' times'} on ${many(part.uses.size, 'screen')}`,
-          }),
+          crop(one.best.item, one.best.box, [room, 84]),
+          make('b', { textContent: one.name }),
+          make('small', { textContent: timesOf(one) }),
         );
-        button.setAttribute('aria-pressed', String(on));
-        if (!on) return button;
-        const parents = written.filter(({ uses }) => uses.includes(part.name)).map(({ name }) => name);
-        const children =
-          written.find(({ file, line }) => file === part.file && line === part.line)?.uses || [];
-        const code = make('a', {
-          className: 'lens-code',
-          target: '_blank',
-          rel: 'noopener',
-          textContent: part.file.split('/').at(-1) + ':' + part.line,
-        });
-        const path = app === 'tcger' ? 'mobile-apps/ios/TCGer/' + part.file : part.file;
-        describePlace(path + ':' + part.line, row.app).then(
-          ({ href }) => (code.href = href),
-          () => {},
-        );
-        return make(
-          'div',
-          { className: 'lens-open' },
-          button,
-          code,
-          parents.length ? about('Used in the code by ' + parents.slice(0, 12).join(', ')) : undefined,
-          children.length ? about('Uses ' + children.slice(0, 12).join(', ')) : undefined,
-          ...[...part.uses].map(([item, times]) =>
-            screenButton(item, times > 1 ? times + ' times' : item.group),
-          ),
-        );
+        button.dataset.key = one.key;
+        button.setAttribute('aria-pressed', String(one.key === chosen));
+        return button;
       }),
       ...(list.length ? [] : [about('No component matches.')]),
     ];
   }
+  // The arrow keys go through the list, and the panel follows.
+  $('lens-panel').addEventListener('keydown', (event) => {
+    const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!by || !event.target.closest('.lens-part')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    step(by);
+    $('lens-panel').querySelector('.lens-part[aria-pressed=true]')?.focus({ preventScroll: true });
+  });
 
   // Links
   const results = new Map();
@@ -498,7 +597,7 @@ export function createInspector(viewer) {
     );
     return [
       make('h3', { textContent: 'Add a link' }),
-      about('On the board, drag from the + beside a screen to another screen. Or choose both here.'),
+      about('On the map, drag from the + beside a screen to another screen. Or choose both here.'),
       form,
       make('h3', { textContent: `Your links in ${row.app}` }),
       listed.length ? make('ul', { className: 'lens-links' }, ...listed) : about('None yet.'),
@@ -572,6 +671,7 @@ export function createInspector(viewer) {
       return lens;
     },
     choose,
+    part,
     // What is known about a screen, for the details beside it.
     about: (id) => ({
       findings: findingsOf(id),
