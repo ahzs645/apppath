@@ -75,7 +75,7 @@ Search -> No results: type "Search cards or binders" = "zzz"
 Search -> Home: tap "Cancel"
 ```
 
-The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter`, `press Escape`, `tap at 50% 40%`, `scroll down 400` and `see "text"`, which checks that the text is there. Join several with `, then `. Write `#2` after a name for the second control with that name. To put a workflow on the site, save it in [flows](board/flows) and run `npm run pictures -- --match '^flow-'`.
+The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter`, `press Escape`, `tap at 50% 40%`, `scroll down 400` and `see "text"`, which checks that the text is there. Join several with `, then `. Write `#2` after a name for the second control with that name. To put a workflow on the site, save it in the app's [workspace](../../workspaces/README.md) and run `npm run pictures -- --match '^flow-'`.
 
 ## App tree
 
@@ -110,7 +110,7 @@ uikit-home -> uikit-search: tap "Collections", then tap "Search Cards"
 explore -> saved: note "After a place is saved"
 ```
 
-The steps are those of [workflows](#get-workflows-from-your-agent). With the [agent server](AGENT.md), your agent adds one with `add_link`, which only keeps steps that worked. Links in [flows/links.txt](board/flows/links.txt) are on the site for everyone.
+The steps are those of [workflows](#get-workflows-from-your-agent). With the [agent server](AGENT.md), your agent adds one with `add_link`, which only keeps steps that worked. Links in the [workspaces of this repository](../../workspaces/README.md) are on the site for everyone.
 
 ## Notes
 

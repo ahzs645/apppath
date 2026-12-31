@@ -6,12 +6,15 @@ const $ = (id) => document.getElementById(id);
 
 export function createNotes({ tell, changed, open }) {
   let list = [];
-  try {
-    const saved = JSON.parse(localStorage.getItem(store));
-    if (Array.isArray(saved)) list = saved.filter(({ view, text, spot }) => view && text && spot);
-  } catch {
-    // Without storage the notes last until the page closes.
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(store));
+      if (Array.isArray(saved)) list = saved.filter(({ view, text, spot }) => view && text && spot);
+    } catch {
+      // Without storage the notes last until the page closes.
+    }
   }
+  load();
   function keep() {
     try {
       localStorage.setItem(store, JSON.stringify(list));
@@ -63,6 +66,12 @@ export function createNotes({ tell, changed, open }) {
   draw();
   return {
     clear,
+    // After an import, which writes to the browser's storage.
+    load() {
+      load();
+      draw();
+      changed();
+    },
     get count() {
       return list.length;
     },

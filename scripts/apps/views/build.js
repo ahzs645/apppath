@@ -161,6 +161,7 @@ export const viewerFiles = [
   'phone-bar.js',
   'place-map.js',
   'preferences.js',
+  'workspace-file.js',
   'fold.js',
   'fold-picture.js',
   'checks.js',
@@ -260,6 +261,17 @@ export const solidBundle = {
   external: ['./bend.js', './fold.js'],
 };
 
+// A workspace as one file, with the zip library in it.
+export const packBundle = {
+  entryPoints: [join(root, '../workspace/file.js')],
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  target: 'es2022',
+  legalComments: 'none',
+  banner: { js: '/* Includes fflate, MIT, Copyright (c) 2023 Arjun Barrett. See licenses/fflate.txt. */' },
+};
+
 // Loads esbuild here, because the deployment reads this file without packages.
 export async function buildViews(site) {
   const { buildSync } = await import('esbuild');
@@ -268,6 +280,7 @@ export async function buildViews(site) {
   mkdirSync(dir, { recursive: true });
   for (const name of viewerFiles) copyFileSync(join(root, name), join(dir, name));
   buildSync({ ...solidBundle, outfile: join(dir, 'solid.js') });
+  buildSync({ ...packBundle, outfile: join(dir, 'workspace-pack.js') });
   copyFileSync(join(root, '../node_modules/three/LICENSE'), join(dir, 'three-LICENSE'));
   mkdirSync(join(site, 'lab/variants'), { recursive: true });
   for (const name of variantFiles)

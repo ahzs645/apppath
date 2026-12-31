@@ -33,16 +33,24 @@ With a Git remote, the workspace remembers `owner/name`, the branch and the full
 
 Press the workspace under the app's name to see this, with links to GitHub. It follows when you change branch or commit. A commit that was not pushed has no link.
 
-| You want                                      | Use                                       |
-| --------------------------------------------- | ----------------------------------------- |
-| Remember no repository                        | `apppath open --untied`                   |
-| Tie one later, or forget the repository       | `apppath tie`, `apppath untie`            |
-| Another workspace for the same repository     | `apppath open --new "Ideas"`              |
-| Choose one                                    | `apppath open --workspace "Ideas"`        |
-| Keep it in the repository, to share it by Git | `apppath open --in-repo`, in `.apppath`   |
-| Give it to somebody                           | `apppath save`, then `apppath load` there |
+| You want                                      | Use                                           |
+| --------------------------------------------- | --------------------------------------------- |
+| Remember no repository                        | `apppath open --untied`                       |
+| Tie one later, or forget the repository       | `apppath tie`, `apppath untie`                |
+| Another workspace for the same repository     | `apppath open --new "Ideas"`                  |
+| Choose one                                    | `apppath open --workspace "Ideas"`            |
+| Keep it in the repository, to share it by Git | `apppath open --in-repo`, in `.apppath`       |
+| Give it to somebody                           | `apppath export`, then `apppath import` there |
+| Add a file to a workspace that you have       | `apppath import <file> --into "Ideas"`        |
 
-`save` leaves out runs, because their pictures and requests can be private. `--runs` adds them.
+`export` leaves out runs, because their pictures and requests can be private. `--runs` adds them.
+
+The viewer does the same. Press the workspace under the app's name, then **Export** or **Import**. The file is the one that [the public site](../../VIEWS.md#export-and-import) uses, so work can go from there to your computer and back.
+
+- Importing only adds. What is the same is left out, and a name that is taken gets a number.
+- Each thing keeps the branch and commit that it was made at.
+- `--into` needs the workspace to be closed. While it is open, import in the viewer.
+- TCGer and PGMaps have [workspaces in this repository](../../workspaces/README.md), which you can open and add to.
 
 ## Your coding agent
 

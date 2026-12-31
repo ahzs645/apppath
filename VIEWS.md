@@ -57,6 +57,16 @@ One panel stands on the right. The strip at the edge chooses what it shows, and 
 
 [keys.js](scripts/apps/views/keys.js) has the one list that the page, the buttons' names, Settings and this table follow. The keys rest while you type or have a window open.
 
+### Export and import
+
+**Settings › Kept here** puts what you made for TCGer or PGMaps in one file: notes, links, workflows and versions of screens. **Export** saves it, and **Import…** reads one from another browser, computer or person.
+
+- You see what a file adds before you press **Add**.
+- It only adds. What is the same is left out, and a workflow whose name is taken gets a number.
+- Nothing is sent. A note can quote what was on the screen, so read yours before you share the file.
+- On a computer, `apppath import` makes [a workspace](scripts/apps/LOCAL.md#the-workspace) of the same file.
+- TCGer and PGMaps have [workspaces in this repository](workspaces/README.md). Their workflows and links are on the site.
+
 ## What the catalogue counts
 
 | Public target            | Destinations | How they are reached                                                             |

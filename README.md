@@ -23,7 +23,7 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 
 ## Work on the apps
 
-- **[On your own computer](scripts/apps/LOCAL.md):** `apppath open` shows the app of your checkout, live. Your work stays in a workspace with its branch and commit, outside the repository.
+- **[On your own computer](scripts/apps/LOCAL.md):** `apppath open` shows the app of your checkout, live. Your work stays in a workspace with its branch and commit, outside the repository, and can be exported and imported.
 - **[Hot reload](scripts/apps/HOT-RELOAD.md):** run `npm run hot`, save a TCGer or PGMaps file and see it on the phone.
 - **[Instant Swift preview](scripts/apps/INSTANT.md):** see an edit to TCGer's Swift source in a fraction of a second, as an estimate.
 - **[TCGer for Android](scripts/apps/ANDROID.md):** the app's own Compose screens on an Android phone, in the browser.

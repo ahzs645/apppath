@@ -16,14 +16,13 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { readFlows } from '../board/flows.js';
+import { fileName, fileOf, format, openFiles, packFiles, readFile } from './file.js';
+import { lists, merge } from './merge.js';
 import { stampOf } from './source.js';
 
-export const format = 'apppath-workspace-1';
+export { fileName, format, lists };
 export const homeFolder = () => resolve(process.env.APPPATH_HOME || join(homedir(), 'AppPath'));
-// What the viewer keeps in the browser. Without a workspace it stays there.
-export const lists = ['notes', 'links', 'flows', 'versions'];
-const fileOf = (name) => name + (name === 'links' ? '.txt' : '.json');
 // Written by an agent, or for it. "agent" has only what happens right now.
 const folders = ['flows', 'versions', 'agent', 'runs'];
 const mostText = 8e6;
@@ -43,13 +42,6 @@ function write(file, text) {
 }
 const say = (value) => JSON.stringify(value, null, 2) + '\n';
 const digest = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
-export const fileName = (name) =>
-  name
-    .normalize('NFKD')
-    .replace(/[^\w.-]+/g, '-')
-    .replace(/^[-.]+|[-.]+$/g, '')
-    .slice(0, 60) || 'workspace';
-
 const isWorkspace = (folder) => read(join(folder, 'workspace.json'))?.format === format;
 
 export function allWorkspaces(home = homeFolder()) {
@@ -214,6 +206,34 @@ export function workspaceAt(folder) {
     stops(pid) {
       if (read(path('server.json'))?.pid === pid) rmSync(path('server.json'), { force: true });
     },
+    // Adds what is in a file. What is there already stays as it is.
+    // `shipped` are workflows that the site has already.
+    add(bytes, shipped = []) {
+      const { about: theirs, lists: more, stamps: made, runs } = readFile(bytes);
+      if (theirs.app !== about.app)
+        throw Error(`“${theirs.name}” is a workspace for another app, ${theirs.app}.`);
+      const from = made ? JSON.parse(made) : {};
+      const written = existsSync(path('flows')) ? readdirSync(path('flows')) : [];
+      const has = written
+        .filter((name) => name.endsWith('.txt'))
+        .flatMap((name) => readFlows(readFileSync(path('flows', name), 'utf8')).flows);
+      const results = {};
+      for (const name of lists) {
+        const result = merge(name, workspace.list(name), more[name], [...has, ...shipped]);
+        results[name] = result;
+        if (!result.added) continue;
+        // Each thing keeps the commit that it was made at, or the one of its file.
+        if (about.tied !== false)
+          for (const [now, was] of result.pairs)
+            stamps[name + '/' + digest(now)] ??= from[name + '/' + digest(was)] || {
+              ...theirs.source,
+              time: theirs.madeAt,
+            };
+        workspace.keep(name, result.text);
+      }
+      write(path('stamps.json'), say(stamps));
+      return { results, runs };
+    },
     // One file for somebody else, or for another computer.
     pack({ runs = false } = {}) {
       const files = {};
@@ -228,7 +248,7 @@ export function workspaceAt(folder) {
         }
       };
       add(folder);
-      return Buffer.from(zipSync(files, { level: 6 }));
+      return Buffer.from(packFiles(files));
     },
   };
   return workspace;
@@ -249,30 +269,16 @@ function itemsOf(name, text) {
   }
 }
 
-// Only what a workspace has. Another file in the package is a reason to stop.
-const allowed =
-  /^(?:workspace\.json|stamps\.json|\.gitignore|(?:notes|flows|versions)\.json|links\.txt|(?:flows|versions)\/[\w.-]+\.txt|runs\/[\w-]+\/(?:run\.json|pictures\/[\w.-]+))$/;
 export function unpack(bytes, { home = homeFolder() } = {}) {
-  let total = 0;
-  const files = unzipSync(new Uint8Array(bytes), {
-    filter({ name, originalSize }) {
-      if (name.endsWith('/')) return false;
-      if (!allowed.test(name) || name.split('/').some((part) => /^\.+$/.test(part)))
-        throw Error('This is not a workspace: it has ' + JSON.stringify(name));
-      total += originalSize;
-      if (total > 400e6) throw Error('This workspace is too large.');
-      return true;
-    },
-  });
-  const about = files['workspace.json'] && JSON.parse(strFromU8(files['workspace.json']));
-  if (about?.format !== format || typeof about.name !== 'string')
-    throw Error('This is not a workspace of AppPath.');
+  const { about, files } = openFiles(bytes);
   if (allWorkspaces(home).some((item) => item.about.id === about.id))
-    throw Error(`You already have this workspace, “${about.name}”.`);
+    throw Error(
+      `You already have this workspace, “${about.name}”. Add what is new with --into "${about.name}".`,
+    );
   const base = join(home, fileName(about.name));
   let folder = base;
   for (let n = 2; existsSync(folder); n++) folder = base + '-' + n;
-  files['workspace.json'] = strToU8(say(about));
+  files['workspace.json'] = Buffer.from(say(about));
   for (const [name, content] of Object.entries(files)) {
     const file = join(folder, name);
     mkdirSync(dirname(file), { recursive: true });

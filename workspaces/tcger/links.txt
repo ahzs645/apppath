@@ -2,5 +2,3 @@
 uikit-home -> uikit-settings: tap "Settings"
 uikit-home -> uikit-search: tap "Search Cards"
 uikit-search -> uikit-home: tap "Cancel"
-explore -> maps: tap "Maps"
-maps -> explore: tap "Explore"

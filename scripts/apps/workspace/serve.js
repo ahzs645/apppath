@@ -1,12 +1,15 @@
 // The workspace in the viewer, through the hot reload server.
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { readFlows } from '../board/flows.js';
 import { fileName, lists } from './workspace.js';
 import { sourceOf } from './source.js';
 
 const mostBytes = 10e6;
+// An imported file can have runs in it, which are left out.
+const mostFile = 100e6;
 
-export function serveWorkspace(workspace, { live }) {
+export function serveWorkspace(workspace, { live, flows = () => '' }) {
   // Only the viewer's own page has it, so another program or page cannot write.
   const token = randomBytes(24).toString('hex');
   const client = readFileSync(new URL('client.js', import.meta.url));
@@ -67,18 +70,24 @@ export function serveWorkspace(workspace, { live }) {
           (origin && origin !== 'http://' + request.headers.host)
         )
           return (response.writeHead(403).end(), true);
-        if (!lists.includes(list)) return (response.writeHead(404).end(), true);
+        const whole = name === 'package';
+        if (!whole && !lists.includes(list)) return (response.writeHead(404).end(), true);
         const parts = [];
         let size = 0;
         request.on('data', (part) => {
           size += part.length;
-          if (size > mostBytes) return request.destroy();
+          if (size > (whole ? mostFile : mostBytes)) return request.destroy();
           parts.push(part);
         });
         request.on('end', () => {
           try {
             look();
-            workspace.keep(list, Buffer.concat(parts).toString('utf8'));
+            const bytes = Buffer.concat(parts);
+            if (whole) {
+              const { results } = workspace.add(bytes, readFlows(flows()).flows);
+              return json(response, { results, counts: workspace.counts() });
+            }
+            workspace.keep(list, bytes.toString('utf8'));
             json(response, { counts: workspace.counts() });
           } catch (error) {
             json(response, { error: error.message }, 400);

@@ -1109,6 +1109,26 @@ header > .search {
 #settings-body p a {
   color: var(--tint);
 }
+#settings-kept .setting {
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+#settings-body .card > .tool-actions {
+  padding: 10px 12px;
+}
+#settings-body .setting b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#move-said:empty {
+  display: none;
+}
+#settings-body #move-said {
+  color: var(--ink);
+}
+#settings-body #move-said[data-problem] {
+  color: var(--red);
+}
 #settings-body .remove {
   flex: none;
   min-height: 30px;

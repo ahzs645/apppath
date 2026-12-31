@@ -33,7 +33,7 @@ import { createVersionPanel } from '../board/panel.js';
 import { removeVersions, savedVersions, versionRows } from '../board/versions.js';
 import { listRuns, removeRun } from '../run/store.js';
 import { createFlowPanel } from '../board/flow-panel.js';
-import { flowRows, ownFlows, readFlows, removeFlow } from '../board/flows.js';
+import { flowRows, ownFlows, readFlows, removeFlow, without } from '../board/flows.js';
 import { createInspector } from '../board/inspect.js';
 import { createDetails } from '../board/details.js';
 import { joinLinks, readLinks, savedLinks, saveLinks } from '../board/links.js';
@@ -714,7 +714,8 @@ function allRows() {
     ...shipped,
     ...flowRows(siteFlows, shipped),
     ...versionRows(shipped),
-    ...flowRows(ownFlows(), shipped, true),
+    // An open workspace can have the ones of the site too.
+    ...flowRows(without(ownFlows(), siteFlows), shipped, true),
   ];
   for (const row of rows) row.key ||= addKey(row);
   joinLinks(rows, [...siteLinks, ...savedLinks()]);
@@ -1256,6 +1257,15 @@ const preferences = createPreferences({
   },
   frame: shot.frame,
   changed: (name) => name === 'phone-start' && keepPhone(),
+  move: {
+    rows: () => catalogue,
+    app: () => selected?.app,
+    shipped: () => siteFlows,
+    changed() {
+      notes.load();
+      rowsChanged();
+    },
+  },
   kept: [
     { name: 'Notes', count: async () => notes.count, remove: () => notes.clear() },
     {

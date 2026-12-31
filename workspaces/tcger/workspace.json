@@ -1,0 +1,12 @@
+{
+  "format": "apppath-workspace-1",
+  "id": "f4326d56-319b-4a6d-8c43-f5569ef26008",
+  "name": "TCGer",
+  "app": "tcger",
+  "tied": true,
+  "madeAt": "2026-12-30T00:00:00.000Z",
+  "source": {
+    "repo": "ahzs645/TCGer",
+    "commit": "4a67a93699ebf881eafa8128bb114947e2b3d329"
+  }
+}

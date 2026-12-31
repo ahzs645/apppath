@@ -130,14 +130,26 @@ function crawled(rows) {
   }
   return found;
 }
+// What was made with AppPath for its own two apps is in a workspace for each.
+// Notes and versions in them stay off the site.
+const shared = join(here, '../../../workspaces');
+const sharedTexts = (app) => {
+  const at = (...names) => join(shared, app, ...names);
+  const text = (name) => (existsSync(at(name)) ? readFileSync(at(name), 'utf8') : '');
+  const written = existsSync(at('flows')) ? readdirSync(at('flows')).sort() : [];
+  return [
+    ...written.filter((name) => name.endsWith('.txt')).map((name) => text(join('flows', name))),
+    // One with a file is a copy of the text above.
+    ...JSON.parse(text('flows.json') || '[]')
+      .filter((flow) => !flow.file)
+      .map((flow) => flow.text),
+    text('links.txt'),
+  ].filter(Boolean);
+};
 export const flowText = () =>
-  [
-    ...readdirSync(join(here, 'flows'))
-      .filter((name) => name.endsWith('.txt'))
-      .sort()
-      .map((name) => readFileSync(join(here, 'flows', name), 'utf8')),
-    ...maps().map(([map, about]) => mapFlow(map, about)),
-  ].join('\n');
+  [...['tcger', 'pgmaps'].flatMap(sharedTexts), ...maps().map(([map, about]) => mapFlow(map, about))].join(
+    '\n',
+  );
 export const siteFlowRows = (rows, text = flowText()) => flowRows(readFlows(text).flows, rows);
 
 // What was measured on each screen, with every component named once.

@@ -397,7 +397,12 @@ const fromFiles = Object.entries(phones)
     app === 'instant' ? instant : app === 'swift' ? values.swift : values.app.includes(app),
   )
   .map(([folder]) => folder);
-const space = workspace && serveWorkspace(workspace, { live: fromFiles });
+const space =
+  workspace &&
+  serveWorkspace(workspace, {
+    live: fromFiles,
+    flows: () => readFileSync(resolve(site, 'lab/board/flows.txt'), 'utf8'),
+  });
 const client = readFileSync(new URL('client.js', import.meta.url));
 const versionClient = readFileSync(new URL('versions.js', import.meta.url));
 

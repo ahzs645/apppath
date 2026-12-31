@@ -79,6 +79,7 @@
     "test:crawl-plan": "node scripts/apps/test-crawl-plan.js",
     "hot": "node scripts/apps/hot/server.js",
     "test:workspace": "node scripts/apps/test-workspace.js",
+    "test:export": "node scripts/apps/test-export.js",
     "pictures": "node scripts/apps/board/shoot.js",
     "compare": "node scripts/apps/compare/folders.js",
     "history": "node scripts/apps/history/keep.js",

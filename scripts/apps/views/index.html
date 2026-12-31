@@ -949,6 +949,36 @@
         <section id="settings-kept" hidden>
           <div class="card" id="kept-list"></div>
           <p>All of this is only in this browser, or in your workspace while one is open. Nothing is sent.</p>
+          <h3>Export and import</h3>
+          <div class="card">
+            <div class="setting">
+              <span id="move-name">As one file<small id="move-words"></small></span>
+              <div class="choice" id="move-app" role="group" aria-label="App to export">
+                <button type="button" value="tcger">TCGer</button
+                ><button type="button" value="pgmaps">PGMaps</button>
+              </div>
+            </div>
+            <div class="tool-actions" id="move-buttons">
+              <button type="button" class="tool-button" id="export-file">Export</button>
+              <button type="button" class="tool-button" id="import-file">Import…</button>
+              <input type="file" id="import-choose" accept=".zip,application/zip" hidden />
+            </div>
+          </div>
+          <div class="card" id="import-review" role="group" aria-labelledby="import-name" hidden>
+            <div class="setting">
+              <span><b id="import-name"></b><small id="import-words"></small></span>
+            </div>
+            <div class="tool-actions">
+              <button type="button" class="tool-button main" id="import-add">Add</button>
+              <button type="button" class="tool-button" id="import-cancel">Cancel</button>
+            </div>
+          </div>
+          <p id="move-said" role="status"></p>
+          <p>
+            Notes, links, workflows and versions, for another browser, computer or person. Importing only
+            adds. What you have stays as it is. A note can quote what was on the screen, so read yours before
+            you share the file.
+          </p>
         </section>
         <section id="settings-agent" hidden>
           <div class="card">

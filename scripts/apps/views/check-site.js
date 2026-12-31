@@ -82,6 +82,7 @@ for (const file of [
   'lab/mobile/uikit/AppPathUIKit.wasm.gz',
   'lab/tcger-ios/TCGerIOS.wasm.gz',
   'lab/pgmaps-web/bundle.js',
+  'lab/views/workspace-pack.js',
   'lab/views/open-panel.js',
   'lab/views/open-library.js',
   ...new Set(expected.map((row) => row.url.split('?')[0] + 'index.html')),
