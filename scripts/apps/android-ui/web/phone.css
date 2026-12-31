@@ -21,7 +21,8 @@ html {
   text-align: center;
 }
 .status-bar {
-  position: fixed;
+  /* Keep the clock and icons in the same stacking context as the app. */
+  position: absolute;
   inset: 0 0 auto;
   height: 40px;
   padding: 0 22px;
@@ -54,6 +55,14 @@ html {
   border-radius: 2px;
   background: currentColor;
   pointer-events: none;
+}
+/* TCGer's own theme can differ from the phone's. Keep the bars readable
+   against the canvas and leave the camera black. */
+.status-bar time,
+.status-bar svg,
+.gesture-bar {
+  color: white;
+  mix-blend-mode: difference;
 }
 /* On its side, Android keeps an app clear of the camera. */
 @media (orientation: landscape) {

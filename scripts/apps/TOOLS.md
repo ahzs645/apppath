@@ -6,16 +6,16 @@ The tabs at the right edge of the [view browser](../../VIEWS.md#the-panel) open 
 
 The buttons under the phone are for what your hand would do. On the [map](BOARD.md) they are beside it, in the details.
 
-| Buttons                     | On                | What they do                                                                                     |
-| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
-| Back                        | Android           | Presses the screen's own back arrow. Without one it sends Escape, which closes menus and dialogs |
-| Home                        | All, wide screens | Opens the first view of the app                                                                  |
-| Take a picture              | All               | Shows the picture, to copy or download                                                           |
-| Record                      | All               | Starts and stops a [recording](#record)                                                          |
-| Turn the phone              | All               | Portrait or landscape                                                                            |
-| Closed, Partly open, Open   | iPhone Duo        | Moves the [hinge](#iphone-duo)                                                                   |
-| Dark appearance, Show in 3D | All               | The same as in **Device**. 3D is on wide screens only                                            |
-| Show a notification         | iPhone            | Drops one over the screen. Write your own in [Send](#send)                                       |
+| Buttons                     | On                | What they do                                                                            |
+| --------------------------- | ----------------- | --------------------------------------------------------------------------------------- |
+| Back                        | Android           | Presses the screen's back arrow or sends Escape to the app to close a dialog or go back |
+| Home                        | All, wide screens | Opens the first view of the app                                                         |
+| Take a picture              | All               | Shows the picture, to copy or download                                                  |
+| Record                      | All               | Starts and stops a [recording](#record)                                                 |
+| Turn the phone              | All               | Portrait or landscape                                                                   |
+| Closed, Partly open, Open   | iPhone Duo        | Moves the [hinge](#iphone-duo)                                                          |
+| Dark appearance, Show in 3D | All               | The same as in **Device**. 3D is on wide screens only                                   |
+| Show a notification         | iPhone            | Drops one over the screen. Write your own in [Send](#send)                              |
 
 The picture is a PNG with three pixels to each point, named after the phone and the time. **Include Device Frame** draws the phone around it, bent if the Duo is partly open. The frame is [AppPath's own drawing](views/shot.js), always from the front.
 

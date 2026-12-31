@@ -39,6 +39,21 @@ try {
   assert.match(log, /Workspace “TCGer”/);
   assert.match(log, /claude mcp add/);
   const { url: base } = JSON.parse(readFileSync(join(folder, 'server.json'), 'utf8'));
+  // Opening a running workspace should not start a second server or download a phone.
+  const again = execFileSync(process.execPath, [cli, 'open', repo, '--wasmdroid', '--no-browser'], {
+    env,
+    encoding: 'utf8',
+    timeout: 20000,
+  });
+  assert(again.includes(base + 'AppPath-Views.html#android-home'));
+  assert.match(again, /stop that server.*--wasmdroid/);
+  const source = execFileSync(process.execPath, [cli, 'open', repo, '--compose', '--no-browser'], {
+    env,
+    encoding: 'utf8',
+    timeout: 20000,
+  });
+  assert(source.includes(base + 'AppPath-Views.html?source=1#android-home'));
+  assert.match(source, /stop that server.*--compose/);
 
   // The person's viewer. This browser has a note from before.
   browser = await chromium.launch({

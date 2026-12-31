@@ -32,6 +32,9 @@ const help = `AppPath on your own computer
     --untied                  Remember no repository, branch or commit
     --in-repo                 Keep the workspace in the repository, in .apppath
     --connect                 Add AppPath to the repository's .mcp.json for coding agents
+    --wasmdroid               Enable full APKs in Android (1.3 GB the first time)
+    --compose                 Read Kotlin screens directly, without running Gradle
+    --android                 Rebuild TCGer's Android preview, and its debug APK with --wasmdroid
     --swift                   Also compile TCGer's Swift app after each change
     --editor <name>           vscode, vscode-insiders, cursor, windsurf or zed
     --port <number>           Another address. --no-browser opens no window
@@ -54,6 +57,9 @@ const options = {
   'in-repo': { type: 'boolean' },
   connect: { type: 'boolean' },
   swift: { type: 'boolean' },
+  android: { type: 'boolean' },
+  wasmdroid: { type: 'boolean' },
+  compose: { type: 'boolean' },
   editor: { type: 'string' },
   port: { type: 'string' },
   'no-browser': { type: 'boolean' },
@@ -137,8 +143,21 @@ async function open(values, folder = '.') {
     throw Error(`“${workspace.about.name}” is a workspace for ${known[workspace.about.app]?.title}.`);
   const running = workspace.running();
   if (running) {
-    console.log(`“${workspace.about.name}” is already open: ${running.url}AppPath-Views.html`);
-    if (!values['no-browser']) show(running.url + 'AppPath-Views.html');
+    const address =
+      running.url +
+      'AppPath-Views.html' +
+      (values.compose ? '?source=1#android-home' : values.wasmdroid || values.android ? '#android-home' : '');
+    console.log(`“${workspace.about.name}” is already open: ${address}`);
+    if (values.compose && !running.compose)
+      console.log('For Kotlin source, stop that server with Control-C and open it again with --compose.');
+    else if (values.android && !running.android)
+      console.log(
+        'For Android edits, stop that server with Control-C and open it again with --android' +
+          (values.wasmdroid ? ' --wasmdroid.' : '.'),
+      );
+    else if (values.wasmdroid && !running.wasmdroid)
+      console.log('For Full APK, stop that server with Control-C and open it again with --wasmdroid.');
+    else if (!values['no-browser']) show(address);
     return;
   }
   workspace.opened(source);
@@ -159,6 +178,9 @@ async function open(values, folder = '.') {
       ...['--app', app, '--port', port],
       ...(values.editor ? ['--editor', values.editor] : []),
       ...(values.swift ? ['--swift'] : []),
+      ...(values.android ? ['--android'] : []),
+      ...(values.compose ? ['--compose'] : []),
+      ...(values.wasmdroid ? ['--wasmdroid'] : []),
     ],
     {
       cwd: root,
@@ -176,8 +198,13 @@ async function open(values, folder = '.') {
     const url = !shown && workspace.running()?.url;
     if (!url) return;
     shown = true;
-    if (!values['no-browser'])
-      show(`${url}AppPath-Views.html#${app === 'pgmaps' ? 'explore' : 'instant-home'}`);
+    const start =
+      values.wasmdroid || values.android || values.compose
+        ? 'android-home'
+        : app === 'pgmaps'
+          ? 'explore'
+          : 'instant-home';
+    if (!values['no-browser']) show(`${url}AppPath-Views.html${values.compose ? '?source=1' : ''}#${start}`);
   });
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
   process.exitCode = await new Promise((done) => server.on('exit', (code) => done(code || 0)));

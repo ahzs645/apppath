@@ -4,9 +4,11 @@ TCGer's Swift screens drawn from their source, without compiling them. [Measured
 
 **It is an estimate.** Use it to try a layout, then look at the compiled screens under the other TCGer sections before you trust a detail.
 
+To try the same task in both Swift previews, Android Preview and a running APK, see [the binder comparison](ANDROID-CHECKS.md#compare-full-apk-with-swift). A local Android phone can stay open while you edit Swift.
+
 ## What draws it
 
-[SwiftPeek](https://github.com/Michalogene/swiftpeek)'s engine (MIT or Apache 2.0) reads the Swift source, interprets the part that screens use and draws its own version of SwiftUI. AppPath compiles that engine to WebAssembly, puts [a page](instant/page/phone.js) around it and gives it TCGer's real files. Your state stays through an edit, so you remain on the tab and the screen that you were on.
+[SwiftPeek](https://github.com/Michalogene/swiftpeek)'s engine (MIT or Apache 2.0) reads the Swift source, interprets the part that screens use and draws its own version of SwiftUI. AppPath compiles that engine to WebAssembly, puts [a page](instant/page/phone.js) around it and gives it TCGer's real files. An edit can keep your tab, scroll position and search text. Sample data may start again.
 
 [TCGer.swift](instant/previews/TCGer.swift) has the 27 sample screens. Each is a normal `#Preview` that loads TCGer's own sample data. Add one there and it appears in the list after the next build. A page can also open any view of any file: `lab/instant/?file=Views/SettingsView.swift`.
 
@@ -23,7 +25,7 @@ TCGer has no release yet, so today it is always the tested commit. The first vis
 
 ## Pictures
 
-The engine cannot load anything. It names each picture that it lacks, and [the page](instant/page/pictures.js) brings it and draws the screen again. What you typed or opened stays.
+The engine cannot load anything. It names each picture that it lacks, and [the page](instant/page/pictures.js) brings it and draws the screen again. The page waits for an open menu to close before applying pictures, so you can finish choosing an item.
 
 - **The app's own pictures**, such as TCGer's card backs, come from the same commit as the source, or from your computer with hot reload. All of them together are 12 MB, so the page reads only those that a screen shows.
 - **Pictures from the web**, with `AsyncImage` or a view of the app that works like it, come from the address in the app. The page asks that server without cookies and without the address of this site. Only `https` addresses load.
@@ -35,6 +37,7 @@ The engine cannot load anything. It names each picture that it lacks, and [the p
 - **No animations.** Each change jumps to its final state.
 - **Grey boxes** stand in for web views, maps and UIKit views. Pack opening is mostly one.
 - **Wishlists shows an empty list.** The interpreter cannot follow that screen's data.
+- **Binders.** In New Binder we saw check marks on every color. Check the selection in compiled Swift. A new binder survived switching to Full APK and back. Editing the Swift title or loading a late card picture can reset sample data, including a new binder. Let the card backs load before trying the binder check.
 - **Text and symbols are close, not equal.** Apple's fonts and SF Symbols cannot be shipped, so it uses open ones. A symbol that the engine does not know is a plain square.
 - It covers TCGer only. PGMaps is a React Native app, whose hot reload is exact already.
 - A Swift error that only the compiler can find is not reported. Syntax errors are, with the line, and the last good screen stays.
@@ -77,3 +80,5 @@ npm run test:instant
 ```
 
 Without the engine, the build leaves these screens out of the list.
+
+Run `npm run test:instant -- binder` to check the New Binder sheet. Typing the name should leave the search field behind it empty.

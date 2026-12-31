@@ -27,7 +27,7 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 - **[Hot reload](scripts/apps/HOT-RELOAD.md):** run `npm run hot`, save a TCGer or PGMaps file and see it on the phone.
 - **[An app from a GitHub link](scripts/apps/github/README.md):** paste a public repository and see its SwiftUI app on the phone, as an estimate.
 - **[Instant Swift preview](scripts/apps/INSTANT.md):** see an edit to TCGer's Swift source in a fraction of a second, as an estimate.
-- **[TCGer for Android](scripts/apps/ANDROID.md):** the app's own Compose screens on an Android phone, in the browser.
+- **[Android](scripts/apps/ANDROID.md)** lets you [preview Kotlin without a build](scripts/apps/ANDROID.md#try-kotlin-without-a-build), check TCGer's compiled Compose screens or [run a signed APK](scripts/apps/ANDROID.md#run-a-full-apk) in a local WasmDroid phone. Try `npm run compose -- scripts/apps/compose/samples` for the counter and price switch.
 - **[A whole iPhone](scripts/apps/PHONE.md):** home screen, app switcher, search, Settings, a camera and photos, with both apps on it.
 - **[Your Expo app](scripts/apps/EXPO.md):** run `npm run expo` and use your own project on that phone.
 - **[Tools for coding agents](scripts/apps/AGENT.md):** let Claude Code open, use and check the phones.

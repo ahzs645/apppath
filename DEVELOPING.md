@@ -49,6 +49,8 @@ After a change, build only what it touches:
 | `scripts/apps/ios`, `uikit`               | TCGer's Swift host and the changes to UIKitWeb                           | [App guide](scripts/apps/README.md)                                                                  |
 | `scripts/apps/github`                     | An app from a link to a public repository                                | [From GitHub](scripts/apps/github/README.md)                                                         |
 | `scripts/apps/instant`, `variants`        | The instant Swift preview, and versions of a screen                      | [Instant](scripts/apps/INSTANT.md)                                                                   |
+| `scripts/apps/wasmdroid`                  | Optional local server for the Android 17 phone                       | [Full APK](scripts/apps/ANDROID.md#run-a-full-apk)                                                   |
+| `scripts/apps/compose`                     | Kotlin parser, local file watcher and sample screens                  | [Source](scripts/apps/ANDROID.md#try-kotlin-without-a-build)                                         |
 | `scripts/apps/android-ui`                 | TCGer's Compose screens                                                  | [Android](scripts/apps/ANDROID.md)                                                                   |
 | `scripts/apps/playground`                 | The React Native editor                                                  | [Playground](scripts/apps/PLAYGROUND.md)                                                             |
 | `scripts/lab`, `scripts/pages`            | The renderer lab, and putting the site together and publishing it        | [Renderers](RENDERERS.md), [publish](VIEWS.md#verify-and-publish)                                    |
@@ -74,9 +76,11 @@ The viewer is plain JavaScript modules without a build step. A new file must be 
 | Swift previews            | `npm run test:samples`, `npm run check:samples`                                                                                                                                                                                   |
 | Hot reload, workspace     | `npm run test:hot`, `npm run test:code`, `npm run test:workspace`, `npm run test:export`                                                                                                                                          |
 | PGMaps, controls          | The browser tests in the [motion guide](scripts/apps/MOTION.md#checks), `npm run test:pgmaps`, `npm run test:controls`, [`npm run test:native`](scripts/apps/REACT-NATIVE.md), `npm run test:maplibre`, `npm run test:navigation` |
-| TCGer                     | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android`                                                                                                                              |
+| TCGer                     | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android`, `npm run test:wasmdroid`                                                                                                                              |
 
 Each guide names the tests of its part. [Before publishing](VIEWS.md#verify-and-publish), run the whole list there. GitHub runs only the check of the finished site, so run the tests yourself.
+
+Run `npm run test:compose` with Chromium to check Kotlin edits, state and file selection without a site build. For the [Android edit and reinstall check](scripts/apps/ANDROID.md#try-an-edit-on-the-counter), run `npm run test:android-hot` with the SDK, JDK, Gradle and desktop Chromium. Use `npm run test:android-hot -- --preview` to compare Kotlin Source, compiled Preview and Instant Swift in temporary copies of the two checkouts.
 
 ## Settings
 
@@ -84,13 +88,16 @@ Each guide names the tests of its part. [Before publishing](VIEWS.md#verify-and-
 | --------------------------------- | ---------------------------------------------------------------------- |
 | `CHROME_PATH`                     | The browser that tests and agent tools use                             |
 | `PAGES_URL`                       | The site that tests open, with a slash at the end                      |
-| `SCREENSHOTS`                     | A folder for pictures from the board, app map and playground tests     |
+| `SCREENSHOTS`                     | Pictures from the board, app map, playground and Android checks        |
 | `MOBILE_SOURCES`                  | Another folder that holds `tcger` and `pgmaps`                         |
 | `APPPATH_TCGER`, `APPPATH_PGMAPS` | One checkout, whatever its folder is called                            |
 | `APPPATH_HOME`                    | Where workspaces are kept, `~/AppPath` by default                      |
 | `APPPATH_RUNS`                    | Where the runs of an agent are kept                                    |
 | `APPPATH_URL`, `APPPATH_SHOW`     | [The agent tools'](scripts/apps/AGENT.md) site, and whether to show it |
-| `TCGER_ANDROID`                   | A TCGer checkout for the Android build                                 |
+| `WASMDROID_DATA`                  | Folder for verified WasmDroid files on this computer                   |
+| `TCGER_ANDROID`                   | A TCGer checkout for Kotlin source and Android builds                  |
+| `ANDROID_JAVA_HOME`               | Optional separate JDK for the debug APK build                          |
+| `GRADLE`                          | Path to Gradle for Android Preview and projects without a wrapper     |
 
 ## Rules
 
