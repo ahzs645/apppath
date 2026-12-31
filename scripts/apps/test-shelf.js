@@ -179,18 +179,24 @@ const checks = {
     );
     await page.context().close();
   },
-  // The credits of a map come along with its phone.
+  // Each map has the way to its credits, also on a phone that comes back.
   async credits() {
     const page = await open('maps');
-    const credit = page.locator('#map-credit a', { hasText: 'OpenStreetMap' }).first();
-    await credit.waitFor();
     await rest(page);
     await page.click('#next');
     await ready(page);
     await rest(page);
     const back = await press(page, '#prev');
     assert(back < 400, 'It took ' + back);
-    await credit.waitFor();
+    await press(page, '#prev');
+    await rest(page);
+    const app = page.frameLocator('#phone iframe');
+    await app.getByRole('button', { name: 'Map information' }).first().click();
+    await app
+      .locator('dialog.pg-credits[open]')
+      .getByText(/OpenStreetMap/)
+      .first()
+      .waitFor();
     await page.context().close();
   },
   // A small phone keeps none, and without `moveBefore` each view starts anew.

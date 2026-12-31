@@ -80,10 +80,6 @@ export function createShelf({ stage, phone, prepare, addressOf, sizeOf, room }) 
     iframe.tabIndex = -1;
     iframe.appPathFeedback = () => {};
     iframe.appPathReload = clear;
-    iframe.showCredits = (credits) => {
-      iframe.appPathCredits = credits;
-      return true;
-    };
     stage.append(box);
     const item = { row, iframe, box, cost, key, used: performance.now(), state: 'opening' };
     items.push(item);
@@ -228,19 +224,12 @@ export function createShelf({ stage, phone, prepare, addressOf, sizeOf, room }) 
     from: (iframe) => taken.has(iframe),
     // Puts a phone in its place.
     show(iframe) {
-      const tell = iframe.showCredits;
       const item = taken.get(iframe);
-      if (tell)
-        iframe.showCredits = (credits) => {
-          iframe.appPathCredits = credits;
-          return tell(credits);
-        };
       if (!item) return phone.prepend(iframe);
       iframe.removeAttribute('tabindex');
       phone.moveBefore(iframe, phone.firstChild);
       iframe.style.cssText = '';
       item.box.remove();
-      if (iframe.appPathCredits) iframe.showCredits?.(iframe.appPathCredits);
     },
     // The view is there. `clean` says that nobody touched it on the way.
     settled(now, clean) {
