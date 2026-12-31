@@ -1,7 +1,14 @@
 // Which components of the app are on the screen, and where. PGMaps' elements
-// know their place in the source, and so does the instant Swift preview. A
-// compiled Swift app keeps no such record.
-export const appOf = (view) => (view.appPathInstant ? 'tcger' : view.appPathParts ? 'pgmaps' : undefined);
+// know their place in the source, and so does the instant Swift preview. Compose
+// knows the name and the file of each. A compiled Swift app keeps no such record.
+export const appOf = (view) =>
+  view.appPathInstant
+    ? 'tcger'
+    : view.appPathParts
+      ? 'pgmaps'
+      : view.AppPathDevice?.look
+        ? 'android'
+        : undefined;
 
 // The component that a line of the source is in.
 export function componentAt(files, place) {
@@ -61,6 +68,15 @@ export function partsOf(view, index) {
       if (open) add(open.part, open.box);
     };
     visit(view.appPathInstant.tree(), []);
+  } else if (app === 'android') {
+    // Material's own components are not in this list.
+    const own = new Map();
+    for (const [file, list] of Object.entries(files))
+      for (const [name, line] of list) own.set(file.split('/').at(-1) + ' ' + name, { name, file, line });
+    for (const { name, file, box } of view.AppPathDevice.look()?.parts || []) {
+      const part = own.get(file + ' ' + name);
+      if (part) add(part, box);
+    }
   } else
     for (const { used, body, boxes } of view.appPathParts()) {
       const part = at(body);

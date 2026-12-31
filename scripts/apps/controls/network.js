@@ -278,8 +278,11 @@ channel.onmessage=({data})=>{if('offline' in data)set(data)}})();\n`;
       }
     };
   }
+  let noted = 0;
   return {
     adopt,
+    /** A request of an app that does not go through the browser. */
+    note: (request) => reporter('app')({ id: 'n' + ++noted, started: Date.now(), ...request }),
     rows: () => rows,
     clear() {
       rows.length = 0;

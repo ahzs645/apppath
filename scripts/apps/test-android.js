@@ -262,9 +262,10 @@ const checks = {
     const page = await open('AppPath-Views.html#android-more');
     assert.match(page.url(), /device=android/);
     await page.click('#tab-device');
-    assert.equal(await page.locator('#model-size').innerText(), '412 × 915 pt');
+    assert.equal(await page.locator('#model-size').innerText(), '412 × 915 dp');
     assert.equal(await page.locator('#glass').isVisible(), false);
-    assert.equal(await page.locator('#tab-send').isVisible(), false);
+    for (const id of ['transparency', 'contrast', 'option-face'])
+      assert.equal(await page.locator('#' + id).isVisible(), false, id);
     let last = await picture(page);
     const changes = async (what, act) => {
       await act();
@@ -284,15 +285,166 @@ const checks = {
     await changes('Text size', () => page.locator('#text-size').fill('6'));
     await changes('Landscape', () => page.click('#turn [value=landscape]'));
     await changes('A small phone', () => page.selectOption('#model', 'android-small'));
-    assert.equal(await page.locator('#model-size').innerText(), '740 × 360 pt');
+    assert.equal(await page.locator('#model-size').innerText(), '740 × 360 dp');
     await page.locator('label:has(#clock)').click();
-    assert.equal(await phoneOf(page).locator('time').innerText(), '9:41');
+    // The app starts again with that time.
+    await phoneOf(page)
+      .locator('time', { hasText: /^9:4[1-3]$/ })
+      .waitFor();
+    await ready(page);
     await page.click('#usual');
     assert.equal(await page.locator('#model').inputValue(), 'android');
+    await changes('Layout bounds', () => page.locator('label:has(#borders)').click());
+    await changes('A colour filter', () => page.selectOption('#filter', 'grey'));
+    await page.click('#usual');
+    await page.waitForTimeout(700);
+    last = await picture(page);
+    await changes('An open foldable', () => page.selectOption('#model', 'android-inner'));
+    // The app has a rail at the side where there is room.
+    await says(page, /^Home/);
+    const home = (await layout(page)).filter(({ name }) => /^(?:Home|More)$/.test(name));
+    assert(home[1].box[1] - home[0].box[1] > 100, 'The tabs are not in a rail');
+    await page.click('#usual');
     await changes('In 3D', async () => {
       await page.click('#look [value="3d"]');
       await page.locator('.device[data-solid]').waitFor();
     });
+  },
+
+  // With slow animations the bar of tabs takes a second or more to change.
+  async motion() {
+    const pictures = async (address) => {
+      const page = await open('AppPath-Views.html?slowmo=1' + address + '#android-home');
+      const { x, y, width, height } = await page.locator('#phone').boundingBox();
+      const clip = { x: x + 20, y: y + height * 0.86, width: width - 40, height: height * 0.1 };
+      await tap(page, /^Binders$/);
+      const seen = new Set();
+      for (let i = 0; i < 12; i++) {
+        seen.add((await page.screenshot({ clip })).toString('base64'));
+        await page.waitForTimeout(100);
+      }
+      return seen.size;
+    };
+    const [moving, still] = await Promise.all([pictures(''), pictures('&motion=reduce')]);
+    assert(moving > 3 && still <= 2, `${moving} pictures of a movement, and ${still} without`);
+  },
+
+  async language() {
+    const [german, turned, tokyo] = await Promise.all([
+      open('AppPath-Views.html?locale=de-DE#android-prices'),
+      open('AppPath-Views.html?locale=rtl#android-binder'),
+      open('AppPath-Views.html?zone=Asia/Tokyo#android-home'),
+    ]);
+    await says(german, /14,00\s\$/);
+    const back = (await layout(turned)).find(({ name }) => name === 'Back');
+    assert(back.box[0] > 300, 'Back is still on the left');
+    const hour = await phoneOf(tokyo).locator('time').innerText();
+    const wanted = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Tokyo', timeStyle: 'short' });
+    assert(Math.abs(parseInt(hour) - parseInt(wanted)) <= 1, hour + ' is not the time in Tokyo');
+  },
+
+  async send() {
+    const page = await open('AppPath-Views.html#android-home');
+    await page.click('#tab-send');
+    assert.equal(await page.locator('#place').isVisible(), false);
+    await page.fill('#link-text', 'https://example.com/');
+    await page.click('#link-form button');
+    await page.waitForTimeout(600);
+    assert.equal(await screenOf(page), 'home');
+    await page.fill('#link-text', 'tcger://search?q=charizard');
+    await page.click('#link-form button');
+    await says(page, /^Add “charizard” manually/);
+    assert.equal(await screenOf(page), 'search');
+    await page.fill('#notice-title', 'A new price');
+    await page.fill('#notice-link', 'tcger://wishlists');
+    await page.click('#notice-form button');
+    const notice = phoneOf(page).locator('.notice');
+    await notice.getByText('A new price').waitFor();
+    // It comes in with a movement.
+    await page.waitForTimeout(500);
+    await notice.click();
+    await notice.waitFor({ state: 'detached' });
+    await says(page, /^Night Sky set/);
+    assert.equal(await screenOf(page), 'wishlists');
+  },
+
+  async network() {
+    const page = await open('AppPath-Views.html#android-home');
+    await page.click('#tab-network');
+    assert.equal(await page.locator('#offline').isVisible(), false);
+    await press(page, /^Browse Game Store$/, /network/);
+    const request = page.locator('#requests details').first();
+    await request.waitFor();
+    assert.match(await request.innerText(), /no network/);
+    await request.locator('summary').click();
+    assert.match(await request.locator('.address').innerText(), /^GET https:\/\//);
+  },
+
+  async checks() {
+    const page = await open('AppPath-Views.html?text=AXL&device=android-short#android-binders');
+    await page.click('#tab-checks');
+    const found = page.locator('#findings');
+    await found.getByText('“Binders” does not fit and is cut off.').waitFor();
+    // A text that is hard to read, and two buttons that are too close.
+    const wrong = await page.evaluate(async () => {
+      const { checkScreen } = await import(new URL('./lab/views/checks.js', location.href).href);
+      const { readSettings } = await import(new URL('./lab/views/settings.js', location.href).href);
+      const phone = document.querySelector('#phone iframe').contentWindow;
+      const device = phone.AppPathDevice;
+      const look = device.look;
+      device.look = () => {
+        const seen = look();
+        const title = seen.texts.find(({ size }) => size > 40);
+        const button = (box) => ({ name: 'Near', box, touch: [box[0] - 12, box[1] - 12, 48, 48] });
+        return {
+          ...seen,
+          texts: [{ ...title, colour: 0x22808080 | 0 }],
+          touches: [button([20, 300, 24, 24]), button([48, 300, 24, 24])],
+        };
+      };
+      const { items } = checkScreen(phone, readSettings(new URLSearchParams(location.search)));
+      device.look = look;
+      return items.map(({ kind, text }) => kind + ' ' + text);
+    });
+    assert(
+      wrong.some((text) => /^contrast .*1\.\d:1/.test(text)),
+      wrong.join('\n'),
+    );
+    assert.equal(
+      wrong.filter((text) => /^touch “Near” has 38 × 48 dp/.test(text)).length,
+      2,
+      wrong.join('\n'),
+    );
+  },
+
+  async components() {
+    const page = await open('AppPath-Views.html#android-binders');
+    await page.click('#lens [value=components]');
+    const row = page.locator('.lens-part', { hasText: 'BinderRow' });
+    await row.waitFor();
+    assert.match(await row.innerText(), /2 times/);
+    await row.click();
+    await page.locator('.lens-code[href]').waitFor();
+    assert.match(
+      await page.locator('.lens-code').getAttribute('href'),
+      /mobile-apps\/android\/app\/src\/main\/java\/.+\.kt#L\d+$/,
+    );
+  },
+
+  // The same tap goes to every phone.
+  async side() {
+    const page = await fresh();
+    await page.goto(new URL('lab/variants/?view=android-binders&set=light,inner,german', base).href);
+    const phones = page.locator('figure');
+    for (let i = 0; i < 3; i++)
+      await phones.nth(i).and(page.locator('[data-state=ready]')).waitFor({ timeout: 45000 });
+    assert.equal(await page.locator('#set [value=offline]').count(), 0);
+    const box = await phones.first().locator('iframe').boundingBox();
+    await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.25);
+    for (let i = 0; i < 3; i++)
+      await phones.nth(i).locator('iframe').contentFrame().locator('html[data-screen^=binder]').waitFor();
+    await page.selectOption('#view', 'explore');
+    await page.locator('#set [value=offline]').waitFor();
   },
 
   async use() {
@@ -353,7 +505,8 @@ try {
   // Keep the longer sweep opt-in. Each phone runs a full copy of Compose.
   const waiting = [];
   if (only === 'matrix') {
-    for (const device of Object.keys(androids))
+    const part = process.argv[3] || '';
+    for (const device of Object.keys(androids).filter((name) => name.startsWith(part)))
       for (const scheme of ['light', 'dark'])
         for (const turn of ['portrait', 'landscape'])
           waiting.push([[device, scheme, turn].join(' '), () => checkScreens(device, scheme, turn)]);

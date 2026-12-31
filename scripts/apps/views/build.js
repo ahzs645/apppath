@@ -185,6 +185,7 @@ export const viewerFiles = [
   'fold.js',
   'fold-picture.js',
   'checks.js',
+  'compose-checks.js',
   'alignment.js',
   'accessibility.js',
   'source.js',

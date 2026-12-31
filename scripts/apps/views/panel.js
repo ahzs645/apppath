@@ -70,14 +70,6 @@ export function createPanel({ small, saved, changed }) {
     /** The first, second and so on, as they stand in the strip. */
     pick: (number) => shown()[number - 1]?.click(),
     toggle: () => ($('details').hidden ? show() : close()),
-    /** A tab that the other kind of phone does not have gives way to its settings. */
-    fits() {
-      if (
-        tabs[names.indexOf(name)].classList.contains('ios-only') &&
-        document.body.dataset.kind === 'android'
-      )
-        show('device');
-    },
     get open() {
       return !$('details').hidden;
     },
