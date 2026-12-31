@@ -1,6 +1,6 @@
 // The buttons below the phone: what your hand does with it. Each one presses the
 // control of the tools that does the same, so both always agree.
-import { readScreen } from '../atlas/screen.js';
+import { inside, readScreen } from '../atlas/screen.js';
 import { perform } from './recorder.js';
 import { deviceOf, isAndroid } from './devices.js';
 
@@ -19,8 +19,11 @@ export function createPhoneBar({ settings, shot, draw, home, frame, openRecord, 
       if (!view) return;
       const found = backOf(view.document);
       if (found) return perform(frame(), { do: 'tap', name: found.name });
-      // Without one, back closes what is open over the screen.
-      const target = view.document.activeElement?.shadowRoot?.activeElement || view.document.activeElement;
+      // The toolbar took focus. Give it back to Compose so Escape reaches
+      // the open dialog or the app's own navigation stack.
+      const target = inside(view.document).querySelector('canvas[tabindex]') || view.document.activeElement;
+      if (!target) return;
+      target.focus({ preventScroll: true });
       for (const type of ['keydown', 'keyup'])
         target.dispatchEvent(
           new view.KeyboardEvent(type, {
@@ -28,6 +31,7 @@ export function createPhoneBar({ settings, shot, draw, home, frame, openRecord, 
             code: 'Escape',
             keyCode: 27,
             bubbles: true,
+            cancelable: true,
             composed: true,
           }),
         );

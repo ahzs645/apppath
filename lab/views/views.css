@@ -731,7 +731,7 @@ header #open-details[aria-expanded='true'] {
 #prefer-smartimposter span:last-child {
   display: none;
 }
-#ride-dialog {
+:is(#ride-dialog, #apk-confirm) {
   width: min(360px, 100% - 24px);
   inset-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
   max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
@@ -743,23 +743,23 @@ header #open-details[aria-expanded='true'] {
   padding: 22px;
   box-shadow: var(--pop);
 }
-#ride-dialog::backdrop {
+:is(#ride-dialog, #apk-confirm)::backdrop {
   background: #0006;
 }
-#ride-title {
+:is(#ride-title, #apk-question) {
   font-size: 17px;
 }
-#ride-summary {
+:is(#ride-summary, #apk-warning) {
   margin: 10px 0 20px;
   line-height: 1.5;
 }
-#ride-dialog form {
+:is(#ride-dialog, #apk-confirm) form {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
 }
-#ride-dialog button {
+:is(#ride-dialog, #apk-confirm) button {
   height: 44px;
   padding: 0 16px;
   background: var(--fill);

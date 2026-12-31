@@ -53,7 +53,11 @@ const symbol = (name) => /^[a-z0-9]+(?:\.[a-z0-9]+)+$/.test(name) || /^[\uE000-\
 function state(el, role) {
   const get = (name) => el.getAttribute('aria-' + name);
   const parts = [];
-  if (role === 'switch' || role === 'checkbox') {
+  // Compose filter chips use the checkbox role but expose only aria-selected.
+  // A missing checked state does not mean that a selected filter is unticked.
+  const selectionOnly =
+    role === 'checkbox' && get('selected') !== null && get('checked') === null && el.checked === undefined;
+  if (role === 'switch' || (role === 'checkbox' && !selectionOnly)) {
     const on = get('checked') === 'true' || el.checked;
     parts.push(role === 'switch' ? (on ? 'on' : 'off') : on ? 'ticked' : 'not ticked');
   } else if (get('checked') === 'true') parts.push('selected');
