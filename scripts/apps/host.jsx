@@ -8,6 +8,7 @@ import { presentAlert } from './controls/alert.js';
 import { createOpenURL } from './controls/linking.js';
 import { withCreditMotion } from './controls/credit-motion.js';
 import { isolateWidget, useDOMWindow } from './controls/dom.jsx';
+import { platformColor } from './controls/native/colors.js';
 import { prepareSQLite, services } from './services.js';
 import { ui, modifiers, Glass, MapTabs } from './ui.jsx';
 import { lucide, SymbolView } from './icons.jsx';
@@ -53,6 +54,8 @@ const safeModule = {
     </Native.View>
   ),
 };
+// Only the UIKit page has one.
+const { NativeText = Native.Text } = Native;
 const mapsApp = location.pathname.includes('pgmaps-');
 // Only the public PGMaps site gets an embedded document. The document has
 // its own origin, no native bridge, and cannot navigate the surrounding app.
@@ -112,6 +115,7 @@ function useWindowDimensions() {
   R.useSyncExternalStore(phone?.subscribe ?? (() => noop), phone?.fontScale ?? (() => 1));
   return withScale(Native.useWindowDimensions());
 }
+const iOS = '27.2';
 const rn = {
   ...Native,
   ...(phone && {
@@ -123,7 +127,7 @@ const rn = {
       static getFontScale = phone.fontScale;
     },
   }),
-  ...(!PEACH && mapsApp && { findNodeHandle: findTerrainHandle }),
+  ...(!PEACH && mapsApp && { findNodeHandle: findTerrainHandle, Text: NativeText }),
   // An iPhone draws a hairline a third of a point wide. A browser rounds this
   // one up to a single pixel of the screen.
   ...(!PEACH && mapsApp && {
@@ -141,21 +145,33 @@ const rn = {
     Properties: {},
   },
   Platform: mapsApp
-    ? { ...Native.Platform, OS: 'ios', Version: 26, select: (o) => o.ios ?? o.native ?? o.default }
+    ? {
+        ...Native.Platform,
+        OS: 'ios',
+        Version: iOS,
+        isPad: false,
+        isTV: false,
+        isVision: false,
+        constants: {
+          systemName: 'iOS',
+          osVersion: iOS,
+          interfaceIdiom: 'phone',
+          isMacCatalyst: false,
+          isTesting: false,
+          forceTouchAvailable: false,
+          reactNativeVersion: { major: 0, minor: 88, patch: 2 },
+        },
+        select: (o) => o.ios ?? o.native ?? o.default,
+      }
     : Native.Platform,
   ActivityIndicator: Native.ActivityIndicator || (() => <Native.Text>…</Native.Text>),
   NativeModules: Native.NativeModules || {},
+  // React Native Web has none of these.
+  useAnimatedValue: (start) => R.useState(() => new Native.Animated.Value(start))[0],
+  useAnimatedValueXY: (start) => R.useState(() => new Native.Animated.ValueXY(start))[0],
   BackHandler: { addEventListener: () => ({ remove: noop }) },
-  PlatformColor: (name) =>
-    ({
-      label: isDark() ? '#fff' : '#000',
-      systemBackground: isDark() ? '#000' : '#fff',
-      secondaryLabel: isDark() ? 'rgba(235,235,245,0.6)' : 'rgba(60,60,67,0.6)',
-      secondarySystemBackground: isDark() ? '#1c1c1e' : '#f2f2f7',
-      tertiarySystemBackground: isDark() ? '#2c2c2e' : '#fff',
-      tertiarySystemFill: isDark() ? '#7676803d' : '#7676801f',
-      systemBlue: isDark() ? '#0091ff' : '#0088ff',
-    })[name] || '#1173ee',
+  PlatformColor: (...names) => platformColor(isDark(), ...names),
+  DynamicColorIOS: ({ light, dark }) => (isDark() ? dark : light),
   Appearance: { ...Native.Appearance, setColorScheme: noop },
   Linking: {
     ...Native.Linking,

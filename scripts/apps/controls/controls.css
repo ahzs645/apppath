@@ -230,7 +230,8 @@
   appearance:none;-webkit-appearance:none;
   touch-action:pan-y;
 }
-.pg-toggle:disabled,.pg-segments[aria-disabled=true],.pg-range[aria-disabled=true]{opacity:.45;cursor:default}
+.pg-toggle:disabled {opacity:.5;cursor:default}
+.pg-segments[aria-disabled=true],.pg-range[aria-disabled=true]{opacity:.45;cursor:default}
 .pg-toggle:focus-visible,.pg-segments button:focus-visible,.pg-range:has(:focus-visible) .pg-form-thumb {
   outline:2px solid var(--ap-tint,#0088ff);outline-offset:2px;
 }
@@ -309,6 +310,15 @@
 @media(forced-colors:active) {
   .pg-toggle,.pg-segments,.pg-range-track {outline:1px solid CanvasText}
   .pg-toggle .pg-form-thumb,.pg-segments .pg-form-thumb,.pg-range .pg-form-thumb{outline:2px solid Highlight}
+}
+[data-ap-empty]::before {content:'\200b'}
+/* React Native's spinner. See native/ActivityIndicator.jsx. */
+.ap-spinner {display:block;overflow:visible;stroke-width:2.7;stroke-linecap:round}
+.ap-spinner line {opacity:.27;animation:ap-spoke .8s infinite}
+.ap-spinner[data-still] line {animation:none}
+@keyframes ap-spoke {
+  0% {opacity:.85;animation-timing-function:steps(8,end)}
+  50%,100% {opacity:.27}
 }
 #mobile .maplibregl-ctrl-attrib {translate:0 var(--credit-shift,0px)}
 #mobile .maplibregl-ctrl-attrib[hidden] {display:none !important}

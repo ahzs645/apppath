@@ -3,6 +3,7 @@
 import React, { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 import * as Web from 'react-native-web';
 import { labelContext, labelStyle } from './controls/typography.js';
+import { platformColor } from './controls/native/colors.js';
 import { SheetScale } from './controls/sheet.jsx';
 export * from 'react-native-web';
 // The thinnest line of a phone is one of its pixels. React Native Web says 1.
@@ -21,12 +22,25 @@ function colorChannels(css) {
   return { red: r / 255, green: g / 255, blue: b / 255, alpha };
 }
 
-function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
+function Surface({ kind, text, fill, id, disabled, title, paintOnDemand, wrap, fit }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const canvas = ref.current;
     const box = canvas.parentElement;
     const label = kind === 'UILabel';
+    // UIKitWeb makes a line smaller to fit. iOS cuts it, which the browser does
+    // too, and only makes it smaller for a text that asks.
+    function cut(words, width) {
+      words.style.fontSize = '';
+      const natural = words.offsetWidth;
+      if (natural <= Math.ceil(width)) return false;
+      // The space between letters stays as it is, so once is not always enough.
+      for (let size = 1, turn = 0; fit != null && size > fit && turn < 4 && words.offsetWidth >= width; turn++) {
+        size = Math.max(fit, (size * (width - 1)) / words.offsetWidth);
+        words.style.fontSize = size + 'em';
+      }
+      return true;
+    }
     function paint() {
       const css = getComputedStyle(box);
       // A view fills the space under its border too, which a canvas inside the
@@ -59,6 +73,12 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
       const width = extent('width', box.clientWidth, 'Left', 'Right');
       const height = extent('height', box.clientHeight, 'Top', 'Bottom');
       if (!ink || width <= 0 || height <= 0 || width * height > 1000000) return;
+      if (label && css.whiteSpace === 'nowrap' && cut(canvas.previousElementSibling, width)) {
+        delete canvas.lastPaint;
+        clear();
+        canvas.previousElementSibling.style.opacity = '';
+        return;
+      }
       const scale = Math.min(3, Math.max(2, devicePixelRatio));
       const fontSize = parseFloat(css.fontSize);
       const spec = {
@@ -92,7 +112,7 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
       // has its own line height. The browser breaks such text more like SwiftUI.
       if (label && !spec.lines) {
         clear();
-        box.style.textWrap = 'pretty';
+        box.style.textWrap = wrap;
         canvas.previousElementSibling.style.opacity = '';
         return;
       }
@@ -130,7 +150,7 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
       delete canvas.lastPaint;
       if (fill) box.removeAttribute('data-uikit-fill');
     };
-  }, [text, fill, id, disabled, title, kind, paintOnDemand]);
+  }, [text, fill, id, disabled, title, kind, paintOnDemand, wrap, fit]);
   return (
     <canvas
       aria-hidden="true"
@@ -163,7 +183,7 @@ export function scaleText(style, factor, nested) {
     typeof lineHeight === 'number' && { lineHeight: lineHeight * factor },
   ];
 }
-export const Text = forwardRef(({ children, allowFontScaling, maxFontSizeMultiplier, ...props }, ref) => {
+const createText = (wrap) => forwardRef(({ children, allowFontScaling, maxFontSizeMultiplier, adjustsFontSizeToFit, minimumFontScale, ...props }, ref) => {
   const scale = React.useContext(SheetScale);
   const outer = React.useContext(Outer);
   const factor = useTextScale({ allowFontScaling, maxFontSizeMultiplier });
@@ -173,13 +193,16 @@ export const Text = forwardRef(({ children, allowFontScaling, maxFontSizeMultipl
   );
   const parts = React.Children.toArray(children);
   const plain = parts.length && parts.every((p) => typeof p === 'string' || typeof p === 'number');
+  // A text with no words is still one line high on iOS.
+  const empty = !outer && parts.every((p) => p === '');
   return (
-    <Web.Text {...props} ref={ref}
+    <Web.Text {...props} ref={ref} {...(empty && { dataSet: { ...props.dataSet, apEmpty: 'true' } })}
       style={labelStyle(scaleText(props.style, factor, !!outer), Web.StyleSheet.flatten, scale)}>
       {plain ? (
         <>
           <span>{children}</span>
-          <Surface kind="UILabel" text={parts.join('')} />
+          <Surface kind="UILabel" text={parts.join('')} wrap={wrap}
+            fit={adjustsFontSizeToFit ? minimumFontScale ?? 0 : undefined} />
         </>
       ) : (
         <Outer.Provider value={limits}>{children}</Outer.Provider>
@@ -187,11 +210,30 @@ export const Text = forwardRef(({ children, allowFontScaling, maxFontSizeMultipl
     </Web.Text>
   );
 });
+export const Text = createText('pretty');
+// React Native's own text fills each line, also when one word is left over.
+export const NativeText = createText('wrap');
 
 export const TextInput = forwardRef(({ allowFontScaling, maxFontSizeMultiplier, ...props }, ref) => {
   const factor = useTextScale({ allowFontScaling, maxFontSizeMultiplier });
-  return <Web.TextInput {...props} ref={ref} style={scaleText(props.style, factor)} />;
+  const dark = Web.useColorScheme() === 'dark';
+  // iOS takes text between the tags. An input of the browser cannot.
+  const { children, ...rest } = props;
+  if (children != null) rest[props.onChangeText ? 'value' : 'defaultValue'] ??= textOf(children);
+  return (
+    <Web.TextInput placeholderTextColor={platformColor(dark, 'placeholderText')} {...rest} ref={ref}
+      style={[{ color: 'black', outlineStyle: 'none' }, props.multiline && inset(props.style), scaleText(props.style, factor)]} />
+  );
 });
+// iOS moves several lines down a little, unless the style has its own space.
+const inset = (style) => {
+  const { padding, paddingVertical, paddingTop } = Web.StyleSheet.flatten(style) || {};
+  return padding == null && paddingVertical == null && paddingTop == null && { paddingTop: 5 };
+};
+const textOf = (node) =>
+  React.Children.toArray(node)
+    .map((part) => (typeof part === 'object' ? textOf(part.props?.children) : part))
+    .join('');
 
 // React Native groups these properties. RN Web consumes individual ARIA
 // attributes. Keep an explicit web override, including a false value.
@@ -205,6 +247,34 @@ function withAccessibilityState(props) {
   }
   return result;
 }
+
+// `paddingTop` wins over `padding` in React Native, whichever comes first. The
+// browser takes the last one.
+const wide = Object.fromEntries(
+  ['padding', 'margin'].flatMap((name) => [
+    [name, 0],
+    ...['Vertical', 'Horizontal'].map((side) => [name + side, 1]),
+    ...['Top', 'Bottom', 'Left', 'Right', 'Start', 'End'].map((side) => [name + side, 2]),
+  ]),
+);
+function narrowLast(style) {
+  let most = 0;
+  for (const key in style) {
+    const rank = wide[key];
+    if (rank < most)
+      return Object.fromEntries(Object.entries(style).sort(([a], [b]) => (wide[a] ?? 0) - (wide[b] ?? 0)));
+    if (rank > most) most = rank;
+  }
+  return style;
+}
+
+// iOS only draws these two of React Native's filters.
+const filterOf = (list) =>
+  list
+    .flatMap((part) => Object.entries(part))
+    .filter(([name]) => name === 'brightness' || name === 'opacity')
+    .map(([name, value]) => `${name}(${value})`)
+    .join(' ') || 'none';
 
 export const View = forwardRef(({ children, ...props }, ref) => {
   props = withAccessibilityState(props);
@@ -231,7 +301,10 @@ export const View = forwardRef(({ children, ...props }, ref) => {
       }
     };
   }
-  const flat = Web.StyleSheet.flatten(props.style);
+  let flat = Web.StyleSheet.flatten(props.style);
+  const ordered = narrowLast(flat);
+  if (ordered !== flat) props = { ...props, style: (flat = ordered) };
+  if (Array.isArray(flat?.filter)) props = { ...props, style: (flat = { ...flat, filter: filterOf(flat.filter) }) };
   const color = flat?.backgroundColor;
   const paint =
     typeof color === 'string' &&

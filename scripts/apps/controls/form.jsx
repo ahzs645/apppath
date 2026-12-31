@@ -52,11 +52,12 @@ function useScrub(selected,count,commit,disabled){
 function Lens({held,node}){
   return <span ref={node} aria-hidden="true" className="pg-form-thumb" data-ios-material="lens" data-held={held}/>;
 }
-export function Toggle({label,accessibilityLabel,accessibilityHint,testID,value,onValueChange,disabled,ink}){
+export function Toggle({label,accessibilityLabel,accessibilityHint,testID,value,onValueChange,disabled,ink,track,thumb}){
   const commit=index=>onValueChange?.(!!index);
   const {active,held,click,events}=useScrub(Number(!!value),2,commit,disabled);
   const control=<button type="button" role="switch" className="pg-toggle" data-on={!!active} data-testid={testID}
     aria-checked={!!value} aria-label={accessibilityLabel||label} aria-description={accessibilityHint} disabled={disabled}
+    style={{...(track&&active&&{background:track}),...(thumb&&{'--control-thumb':thumb})}}
     {...events} onClick={event=>click(event,Number(!value))}
     onKeyDown={event=>{
       if(['ArrowLeft','ArrowRight'].includes(event.key)){
