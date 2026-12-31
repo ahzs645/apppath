@@ -16,12 +16,14 @@ const headings = 'h1,h2,h3,h4,h5,h6,[role=heading]';
 // Text with its place and size, as it is drawn.
 function texts(root, view) {
   const found = [];
-  const walk = root.ownerDocument.createTreeWalker(root, 4);
+  // A page that is still loading has no body yet, so the root is the page itself.
+  const doc = root.ownerDocument || root;
+  const walk = doc.createTreeWalker(root, 4);
   for (let node; (node = walk.nextNode());) {
     const el = node.parentElement;
     const text = clean(node.data);
     if (!text || /^(?:script|style|noscript|title)$/.test(el.localName) || !shown(el)) continue;
-    const range = root.ownerDocument.createRange();
+    const range = doc.createRange();
     range.selectNodeContents(node);
     const box = range.getBoundingClientRect();
     if (!box.width || box.bottom <= 0 || box.top >= view.innerHeight) continue;
