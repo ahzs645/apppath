@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { packInspections, unpackInspections } from '../scripts/apps/board/pack.js';
 import { layoutBoard } from '../scripts/apps/board/layout.js';
 import { drawLine, planLine, sharedLine, spreadRails, thickness } from '../scripts/apps/board/arrows.js';
 import { firstOf, wayTo } from '../scripts/apps/board/path.js';
@@ -325,4 +329,23 @@ test('the ways on from one screen share a line that gets thinner after each scre
     [4, 2],
   );
   assert(thickness(1) === 1 && thickness(34) > thickness(6) && thickness(500) === 4);
+});
+
+test('measurements that were pulled from the site are the ones that were packed', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'apppath-pack-'));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const file = join(folder, 'inspections.json');
+  const all = {
+    home: { parts: [['Card', 'Card.swift', 4, [0, 10, 20, 30]]], controls: [], light: { findings: [] } },
+    list: {
+      parts: [
+        ['Row', 'Row.swift', 2, [1, 2, 3, 4]],
+        ['Card', 'Card.swift', 4, [5, 6, 7, 8]],
+      ],
+    },
+    plain: { controls: [] },
+  };
+  writeFileSync(file, JSON.stringify(all));
+  packInspections([{ id: 'home' }, { id: 'list' }, { id: 'plain' }, { id: 'none' }], folder, folder);
+  assert.deepEqual(unpackInspections(JSON.parse(readFileSync(file, 'utf8'))), all);
 });

@@ -153,7 +153,7 @@ export const flowText = () =>
 export const siteFlowRows = (rows, text = flowText()) => flowRows(readFlows(text).flows, rows);
 
 // What was measured on each screen, with every component named once.
-function packInspections(rows, from, out) {
+export function packInspections(rows, from, out) {
   const file = join(from, 'inspections.json');
   const all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
   const parts = [];
@@ -174,6 +174,16 @@ function packInspections(rows, from, out) {
     };
   }
   writeFileSync(join(out, 'inspections.json'), JSON.stringify({ parts, screens }) + '\n');
+}
+
+// The other way, to go on from what the site has: shoot.js reads its own files.
+export function unpackInspections({ parts, screens }) {
+  return Object.fromEntries(
+    Object.entries(screens).map(([id, { parts: found, ...rest }]) => [
+      id,
+      { ...(found && { parts: found.map(([part, ...box]) => [...parts[part], box]) }), ...rest },
+    ]),
+  );
 }
 
 export function packPictures(site, rows, from = pictureFolder) {
