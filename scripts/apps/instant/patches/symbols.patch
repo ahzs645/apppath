@@ -1,0 +1,342 @@
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index aa168b2..2d1d8a8 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -45,6 +45,7 @@ mod shadows;
+ mod shapes;
+ mod style;
+ mod styles;
++mod symbol_art;
+ mod theme;
+ mod tree;
+ mod views;
+@@ -1119,9 +1120,13 @@ impl Session {
+                 code: "symbol.unmapped",
+                 severity: swiftpeek_index::Severity::Info,
+                 category: swiftpeek_index::Category::Asset,
+-                message: format!(
+-                    "SF Symbol `{name}` has no open-source equivalent in SwiftPeek's mapping; a neutral glyph is drawn."
+-                ),
++                message: if symbol_art::absent(&name) {
++                    format!("iOS has no SF Symbol `{name}`; it draws nothing.")
++                } else {
++                    format!(
++                        "SF Symbol `{name}` has no open-source equivalent in SwiftPeek's mapping; a neutral glyph is drawn."
++                    )
++                },
+                 file,
+                 range,
+                 hint: Some("See docs/symbols.md for the mapped names.".to_owned()),
+diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
+index d9a722d..4d8d0be 100644
+--- a/crates/runtime/src/paint.rs
++++ b/crates/runtime/src/paint.rs
+@@ -111,7 +111,26 @@ fn vector(
+ const ENCLOSED_SCALE: f32 = 0.52;
+ 
+ /// The outline of a glyph drawn in the square of side `s` at `at`.
+-fn glyph_path(glyph: &swiftpeek_symbols::Glyph, at: Point, s: f32) -> Vec<PathEl> {
++/// `glyph` in the circle or square `around` it, in the square of side `s` at `at`.
++pub(crate) fn enclosed(
++    glyph: &swiftpeek_symbols::Glyph,
++    around: &swiftpeek_symbols::Enclosure,
++    at: Point,
++    s: f32,
++) -> Vec<PathEl> {
++    let inner = s * ENCLOSED_SCALE;
++    let inset = (s - inner) / 2.0;
++    let mark = glyph_path(glyph, Point::new(at.x + inset, at.y + inset), inner);
++    let mut shape = glyph_path(&around.glyph, at, s);
++    if around.filled {
++        crate::boolean::combine(&shape, &mark, crate::boolean::Boolean::Subtracting)
++    } else {
++        shape.extend(mark);
++        shape
++    }
++}
++
++pub(crate) fn glyph_path(glyph: &swiftpeek_symbols::Glyph, at: Point, s: f32) -> Vec<PathEl> {
+     let p = |x: f32, y: f32| Point::new(at.x + x * s, at.y + y * s);
+     (glyph.elements())
+         .map(|e| match e {
+@@ -1293,6 +1312,20 @@ impl Painter<'_> {
+         let s = f.width.max(f.height);
+         let cx = f.x + f.width / 2.0;
+         let cy = f.y + f.height / 2.0;
++        if crate::symbol_art::absent(name) {
++            if !self.unmapped_symbols.iter().any(|u| u == name) {
++                self.unmapped_symbols.push(name.to_owned());
++            }
++            return;
++        }
++        let corner = Point::new(cx - s / 2.0, cy - s / 2.0);
++        if let Some(els) = crate::symbol_art::art(name, weight >= 590.0, corner, s) {
++            self.items.push(Item::Fill {
++                shape: Shape::Path(els),
++                paint,
++            });
++            return;
++        }
+         if let Some(sym) = swiftpeek_symbols::resolve(name, weight >= 590.0) {
+             if let swiftpeek_symbols::Match::Approximate(used) = sym.matched
+                 && !self.approximated_symbols.iter().any(|(u, _)| u == name)
+@@ -1300,22 +1333,9 @@ impl Painter<'_> {
+                 self.approximated_symbols
+                     .push((name.to_owned(), used.to_owned()));
+             }
+-            let x0 = cx - s / 2.0;
+-            let y0 = cy - s / 2.0;
+             let els = match sym.enclosure {
+-                None => glyph_path(&sym.glyph, Point::new(x0, y0), s),
+-                Some(around) => {
+-                    let inner = s * ENCLOSED_SCALE;
+-                    let at = Point::new(cx - inner / 2.0, cy - inner / 2.0);
+-                    let mark = glyph_path(&sym.glyph, at, inner);
+-                    let mut shape = glyph_path(&around.glyph, Point::new(x0, y0), s);
+-                    if around.filled {
+-                        crate::boolean::combine(&shape, &mark, crate::boolean::Boolean::Subtracting)
+-                    } else {
+-                        shape.extend(mark);
+-                        shape
+-                    }
+-                }
++                None => glyph_path(&sym.glyph, corner, s),
++                Some(around) => enclosed(&sym.glyph, &around, corner, s),
+             };
+             self.items.push(Item::Fill {
+                 shape: Shape::Path(els),
+diff --git a/crates/runtime/src/symbol_art.rs b/crates/runtime/src/symbol_art.rs
+new file mode 100644
+index 0000000..aa6cf58
+--- /dev/null
++++ b/crates/runtime/src/symbol_art.rs
+@@ -0,0 +1,229 @@
++//! Symbols put together from glyphs that are there: `X.badge.plus`, `X.slash`, `X.viewfinder`,
++//! a portrait rectangle. Without this they are drawn as `X`, or not at all. Where a badge sits
++//! was read off the iOS 27.2 Simulator. Only the open glyphs are drawn, never Apple's.
++
++use swiftpeek_render::{PathEl, Point};
++use swiftpeek_symbols::Match;
++
++use crate::boolean::{Boolean, combine};
++use crate::paint::{enclosed, glyph_path};
++
++/// Names that iOS 27.2 does not have, though they read like the others. It draws nothing.
++const ABSENT: [&str; 4] = [
++    "coloncurrencysign.arrow.trianglehead.2.clockwise.rotate.90",
++    "heart.badge.plus",
++    "photo.badge.minus",
++    "rectangle.stack.badge.questionmark",
++];
++
++/// Names with a close glyph under another one.
++const ALIASES: [(&str, &str); 13] = [
++    ("chart.line.text.clipboard", "clipboard"),
++    ("film.stack", "film"),
++    ("flashlight.off.fill", "flashlight.on.fill"),
++    ("flashlight.slash", "flashlight.on.fill.slash"),
++    ("heart.text.square", "heart.square"),
++    ("person.crop", "person.crop.circle"),
++    ("rectangle.and.text.magnifyingglass", "doc.text.magnifyingglass"),
++    ("rectangle.dashed", "square.dashed"),
++    ("rectangle.grid.2x2", "square.grid.2x2"),
++    ("rectangle.grid.2x2.fill", "square.grid.2x2.fill"),
++    ("rectangle.on.rectangle.angled", "rectangle.on.rectangle"),
++    ("rectangle.portrait.on.rectangle.portrait", "rectangle.on.rectangle"),
++    ("text.viewfinder", "text.alignleft.viewfinder"),
++];
++
++/// Whether iOS has no symbol called `name`, as far as was checked.
++pub(crate) fn absent(name: &str) -> bool {
++    ABSENT.contains(&name)
++}
++
++/// The outline of `name` in the square of side `s` at `at`; `None` when its own glyph, or a
++/// shorter name, has to do.
++pub(crate) fn art(name: &str, bold: bool, at: Point, s: f32) -> Option<Vec<PathEl>> {
++    composed(name, bold, at, s, 0)
++}
++
++/// `name` from its own glyph or put together.
++fn drawn(name: &str, bold: bool, at: Point, s: f32, depth: usize) -> Option<Vec<PathEl>> {
++    if let Some(path) = composed(name, bold, at, s, depth) {
++        return Some(path);
++    }
++    let symbol = swiftpeek_symbols::resolve(name, bold)?;
++    (symbol.matched == Match::Exact).then(|| match symbol.enclosure {
++        None => glyph_path(&symbol.glyph, at, s),
++        Some(around) => enclosed(&symbol.glyph, &around, at, s),
++    })
++}
++
++fn composed(name: &str, bold: bool, at: Point, s: f32, depth: usize) -> Option<Vec<PathEl>> {
++    if depth > 4 || swiftpeek_symbols::contains(name) {
++        return None;
++    }
++    let part = |name: &str, dx: f32, dy: f32, size: f32| {
++        let at = Point::new(at.x + dx * s, at.y + dy * s);
++        drawn(name, bold, at, size * s, depth + 1)
++    };
++    if let Some((_, other)) = ALIASES.iter().find(|(n, _)| *n == name) {
++        return part(other, 0.0, 0.0, 1.0);
++    }
++    let (base, fill) = match name.strip_suffix(".fill") {
++        Some(base) => (base, ".fill"),
++        None => (name, ""),
++    };
++    if base == "rectangle.portrait" {
++        let path = part(&format!("rectangle{fill}"), 0.0, 0.0, 1.0)?;
++        // A quarter turn around the middle of the square.
++        let turn = |p: Point| Point::new(at.x + (p.y - at.y), at.y + s - (p.x - at.x));
++        return Some(path.into_iter().map(|e| moved(e, turn)).collect());
++    }
++    if let Some(inner) = base.strip_suffix(".viewfinder") {
++        let mut path = corners(at, s, if bold { 0.095 } else { 0.065 });
++        path.extend(part(&format!("{inner}{fill}"), 0.25, 0.25, 0.5)?);
++        return Some(path);
++    }
++    if let Some(inner) = base.strip_suffix(".app.dashed") {
++        let mut path = part("square.dashed", 0.0, 0.0, 1.0)?;
++        path.extend(part(inner, 0.24, 0.24, 0.52)?);
++        return Some(path);
++    }
++    if let Some(inner) = base.strip_suffix(".octagon").filter(|_| fill == ".fill") {
++        let around = part("octagon.fill", 0.0, 0.0, 1.0)?;
++        let mark = part(inner, 0.24, 0.24, 0.52)?;
++        return Some(combine(&around, &mark, Boolean::Subtracting));
++    }
++    if let Some(inner) = base.strip_suffix(".slash") {
++        let path = part(&format!("{inner}{fill}"), 0.0, 0.0, 1.0)?;
++        let width = if bold { 0.095 } else { 0.065 };
++        let line = |from: f32, to: f32| {
++            // A bar from the top leading to the bottom trailing corner; `from` and `to` are
++            // its sides, measured across it.
++            let (a, b) = (0.13, 0.87);
++            let p = |t: f32, side: f32| {
++                let o = side * std::f32::consts::FRAC_1_SQRT_2;
++                Point::new(at.x + (t + o) * s, at.y + (t - o) * s)
++            };
++            vec![
++                PathEl::MoveTo(p(a, from)),
++                PathEl::LineTo(p(b, from)),
++                PathEl::LineTo(p(b, to)),
++                PathEl::LineTo(p(a, to)),
++                PathEl::Close,
++            ]
++        };
++        let gap = line(-width / 2.0, width * 1.6);
++        let mut path = combine(&path, &gap, Boolean::Subtracting);
++        path.extend(line(-width / 2.0, width / 2.0));
++        return Some(path);
++    }
++    let (inner, badge) = base.split_once(".badge.").or_else(|| {
++        let (inner, _) = base.split_once(".trianglebadge.")?;
++        Some((inner, "trianglebadge"))
++    })?;
++    // `x.fill.badge.y` fills x, `x.badge.y.fill` too.
++    let path = part(&format!("{inner}{fill}"), 0.0, 0.0, 0.92)?;
++    let mark = match badge {
++        "trianglebadge" => "exclamationmark.triangle.fill".to_owned(),
++        "clock" | "gearshape" => format!("{badge}.fill"),
++        "wifi" => badge.to_owned(),
++        "person.crop" => "person.crop.circle.fill".to_owned(),
++        _ => format!("{badge}.circle.fill"),
++    };
++    // Its corner, as on iOS: folders wear it on top, a few others at the leading edge.
++    let first = inner.split('.').next().unwrap_or(inner);
++    let (x, y) = match first {
++        "folder" => (0.86, 0.26),
++        "doc" | "externaldrive" => (0.18, 0.80),
++        "rectangle" => (0.20, 0.76),
++        "person" if inner.contains("circle") => (0.18, 0.76),
++        _ => (0.84, 0.78),
++    };
++    let size = 0.46;
++    let gap = circle(Point::new(at.x + x * s, at.y + y * s), 0.235 * s);
++    let mut path = combine(&path, &gap, Boolean::Subtracting);
++    path.extend(part(&mark, x - size / 2.0, y - size / 2.0, size)?);
++    Some(path)
++}
++
++/// The four corners of a viewfinder, `w` thick.
++fn corners(at: Point, s: f32, w: f32) -> Vec<PathEl> {
++    let (near, arm, r) = (0.1, 0.3, 0.17);
++    let k = 0.447_715; // of the radius, from the corner to a control point
++    let i = near + w;
++    let q = r - w;
++    let mut out = Vec::new();
++    for (fx, fy) in [(false, false), (true, false), (true, true), (false, true)] {
++        let p = |x: f32, y: f32| {
++            let x = if fx { 1.0 - x } else { x };
++            let y = if fy { 1.0 - y } else { y };
++            Point::new(at.x + x * s, at.y + y * s)
++        };
++        out.extend([
++            PathEl::MoveTo(p(near, near + arm)),
++            PathEl::LineTo(p(near, near + r)),
++            PathEl::CurveTo(
++                p(near, near + r * k),
++                p(near + r * k, near),
++                p(near + r, near),
++            ),
++            PathEl::LineTo(p(near + arm, near)),
++            PathEl::LineTo(p(near + arm, i)),
++            PathEl::LineTo(p(near + r, i)),
++            PathEl::CurveTo(p(i + q * k, i), p(i, i + q * k), p(i, near + r)),
++            PathEl::LineTo(p(i, near + arm)),
++            PathEl::Close,
++        ]);
++    }
++    out
++}
++
++fn moved(e: PathEl, f: impl Fn(Point) -> Point) -> PathEl {
++    match e {
++        PathEl::MoveTo(p) => PathEl::MoveTo(f(p)),
++        PathEl::LineTo(p) => PathEl::LineTo(f(p)),
++        PathEl::QuadTo(a, p) => PathEl::QuadTo(f(a), f(p)),
++        PathEl::CurveTo(a, b, p) => PathEl::CurveTo(f(a), f(b), f(p)),
++        PathEl::Close => PathEl::Close,
++    }
++}
++
++fn circle(c: Point, r: f32) -> Vec<PathEl> {
++    let k = r * 0.552_285;
++    let p = |x: f32, y: f32| Point::new(c.x + x, c.y + y);
++    vec![
++        PathEl::MoveTo(p(r, 0.0)),
++        PathEl::CurveTo(p(r, k), p(k, r), p(0.0, r)),
++        PathEl::CurveTo(p(-k, r), p(-r, k), p(-r, 0.0)),
++        PathEl::CurveTo(p(-r, -k), p(-k, -r), p(0.0, -r)),
++        PathEl::CurveTo(p(k, -r), p(r, -k), p(r, 0.0)),
++        PathEl::Close,
++    ]
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn puts_names_together() {
++        let at = Point::new(0.0, 0.0);
++        for name in [
++            "bolt.badge.clock",
++            "photo.slash",
++            "text.viewfinder",
++            "key.viewfinder",
++            "questionmark.app.dashed",
++            "xmark.octagon.fill",
++            "rectangle.portrait.slash",
++            "square.stack.3d.up.trianglebadge.exclamationmark",
++            "folder.badge.gearshape",
++            "person.2.badge.plus",
++            "flashlight.off.fill",
++            "wifi.slash",
++        ] {
++            assert!(art(name, false, at, 24.0).is_some(), "{name}");
++        }
++        assert!(art("heart", false, at, 24.0).is_none());
++        assert!(art("nothing.like.this", false, at, 24.0).is_none());
++    }
++}

@@ -45,6 +45,8 @@ export function createCamera({ stage, pictures, settings, prepare, told }) {
           continue;
         }
         first ||= Date.now();
+        // The pictures inside the screen are still on their way.
+        if (doc.documentElement.dataset.pictures && Date.now() - first < 8000) continue;
         if (Date.now() - first < (row.app === 'PGMaps' ? 1500 : 450)) continue;
         if (row.steps?.length) {
           const { problem } = await replay(frame, row.steps, { quick: true });

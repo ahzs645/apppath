@@ -10,7 +10,7 @@ TCGer's Swift screens drawn from their source, without compiling them. Open **TC
 
 [TCGer.swift](instant/previews/TCGer.swift) has the 27 sample screens. Each is a normal `#Preview` that loads TCGer's own sample data. Add one there and it appears in the list after the next build. A page can also open any view of any file: `lab/instant/?file=Views/SettingsView.swift`.
 
-Five small [patches](instant/patches) go on top of SwiftPeek. They let it run in a page, add the iPhone Duo and let a screen load its data again if an edit lost it. Another fixes a price that showed as "(Function)", a five-tab bar that was wider than the phone, and the value of a picker, which was grey and now has the app's colour. A sample screen gets that colour from [TCGer.swift](instant/previews/TCGer.swift), as it opens without the app around it. The last one is [compared with iOS](#compared-with-ios).
+Eight [patches](instant/patches) go on top of SwiftPeek. They let it run in a page, show pictures, add the iPhone Duo and let a screen load its data again if an edit lost it. Another fixes a price that showed as "(Function)", a five-tab bar that was wider than the phone, and the value of a picker, which was grey and now has the app's colour. A sample screen gets that colour from [TCGer.swift](instant/previews/TCGer.swift), as it opens without the app around it. The other three make spacing, lists, bars and symbols [more like iOS](#compared-with-ios).
 
 ## Where the Swift comes from
 
@@ -21,12 +21,21 @@ The page [reads TCGer's files](instant/page/source.js) from [its own repository]
 
 TCGer has no release yet, so today it is always the tested commit. The first visit reads 229 files, which took about 5 seconds here. The browser keeps them for the next visit. Without a connection on the first visit, the page says that it could not load the source. Hot reload uses the files on your computer and doesn't ask GitHub.
 
+## Pictures
+
+The engine cannot load anything. It names each picture that it lacks, and [the page](instant/page/pictures.js) brings it and draws the screen again. What you typed or opened stays.
+
+- **The app's own pictures**, such as TCGer's card backs, come from the same commit as the source, or from your computer with hot reload. All of them together are 12 MB, so the page reads only those that a screen shows.
+- **Pictures from the web**, with `AsyncImage` or a view of the app that works like it, come from the address in the app. The page asks that server without cookies and without the address of this site. Only `https` addresses load.
+- **A server can say no.** Pokémon cards from `images.pokemontcg.io` and `assets.tcgdex.net` load. `images.ygoprodeck.com` lets no other site read its pictures, so the app's placeholder stays.
+- [Comparing two versions](COMPARE.md) shows placeholders on both sides, so that a slow connection is not a difference.
+
 ## What it does not do
 
 - **No animations.** Each change jumps to its final state.
-- **Grey boxes** stand in for web views, maps and UIKit views. Pack opening is mostly one. Card pictures are empty, because they come from a server.
+- **Grey boxes** stand in for web views, maps and UIKit views. Pack opening is mostly one.
 - **Wishlists shows an empty list.** The interpreter cannot follow that screen's data.
-- **Text and symbols are close, not equal.** Apple's fonts and SF Symbols cannot be shipped, so it uses open ones.
+- **Text and symbols are close, not equal.** Apple's fonts and SF Symbols cannot be shipped, so it uses open ones. A symbol that the engine does not know is a plain square.
 - It covers TCGer only. PGMaps is a React Native app, whose hot reload is exact already.
 - A Swift error that only the compiler can find is not reported. Syntax errors are, with the line, and the last good screen stays.
 
@@ -43,7 +52,14 @@ On December 31, 2026 three open-source apps ran in the iOS 27.2 Simulator and in
 
 In a calendar that was not used to find these numbers, three rows ended 11 points too low before and end within a point now. Of TCGer's 27 sample screens, only the "+2" tile of a binder changed.
 
-Still different from iOS: pictures from the asset catalog are blank, because the page passes on only text files. Pictures from the web never load. The start of a separator set with `alignmentGuide`, the last line of a plain list, the filled **Done** button of a bar and the names of a few symbols are missing or differ.
+Later that day a small app with 18 test screens was measured in light and dark, and [two](instant/patches/theme-27.patch) [more](instant/patches/symbols.patch) patches follow it:
+
+- **Lists.** The lines have the place, width and colour of iOS 27, also with `alignmentGuide`, `listRowSeparatorTint` and hidden lines. A plain list has its first and last line. Rows in a card start 20 points inside it.
+- **Bars.** Buttons on one side share a glass capsule, and `ToolbarSpacer` parts them. The button that confirms is a filled circle. Symbols are larger.
+- **Symbols.** Names with a badge, a slash or a viewfinder are put together from open icons. Four names that TCGer uses do not exist in iOS 27.2, where nothing shows. Nothing shows here either: `heart.badge.plus`, `photo.badge.minus`, `rectangle.stack.badge.questionmark` and `coloncurrencysign.arrow.trianglehead.2.clockwise.rotate.90`.
+- **Pictures.** `scaledToFit` keeps the shape of a picture. It made every one square.
+
+Still different from iOS: the title behind a crowded bar, a large title while you search, and buttons in the bar at the bottom.
 
 ## Why not a compiler in the page
 

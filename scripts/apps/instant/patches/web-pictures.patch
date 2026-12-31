@@ -1,0 +1,263 @@
+diff --git a/crates/interp/src/geometry.rs b/crates/interp/src/geometry.rs
+index 8bc3c00..cf2a13a 100644
+--- a/crates/interp/src/geometry.rs
++++ b/crates/interp/src/geometry.rs
+@@ -355,8 +355,9 @@ pub fn member(n: &NativeValue, name: &str) -> Option<Value> {
+                 _ => None,
+             }
+         }
+-        // `AsyncImage` never loads (offline): its phase is always `.empty`.
++        // Only the page around the engine brings pictures: without it, it is `.empty`.
+         "AsyncImagePhase" => match name {
++            "image" if &*n.member == "success" => n.args.first().map(|(_, image)| image.clone()),
+             "image" | "error" => Some(Value::Nil),
+             _ => None,
+         },
+diff --git a/crates/interp/src/lib.rs b/crates/interp/src/lib.rs
+index 3224b24..0739cc8 100644
+--- a/crates/interp/src/lib.rs
++++ b/crates/interp/src/lib.rs
+@@ -76,6 +76,7 @@ pub use crate::interp::{
+ pub use crate::port::same_shape;
+ pub use crate::program::{FileId, Program, warm_up};
+ pub use crate::value::Value;
++pub use crate::url::web_address;
+ 
+ use crate::interp::{Ctx, Flow, R};
+ 
+diff --git a/crates/interp/src/pattern.rs b/crates/interp/src/pattern.rs
+index 60c09cb..6899e00 100644
+--- a/crates/interp/src/pattern.rs
++++ b/crates/interp/src/pattern.rs
+@@ -148,9 +148,15 @@ impl Interp {
+                     _ => Ok(true),
+                 }
+             }
+-            Value::Native(n) if n.recv.is_none() && args.is_none() && &*n.member == name_str => {
+-                Ok(true)
+-            }
++            Value::Native(n) if n.recv.is_none() && &*n.member == name_str => match args {
++                // `case .success(let image):` of an `AsyncImagePhase`.
++                Some(args) if args.len() == n.args.len() => {
++                    let payload: Vec<Value> = n.args.iter().map(|(_, x)| x.clone()).collect();
++                    self.match_elems(args, &payload, ctx, bind)
++                }
++                Some(_) => Ok(false),
++                None => Ok(true),
++            },
+             _ => {
+                 // A static member compared with `==` (`case .zero:` for a struct, `Color.red`).
+                 let exp = crate::ops::ty_of_value(v);
+diff --git a/crates/interp/src/program.rs b/crates/interp/src/program.rs
+index 4e4ab3d..2579b7c 100644
+--- a/crates/interp/src/program.rs
++++ b/crates/interp/src/program.rs
+@@ -157,6 +157,22 @@ pub struct StoredProp {
+     pub span: Span,
+ }
+ 
++impl StoredProp {
++    /// `(AsyncImagePhase) -> Content`: how a project's own `AsyncImage` is given its look.
++    #[must_use]
++    pub fn takes_image_phase(&self) -> bool {
++        fn takes(ty: &Ty) -> bool {
++            match ty {
++                Ty::Optional(t) => takes(t),
++                Ty::Func { params, .. } => (params.iter())
++                    .any(|t| matches!(t, Ty::Named { name, .. } if name == "AsyncImagePhase")),
++                _ => false,
++            }
++        }
++        [&self.written, &self.ty].into_iter().flatten().any(takes)
++    }
++}
++
+ /// A function or method.
+ #[derive(Debug)]
+ pub struct FuncDef {
+diff --git a/crates/interp/src/url.rs b/crates/interp/src/url.rs
+index 62d49b8..01fc627 100644
+--- a/crates/interp/src/url.rs
++++ b/crates/interp/src/url.rs
+@@ -48,6 +48,17 @@ fn make(text: &str) -> Value {
+     )
+ }
+ 
++/// The text of a `URL` value on the web.
++#[must_use]
++pub fn web_address(v: &Value) -> Option<String> {
++    match v {
++        Value::Native(n) if &*n.ty == "URL" => {
++            Some(absolute(n)).filter(|t| t.starts_with("https://") || t.starts_with("http://"))
++        }
++        _ => None,
++    }
++}
++
+ /// The text of a `URL` value.
+ pub(crate) fn absolute(n: &NativeValue) -> String {
+     let text = |name: &str| match n.arg(name) {
+diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
+index f6645c1..9a78eb4 100644
+--- a/crates/layout/src/lib.rs
++++ b/crates/layout/src/lib.rs
+@@ -1101,7 +1101,17 @@ impl<'a> Engine<'a> {
+                 );
+                 self.m.measure(id, p)
+             }
+-            Kind::Flexible => p.or(Size::new(DEFAULT_FLEXIBLE_SIZE, DEFAULT_FLEXIBLE_SIZE)),
++            // A resizable picture still has its own size when it is asked for one.
++            Kind::Flexible => {
++                let mut own = Size::ZERO;
++                if p.width.is_none() || p.height.is_none() {
++                    own = self.m.measure(id, Proposal::UNSPECIFIED);
++                }
++                if own.width <= 0.0 || own.height <= 0.0 {
++                    own = Size::new(DEFAULT_FLEXIBLE_SIZE, DEFAULT_FLEXIBLE_SIZE);
++                }
++                p.or(own)
++            }
+             Kind::Square => {
+                 let s = p.or(Size::new(DEFAULT_FLEXIBLE_SIZE, DEFAULT_FLEXIBLE_SIZE));
+                 let side = s.width.min(s.height);
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index b7f5856..f42b082 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -1292,6 +1292,9 @@ impl<'a> Builder<'a> {
+             );
+             return vec![self.placeholder(&format!("Recursive {name}"), env, path)];
+         }
++        if let Some(kids) = self.own_async_image(&v, env, path) {
++            return kids;
++        }
+         let created = v.clone();
+         let v = self.bind_state(v, path);
+         let body = self.interp.view_body(&v);
+@@ -2218,6 +2221,9 @@ impl<'a> Builder<'a> {
+                         && matches!(node.draw, Draw::Image { .. } | Draw::Symbol { .. })
+                     {
+                         node.layout = Kind::Flexible;
++                        if matches!(node.draw, Draw::Symbol { .. }) {
++                            node.intrinsic = None;
++                        }
+                         node.props.push(("resizable".to_owned(), "true".to_owned()));
+                     }
+                 }
+diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
+index cc062a1..02be957 100644
+--- a/crates/runtime/src/views.rs
++++ b/crates/runtime/src/views.rs
+@@ -16,6 +16,19 @@ use crate::preferences::{Deferred, Wait};
+ use crate::style::{self, number};
+ use crate::tree::{Draw, Fill, ImageDraw, NodeId, ShapeKind, ViewNode, num};
+ 
++/// `Image(name)`, with the `scale` that an `AsyncImage` can have.
++fn picture_of(name: &str, scale: Option<&Value>) -> Value {
++    let mut args = vec![(Rc::from("name"), Value::Str(name.into()))];
++    args.extend(scale.map(|s| (Rc::from("pixelsPerPoint"), s.clone())));
++    Value::native("Image", "init", None, args)
++}
++
++/// `AsyncImagePhase.success(Image(name))`.
++fn loaded(name: &str, scale: Option<&Value>) -> Value {
++    let args = vec![(Rc::from("_0"), picture_of(name, scale))];
++    Value::native("AsyncImagePhase", "success", None, args)
++}
++
+ impl Builder<'_> {
+     /// A registry value in view position.
+     pub(crate) fn native_view(
+@@ -366,17 +379,72 @@ impl Builder<'_> {
+         }
+     }
+ 
+-    /// `AsyncImage`: SwiftPeek never loads from the network (deterministic, offline), so the
+-    /// image shows its placeholder: the `placeholder` closure, the content closure called with
+-    /// `AsyncImagePhase.empty`, or a gray fill that takes the proposed size.
+-    fn async_image(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++    /// The name of the asset that holds the picture at `url`, when the page around the engine
++    /// has brought it. The engine loads nothing itself: it says what is missing, with the name
++    /// that it will look for.
++    fn web_picture(&mut self, url: &Value, env: &Env) -> Option<String> {
++        let address = swiftpeek_interp::web_address(url)?;
++        // FNV-1a: the same name each time, without what a file name cannot have.
++        let hash = address.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
++            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
++        });
++        let name = format!("web-{hash:016x}");
++        let dark = env.scheme == style::Scheme::Dark;
++        if matches!(self.assets.image(&name, dark), Ok(Some(_))) {
++            return Some(name);
++        }
+         self.diag(
+-            "view.async-image",
++            "view.web-picture",
+             Severity::Info,
+             Category::Asset,
+-            "`AsyncImage` does not load from the network in SwiftPeek; it shows its placeholder."
+-                .to_owned(),
++            format!("{name} {address}"),
+         );
++        None
++    }
++
++    /// The project's own `AsyncImage` (`CachedAsyncImage(url:) { phase in … }`): a view that
++    /// keeps an address and a closure that takes an `AsyncImagePhase`. Its loader cannot reach
++    /// the web here, so a picture that the page brought goes to the closure itself.
++    pub(crate) fn own_async_image(
++        &mut self,
++        v: &Value,
++        env: &Env,
++        path: &str,
++    ) -> Option<Vec<NodeId>> {
++        let Value::Struct(s) = v else { return None };
++        let place = (s.ty.stored.iter()).position(|p| p.takes_image_phase())?;
++        let content = s.fields.get(place)?.clone();
++        let url = (s.fields.iter())
++            .find(|f| swiftpeek_interp::web_address(f).is_some())?
++            .clone();
++        let name = self.web_picture(&url, env)?;
++        let view = self.interp.call_closure(&content, vec![loaded(&name, None)]);
++        Some(self.build(&view, env, path))
++    }
++
++    /// `AsyncImage`: SwiftPeek never loads from the network (deterministic, offline), so the
++    /// image shows its placeholder unless the page brought the picture: the `placeholder` closure, the content closure called with
++    /// `AsyncImagePhase.empty`, or a gray fill that takes the proposed size.
++    fn async_image(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++        if let Some(url) = n.arg("url").cloned()
++            && let Some(name) = self.web_picture(&url, env)
++        {
++            let picture = loaded(&name, n.arg("scale"));
++            let image = picture_of(&name, n.arg("scale"));
++            let kids = match n.arg("content").cloned() {
++                Some(c) => {
++                    let given = if n.arg("placeholder").is_some() {
++                        image
++                    } else {
++                        picture
++                    };
++                    let v = self.interp.call_closure(&c, vec![given]);
++                    self.build(&v, env, &format!("{p}/loaded"))
++                }
++                None => self.build(&image, env, &format!("{p}/loaded")),
++            };
++            return self.container(p, "AsyncImage", Kind::Passthrough, kids);
++        }
+         let content = if let Some(ph) = n.arg("placeholder").cloned() {
+             Some(self.build_arg(&ph, env, &format!("{p}/placeholder")))
+         } else if let Some(c) = n.arg("content").cloned() {
+@@ -571,7 +639,11 @@ impl Builder<'_> {
+         let dark = env.scheme == style::Scheme::Dark;
+         match self.assets.image(&name, dark) {
+             Ok(Some(asset)) => {
+-                let (w, h) = asset.picture.size();
++                let (mut w, mut h) = asset.picture.size();
++                let scale = n.arg("pixelsPerPoint").and_then(style::number);
++                if let Some(scale) = scale.filter(|s| *s > 0.0) {
++                    (w, h) = (w / scale, h / scale);
++                }
+                 let tint = asset.template.then(|| env.foreground_fill());
+                 let draw = match asset.picture {
+                     crate::assets::Picture::Raster(image, _) => ImageDraw::Raster {

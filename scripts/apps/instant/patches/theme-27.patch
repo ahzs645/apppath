@@ -1,0 +1,922 @@
+diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
+index 8d152a6..8ed5ef2 100644
+--- a/crates/api/src/swiftui.swiftinterface
++++ b/crates/api/src/swiftui.swiftinterface
+@@ -391,6 +391,7 @@ struct HorizontalAlignment: Hashable {
+     static var center: HorizontalAlignment
+     static var trailing: HorizontalAlignment
+     static var listRowSeparatorLeading: HorizontalAlignment
++    static var listRowSeparatorTrailing: HorizontalAlignment
+ }
+ 
+ struct VerticalAlignment: Hashable {
+diff --git a/crates/interp/src/stdlib.rs b/crates/interp/src/stdlib.rs
+index a08ab58..8fd4a9d 100644
+--- a/crates/interp/src/stdlib.rs
++++ b/crates/interp/src/stdlib.rs
+@@ -2773,6 +2773,17 @@ pub(crate) fn subscript(
+ ) -> R<Value> {
+     let file = ctx.file;
+     match (recv, index) {
++        // `d[.trailing]` in an `alignmentGuide`.
++        (Value::Native(n), Value::Native(g)) if &*n.ty == "ViewDimensions" => {
++            let (w, h) = crate::geometry::size_of(recv).unwrap_or((0.0, 0.0));
++            Ok(Value::Double(match (&*g.ty, &*g.member) {
++                ("VerticalAlignment", "center") => h / 2.0,
++                (_, "center") => w / 2.0,
++                (_, "trailing" | "listRowSeparatorTrailing") => w,
++                (_, "bottom" | "firstTextBaseline" | "lastTextBaseline") => h,
++                _ => 0.0,
++            }))
++        }
+         // `subview[Key.self]` in a custom `Layout`: the `.layoutValue` of that subview.
+         (Value::Native(n), key) if &*n.ty == "LayoutSubview" => {
+             let name = interp.type_name_of(key);
+diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
+index 89c9755..f6645c1 100644
+--- a/crates/layout/src/lib.rs
++++ b/crates/layout/src/lib.rs
+@@ -47,6 +47,18 @@ pub const UNDER_TEXT_SPACING: f32 = 0.607;
+ /// 17 pt, 12 pt above 34 pt).
+ pub const ABOVE_TEXT_SPACING: (f32, f32) = (1.4, 0.312);
+ 
++/// Where a row says that its separator starts or ends: `at` points, and `widths` times the
++/// width of `view`, from the leading edge of `view`.
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub struct RowGuide {
++    /// The view with the guide.
++    pub view: NodeId,
++    /// The fixed part.
++    pub at: f32,
++    /// The part that grows with the view.
++    pub widths: f32,
++}
++
+ /// What the edge of a view looks like to its neighbour in a `VStack`.
+ #[derive(Debug, Clone, Copy, PartialEq)]
+ pub enum EdgeLook {
+@@ -139,6 +151,10 @@ pub enum Kind {
+         leading: f32,
+         /// Between the end of the line and the edge.
+         trailing: f32,
++        /// The line is along the top edge.
++        top: bool,
++        /// `.alignmentGuide(.listRowSeparatorLeading)` and `Trailing` of a view in the row.
++        guides: [Option<RowGuide>; 2],
+     },
+     /// The padding of a list row, like SwiftUI's spacing preferences: `insets` on every edge,
+     /// and at least `text` between the top / bottom edge and the nearest text inside (a body
+@@ -961,6 +977,27 @@ impl<'a> Engine<'a> {
+         })
+     }
+ 
++    /// Where `target` starts inside `id`, and how wide it is.
++    fn span_of(
++        &mut self,
++        id: NodeId,
++        target: NodeId,
++        p: Proposal,
++        depth: usize,
++    ) -> Option<(f32, f32)> {
++        if id == target {
++            return Some((0.0, self.size(id, p, depth).width));
++        }
++        if depth > MAX_DEPTH || self.node(id)?.children.is_empty() {
++            return None;
++        }
++        let (_, places) = self.arrange(id, p, depth);
++        places.into_iter().find_map(|(c, origin, cp)| {
++            let (x, width) = self.span_of(c, target, cp, depth + 1)?;
++            Some((origin.x + x, width))
++        })
++    }
++
+     /// The looks at the bottom (else the top) edge of `id`: side padding, a width, a background
+     /// and a row keep the ones inside; padding on that edge or a fixed height hides them.
+     fn edge_looks(&mut self, id: NodeId, bottom: bool, depth: usize, out: &mut Vec<EdgeLook>) {
+@@ -1180,6 +1217,8 @@ impl<'a> Engine<'a> {
+                 text,
+                 leading,
+                 trailing,
++                top,
++                guides,
+             } => {
+                 let Some(&row) = children.first() else {
+                     return (Size::ZERO, Vec::new());
+@@ -1187,13 +1226,21 @@ impl<'a> Engine<'a> {
+                 let size = self.size(row, p, d);
+                 let mut places = vec![(row, Point::new(0.0, 0.0), p)];
+                 if let Some(&line) = children.get(1) {
+-                    let from = text
+-                        .and_then(|t| self.leading_of(row, t, p, d))
++                    let mut at = |guide: Option<RowGuide>| {
++                        let g = guide?;
++                        let (x, width) = self.span_of(row, g.view, p, d)?;
++                        Some(x + g.at + g.widths * width)
++                    };
++                    let (start, end) = (at(guides[0]), at(guides[1]));
++                    let from = start
++                        .or_else(|| text.and_then(|t| self.leading_of(row, t, p, d)))
+                         .unwrap_or(leading);
+-                    let width = finite(size.width - from - trailing);
++                    let to = end.unwrap_or(size.width - trailing);
++                    let width = finite((to - from).max(0.0));
+                     let lp = Proposal::new(Some(width), None);
+                     let h = self.size(line, lp, d).height;
+-                    places.push((line, Point::new(from, size.height - h), lp));
++                    let y = if top { 0.0 } else { size.height - h };
++                    places.push((line, Point::new(from, y), lp));
+                 }
+                 (size, places)
+             }
+diff --git a/crates/layout/src/tests.rs b/crates/layout/src/tests.rs
+index d41b109..46a6f00 100644
+--- a/crates/layout/src/tests.rs
++++ b/crates/layout/src/tests.rs
+@@ -1021,6 +1021,8 @@ fn a_separator_is_one_pixel_thick_wherever_its_row_ends() {
+             text: None,
+             leading: 10.0,
+             trailing: 0.0,
++            top: false,
++            guides: [None, None],
+         };
+         let lined = b.node(kind, &[row, line]);
+         let f = b.run(lined);
+diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
+index 395eb14..71bedd3 100644
+--- a/crates/runtime/src/bars.rs
++++ b/crates/runtime/src/bars.rs
+@@ -554,10 +554,17 @@ impl Builder<'_> {
+         if let Some(back) = back {
+             leading.push(self.back_button(back, env, p));
+         }
+-        if b.glass.is_some() && bar_env.tint.is_none() {
++        if b.glass.is_some() {
++            bar_env.bar_accent = Some(env.accent());
++            // Measured in the iOS 27.2 Simulator: every item is medium, an icon large.
++            bar_env.font.weight = Some(500.0);
++            bar_env.image_scale = 1.3;
+             // iOS 26 draws bar items in the label color on their glass.
+-            bar_env.tint = Some(env.color("label"));
++            bar_env.tint = bar_env.tint.or(Some(env.color("label")));
+         }
++        // Items next to each other share one glass, a filled one has its own (iOS 27).
++        let mut shared: [Vec<NodeId>; 2] = [Vec::new(), Vec::new()];
++        let shared_path = |side: usize| format!("{p}/bar/glassGroup{side}");
+         for it in items {
+             let mut e = bar_env.clone();
+             e.bar_side = match it.placement.as_str() {
+@@ -567,14 +574,42 @@ impl Builder<'_> {
+                 "principal" => BarSide::Middle,
+                 _ => BarSide::Trailing,
+             };
+-            if it.placement == "confirmationAction" {
++            if matches!(it.content, Value::Nil) {
++                if let Some(g) = b.glass {
++                    let side = usize::from(e.bar_side != BarSide::Leading);
++                    let before = std::mem::take(&mut shared[side]);
++                    if !before.is_empty() {
++                        let on = self.glass_nav_group(before, g, &e, &it.path);
++                        [&mut leading, &mut trailing][side].push(on);
++                    }
++                }
++                continue;
++            }
++            if it.placement == "confirmationAction" && b.glass.is_none() {
+                 e.font.weight = Some(600.0);
+             }
+             let mut kids = self.build_arg(&it.content, &e, &it.path);
+             if let Some(g) = b.glass {
+-                // iOS 26: the views of one group share a capsule.
+-                let path = format!("{}/glassGroup", it.path);
+-                kids = vec![self.glass_bar_group(kids, g.item_height, g.item_inset, &e, &path)];
++                if it.placement == "principal" {
++                    let path = format!("{}/glassGroup", it.path);
++                    kids = vec![self.glass_bar_group(kids, g.item_height, g.item_inset, &e, &path)];
++                } else {
++                    let side = usize::from(e.bar_side != BarSide::Leading);
++                    let confirms = it.placement == "confirmationAction";
++                    let mut done = Vec::new();
++                    for kid in kids {
++                        if !self.fills_glass(kid, confirms) {
++                            shared[side].push(kid);
++                            continue;
++                        }
++                        let before = std::mem::take(&mut shared[side]);
++                        if !before.is_empty() {
++                            done.push(self.glass_nav_group(before, g, &e, &shared_path(side)));
++                        }
++                        done.push(self.filled_bar_item(kid, g.item_height, g.item_inset, &e));
++                    }
++                    kids = done;
++                }
+             }
+             match it.placement.as_str() {
+                 "topBarLeading" | "navigationBarLeading" | "cancellationAction" | "navigation" => {
+@@ -584,6 +619,15 @@ impl Builder<'_> {
+                 _ => trailing.extend(kids),
+             }
+         }
++        if let Some(g) = b.glass {
++            for (side, out) in [&mut leading, &mut trailing].into_iter().enumerate() {
++                let rest = std::mem::take(&mut shared[side]);
++                if !rest.is_empty() {
++                    let path = format!("{}/last", shared_path(side));
++                    out.push(self.glass_nav_group(rest, g, &bar_env, &path));
++                }
++            }
++        }
+         let leading = self.hstack(
+             &format!("{p}/bar/leading"),
+             leading,
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index e382d30..b7f5856 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -208,7 +208,12 @@ pub(crate) enum LabelStyle {
+ pub(crate) struct RowOpts {
+     pub(crate) background: Option<Fill>,
+     pub(crate) insets: Option<Insets>,
+-    pub(crate) separator_hidden: bool,
++    /// The line above and the one below are hidden.
++    pub(crate) separator_hidden: (bool, bool),
++    /// The colors of the line above and the one below.
++    pub(crate) separator_tint: (Option<Color>, Option<Color>),
++    /// Where the lines start and end.
++    pub(crate) separator_guides: [Option<swiftpeek_layout::RowGuide>; 2],
+     pub(crate) badge: Option<String>,
+ }
+ 
+@@ -220,6 +225,15 @@ pub(crate) struct ToolbarEntry {
+     pub(crate) path: String,
+ }
+ 
++/// The top and the bottom edge of a `VerticalEdge.Set`, both without one.
++fn vertical_edges(v: Option<&Value>) -> (bool, bool) {
++    match member_name(v).as_deref() {
++        Some("top") => (true, false),
++        Some("bottom") => (false, true),
++        _ => (true, true),
++    }
++}
++
+ /// The environment flowing down the tree.
+ #[derive(Debug, Clone)]
+ pub(crate) struct Env {
+@@ -258,6 +272,8 @@ pub(crate) struct Env {
+     pub(crate) button_style: ButtonStyle,
+     pub(crate) button_border: ButtonBorder,
+     pub(crate) image_scale: f32,
++    /// The accent of the app inside a bar, whose own tint is the label color.
++    pub(crate) bar_accent: Option<Color>,
+     pub(crate) in_list: bool,
+     /// The place of the section a list is building through other views.
+     pub(crate) section: Option<crate::list::SectionPlace>,
+@@ -359,6 +375,7 @@ impl Env {
+             button_style: ButtonStyle::Automatic,
+             button_border: ButtonBorder::Automatic,
+             image_scale: 1.0,
++            bar_accent: None,
+             in_list: false,
+             section: None,
+             list_style: ListStyle::InsetGrouped,
+@@ -1449,7 +1466,16 @@ impl<'a> Builder<'a> {
+                     Some(s) if name.ends_with(".fill") => s.clone(),
+                     _ => env.foreground_fill(),
+                 }),
+-                weight: spec.weight,
++                // The open marks are thinner than Apple's at the same weight.
++                weight: if env.bar_accent.is_some()
++                    && ["plus", "minus", "xmark", "checkmark", "ellipsis", "chevron"]
++                        .contains(&name.split('.').next().unwrap_or(name))
++                    && !name.contains("circle")
++                {
++                    spec.weight.max(600.0)
++                } else {
++                    spec.weight
++                },
+                 baseline,
+             },
+         );
+@@ -1855,8 +1881,24 @@ impl<'a> Builder<'a> {
+                 true
+             }
+             "listRowSeparator" => {
+-                self.row.separator_hidden |=
+-                    member_name(first.as_ref()).as_deref() == Some("hidden");
++                if member_name(first.as_ref()).as_deref() == Some("hidden") {
++                    let (top, bottom) = vertical_edges(n.arg("edges"));
++                    self.row.separator_hidden.0 |= top;
++                    self.row.separator_hidden.1 |= bottom;
++                }
++                true
++            }
++            "listRowSeparatorTint" => {
++                if let Some(c) = first.as_ref().and_then(|v| self.color_of(v, env)) {
++                    let (top, bottom) = vertical_edges(n.arg("edges"));
++                    let tint = &mut self.row.separator_tint;
++                    if top {
++                        tint.0 = Some(c);
++                    }
++                    if bottom {
++                        tint.1 = Some(c);
++                    }
++                }
+                 true
+             }
+             "badge" => {
+@@ -2882,6 +2924,7 @@ impl<'a> Builder<'a> {
+                 self.wrap(k, &name, Kind::AspectRatio { ratio, fill }, Draw::None)
+             }
+             "background" | "overlay" => self.decoration(n, member, k, env, path),
++            "alignmentGuide" if self.separator_guide(n, k) => k,
+             "rotationEffect"
+             | "rotation3DEffect"
+             | "transformEffect"
+@@ -3106,7 +3149,13 @@ impl<'a> Builder<'a> {
+                         None => continue,
+                     }
+                 }
+-                Value::Native(t) if &*t.ty == "ToolbarSpacer" => continue,
++                // It splits the glass that the items around it share. Nil stands for it.
++                Value::Native(t) if &*t.ty == "ToolbarSpacer" => {
++                    match member_name(t.arg("placement")) {
++                        Some(placement) if placement != "bottomBar" => (placement, Value::Nil),
++                        _ => continue,
++                    }
++                }
+                 // A bare view in a toolbar builder is a trailing item.
+                 other => ("automatic".to_owned(), other.clone()),
+             };
+@@ -3295,6 +3344,42 @@ impl<'a> Builder<'a> {
+         }
+     }
+ 
++    /// `.alignmentGuide(.listRowSeparatorLeading) { … }` on `k`: where the row's line starts,
++    /// or ends. The closure runs for two widths, which is enough for what is linear in it.
++    fn separator_guide(&mut self, n: &NativeValue, k: NodeId) -> bool {
++        let end = match n.args.first().and_then(|(_, g)| member_name(Some(g))).as_deref() {
++            Some("listRowSeparatorLeading") => 0,
++            Some("listRowSeparatorTrailing") => 1,
++            _ => return false,
++        };
++        let Some((_, f)) = n.args.get(1).cloned() else {
++            return false;
++        };
++        let mut at = |width: f64| {
++            let d = Value::native(
++                "ViewDimensions",
++                "init",
++                None,
++                vec![
++                    (Rc::from("width"), Value::Double(width)),
++                    (Rc::from("height"), Value::Double(0.0)),
++                ],
++            );
++            number(&self.interp.call_closure(&f, vec![d]))
++        };
++        let (Some(none), Some(hundred)) = (at(0.0), at(100.0)) else {
++            return false;
++        };
++        if let Some(slot) = self.row.separator_guides.get_mut(end) {
++            *slot = Some(swiftpeek_layout::RowGuide {
++                view: k,
++                at: none,
++                widths: (hundred - none) / 100.0,
++            });
++        }
++        true
++    }
++
+     fn unsupported_modifier(&mut self, member: &str) {
+         self.diag(
+             "view.unsupported-modifier",
+diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
+index bbba1f7..038554e 100644
+--- a/crates/runtime/src/controls.rs
++++ b/crates/runtime/src/controls.rs
+@@ -100,8 +100,8 @@ impl Builder<'_> {
+             let icon_only = env.icon_only();
+             let mut bar_env = env.clone();
+             // Beside its title an icon keeps the size of the text.
+-            if env.in_bar && icon_only {
+-                bar_env.image_scale = 1.3;
++            if env.in_bar {
++                bar_env.image_scale = if icon_only { 1.3 } else { 1.0 };
+             }
+             let icon_node = self.symbol_node(&icon, &bar_env, &format!("{p}/icon"), None);
+             if icon_only {
+@@ -181,6 +181,12 @@ impl Builder<'_> {
+             ButtonStyle::Borderless => ButtonStyle::Plain,
+             other => other,
+         };
++        // On a glass bar `.borderedProminent` fills the glass itself (iOS 27).
++        let bar_fill = env.bar_accent.is_some()
++            && matches!(style, ButtonStyle::Prominent | ButtonStyle::GlassProminent);
++        let confirm = env.bar_accent.is_some() && role.as_deref() == Some("confirm");
++        let fills = (bar_fill || confirm) && !env.disabled;
++        let style = if bar_fill { ButtonStyle::Plain } else { style };
+         let mut label_env = env.clone();
+         let disabled_fg = env.color("tertiaryLabel");
+         let disabled_fg = if env.on_material {
+@@ -190,6 +196,7 @@ impl Builder<'_> {
+         };
+         label_env.foreground = Some(Fill::Color(match style {
+             _ if env.disabled => disabled_fg,
++            _ if fills => Color::WHITE,
+             ButtonStyle::Prominent | ButtonStyle::GlassProminent => Color::WHITE,
+             ButtonStyle::Glass => env.color("label"),
+             _ => tint,
+@@ -328,6 +335,9 @@ impl Builder<'_> {
+         if env.disabled {
+             node.props.push(("disabled".to_owned(), "true".to_owned()));
+         }
++        if fills {
++            node.props.push(("prominent".to_owned(), "true".to_owned()));
++        }
+         let id = self.push(node);
+         self.register_button(n, env, p);
+         id
+@@ -535,8 +545,8 @@ impl Builder<'_> {
+         let icon_fill =
+             (env.in_list && env.foreground.is_none()).then(|| Fill::Color(env.accent()));
+         let mut icon_env = env.clone();
+-        if env.in_bar && env.icon_only() {
+-            icon_env.image_scale = 1.3;
++        if env.in_bar {
++            icon_env.image_scale = if env.icon_only() { 1.3 } else { 1.0 };
+         } else if row_label {
+             // A list row's label icon is drawn at the large scale (rows of a `Label` are
+             // 27 pt high in the iOS 18 Simulator).
+diff --git a/crates/runtime/src/glass.rs b/crates/runtime/src/glass.rs
+index 35fb678..71de458 100644
+--- a/crates/runtime/src/glass.rs
++++ b/crates/runtime/src/glass.rs
+@@ -203,6 +203,137 @@ impl Builder<'_> {
+         self.on_glass(content, shape, GlassKind::Regular, None, env)
+     }
+ 
++    /// Whether a bar item fills its glass with the accent: a prominent button, one that
++    /// confirms, and an icon at `.confirmationAction` (iOS 27; the word Done does not).
++    pub(crate) fn fills_glass(&self, item: NodeId, confirms: bool) -> bool {
++        let icon = confirms && self.is_symbol_only(item);
++        let mut cur = Some(item);
++        for _ in 0..16 {
++            let Some(n) = cur.and_then(|id| self.tree.get(id)) else {
++                break;
++            };
++            let has = |key: &str| n.props.iter().any(|(k, _)| k == key);
++            if has("prominent") {
++                return true;
++            }
++            if n.tappable || has("disabled") {
++                return icon;
++            }
++            cur = match n.children.as_slice() {
++                [only] => Some(*only),
++                _ => None,
++            };
++        }
++        false
++    }
++
++    /// A bar item on glass filled with the accent, its icon and text white.
++    pub(crate) fn filled_bar_item(
++        &mut self,
++        item: NodeId,
++        height: f32,
++        inset: f32,
++        env: &Env,
++    ) -> NodeId {
++        let mut stack = vec![item];
++        let mut off = false;
++        for _ in 0..256 {
++            let Some(id) = stack.pop() else { break };
++            let Some(n) = self.tree.nodes.get_mut(id) else {
++                continue;
++            };
++            off |= n.props.iter().any(|(k, _)| k == "disabled");
++            if off {
++                break;
++            }
++            if let Draw::Symbol { fill, .. } = &mut n.draw {
++                *fill = Fill::Color(Color::WHITE);
++            }
++            stack.extend(n.children.iter().copied());
++        }
++        let on = self.glass_bar_item(item, height, inset, env);
++        let grey = match env.scheme {
++            Scheme::Dark => Color::rgba(0.28, 0.28, 0.285, 1.0),
++            _ => Color::rgba(0.835, 0.835, 0.84, 1.0),
++        };
++        let accent = env.bar_accent.filter(|_| !off).unwrap_or(grey);
++        let mut stack = vec![on];
++        for _ in 0..16 {
++            let Some(id) = stack.pop() else { break };
++            let Some(n) = self.tree.nodes.get_mut(id) else {
++                continue;
++            };
++            if n.name == "Glass" {
++                if let Draw::Shape { fill, stroke, .. } = &mut n.draw {
++                    *fill = Some(Fill::Color(accent));
++                    *stroke = None;
++                }
++                break;
++            }
++            // The glass is the last child of the view it is behind.
++            stack.extend(n.children.last().copied());
++        }
++        on
++    }
++
++    /// The items of one side of a navigation bar on one glass capsule: 44 pt for an icon,
++    /// 10 pt beside a text and 10 pt between two (iOS 27.2 Simulator).
++    pub(crate) fn glass_nav_group(
++        &mut self,
++        items: Vec<NodeId>,
++        g: crate::theme::GlassBars,
++        env: &Env,
++        path: &str,
++    ) -> NodeId {
++        if let [only] = items.as_slice() {
++            return self.glass_bar_item(*only, g.item_height, g.item_inset, env);
++        }
++        // The frame of a text button has 12 pt beside its label, 2 more than there is here.
++        let more = g.button_padding - 10.0;
++        let icons: Vec<bool> = items.iter().map(|&i| self.is_symbol_only(i)).collect();
++        let mut cells = Vec::with_capacity(items.len());
++        for (i, (item, &icon)) in items.into_iter().zip(&icons).enumerate() {
++            let cell = if icon {
++                let padded = self.padded(item, Insets::new(0.0, 6.0, 0.0, 6.0));
++                self.wrap(
++                    padded,
++                    ".frame",
++                    Kind::FlexFrame(FlexFrame {
++                        min_width: Some(g.item_height),
++                        alignment: Alignment::CENTER,
++                        ..FlexFrame::default()
++                    }),
++                    Draw::None,
++                )
++            } else {
++                item
++            };
++            let gap = match i.checked_sub(1).and_then(|b| icons.get(b)) {
++                Some(&before) => {
++                    10.0 - more * f32::from(u8::from(!before) + u8::from(!icon))
++                }
++                None if icon => 1.33,
++                None => 0.0,
++            };
++            cells.push(self.padded(cell, Insets::new(0.0, gap, 0.0, 0.0)));
++        }
++        let row = self.hstack(path, cells, Some(0.0), VAlign::Center);
++        let end = if icons.last() == Some(&true) { 1.33 } else { 0.0 };
++        let padded = self.padded(row, Insets::new(0.0, 0.0, 0.0, end));
++        let framed = self.wrap(
++            padded,
++            ".frame",
++            Kind::FlexFrame(FlexFrame {
++                min_height: Some(g.item_height),
++                max_height: Some(g.item_height),
++                alignment: Alignment::CENTER,
++                ..FlexFrame::default()
++            }),
++            Draw::None,
++        );
++        self.on_glass(framed, ShapeKind::Capsule, GlassKind::Regular, None, env)
++    }
++
+     /// The views of one `ToolbarItemGroup` on a single iOS 26 glass capsule, `height` high:
+     /// icons in square cells as high as a button frame, titled items side by side, the
+     /// group `inset` from the capsule's ends. A single view gets its own glass
+diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
+index 2e03d27..36a9dcb 100644
+--- a/crates/runtime/src/list.rs
++++ b/crates/runtime/src/list.rs
+@@ -34,6 +34,20 @@ impl SectionParts {
+     }
+ }
+ 
++/// Between a plain section and the header of the next one, besides the header's own padding
++/// (62.33 pt from row to row in the iOS 27.2 Simulator).
++const PLAIN_HEADER_GAP: f32 = 22.0;
++
++/// What a row says about the lines around it.
++struct RowLine {
++    path: String,
++    text: Option<NodeId>,
++    leading: f32,
++    hidden: (bool, bool),
++    tint: (Option<swiftpeek_render::Color>, Option<swiftpeek_render::Color>),
++    guides: [Option<swiftpeek_layout::RowGuide>; 2],
++}
++
+ /// Where a section is in its list.
+ #[derive(Debug, Clone, Copy)]
+ pub(crate) struct SectionPlace {
+@@ -270,49 +284,39 @@ impl Builder<'_> {
+         let m = self.theme.list;
+         let p = &s.path;
+         let plain = style == ListStyle::Plain;
++        let inset_grouped = style == ListStyle::InsetGrouped;
++        // What is in a card stands further in than the card's own margin (iOS 27).
++        let inside = match m.card_inset {
++            Some(i) if inset_grouped => i,
++            _ => margin,
++        };
++        let has_header = s.header.is_some();
+         // Rows; each separator is drawn over the bottom of the row above it, so separators add
+         // no height (rows are 44 pt apart in SwiftUI).
+         let mut cells: Vec<NodeId> = Vec::new();
+         // Whether each row draws its own background, and whether the list shows through one.
+         let mut backed: Vec<bool> = Vec::new();
+         let mut see_through = false;
+-        let mut prev: Option<(Option<NodeId>, f32, bool)> = None;
+-        for (row, rp) in &s.rows {
++        let mut lines: Vec<RowLine> = Vec::new();
++        // The footer of a plain section is one more row (iOS 27).
++        let footer_row = (plain && m.row_line.is_some())
++            .then_some(s.footer.as_ref())
++            .flatten();
++        let rows = (s.rows.iter().map(|(row, rp)| (row, rp.clone())))
++            .chain(footer_row.map(|f| (f, format!("{p}/footer"))));
++        for (i, (row, rp)) in rows.enumerate() {
++            let rp = &rp;
+             self.row = defaults.clone();
+-            let built = self.build(row, env, rp);
++            let built = if i < s.rows.len() {
++                self.build(row, env, rp)
++            } else {
++                self.section_part(row, env, rp)
++            };
+             let opts = std::mem::take(&mut self.row);
+             for (j, node) in built.into_iter().enumerate() {
+                 let flexible = opts.badge.is_none() && self.is_flexible_content(node);
+                 let v = m.flexible_row_vertical;
+-                let insets = opts.insets.unwrap_or(Insets::new(v, margin, v, margin));
+-                if let Some((text, leading, hidden)) = prev
+-                    && !hidden
+-                    && let Some(above) = cells.pop()
+-                {
+-                    let d = self.push(ViewNode::new(
+-                        format!("{rp}/separator{j}"),
+-                        "Divider",
+-                        Kind::Divider,
+-                        Draw::Divider(env.color("separator")),
+-                    ));
+-                    let trailing = if m.separator_trailing_inset {
+-                        margin
+-                    } else {
+-                        0.0
+-                    };
+-                    let mut lined = ViewNode::new(
+-                        format!("{rp}/separated{j}"),
+-                        ".overlay",
+-                        Kind::RowSeparator {
+-                            text,
+-                            leading,
+-                            trailing,
+-                        },
+-                        Draw::None,
+-                    );
+-                    lined.children = vec![above, d];
+-                    cells.push(self.push(lined));
+-                }
++                let insets = opts.insets.unwrap_or(Insets::new(v, inside, v, inside));
+                 let mut content = node;
+                 if flexible {
+                     // A `Color` row fills the row's minimum height inside its padding.
+@@ -374,9 +378,17 @@ impl Builder<'_> {
+                 }
+                 backed.push(opts.background.is_some());
+                 cells.push(cell);
+-                prev = Some((text, insets.leading, opts.separator_hidden));
++                lines.push(RowLine {
++                    path: format!("{rp}/separator{j}"),
++                    text,
++                    leading: insets.leading,
++                    hidden: opts.separator_hidden,
++                    tint: opts.separator_tint,
++                    guides: opts.separator_guides,
++                });
+             }
+         }
++        self.row_lines(&mut cells, &lines, env, style, (first && !has_header, inside));
+         let card_fill = Fill::Color(env.color("secondarySystemGroupedBackground"));
+         if see_through && !plain {
+             for (cell, backed) in cells.iter_mut().zip(backed) {
+@@ -419,7 +431,6 @@ impl Builder<'_> {
+         caption_env.in_list = false;
+         caption_env.foreground = Some(Fill::Color(env.color("secondaryLabel")));
+         caption_env.quiet_foreground = true;
+-        let has_header = s.header.is_some();
+         if let Some(h) = &s.header {
+             let mut he = caption_env.clone();
+             if plain {
+@@ -427,7 +438,11 @@ impl Builder<'_> {
+                     base: Some(FontBase::Style(m.plain_header_style)),
+                     ..FontDesc::default()
+                 };
+-                he.foreground = Some(Fill::Color(env.color("label")));
++                he.foreground = Some(Fill::Color(env.color(if m.row_line.is_some() {
++                    "secondaryLabel"
++                } else {
++                    "label"
++                })));
+                 he.quiet_foreground = true;
+             } else {
+                 he.font = FontDesc {
+@@ -454,7 +469,13 @@ impl Builder<'_> {
+             }
+             let kids = self.section_part(h, &he, &format!("{p}/header"));
+             for k in kids {
+-                parts.push(if plain {
++                parts.push(if plain && m.row_line.is_some() {
++                    // The first header is as far from a large title as in a card list.
++                    let (top, bottom) = m.header_padding;
++                    let above = if first { 0.0 } else { PLAIN_HEADER_GAP };
++                    let k = self.padded(k, Insets::new(top + above, margin, bottom, margin));
++                    self.full_width(k, HAlign::Leading)
++                } else if plain {
+                     let k = self.padded(k, Insets::new(0.0, margin, 0.0, margin));
+                     let k = self.wrap(
+                         k,
+@@ -473,13 +494,13 @@ impl Builder<'_> {
+                     } else {
+                         m.header_padding
+                     };
+-                    self.padded(k, Insets::new(top, margin, bottom, margin))
++                    self.padded(k, Insets::new(top, inside, bottom, inside))
+                 });
+             }
+         }
+         parts.push(body);
+         let has_footer = s.footer.is_some();
+-        if let Some(f) = &s.footer {
++        if let Some(f) = s.footer.as_ref().filter(|_| footer_row.is_none()) {
+             let mut fe = caption_env;
+             fe.font = FontDesc {
+                 base: Some(FontBase::Style(m.footer_style)),
+@@ -494,7 +515,7 @@ impl Builder<'_> {
+             let kids = self.section_part(f, &fe, &format!("{p}/footer"));
+             let (top, bottom) = m.footer_padding;
+             for k in kids {
+-                parts.push(self.padded(k, Insets::new(top, margin, bottom, margin)));
++                parts.push(self.padded(k, Insets::new(top, inside, bottom, inside)));
+             }
+         }
+         let section = self.container(
+@@ -510,7 +531,8 @@ impl Builder<'_> {
+         // Space above a header-less section and below a footer-less one that is not the last.
+         let empty = (m.empty_header_footer * self.scale).ceil() / self.scale.max(1.0);
+         let (above, below) = if plain {
+-            (0.0, 0.0)
++            let header = first && has_header && m.row_line.is_some();
++            (if header { PLAIN_HEADER_GAP } else { 0.0 }, 0.0)
+         } else {
+             (
+                 match (has_header, first) {
+@@ -527,12 +549,79 @@ impl Builder<'_> {
+         };
+         let insets = Insets::new(above, card_margin, below, card_margin);
+         let padded = self.padded(section, insets);
+-        if first && !has_header && !plain {
++        if first && has_header == plain {
+             self.list_tops.push(padded);
+         }
+         padded
+     }
+ 
++    /// The lines of a section's rows, `top` when there is one above its first row too: 1 pt
++    /// high and also under the last row in a plain and a grouped list (iOS 27), else a
++    /// hairline between two rows.
++    fn row_lines(
++        &mut self,
++        cells: &mut [NodeId],
++        lines: &[RowLine],
++        env: &Env,
++        style: ListStyle,
++        (top, inside): (bool, f32),
++    ) {
++        let m = self.theme.list;
++        let dark = env.scheme == crate::style::Scheme::Dark;
++        let open = m.row_line.is_some() && style != ListStyle::InsetGrouped;
++        let grouped = style == ListStyle::Grouped;
++        let last = lines.len().saturating_sub(1);
++        let trailing = if m.separator_trailing_inset { inside } else { 0.0 };
++        for (i, (cell, line)) in cells.iter_mut().zip(lines).enumerate() {
++            let below = lines.get(i + 1);
++            let above_first = i == 0 && open && (top || grouped) && !line.hidden.0;
++            let hidden = line.hidden.1 || below.is_some_and(|b| b.hidden.0);
++            let under = !hidden && (i < last || open);
++            let tint = line.tint.1.or(below.and_then(|b| b.tint.0));
++            for (on, at_top, tint) in [(above_first, true, line.tint.0), (under, false, tint)] {
++                if !on {
++                    continue;
++                }
++                let d = match m.row_line {
++                    Some((height, light, black)) => {
++                        let color = tint.unwrap_or(if dark { black } else { light });
++                        let mut d = ViewNode::new(
++                            line.path.clone(),
++                            "Divider",
++                            Kind::Flexible,
++                            Draw::Divider(color),
++                        );
++                        d.id = format!("{}{}", line.path, if at_top { "/top" } else { "" });
++                        let d = self.push(d);
++                        self.sized(d, None, Some(height))
++                    }
++                    None => self.push(ViewNode::new(
++                        line.path.clone(),
++                        "Divider",
++                        Kind::Divider,
++                        Draw::Divider(tint.unwrap_or(env.color("separator"))),
++                    )),
++                };
++                // A grouped card has its lines from edge to edge of the screen.
++                let edge = grouped && (at_top || i == last);
++                let mut lined = ViewNode::new(
++                    format!("{}/{}", line.path, if at_top { "under" } else { "over" }),
++                    ".overlay",
++                    Kind::RowSeparator {
++                        text: line.text.filter(|_| !edge && !at_top),
++                        leading: if edge { 0.0 } else { line.leading },
++                        trailing: if edge { 0.0 } else { trailing },
++                        top: at_top,
++                        guides: if edge { [None, None] } else { line.guides },
++                    },
++                    Draw::None,
++                );
++                lined.children = vec![*cell, d];
++                *cell = self.push(lined);
++            }
++        }
++    }
++
+     /// Moves the lists built since `mark` under a large title: a first section without a
+     /// header is right below it.
+     pub(crate) fn lists_under_large_title(&mut self, mark: usize) {
+diff --git a/crates/runtime/src/theme.rs b/crates/runtime/src/theme.rs
+index 9071969..5b623e5 100644
+--- a/crates/runtime/src/theme.rs
++++ b/crates/runtime/src/theme.rs
+@@ -55,6 +55,11 @@ pub(crate) struct ListMetrics {
+     pub(crate) plain_header_style: TextStyle,
+     /// Footer text style.
+     pub(crate) footer_style: TextStyle,
++    /// Space between a card's edge and what is in it, when it is not the layout margin.
++    pub(crate) card_inset: Option<f32>,
++    /// The line between two rows: its height, and its color in a light and a dark look.
++    /// `None`: a hairline in the `separator` color, only between rows.
++    pub(crate) row_line: Option<(f32, Color, Color)>,
+     /// Separators stop at the trailing margin (iOS 26) instead of the card's edge.
+     pub(crate) separator_trailing_inset: bool,
+     /// A `Label` row is as high as its title: the icon is centred on it and may overflow
+@@ -372,14 +377,14 @@ const GLASS_BUTTON_INSETS: [Insets; 5] = [
+ /// dark glass a near-black gray with a brighter 1 pt rim.
+ const GLASS: GlassMetrics = GlassMetrics {
+     fill_light: Color::rgba(1.0, 1.0, 1.0, 0.8),
+-    fill_dark: Color::rgba(0.11, 0.11, 0.12, 0.9),
++    fill_dark: Color::rgba(0.128, 0.128, 0.13, 0.95),
+     clear_light: Color::rgba(1.0, 1.0, 1.0, 0.3),
+     clear_dark: Color::rgba(0.11, 0.11, 0.12, 0.3),
+     tint_opacity: 1.0,
+-    rim_light: Color::rgba(0.0, 0.0, 0.0, 0.04),
+-    rim_dark: Color::rgba(1.0, 1.0, 1.0, 0.1),
+-    rim_width: 1.0,
+-    shadow: Color::rgba(0.0, 0.0, 0.0, 0.08),
++    rim_light: Color::rgba(0.0, 0.0, 0.0, 0.14),
++    rim_dark: Color::rgba(1.0, 1.0, 1.0, 0.18),
++    rim_width: 0.67,
++    shadow: Color::rgba(0.0, 0.0, 0.0, 0.03),
+     shadow_radius: 12.0,
+     shadow_y: 2.0,
+ };
+@@ -417,6 +422,8 @@ pub(crate) const IOS18: Theme = Theme {
+         header_uppercase: true,
+         plain_header_style: TextStyle::Headline,
+         footer_style: TextStyle::Footnote,
++        card_inset: None,
++        row_line: None,
+         separator_trailing_inset: false,
+         label_icon_overflows: false,
+     },
+@@ -530,7 +537,15 @@ pub(crate) const IOS26: Theme = Theme {
+         row_min_height: 52.0,
+         row_vertical: 15.0,
+         flexible_row_vertical: 15.0,
+-        first_section: (20.0, 20.0),
++        // Measured in the iOS 27.2 Simulator (AppPath, December 2026), like `card_inset`,
++        // `row_line`, the plain headers and the bar items below.
++        first_section: (35.0, 0.0),
++        card_inset: Some(20.0),
++        row_line: Some((
++            1.0,
++            Color::rgba(66.0 / 255.0, 66.0 / 255.0, 66.0 / 255.0, 0.1216),
++            Color::rgba(84.0 / 255.0, 84.0 / 255.0, 88.0 / 255.0, 0.5),
++        )),
+         header_padding: (10.0, 10.0),
+         prominent_header_padding: (10.0, 10.0),
+         footer_padding: (8.0, 6.0),

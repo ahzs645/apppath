@@ -5,6 +5,13 @@ import { ConsoleStdout, Directory, File, OpenFile, PreopenDirectory, WASI } from
 const bytes = new TextEncoder();
 const text = new TextDecoder();
 
+const packed = 'data:;base64,';
+const bytesOf = (content) => {
+  if (typeof content !== 'string') return content;
+  if (!content.startsWith(packed)) return bytes.encode(content);
+  return Uint8Array.from(atob(content.slice(packed.length)), (letter) => letter.charCodeAt(0));
+};
+
 export async function createEngine(module, files = {}) {
   const log = [];
   const root = new PreopenDirectory('/', [['project', new Directory(new Map())]]);
@@ -25,7 +32,7 @@ export async function createEngine(module, files = {}) {
       folder = folder.contents.get(part);
     }
     if (content === null) folder.contents.delete(name);
-    else folder.contents.set(name, new File(typeof content === 'string' ? bytes.encode(content) : content));
+    else folder.contents.set(name, new File(bytesOf(content)));
   }
   for (const [path, content] of Object.entries(files)) write(path, content);
 

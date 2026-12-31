@@ -49,19 +49,34 @@ export async function newestRelease({ repo }) {
 }
 
 export const wanted = (name) => /\.(?:swift|svg)$|(?:set|xcassets)\/Contents\.json$/.test(name);
+// The pictures of the app are many times larger than its source, so each stays
+// where it is until a screen wants it.
+export const isPicture = (name) => /\.imageset\/[^/]+\.(?:png|jpe?g|pdf)$/i.test(name);
+// Finds the files of a picture by the name that the code gives it. `read` brings
+// the bytes of one file.
+const picturesOf = (names, read) => (name) => {
+  const folder = '/' + name.split('/').at(-1) + '.imageset/';
+  const files = names.filter((file) => file.includes(folder));
+  if (!files.length) return undefined;
+  const about = files[0].slice(0, files[0].lastIndexOf('/')) + '/Contents.json';
+  return async () =>
+    Object.fromEntries(
+      await Promise.all([about, ...files].map(async (file) => ['TCGer/' + file, await read(file)])),
+    );
+};
+const bytesOf = async (response) => new Uint8Array(await (await response).arrayBuffer());
+const escaped = (name) => name.split('/').map(encodeURIComponent).join('/');
+const folderOf = ({ repo, path }, commit) => `https://raw.githubusercontent.com/${repo}/${commit}/${path}/`;
 
 // The text of some files of one commit, by the names that the engine uses.
-export async function readFiles({ repo, path }, commit, names, told = () => {}) {
+export async function readFiles(list, commit, names, told = () => {}) {
   const waiting = [...names],
     found = {};
-  const base = `https://raw.githubusercontent.com/${repo}/${commit}/${path}/`;
   let done = 0;
   await Promise.all(
     Array.from({ length: 24 }, async () => {
       for (let name; (name = waiting.pop());) {
-        found['TCGer/' + name] = await (
-          await get(base + name.split('/').map(encodeURIComponent).join('/'))
-        ).text();
+        found['TCGer/' + name] = await (await get(folderOf(list, commit) + escaped(name))).text();
         told(++done, names.length);
       }
     }),
@@ -69,24 +84,22 @@ export async function readFiles({ repo, path }, commit, names, told = () => {}) 
   return found;
 }
 
-// The files of one version. `tag` is a release, or nothing for the tested commit.
-export async function readVersion(list, tag, told) {
+const commitOf = async ({ repo }, tag) =>
+  (await (await get(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(tag)}`)).json()).sha;
+
+// The files of one commit, or of the tested one.
+export async function readVersion(list, at = list.commit, told) {
   const { repo, path, commit, files } = list;
-  let names = files,
-    at = commit;
-  if (tag) {
-    const { sha } = await (
-      await get(`https://api.github.com/repos/${repo}/commits/${encodeURIComponent(tag)}`)
-    ).json();
-    at = sha;
-  }
+  let names = files;
   return kept(at, async () => {
     if (at !== commit) {
       const { tree, truncated } = await (
         await get(`https://api.github.com/repos/${repo}/git/trees/${at}:${path}?recursive=1`)
       ).json();
       if (truncated) throw Error('GitHub gave only a part of the list of files');
-      names = tree.filter((entry) => entry.type === 'blob' && wanted(entry.path)).map((entry) => entry.path);
+      const all = tree.filter((entry) => entry.type === 'blob').map((entry) => entry.path);
+      names = all.filter(wanted);
+      await kept('pictures-' + at, () => all.filter(isPicture));
     }
     return readFiles(list, at, names, told);
   });
@@ -103,19 +116,30 @@ export async function* versions() {
   if (!response.ok) throw Error('Could not load source.json');
   const list = await response.json();
   // The hot reload server gives the files on this computer.
-  if (list.sources)
-    return yield { name: list.committed ? 'the last commit' : 'these files', files: list.sources };
+  if (list.sources) {
+    const past = list.committed ? '&app=tcger&ap-code=commit' : '';
+    const read = (file) => bytesOf(get('../hot/source?path=' + encodeURIComponent(list.path + file) + past));
+    return yield {
+      name: list.committed ? 'the last commit' : 'these files',
+      files: list.sources,
+      picture: picturesOf(list.pictures, read),
+    };
+  }
+  const pictures = (names, at) =>
+    picturesOf(names, (file) => bytesOf(get(folderOf(list, at) + escaped(file))));
   const tag = await newestRelease(list).catch(() => null);
   const page = `https://github.com/${list.repo}/`;
   if (tag)
     try {
-      const files = await readVersion(list, tag);
+      const at = await commitOf(list, tag);
+      const files = await readVersion(list, at);
       yield {
         release: true,
         name: 'TCGer ' + tag,
         ref: tag,
         url: page + 'releases/tag/' + encodeURIComponent(tag),
         files: { ...files, ...list.own },
+        picture: pictures((await kept('pictures-' + at)) || [], at),
       };
     } catch (error) {
       console.warn('TCGer ' + tag + ' could not be read', error);
@@ -128,5 +152,6 @@ export async function* versions() {
     ref: list.commit,
     url: page + 'tree/' + list.commit,
     files: { ...files, ...list.own },
+    picture: pictures(list.pictures, list.commit),
   };
 }

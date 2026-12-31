@@ -34,6 +34,50 @@ const drawn = (page) =>
       colours.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
     return colours.size;
   });
+// A screen of our own instead of TCGer, with the boxes of its words.
+async function probe(body, files = {}) {
+  const page = await shared.newPage();
+  await page.setViewportSize({ width: 402, height: 874 });
+  page.on('pageerror', (error) => errors.push('probe ' + error.message));
+  const sources = { 'TCGer/Probe.swift': 'import SwiftUI\n' + body, ...files };
+  await page.route('**/lab/instant/source.json*', (route) =>
+    route.fulfill({ json: { sources, path: '', pictures: [] } }),
+  );
+  await page.goto(new URL('lab/instant/?file=Probe.swift&view=Probe', base).href);
+  await page.locator('html[data-instant=ready]').waitFor({ timeout: 40000 });
+  await page.waitForFunction(() => !document.documentElement.dataset.pictures);
+  const boxes = await page.evaluate(() => {
+    const found = {};
+    const visit = (node) => {
+      if (node.label && node.frame) found[node.label] ??= node.frame;
+      node.children?.forEach(visit);
+    };
+    window.appPathInstant.tree().forEach(visit);
+    return found;
+  });
+  return { page, boxes };
+}
+// The colours along a line of the screen, in points: [[colour, from, to], …].
+const along = (page, x, y, length, down = false) =>
+  page.evaluate(
+    ([x, y, length, down]) => {
+      const canvas = document.querySelector('canvas');
+      const scale = canvas.width / 402;
+      const [w, h] = down ? [1, length * scale] : [length * scale, 1];
+      const { data } = canvas.getContext('2d').getImageData(x * scale, y * scale, w, h);
+      const runs = [];
+      for (let i = 0; i < data.length; i += 4) {
+        const colour = '#' + [...data.slice(i, i + 3)].map((n) => n.toString(16).padStart(2, '0')).join('');
+        const at = i / 4 / scale;
+        if (runs.at(-1)?.[0] === colour) runs.at(-1)[2] = at + 1 / scale;
+        else runs.push([colour, at, at + 1 / scale]);
+      }
+      return runs;
+    },
+    [x, y, length, down],
+  );
+const near = (value, want, off = 0.8) => assert(Math.abs(value - want) < off, value + ' is not ' + want);
+const green = ([colour]) => colour === '#00aa55';
 const title = (page) => page.evaluate(() => document.documentElement.dataset.screenTitle);
 
 const checks = {
@@ -50,11 +94,7 @@ const checks = {
   },
   // Sizes read from the same views in the iOS 27.2 Simulator.
   async layout() {
-    const page = await shared.newPage();
-    await page.setViewportSize({ width: 402, height: 874 });
-    page.on('pageerror', (error) => errors.push('layout ' + error.message));
-    const source = `import SwiftUI
-struct Probe: View {
+    const { page, boxes } = await probe(`struct Probe: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading) { Text("Side one").padding(.horizontal); Text("Side two").padding(.horizontal) }
@@ -63,23 +103,8 @@ struct Probe: View {
             Text("Hidden words").redacted(reason: .placeholder)
         }
     }
-}`;
-    await page.route('**/lab/instant/source.json*', (route) =>
-      route.fulfill({ json: { sources: { 'TCGer/Probe.swift': source } } }),
-    );
-    await page.goto(new URL('lab/instant/?file=Probe.swift', base).href);
-    await page.locator('html[data-instant=ready]').waitFor({ timeout: 40000 });
-    const boxes = await page.evaluate(() => {
-      const found = {};
-      const visit = (node) => {
-        if (node.label && node.frame) found[node.label] ??= node.frame;
-        node.children?.forEach(visit);
-      };
-      window.appPathInstant.tree().forEach(visit);
-      return found;
-    });
+}`);
     const gap = (above, below) => boxes[below][1] - boxes[above][1] - boxes[above][3];
-    const near = (value, want) => assert(Math.abs(value - want) < 0.8, value + ' is not ' + want);
     near(gap('Side one', 'Side two'), 2);
     near(gap('Padded one', 'Padded two'), 24);
     near(gap('Over line', 'Under line'), 20.6 + 6.7 + 0.5);
@@ -97,6 +122,149 @@ struct Probe: View {
       [x, y, width, height],
     );
     assert.equal(shades, 1, 'Redacted words show');
+    await page.close();
+  },
+  // Lines, headers and a bar of buttons, as the iOS 27.2 Simulator draws them.
+  async lists() {
+    const { page, boxes } = await probe(`struct Probe: View {
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Over") {
+                    Text("Row one").listRowSeparatorTint(.red)
+                    Text("Row two").alignmentGuide(.listRowSeparatorLeading) { _ in 60 }.listRowSeparatorTint(.red)
+                    Text("Row three")
+                    Text("Row four").listRowSeparator(.hidden)
+                    Text("Row five")
+                }
+            }
+            .navigationTitle("Title").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save", systemImage: "checkmark") {} } }
+        }
+    }
+}`);
+    // A row starts 20 points inside its card, which starts 16 from the side.
+    near(boxes['Row one'][0], 36);
+    const lineUnder = async (row) => {
+      const [, y, , height] = boxes[row];
+      const runs = await along(page, 200, y + height, 24, true);
+      return runs.length > 1 ? y + height + runs[1][1] : undefined;
+    };
+    const one = await lineUnder('Row one');
+    assert(one, 'The first row has no line');
+    const two = await lineUnder('Row two');
+    // A row hides the lines on both of its sides.
+    assert.equal(await lineUnder('Row three'), undefined, 'A hidden line shows');
+    assert.equal(await lineUnder('Row four'), undefined, 'A hidden line shows');
+    const start = async (y) => 17 + (await along(page, 17, y + 0.1, 200))[1][1];
+    near(await start(one), 36);
+    near(await start(two), 96);
+    // The button that confirms is filled with the accent.
+    const [x, y, , height] = boxes.Save;
+    const [[fill]] = await along(page, x + 1, y + height / 2, 1);
+    assert.match(fill, /^#00[78]/, 'The button is not filled: ' + fill);
+    await page.close();
+  },
+  // A name that the engine did not know was a neutral square.
+  async symbols() {
+    const names = [
+      'bell.badge.plus',
+      'wifi.slash',
+      'barcode.viewfinder',
+      'rectangle.portrait',
+      'nothing.like.it',
+    ];
+    const { page } = await probe(`struct Probe: View {
+    var body: some View {
+        VStack(spacing: 0) { ForEach(${JSON.stringify(names)}, id: \\.self) { Image(systemName: $0).font(.system(size: 60)).frame(width: 100, height: 100) } }
+    }
+}`);
+    const shapes = await page.evaluate((count) => {
+      const canvas = document.querySelector('canvas');
+      const scale = canvas.width / 402;
+      const top = canvas.height / 2 - (count * 100 * scale) / 2;
+      return Array.from({ length: count }, (_, i) => {
+        const { data } = canvas
+          .getContext('2d')
+          .getImageData(151 * scale, top + i * 100 * scale, 100 * scale, 100 * scale);
+        let shape = '';
+        for (let at = 0; at < data.length; at += 4 * 7) shape += data[at] < 128 ? 1 : 0;
+        return shape;
+      });
+    }, names.length);
+    assert.equal(new Set(shapes).size, names.length, 'Two symbols look the same');
+    await page.close();
+  },
+  // Pictures of the app and of the web. Each is a green card in this test.
+  async pictures() {
+    const home = await open('view=Home');
+    await home.waitForFunction(() => {
+      const canvas = document.querySelector('canvas');
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      let green = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === 0 && data[i + 1] === 170 && data[i + 2] === 85) green++;
+      return green > 5000;
+    });
+    assert.deepEqual(
+      (await home.evaluate(() => window.appPathInstant.missing())).filter((text) => text.includes('asset')),
+      [],
+    );
+    await home.close();
+    const { page, boxes } = await probe(`struct Own<Content: View>: View {
+    let url: URL?
+    let content: (AsyncImagePhase) -> Content
+    init(url: URL?, @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) { self.url = url; self.content = content }
+    var body: some View { content(.empty) }
+}
+struct Probe: View {
+    @State private var count = 0
+    let url = URL(string: "https://images.pokemontcg.io/one/1.png")
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button("Count \\(count)") { count += 1 }.frame(height: 40)
+            AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { Color.red }.frame(height: 88)
+            AsyncImage(url: url) { phase in
+                if let image = phase.image { image.resizable().scaledToFit() } else { Color.red }
+            }.frame(height: 88)
+            AsyncImage(url: url, scale: 2)
+            Own(url: url) { phase in
+                switch phase {
+                case .success(let image): image.resizable().scaledToFit()
+                default: Color.red
+                }
+            }.frame(height: 88)
+            AsyncImage(url: URL(string: "http://images.pokemontcg.io/one/2.png")) { $0.resizable() } placeholder: { Color.red }
+        }.frame(width: 300, alignment: .leading)
+    }
+}`);
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas');
+      const scale = canvas.width / 402;
+      const { data } = canvas.getContext('2d').getImageData(60 * scale, 0, 1, canvas.height);
+      let green = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] === 0 && data[i + 1] === 170) green++;
+      return green / scale > 300;
+    });
+    const [x, y, , height] = boxes['Count 0'];
+    const top = y + height / 2 + 20;
+    // A card is 63 wide for 88, and half of that at twice the scale.
+    for (const [at, width] of [
+      [40, 63],
+      [130, 63],
+      [195, 31.5],
+      [260, 63],
+    ]) {
+      const [first] = await along(page, 51, top + at, 200);
+      assert(green(first), 'No picture at ' + at + ': ' + first);
+      near(first[2] - first[1], width);
+    }
+    // Only a safe address is asked for.
+    const under = await along(page, 60, top + 88 * 3 + 44 + 20, 1);
+    assert(!green(under[0]), 'A picture without https loaded');
+    // What the screen knew stays when a picture arrives and later.
+    await page.mouse.click(x + 20, y + height / 2);
+    await page.locator('#controls [role=button][aria-label="Count 1"]').waitFor({ state: 'attached' });
     await page.close();
   },
   async touch() {
