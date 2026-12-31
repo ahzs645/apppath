@@ -6,7 +6,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = dirname(fileURLToPath(import.meta.url));
-export const androidFiles = ['index.html', 'phone.js', 'phone.css'];
+export const androidFiles = ['index.html', 'phone.js', 'phone.css', 'look.js', 'notice.js'];
+// The iPhone's own settings, which work for this phone too.
+export const sharedControls = ['settings.js', 'locale.js', 'location.js', 'network.js'];
 const programs = ['app.wasm', 'skiko.wasm'];
 
 export function packAndroid(site, { built = join(root, 'dist') } = {}) {
@@ -20,6 +22,9 @@ export function packAndroid(site, { built = join(root, 'dist') } = {}) {
   if (!existsSync(join(out, 'app.wasm.gz'))) return false;
   // These can change without a new build.
   for (const name of androidFiles) copyFileSync(join(root, 'web', name), join(out, name));
+  mkdirSync(join(site, 'lab/controls'), { recursive: true });
+  for (const name of sharedControls)
+    copyFileSync(join(root, '../controls', name), join(site, 'lab/controls', name));
   cpSync(join(root, 'web/licenses'), join(out, 'licenses'), { recursive: true });
   return true;
 }

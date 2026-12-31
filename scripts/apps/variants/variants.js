@@ -8,10 +8,12 @@ import { savedVersions } from '../board/versions.js';
 import { createFold, foldShape, postureOf, usesCover } from '../views/fold.js';
 import {
   describeSettings,
+  fitsApp,
   phoneAddress,
   phoneSize,
   readSettings,
   usual,
+  usualFor,
   writeSettings,
 } from '../views/settings.js';
 
@@ -40,6 +42,26 @@ const options = {
   grey: ['Greyscale', { filter: 'grey' }],
   offline: ['Offline', { offline: true }],
 };
+// An Android phone has fewer of them.
+const forAndroid = {
+  light: options.light,
+  dark: options.dark,
+  XS: ['Smallest text', { text: 'S' }],
+  XXXL: options.XXXL,
+  AXL: options.AXL,
+  motion: ['Remove animations', { motion: 'reduce' }],
+  short: ['Short phone', { device: 'android-short' }],
+  large: ['Large phone', { device: 'android-large' }],
+  cover: ['Foldable, closed', { device: 'android-cover' }],
+  inner: ['Foldable, open', { device: 'android-inner' }],
+  tablet: ['Tablet', { device: 'android-tablet' }],
+  german: options.german,
+  rtl: options.rtl,
+  landscape: options.landscape,
+  deutan: options.deutan,
+  grey: options.grey,
+};
+const optionsOf = ({ app }) => (app === 'Android' ? forAndroid : options);
 // Versions of the screen's code that the viewer keeps in this browser.
 options.now = ['Now', {}];
 for (const { key, name } of savedVersions()) options['v-' + key] = [name, {}, key];
@@ -52,11 +74,14 @@ if (code) {
 const prepare = galleryPrograms();
 const query = new URLSearchParams(location.search);
 const base = readSettings(query);
-let chosen = (query.get('set') || 'light,dark,XXXL')
-  .split(',')
-  .filter((key) => Object.hasOwn(options, key))
-  .slice(0, most);
-if (!chosen.length) chosen = ['light', 'dark'];
+let chosen = (query.get('set') || 'light,dark,XXXL').split(',');
+// The other kind of phone has other choices, and another usual phone.
+function choose(next) {
+  row = next;
+  chosen = chosen.filter((key) => Object.hasOwn(optionsOf(row), key)).slice(0, most);
+  if (!chosen.length) chosen = ['light', 'dark'];
+  if (!fitsApp(base.device, row)) base.device = usualFor(row);
+}
 let phones = [],
   row,
   turn = 0,
@@ -68,6 +93,7 @@ function tell(text) {
 }
 
 function createPhone(key) {
+  const options = optionsOf(row);
   const settings = { ...base, ...options[key][1] };
   const [width, height] = phoneSize(settings);
   const figure = document.createElement('figure');
@@ -98,6 +124,8 @@ function createPhone(key) {
   state.textContent = 'Waiting';
   const others = describeSettings({
     ...settings,
+    // The usual phone of each kind needs no name.
+    ...(settings.device === usualFor(row) && { device: usual.device }),
     ...Object.fromEntries(Object.keys(options[key][1]).map((name) => [name, usual[name]])),
   });
   figure.firstChild.append(options[key][0] + (others === 'Usual settings' ? '' : ' · ' + others), state);
@@ -182,7 +210,7 @@ function repeat(from, step) {
     if (phone === from || !phone.figure.dataset.state) continue;
     phone.queue = phone.queue.then(async () => {
       const problem = await perform(phone.frame, step, { patience: 3000 });
-      if (problem) tell(options[phone.key][0] + ': ' + problem);
+      if (problem) tell(optionsOf(row)[phone.key][0] + ': ' + problem);
     });
   }
 }
@@ -213,7 +241,7 @@ async function open() {
   $('back').href = '../../AppPath-Views.html' + (viewer.size ? '?' + viewer : '') + '#' + row.id;
   $('view').value = row.id;
   $('set').replaceChildren(
-    ...Object.entries(options).map(([key, [label]]) => {
+    ...Object.entries(optionsOf(row)).map(([key, [label]]) => {
       const button = document.createElement('button');
       button.textContent = label;
       button.value = key;
@@ -238,7 +266,7 @@ $('set').onclick = ({ target }) => {
     chosen = chosen.filter((key) => key !== target.value);
   } else {
     if (chosen.length >= most) return tell('Six phones is the most this page runs at once.');
-    chosen = Object.keys(options).filter((key) => chosen.includes(key) || key === target.value);
+    chosen = Object.keys(optionsOf(row)).filter((key) => chosen.includes(key) || key === target.value);
   }
   open();
   $('set').querySelector(`[value="${target.value}"]`).focus();
@@ -248,11 +276,8 @@ $('restart').onclick = open;
 const response = await fetch('../views/catalogue.json').catch(() => undefined);
 if (!response?.ok) tell('The list of views could not be loaded. Reload the page.');
 else {
-  // The long ride downloads its own simulator and needs a phone to itself. Most
-  // of the settings here are for an iPhone.
-  const rows = (await response.json()).filter(
-    ({ id, app }) => app !== 'Android' && !id.startsWith('ski-last-spike'),
-  );
+  // The long ride downloads its own simulator and needs a phone to itself.
+  const rows = (await response.json()).filter(({ id }) => !id.startsWith('ski-last-spike'));
   const groups = Map.groupBy ? Map.groupBy(rows, (r) => r.app + ' · ' + r.group) : new Map([['Views', rows]]);
   for (const [label, list] of groups) {
     const group = document.createElement('optgroup');
@@ -261,9 +286,9 @@ else {
     $('view').append(group);
   }
   const find = (id) => rows.find((item) => item.id === id);
-  row = find(query.get('view')) || find('explore');
+  choose(find(query.get('view')) || find('explore'));
   $('view').onchange = () => {
-    row = find($('view').value);
+    choose(find($('view').value));
     open();
   };
   open();

@@ -446,6 +446,7 @@ h1 {
 #open-settings:hover {
   color: var(--ink);
 }
+body:not([data-kind='android']) .android-only,
 body[data-kind='android'] .ios-only {
   display: none !important;
 }
@@ -1438,6 +1439,8 @@ kbd {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* It shows where a scaled screen ends inside a pixel. */
+  background: var(--behind, #fff);
   border-radius: inherit;
   isolation: isolate;
 }
@@ -1480,6 +1483,7 @@ iframe {
 }
 .device[data-fold] #phone {
   overflow: visible;
+  background: none;
 }
 /* The phone in 3D is drawn by solid.js, over the app. */
 #stage[data-solid] {
@@ -1886,6 +1890,10 @@ main[data-details] .description {
   position: absolute;
   inset: 0 0 auto 12px;
   border-top: 0.5px solid var(--line);
+}
+/* The first row that an Android phone shows needs no line above it. */
+body[data-kind='android'] .card > :nth-child(1 of :not(.ios-only))::before {
+  display: none;
 }
 .card > div:not(.setting) {
   position: relative;

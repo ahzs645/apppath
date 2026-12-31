@@ -49,6 +49,34 @@ export function readSwift(text) {
   });
   return found;
 }
+export function readKotlin(text) {
+  const lines = text.split('\n');
+  const found = [];
+  lines.forEach((line, i) => {
+    const match = line.match(
+      /^(\s*)(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:private|internal|public|inline)\s+)*fun (?:\w+\.)?([A-Z]\w*)\s*\(/,
+    );
+    // The mark can stand on its own line above.
+    let first = i;
+    while (first && /^\s*(?:@[\w.]+(?:\(.*\))?\s*)+$/.test(lines[first - 1])) first--;
+    if (!match || !lines.slice(first, i + 1).some((one) => /@Composable\b/.test(one))) return;
+    const closes = new RegExp('^' + match[1] + '\\}');
+    // One without a body in braces, or all on one line, ends where it starts.
+    let end = i;
+    if (!/\}\s*$|\)\s*=\s*\S.*$/.test(line)) while (end < lines.length - 1 && !closes.test(lines[end])) end++;
+    found.push([
+      match[2],
+      i + 1,
+      end + 1,
+      lines
+        .slice(i, end + 1)
+        .join('\n')
+        .slice(line.indexOf('(')),
+      /(?<![.\w])([A-Z]\w+)(?=\s*[({])/g,
+    ]);
+  });
+  return found;
+}
 
 function* sourceFiles(roots, type) {
   for (const [prefix, folder, base] of roots) {
@@ -130,6 +158,7 @@ export function readOpened(text, language, names) {
   return found;
 }
 
+const android = 'mobile-apps/android/app/src/main/java/com/ahmadjalil/tcger/';
 const mobile = resolve(process.env.MOBILE_SOURCES || '.sources/mobile');
 const newer = resolve('.sources/field-update');
 const source = 'apps/mobile/src/';
@@ -151,6 +180,11 @@ const sources = {
     read: readSwift,
     language: 'swift',
     leave: /Debug/,
+  },
+  android: {
+    roots: [['', resolve(process.env.TCGER_ANDROID || '.sources/tcger-android', android), android]],
+    type: /\.kt$/,
+    read: readKotlin,
   },
 };
 
@@ -228,13 +262,22 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       printCoverage(map);
     }
   } else {
+    const file = new URL('components.json', import.meta.url);
+    const last = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    // What is known of a source that is not on this computer stays.
+    const kept = (app, roots) =>
+      Object.fromEntries(
+        Object.entries(last[app] || {}).filter(([path]) =>
+          roots.some(([prefix, folder, base]) => path.startsWith(prefix + base) && !existsSync(folder)),
+        ),
+      );
     const list = Object.fromEntries(
-      Object.entries(sources).map(([app, { roots, type, read }]) => [app, index(roots, type, read)]),
+      Object.entries(sources).map(([app, { roots, type, read }]) => [
+        app,
+        { ...index(roots, type, read), ...kept(app, roots) },
+      ]),
     );
-    writeFileSync(
-      new URL('components.json', import.meta.url),
-      JSON.stringify(list).replaceAll(']]],"', ']]],\n"') + '\n',
-    );
+    writeFileSync(file, JSON.stringify(list).replaceAll(']]],"', ']]],\n"') + '\n');
     for (const [app, files] of Object.entries(list))
       console.log(
         app,

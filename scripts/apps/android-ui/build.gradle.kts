@@ -70,6 +70,9 @@ val strings by tasks.registering {
     }
 }
 
+// The names of the composables stay in the program. See src/preview/Inspect.kt.
+composeCompiler { includeSourceInformation.set(true) }
+
 kotlin {
     wasmJs {
         outputModuleName.set("app")

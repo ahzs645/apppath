@@ -12,21 +12,25 @@ internal fun fixed(value: Double, digits: Int, group: Boolean): String {
     val whole = (units / scale.toLong()).toString().let { if (group) it.reversed().chunked(3).joinToString(",").reversed() else it }
     return (if (value < 0 && units > 0) "-" else "") + whole + if (digits == 0) "" else "." + (units % scale.toLong()).toString().padStart(digits, '0')
 }
-class NumberFormat private constructor(private val money: Boolean) {
+/** Numbers in the language of the phone, as the browser writes them. */
+internal fun localized(value: Double, locale: Locale, least: Int, most: Int, group: Boolean, currency: String? = null): String =
+    writeNumber(value, locale.toLanguageTag(), least, most, group, currency)
+private fun writeNumber(value: Double, locale: String, least: Int, most: Int, group: Boolean, currency: String?): String =
+    js("new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: most, useGrouping: group, ...(currency ? { style: 'currency', currency } : {}) }).format(value)")
+class NumberFormat private constructor(private val money: Boolean, private val locale: Locale) {
     var currency: Currency = Currency.getInstance("USD")
         set(value) { field = value; minimumFractionDigits = value.defaultFractionDigits; maximumFractionDigits = value.defaultFractionDigits }
     var maximumFractionDigits = if (money) 2 else 0
     var minimumFractionDigits = maximumFractionDigits
     fun format(value: Any): String {
         val number = when (value) { is java.math.BigDecimal -> value.toDouble(); is Number -> value.toDouble(); else -> error("Not a number: $value") }
-        val text = fixed(abs(number), maximumFractionDigits, true)
-        return (if (number < 0) "-" else "") + (if (money) currency.symbol else "") + text
+        return localized(number, locale, minOf(minimumFractionDigits, maximumFractionDigits), maximumFractionDigits, true, if (money) currency.currencyCode else null)
     }
     companion object {
-        fun getCurrencyInstance(@Suppress("UNUSED_PARAMETER") locale: Locale = Locale.US) = NumberFormat(true)
-        fun getIntegerInstance() = NumberFormat(false)
-        fun getNumberInstance() = NumberFormat(false)
-        fun getInstance() = NumberFormat(false)
+        fun getCurrencyInstance(locale: Locale = Locale.getDefault()) = NumberFormat(true, locale)
+        fun getIntegerInstance() = NumberFormat(false, Locale.getDefault())
+        fun getNumberInstance() = getIntegerInstance()
+        fun getInstance() = getIntegerInstance()
     }
 }
 object Normalizer {

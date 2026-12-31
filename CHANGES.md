@@ -27,6 +27,13 @@ See [the phone](scripts/apps/PHONE.md).
 
 Added on December 31, 2026. The phone's own apps have [new icons](scripts/apps/PHONE.md), drawn for AppPath after the look of the ones on an iPhone. The clock's icon shows the time. Tested in desktop Chromium on Linux, in light and dark, on an iPhone Air and an iPhone SE. Not tested in Safari, Firefox or on a real phone, and not published yet.
 
+## Android phones have the settings that iPhones have
+
+- TCGer for Android takes [more settings](scripts/apps/ANDROID.md#settings): eight phones with a foldable and a tablet, Remove animations, Show layout bounds, colour filters, language and region, and time zone.
+- [Design checks](scripts/apps/ANDROID.md#design-checks) work on its screens, against Google's guide.
+- [Components](scripts/apps/ANDROID.md#components) names the composables on the screen, with their code.
+- [Side by side](scripts/apps/TOOLS.md#side-by-side), [Send](scripts/apps/TOOLS.md#send) and the Network tab are there for it too.
+
 ## Android Source, Preview and Full APK
 
 - [Read Kotlin directly](scripts/apps/ANDROID.md#try-kotlin-without-a-build) with **Source**. Try the two examples, open local files or watch a folder with `npm run compose`. Use `--compose` with hot reload to see Kotlin and Swift edits without compiling either app.

@@ -51,11 +51,11 @@ const checks = {
     assert.deepEqual(await chosen(page), [names.at(-1)]);
     await page.locator('#panel-tabs [aria-selected=true]').click();
     assert(await page.locator('#details').isHidden());
-    // Android has no settings of an iPhone.
+    // Android has the same tabs, so the open one stays.
     await page.locator('#tab-network').click();
     await page.locator('#system [value=Android]').click();
     await page.waitForFunction(() => document.body.dataset.kind === 'android');
-    assert.deepEqual(await chosen(page), ['device']);
+    assert.deepEqual(await chosen(page), ['network']);
     await page.context().close();
   },
   async look() {

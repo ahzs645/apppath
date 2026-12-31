@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalPlatformWindowInsets
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.PlatformInsets
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.ComposeViewport
 import androidx.lifecycle.viewmodel.compose.androidViewModels
 import androidx.navigation.NavHostController
@@ -58,6 +60,11 @@ private var wanted by mutableStateOf<String?>(option("screen", "").ifEmpty { nul
 @JsExport fun setFontScale(scale: Double) { fontScale = scale.toFloat() }
 /** A route of TCGer's own navigation, for example `collections` or `binder/trade-binder`. */
 @JsExport fun openScreen(route: String) { wanted = route }
+@JsExport fun setReduceMotion(on: Boolean) { Motion.reduced = on }
+
+/** A link such as `tcger://scan`, which MainActivity hands to the app on a phone. */
+private var link by mutableStateOf<String?>(null)
+@JsExport fun openLink(url: String) { link = url }
 
 /** TCGerApp keeps its controller to itself. patches/navigation.patch hands it over here. */
 internal var navigation by mutableStateOf<NavHostController?>(null)
@@ -93,6 +100,9 @@ private fun Typography.with(family: FontFamily) = Typography(
 )
 
 suspend fun main() {
+    installMotion()
+    Motion.reduced = option("reduceMotion", "") == "true"
+    val direction = if (option("rightToLeft", "") == "true") LayoutDirection.Rtl else LayoutDirection.Ltr
     val family = roboto()
     // TCGer uses a few arrows and a check mark that Roboto does not have.
     val symbols = FontFamily(Font("symbols", bytes("./fonts/symbols.ttf")))
@@ -110,6 +120,7 @@ suspend fun main() {
         CompositionLocalProvider(
             LocalContext provides application,
             LocalSystemTheme provides system,
+            LocalLayoutDirection provides direction,
             LocalDensity provides Density(density.density, fontScale),
             LocalConfiguration provides Configuration((size.width / density.density).toInt(), (size.height / density.density).toInt(), fontScale),
             LocalPlatformWindowInsets provides remember(density.density) { PhoneInsets(density.density) },
@@ -118,7 +129,9 @@ suspend fun main() {
             // Behind it is the window colour of Android's Theme.Material, which TCGer's theme builds on.
             val window = if (system == SystemTheme.Dark) Color(0xFF303030) else Color(0xFFFAFAFA)
             if (ready) MaterialTheme(typography = MaterialTheme.typography.with(family)) {
-                Box(Modifier.fillMaxSize().background(window)) { TCGerApp(application.container) }
+                Box(Modifier.fillMaxSize().background(window)) {
+                    Watched { TCGerApp(application.container, link) { link = null } }
+                }
             }
         }
         LaunchedEffect(Unit) { application.container.preferences.finishSetup() }

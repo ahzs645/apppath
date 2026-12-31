@@ -112,7 +112,7 @@ async function iphone() {
 async function android() {
   const { page, button, shown, close } = await open('#android-binder');
   const names = await shown();
-  assert(names.includes('Back') && !names.includes('Show a notification'));
+  assert(names.includes('Back') && names.includes('Show a notification'));
   const text = () =>
     page.evaluate(async () => {
       const { readScreen } = await import(new URL('./lab/atlas/screen.js', location.href).href);

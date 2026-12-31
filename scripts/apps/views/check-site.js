@@ -21,6 +21,7 @@ import {
 } from './build.js';
 import { flowText, pictureFile, siteFlowRows } from '../board/pack.js';
 import inventory from '../pgmaps/inventory.cjs';
+import { androidFiles, sharedControls } from '../android-ui/pack.js';
 import { composeAsset, composeFiles } from '../compose/assets.js';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
@@ -70,10 +71,10 @@ for (const [publicFile, original] of [
       ]
     : []),
   ...(hasAndroid(site)
-    ? ['index.html', 'phone.js', 'phone.css'].map((file) => [
-        'lab/tcger-android/' + file,
-        '../android-ui/web/' + file,
-      ])
+    ? [
+        ...androidFiles.map((file) => ['lab/tcger-android/' + file, '../android-ui/web/' + file]),
+        ...sharedControls.map((file) => ['lab/controls/' + file, '../controls/' + file]),
+      ]
     : []),
   ...[
     'index.html',

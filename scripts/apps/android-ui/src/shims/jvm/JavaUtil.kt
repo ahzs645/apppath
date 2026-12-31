@@ -1,6 +1,12 @@
 package java.util
 
-class Locale private constructor(val language: String) { companion object { val US = Locale("en"); val ENGLISH = US; val ROOT = US; fun getDefault() = US } }
+private fun phoneLanguage(): String = js("String(globalThis.tcgerAndroid?.locale || 'en-US')")
+class Locale private constructor(private val tag: String) {
+    val language get() = tag.substringBefore('-')
+    fun toLanguageTag() = tag
+    override fun toString() = tag
+    companion object { val US = Locale("en-US"); val ENGLISH = US; val ROOT = US; private val phone by lazy { Locale(phoneLanguage()) }; fun getDefault() = phone }
+}
 
 class UUID private constructor(private val text: String) {
     override fun toString() = text

@@ -110,7 +110,7 @@ Below that are the findings of all measured screens, by kind. A finding that is 
 
 Drag the edge of the list or of the panel to make it wider. The arrow keys work on the edge too, and a double click gives the usual width.
 
-PGMaps names its components itself. TCGer's come from the [instant Swift preview](INSTANT.md), because the compiled app does not say which component drew what. That preview joins a button with what is in it, so a component that is only used inside buttons is missing. The Android app has none.
+PGMaps names its components itself. TCGer's come from the [instant Swift preview](INSTANT.md), because the compiled app does not say which component drew what. That preview joins a button with what is in it, so a component that is only used inside buttons is missing. The Android app's come from [Compose itself](ANDROID.md#components).
 
 ## Your own links
 

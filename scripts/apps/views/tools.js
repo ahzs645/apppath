@@ -56,7 +56,6 @@ export function createTools({
   picks = () => {},
   keepNote,
   drawn = () => {},
-  fits = () => {},
   openTab,
   followAgent = () => 'ask',
 }) {
@@ -92,7 +91,7 @@ export function createTools({
     ),
   ];
   const androidPhones = () => Object.entries(androids).map(([id, { name }]) => new Option(name, id));
-  // Android's app takes fewer settings, because the rest belong to iOS.
+  // Android has its own names for some settings. Those of iOS alone are hidden.
   function showKind() {
     const android = isAndroid(settings.device);
     const kind = android ? 'android' : 'ios';
@@ -100,10 +99,12 @@ export function createTools({
     document.body.dataset.kind = kind;
     $('model').replaceChildren(...(android ? androidPhones() : iPhones()));
     $('model-kind').textContent = android ? 'Phone' : 'iPhone';
-    if (android) {
-      fits();
-      $('check-kind').querySelector('[value=speech]').click();
+    for (const el of document.querySelectorAll('[data-android]')) {
+      el.dataset.ios ??= el.textContent;
+      el.textContent = el.dataset[kind];
     }
+    $('link-text').placeholder = android ? 'tcger://search?q=charizard' : 'pgmaps-field://map/transit';
+    $('link-note').textContent = '';
   }
   const list = (id, first, rows) =>
     $(id).append(new Option(...first), ...Object.entries(rows).map(([key, name]) => new Option(name, key)));
@@ -119,13 +120,15 @@ export function createTools({
     new Option('As in the browser', 'auto'),
     ...Object.entries(locales).map(([id, name]) => new Option(name, id)),
   );
+  const onlyIos = (name) =>
+    Object.values(options).some(({ group, android }) => group === name && android) ? '' : 'ios-only';
   // Every option of options.js, with the control that fits it.
   $('options').append(
     ...optionGroups.flatMap((name) => [
-      make('h3', { textContent: name }),
+      make('h3', { textContent: name, className: onlyIos(name) }),
       make(
         'section',
-        { className: 'card' },
+        { className: 'card ' + onlyIos(name) },
         ...Object.entries(options)
           .filter(([, { group }]) => group === name)
           .map(([key, option]) => {
@@ -137,9 +140,16 @@ export function createTools({
             field.id = id;
             field[option.range ? 'oninput' : 'onchange'] = ({ target }) =>
               set({ [key]: option.range ? Number(target.value) : target.value });
+            const only = option.android ? '' : ' ios-only';
             return option.range
-              ? make('div', { className: 'setting tall' }, label, make('output', { id: id + '-said' }), field)
-              : make('div', { className: 'setting' }, label, field);
+              ? make(
+                  'div',
+                  { className: 'setting tall' + only },
+                  label,
+                  make('output', { id: id + '-said' }),
+                  field,
+                )
+              : make('div', { className: 'setting' + only }, label, field);
           }),
       ),
     ]),
@@ -210,7 +220,8 @@ export function createTools({
     for (const button of $('posture').children)
       button.setAttribute('aria-pressed', String(button.value === postureOf(at)));
     $('flat').closest('label').hidden = postureOf(at) !== 'partial';
-    $('model-size').textContent = phoneSize({ ...settings, hinge: angle }).join(' × ') + ' pt';
+    $('model-size').textContent =
+      phoneSize({ ...settings, hinge: angle }).join(' × ') + (isAndroid(settings.device) ? ' dp' : ' pt');
     drawn();
   }
   const set = (next, sudden = false) => {
@@ -275,7 +286,9 @@ export function createTools({
     $('link-note').textContent =
       row.app === 'PGMaps'
         ? 'Sent to PGMaps. It opens links such as pgmaps-field://map/transit and leaves web pages alone.'
-        : 'Sent, but TCGer has no code that opens links yet.';
+        : row.app === 'Android'
+          ? 'Sent to TCGer. It opens links such as tcger://search?q=charizard and leaves others alone.'
+          : 'Sent, but TCGer has no code that opens links yet.';
   };
   $('notice-form').onsubmit = (event) => {
     event.preventDefault();

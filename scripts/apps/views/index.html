@@ -478,20 +478,22 @@
                   ><input type="checkbox" role="switch" id="slowmo"
                 /></label>
               </section>
-              <div class="ios-only">
+              <div>
                 <h3>Accessibility</h3>
                 <section class="card">
                   <label class="switch setting"
-                    >Reduce Motion<input type="checkbox" role="switch" id="motion"
+                    ><span data-android="Remove animations">Reduce Motion</span
+                    ><input type="checkbox" role="switch" id="motion"
                   /></label>
-                  <label class="switch setting"
+                  <label class="switch setting ios-only"
                     >Reduce Transparency<input type="checkbox" role="switch" id="transparency"
                   /></label>
-                  <label class="switch setting"
+                  <label class="switch setting ios-only"
                     >Increase Contrast<input type="checkbox" role="switch" id="contrast"
                   /></label>
                   <label class="switch setting"
-                    >Show borders<input type="checkbox" role="switch" id="borders"
+                    ><span data-android="Show layout bounds">Show borders</span
+                    ><input type="checkbox" role="switch" id="borders"
                   /></label>
                   <div class="setting">
                     <label for="filter">Colour filter</label
@@ -516,14 +518,14 @@
                 </section>
               </div>
               <section class="card">
-                <a class="setting act ios-only" id="compare" href="./lab/variants/">Compare side by side</a>
+                <a class="setting act" id="compare" href="./lab/variants/">Compare side by side</a>
                 <button class="setting act" id="usual">Usual settings</button>
               </section>
             </div>
             <div role="tabpanel" id="panel-checks" aria-labelledby="tab-checks" hidden>
-              <div class="choice ios-only" id="check-kind" role="group" aria-label="What to check">
+              <div class="choice" id="check-kind" role="group" aria-label="What to check">
                 <button value="design" aria-pressed="true">Design</button
-                ><button value="speech" aria-pressed="false">VoiceOver</button>
+                ><button value="speech" aria-pressed="false" data-android="TalkBack">VoiceOver</button>
               </div>
               <div class="tool-line">
                 <output id="check-count"></output><button id="check-again">Check again</button>
@@ -587,21 +589,23 @@
               </div>
             </div>
             <div role="tabpanel" id="panel-send" aria-labelledby="tab-send" hidden>
-              <h3><label for="place">Location</label></h3>
-              <select id="place"></select>
-              <div id="place-map" role="group" aria-label="Map of where the phone is"></div>
-              <p id="map-note" role="status">Loading the map</p>
-              <form id="spot" hidden>
-                <label for="spot-text">Latitude, longitude</label>
-                <div class="tool-field">
-                  <input id="spot-text" autocomplete="off" placeholder="53.9169, -122.7494" /><button
-                    class="tool-button"
-                  >
-                    Set
-                  </button>
-                </div>
-              </form>
-              <p id="place-note"></p>
+              <div class="ios-only">
+                <h3><label for="place">Location</label></h3>
+                <select id="place"></select>
+                <div id="place-map" role="group" aria-label="Map of where the phone is"></div>
+                <p id="map-note" role="status">Loading the map</p>
+                <form id="spot" hidden>
+                  <label for="spot-text">Latitude, longitude</label>
+                  <div class="tool-field">
+                    <input id="spot-text" autocomplete="off" placeholder="53.9169, -122.7494" /><button
+                      class="tool-button"
+                    >
+                      Set
+                    </button>
+                  </div>
+                </form>
+                <p id="place-note"></p>
+              </div>
               <form id="link-form">
                 <h3><label for="link-text">Open link</label></h3>
                 <div class="tool-field">
@@ -616,7 +620,7 @@
                 <p id="link-note" role="status"></p>
               </form>
               <form id="notice-form">
-                <h3>Push notification</h3>
+                <h3 data-android="Notification">Push notification</h3>
                 <label for="notice-title">Title</label>
                 <input id="notice-title" autocomplete="off" maxlength="120" />
                 <label for="notice-body">Message</label>
@@ -624,7 +628,11 @@
                 <label for="notice-link">Link to open when tapped, optional</label>
                 <input id="notice-link" inputmode="url" autocomplete="off" />
                 <button class="tool-button main">Send</button>
-                <p>This shows how iOS would draw one over the screen.</p>
+                <p
+                  data-android="This shows how Android would draw one over the screen. TCGer sends none of its own yet."
+                >
+                  This shows how iOS would draw one over the screen.
+                </p>
               </form>
             </div>
             <div role="tabpanel" id="panel-code" aria-labelledby="tab-code" hidden>
@@ -700,7 +708,10 @@
               </div>
             </div>
             <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden>
-              <section class="card">
+              <p class="android-only">
+                This preview has no server and no network. The list shows what the app asked for.
+              </p>
+              <section class="card ios-only">
                 <label class="switch setting"
                   >Offline<input type="checkbox" role="switch" id="offline"
                 /></label>
@@ -785,7 +796,6 @@
             aria-controls="panel-send"
             aria-selected="false"
             title="Send to the phone"
-            class="ios-only"
           >
             <svg><use href="#send-icon" /></svg>Send
           </button>
@@ -806,7 +816,6 @@
             aria-controls="panel-network"
             aria-selected="false"
             title="Network"
-            class="ios-only"
           >
             <svg><use href="#network-icon" /></svg>Network
           </button>
@@ -882,7 +891,6 @@
             ><button
               type="button"
               data-act="notify"
-              data-only="ios"
               aria-label="Show a notification"
               title="Show a notification"
             >

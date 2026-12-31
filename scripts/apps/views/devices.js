@@ -101,13 +101,22 @@ const android = (name, size, rest) =>
     bottom: 24,
     status: 40,
     cutout: 'camera',
-    turned: { top: 28, side: 40, bottom: 24 },
+    // Its camera is on one side only.
+    turned: { top: 28, side: 40, right: 0, bottom: 24 },
     ...rest,
   });
+// Its camera is in the status bar, whichever way it is held.
+const wideAndroid = (name, size, corner) =>
+  android(name, size, { corner, turned: { top: 40, side: 0, bottom: 24 } });
 export const androids = {
   android: android('Android phone', [412, 915]),
   'android-small': android('Small Android phone', [360, 740], { corner: 28 }),
   'android-tall': android('Tall Android phone', [384, 960]),
+  'android-short': android('Short Android phone', [360, 640], { corner: 20 }),
+  'android-large': android('Large Android phone', [448, 997], { corner: 44 }),
+  'android-cover': android('Foldable, closed', [369, 905], { corner: 24 }),
+  'android-inner': wideAndroid('Foldable, open', [852, 883], 28),
+  'android-tablet': wideAndroid('Android tablet', [800, 1280], 20),
 };
 export const usualAndroid = 'android';
 const all = { ...devices, ...androids };
@@ -130,7 +139,7 @@ export function safeArea(device, width, height) {
   if (screen.safe) return screen.safe;
   const { top, bottom, turned } = device;
   return screen.landscape
-    ? { top: turned.top, bottom: turned.bottom, left: turned.side, right: turned.side }
+    ? { top: turned.top, bottom: turned.bottom, left: turned.side, right: turned.right ?? turned.side }
     : { top, bottom, left: 0, right: 0 };
 }
 
