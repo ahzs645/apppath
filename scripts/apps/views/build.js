@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { sampleScreens } from '../instant/pack.js';
 import { screens as phoneScreens } from '../phone/screens.js';
 import { screens as androidScreens } from '../android-ui/screens.js';
+import { composeAsset, composeFiles } from '../compose/assets.js';
 import { buildAtlas } from '../atlas/build.js';
 import { flowText, packPictures, siteFlowRows } from '../board/pack.js';
 import { packHistory } from '../history/pack.js';
@@ -149,6 +150,9 @@ export const viewerFiles = [
   'theme.css',
   'views.css',
   'views.js',
+  'apk.css',
+  'apk.js',
+  'wasmdroid.js',
   'ready.js',
   'credits.js',
   'programs.js',
@@ -308,6 +312,9 @@ export async function buildViews(site) {
   const dir = join(site, 'lab/views');
   mkdirSync(dir, { recursive: true });
   for (const name of viewerFiles) copyFileSync(join(root, name), join(dir, name));
+  mkdirSync(join(site, 'lab/compose/samples'), { recursive: true });
+  for (const name of composeFiles)
+    copyFileSync(join(root, '../compose', composeAsset(name)), join(site, 'lab/compose', name));
   buildSync({ ...solidBundle, outfile: join(dir, 'solid.js') });
   buildSync({ ...packBundle, outfile: join(dir, 'workspace-pack.js') });
   copyFileSync(join(root, '../node_modules/three/LICENSE'), join(dir, 'three-LICENSE'));

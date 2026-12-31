@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./lab/views/theme.css" />
     <link rel="stylesheet" href="./lab/views/views.css" />
     <link rel="stylesheet" href="./lab/board/board.css" />
+    <link rel="stylesheet" href="./lab/views/apk.css" />
     <script src="./lab/views/look.js"></script>
     <script type="module" src="./lab/views/views.js"></script>
   </head>
@@ -181,6 +182,25 @@
         </div>
         <div class="choice" id="system" role="group" aria-label="System" hidden></div>
         <div id="apps" popover role="group" aria-label="Choose app"></div>
+        <div id="android-runtime" class="choice" role="group" aria-label="Run Android" hidden>
+          <button id="apk-preview" aria-pressed="true">Preview</button>
+          <button
+            id="compose-open"
+            aria-pressed="false"
+            aria-controls="compose-window"
+            title="Preview Kotlin source without compiling"
+          >
+            Source
+          </button>
+          <button
+            id="apk-open"
+            aria-pressed="false"
+            aria-controls="apk-window"
+            title="Run an APK with WasmDroid"
+          >
+            Full APK
+          </button>
+        </div>
         <div id="lens" role="group" aria-label="What the list shows">
           <button value="screens">
             <svg><use href="#phone-icon" /></svg>Screens
@@ -214,6 +234,7 @@
         <p>No views match your search.</p>
         <button id="clear">Clear filters</button>
       </div>
+      <button id="apk-resume" hidden><span></span><b>Show APK</b></button>
       <div id="status-home"></div>
     </aside>
     <button id="scrim" aria-label="Close view list" tabindex="-1" hidden></button>
@@ -882,7 +903,117 @@
           <span id="position"></span><span id="bar"><span></span></span>
         </div>
       </div>
+      <iframe id="compose-window" title="Kotlin source preview" hidden></iframe>
+      <section id="apk-window" aria-label="Full APK" hidden>
+        <div class="apk-head">
+          <button id="apk-return" class="plain">
+            <svg><use href="#arrow" /></svg>Preview
+          </button>
+          <div class="apk-description">
+            <h2 id="apk-title" tabindex="-1">WasmDroid</h2>
+            <div class="apk-progress">
+              <span id="apk-state" role="status">Android 17</span>
+              <span id="apk-elapsed" aria-hidden="true"></span>
+            </div>
+          </div>
+          <button class="tool-button" id="apk-another" hidden>Install APK</button>
+          <button class="tool-button" id="apk-stop" hidden>Stop</button>
+        </div>
+        <div id="apk-space">
+          <div id="apk-intro">
+            <svg class="apk-icon" aria-hidden="true"><use href="#phone-icon" /></svg>
+            <h3 id="apk-heading">Run a full APK</h3>
+            <div id="apk-local" hidden>
+              <p>Choose a signed APK you trust. It runs on this computer in an offline Android 17 phone.</p>
+              <label class="apk-theme">
+                Android theme
+                <select id="apk-theme">
+                  <option value="browser">Match browser</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
+              <div class="apk-actions">
+                <button class="tool-button main" id="apk-run" hidden></button>
+                <button class="tool-button main" id="apk-choose">Choose APK…</button>
+              </div>
+              <p class="apk-hint" id="apk-hint" role="status">You can also drop an .apk here.</p>
+              <p class="apk-help">
+                Use a regular browser window. Switch to Preview at any time. Stopping Android or reloading
+                this tab ends the session and loses your edits.
+              </p>
+            </div>
+            <div id="apk-setup" hidden>
+              <p id="apk-reason"></p>
+              <div id="apk-command">
+                <code>npm run wasmdroid</code>
+                <button class="plain" id="apk-copy">Copy</button>
+              </div>
+              <p class="apk-hint" id="apk-instructions">
+                The first run downloads 1.3 GB. Open the local viewer, choose Android, then Full APK.
+              </p>
+              <div class="apk-actions">
+                <a
+                  id="apk-link"
+                  class="tool-button main"
+                  href="http://127.0.0.1:4688/AppPath-Views.html#android-home"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Open local viewer <svg><use href="#open" /></svg
+                ></a>
+                <a
+                  href="https://github.com/ahzs645/apppath/blob/main/scripts/apps/ANDROID.md"
+                  class="plain"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Setup guide</a
+                >
+              </div>
+            </div>
+            <div id="apk-loading" hidden>
+              <progress aria-label="Starting Android"></progress>
+              <p class="apk-hint">You can keep using Preview while Android starts.</p>
+            </div>
+          </div>
+          <div id="apk-phone"></div>
+        </div>
+        <p id="apk-error" role="alert" hidden></p>
+        <div id="apk-footer">
+          <a href="https://github.com/Aditya1404Sal/wasmdroid" target="_blank" rel="noopener noreferrer"
+            >WasmDroid</a
+          >
+          <div id="apk-bar" role="group" aria-label="Android controls" hidden>
+            <button data-key="back" title="Android Back" aria-label="Android Back">
+              <svg><use href="#back-icon" /></svg>
+            </button>
+            <button data-key="home" title="Android Home" aria-label="Android Home">
+              <svg><use href="#home-icon" /></svg>
+            </button>
+            <button data-key="apps" title="All apps" aria-label="All apps">
+              <svg viewBox="0 0 24 24" stroke="none" fill="currentColor">
+                <path
+                  fill="currentColor"
+                  stroke="none"
+                  d="M3 3h4v4H3zM10 3h4v4h-4zM17 3h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z"
+                />
+              </svg>
+            </button>
+          </div>
+          <a id="apk-licenses" href="/wasmdroid/licenses" target="_blank" rel="noopener" hidden>Licences</a>
+        </div>
+        <input type="file" accept=".apk,application/vnd.android.package-archive" id="apk-file" hidden />
+      </section>
     </main>
+    <dialog id="apk-confirm" aria-labelledby="apk-question" aria-describedby="apk-warning">
+      <h2 id="apk-question">Stop Android?</h2>
+      <p id="apk-warning">
+        You’ll lose the apps and edits on this phone. Switch to Preview to keep it running.
+      </p>
+      <form method="dialog">
+        <button class="small" value="cancel" autofocus>Cancel</button>
+        <button class="small" value="stop" id="apk-end">Stop Android</button>
+      </form>
+    </dialog>
     <dialog id="ride-dialog" aria-labelledby="ride-title" aria-describedby="ride-summary">
       <h2 id="ride-title">Prefer SmartImposter?</h2>
       <p id="ride-summary">
@@ -1077,8 +1208,8 @@
             >
           </div>
           <p>
-            AppPath draws these apps in your browser. It is not an iPhone or an Android phone, and nothing in
-            it is from Apple or Google.
+            AppPath draws previews in your browser. Full APK runs Android locally with WasmDroid. AppPath is
+            independent of Apple and Google.
           </p>
         </section>
       </div>

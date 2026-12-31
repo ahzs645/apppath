@@ -320,35 +320,67 @@ struct Probe: View {
     assert(await page.locator('#controls [aria-label*="Trade"]').count());
     await page.close();
   },
+  async binder() {
+    const page = await open('view=TCGer');
+    await page.mouse.click(137, 820);
+    await page.locator('#controls [aria-label="Add"]').waitFor();
+    await page.mouse.click(39, 84);
+    await page.locator('#controls [aria-label^="New Binder"]').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-presented'), 'menu');
+    await page.mouse.click(85, 127);
+    const name = page.locator('#controls input[aria-label="Binder Name"]');
+    // Loading the card backs can reset sample data. Finish that reload before saving.
+    await page.waitForFunction(() => !document.documentElement.dataset.pictures);
+    const box = await name.boundingBox();
+    // The search box behind the sheet covers this exact point too.
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    assert(await name.evaluate((el) => el === document.activeElement), 'Typing would go behind the sheet');
+    await page.keyboard.type('parity');
+    await page.locator('#controls [aria-label="Create"]:not([aria-disabled])').waitFor();
+    await page.mouse.click(346, 83);
+    await page.locator('#controls [aria-label="Create"]').waitFor({ state: 'detached' });
+    const search = page.locator('#controls input[aria-label="Search binders"]');
+    assert.equal(await search.inputValue(), '', 'Search changed');
+    assert(await page.locator('#controls [aria-label^="Favorites"]').count());
+    // Search for the new binder. Its position in the list depends on card images.
+    const field = await search.boundingBox();
+    await page.mouse.click(field.x + field.width / 2, field.y + field.height / 2);
+    await page.keyboard.type('parity');
+    await page.locator('#controls [aria-label^="parity 0 cards"]').waitFor();
+    assert.equal(await page.locator('#controls [aria-label^="Favorites"]').count(), 0);
+    await page.close();
+  },
   async settings() {
     const page = await open('view=Home&ap-device=se&ap-scheme=dark&ap-locale=rtl', {
       width: 375,
       height: 667,
     });
-    const state = () =>
-      page.evaluate(() => {
-        const at = (label) => {
-          const el = [...document.querySelectorAll('#controls *')].find((item) =>
-            (item.ariaLabel || item.textContent).startsWith(label),
-          );
-          return el.getBoundingClientRect();
-        };
-        const canvas = document.querySelector('canvas');
-        return {
-          title: at('Dashboard').right,
-          size: [parseFloat(canvas.parentElement.style.width), parseFloat(canvas.parentElement.style.height)],
-          corner: [...canvas.getContext('2d').getImageData(3, canvas.height / 2, 1, 1).data],
-          text: at('Overview').height,
-        };
-      });
-    const first = await state();
+    const state = (height) => {
+      const at = (label) => {
+        const el = [...document.querySelectorAll('#controls *')].find((item) =>
+          (item.ariaLabel || item.textContent).startsWith(label),
+        );
+        return el?.getBoundingClientRect();
+      };
+      const canvas = document.querySelector('canvas');
+      const corner = canvas.getContext('2d').getImageData(3, canvas.height / 2, 1, 1).data[0];
+      const text = at('Overview')?.height;
+      if (height !== undefined) return text > height * 1.4 && corner > 200;
+      return {
+        title: at('Dashboard').right,
+        size: [parseFloat(canvas.parentElement.style.width), parseFloat(canvas.parentElement.style.height)],
+        corner,
+        text,
+      };
+    };
+    const first = await page.evaluate(state);
     assert.deepEqual(first.size, [375, 667]);
     assert(first.title > 340, 'The title stays on the left');
-    assert(first.corner[0] < 40, 'Dark mode is light');
+    assert(first.corner < 40, 'Dark mode is light');
+    assert(first.text > 0);
     await page.evaluate(() => window.AppPathDevice.settings.set({ text: 'AXL', scheme: 'light' }));
-    await page.waitForTimeout(500);
-    const next = await state();
-    assert(next.text > first.text * 1.4 && next.corner[0] > 200);
+    // A second phone may be using the renderer. Wait for the new frame.
+    await page.waitForFunction(state, first.text);
     await page.close();
   },
   async tools() {

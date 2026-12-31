@@ -1,0 +1,368 @@
+/* The three modes have separate phones. Keep the preview laid out underneath
+   so that its controls, scroll position and in-memory edits stay put. */
+#android-runtime button {
+  padding-inline: 3px;
+}
+#compose-window {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  transform: none;
+  color-scheme: light dark;
+  z-index: 6;
+  background: var(--canvas);
+}
+#apk-window {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  background: var(--canvas);
+}
+body[data-apk] main > :not(#apk-window),
+body[data-compose] main > :not(#compose-window) {
+  visibility: hidden;
+}
+body:is([data-compose], [data-apk]) #status-home {
+  display: none;
+}
+body:is([data-compose], [data-apk]) #items a[aria-current] {
+  color: var(--ink);
+  background: var(--fill);
+}
+body:is([data-compose], [data-apk]) #items a[aria-current] small {
+  color: var(--muted);
+  background: none;
+}
+#apk-window button,
+#apk-window a {
+  white-space: nowrap;
+}
+#apk-window #apk-choose:not(.main) {
+  color: var(--ink);
+}
+.apk-head,
+#apk-footer,
+.apk-actions,
+#apk-command,
+#apk-link,
+#apk-return,
+#apk-bar,
+#apk-resume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.apk-head {
+  padding: env(safe-area-inset-top) 14px 0;
+  min-height: calc(var(--height) + env(safe-area-inset-top));
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+.apk-description {
+  min-width: 0;
+  flex: 1;
+}
+#apk-title,
+#apk-state,
+#apk-resume span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#apk-title {
+  font-size: 13px;
+  font-weight: 650;
+}
+.apk-progress,
+#apk-footer,
+#apk-resume {
+  font-size: 11px;
+  color: var(--muted);
+}
+.apk-progress {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+}
+#apk-elapsed {
+  font-variant-numeric: tabular-nums;
+}
+#apk-state::before,
+#apk-resume span::before {
+  content: '';
+  display: inline-block;
+  background: var(--faint);
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+}
+#apk-window[data-busy] #apk-state::before,
+#apk-resume[data-busy] span::before {
+  background: var(--warn);
+}
+#apk-window[data-live]:not([data-busy]) #apk-state::before,
+#apk-resume:not([data-busy]) span::before {
+  background: var(--ok);
+}
+#apk-window[data-live][data-error] #apk-state::before,
+#apk-resume[data-error] span::before {
+  background: var(--warn);
+}
+#apk-resume {
+  margin: 0 12px 8px;
+  padding: 8px;
+  justify-content: space-between;
+  border-radius: 8px;
+  background: var(--fill);
+}
+#apk-resume b {
+  color: var(--tint);
+  font-weight: 600;
+  white-space: nowrap;
+}
+#apk-window #apk-stop {
+  color: var(--red);
+}
+#apk-confirm #apk-end {
+  color: var(--on-tint);
+  background: var(--red);
+}
+#apk-return {
+  gap: 1px;
+  margin-left: -6px;
+}
+#apk-return svg {
+  transform: rotate(180deg);
+  width: 14px;
+}
+#apk-space {
+  position: relative;
+  container-type: size;
+  min-height: 0;
+  display: grid;
+  justify-items: center;
+  align-items: safe center;
+  overflow: auto;
+}
+#apk-space[data-drop] {
+  background: var(--wash);
+  outline: 2px dashed var(--tint);
+  outline-offset: -8px;
+}
+#apk-intro {
+  padding: 28px 18px;
+  width: min(385px, 100%);
+  color: var(--muted);
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#apk-intro .apk-icon {
+  width: 54px;
+  height: 54px;
+  padding: 9px;
+  color: var(--tint);
+  background: var(--wash);
+  border-radius: 15px;
+  stroke-width: 1.5;
+}
+#apk-heading {
+  margin: 12px 0 5px;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.apk-actions {
+  justify-content: center;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.apk-actions .plain {
+  display: inline-flex;
+  align-items: center;
+}
+.apk-theme {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 16px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.apk-theme select {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+}
+.apk-theme + .apk-actions {
+  margin-top: 14px;
+}
+#apk-window #apk-run {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.apk-hint,
+.apk-help {
+  font-size: 12px;
+  margin-top: 12px;
+}
+.apk-help {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+#apk-command {
+  background: var(--fill);
+  color: var(--ink);
+  margin: 18px auto 0;
+  padding: 6px 6px 6px 14px;
+  border-radius: 8px;
+  max-width: 285px;
+  justify-content: space-between;
+}
+#apk-loading progress {
+  margin-top: 16px;
+  width: min(240px, 100%);
+  height: 7px;
+  accent-color: var(--tint);
+}
+#apk-error {
+  text-align: center;
+  color: var(--warn);
+  max-height: 8em;
+  overflow: auto;
+  padding: 0 16px 8px;
+  overflow-wrap: anywhere;
+}
+#apk-intro #apk-error {
+  margin-top: 12px;
+  padding: 0;
+}
+#apk-footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding: 0 16px calc(12px + env(safe-area-inset-bottom));
+  min-height: 44px;
+}
+#apk-footer a {
+  justify-self: start;
+}
+#apk-licenses {
+  grid-column: 3;
+  justify-self: end !important;
+}
+#apk-footer a:hover {
+  color: var(--tint);
+}
+#apk-bar {
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 24px;
+  box-shadow: var(--lift);
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+#apk-bar button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+#apk-bar button:hover {
+  background: var(--fill);
+}
+#apk-phone {
+  /* Give the frame its real shape even before the guest paints. */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc((100cqh - 40px) * 9 / 16), calc(100cqw - 36px), 540px);
+  aspect-ratio: 9/16;
+  border-radius: 5% / 2.8125%;
+  overflow: hidden;
+  visibility: hidden;
+}
+#apk-window[data-live] #apk-phone {
+  visibility: visible;
+  box-shadow:
+    0 0 0 5px light-dark(var(--ink), var(--surface)),
+    0 0 0 6px var(--line),
+    var(--lift);
+}
+#apk-phone iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform: none;
+}
+@media (max-width: 560px), (min-width: 751px) and (max-width: 865px) {
+  .apk-head {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .apk-head .tool-button {
+    padding-inline: 8px;
+  }
+  #apk-footer {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  #apk-bar {
+    gap: 2px;
+  }
+}
+@media (max-width: 380px) {
+  #apk-window[data-live] .apk-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  #apk-window[data-live] .apk-description {
+    order: 1;
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    padding: 0 4px 6px;
+  }
+  #apk-another {
+    grid-column: 3;
+  }
+  #apk-title {
+    font-size: 12px;
+  }
+  .apk-progress {
+    flex-shrink: 0;
+    max-width: 62%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #apk-loading progress {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  #apk-footer a,
+  #apk-resume {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  #apk-bar button {
+    width: 44px;
+    height: 44px;
+  }
+}

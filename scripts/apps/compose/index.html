@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="icon" href="data:," />
+    <title>Kotlin source · AppPath</title>
+    <link rel="stylesheet" href="./source.css" />
+    <link rel="stylesheet" href="./render.css" />
+    <script type="module" src="./source.js"></script>
+  </head>
+  <body>
+    <header>
+      <button class="back" id="back" hidden>
+        <svg viewBox="0 0 20 20"><path d="m12 4-6 6 6 6" /></svg>Preview
+      </button>
+      <h1>Kotlin source</h1>
+      <select id="screen" aria-label="Compose screen"></select>
+      <button id="open" aria-haspopup="dialog">Open…</button>
+      <input id="file" type="file" accept=".kt" multiple hidden />
+      <input id="directory" type="file" webkitdirectory multiple hidden />
+      <button id="switch" class="compact" aria-controls="editor" aria-expanded="false">Code</button>
+      <button id="apk" hidden>Full APK</button>
+    </header>
+    <dialog id="pick" aria-labelledby="pick-title">
+      <form method="dialog">
+        <h2 id="pick-title">Read Kotlin source</h2>
+        <p>
+          Choose one or more .kt files, or a folder of Compose screens. AppPath reads them in this tab. It
+          never uploads or runs your project.
+        </p>
+        <p>
+          Open the files again to see changes on disk. For automatic updates, run
+          <code>npm run compose -- path/to/project</code> in AppPath.
+        </p>
+        <div>
+          <button value="cancel">Cancel</button><button value="directory">Folder…</button
+          ><button value="file">Kotlin files…</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="info">
+      <span id="result" role="status">Reading Kotlin…</span>
+      <span id="mode">Inferred UI · Sample data</span>
+      <details id="about">
+        <summary>Limitations</summary>
+        <div>
+          <strong>What Source shows</strong>
+          <p>
+            AppPath reads common Compose layouts, text and controls. This preview uses sample values and
+            supports simple local interactions. It can miss layouts, branches and app behavior.
+          </p>
+          <p>
+            Changes in this editor stay in this tab. Use your own editor to save a file to the project. Use
+            Preview for compiled TCGer screens or Full APK for the installed app.
+          </p>
+        </div>
+      </details>
+    </div>
+    <div id="problem" role="alert" hidden></div>
+    <main>
+      <section id="stage" aria-label="Inferred phone screen">
+        <div id="space">
+          <div id="handset">
+            <div class="status" aria-hidden="true">
+              <b>9:41</b><i></i>
+              <svg viewBox="0 0 40 16">
+                <path d="M9 14 1 4Q9-2 17 4ZM17 14 28 2V14ZM32 14V3H34V1H38V3H40V14Z" />
+              </svg>
+            </div>
+            <div id="content" tabindex="0"></div>
+            <div class="gesture" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="devices">
+          <select aria-label="Phone theme" id="theme">
+            <option value="auto">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+          <select aria-label="Phone text size" id="size">
+            <option value="1">100% text</option>
+            <option value="1.3">130% text</option>
+            <option value="2">200% text</option>
+          </select>
+          <button id="reset" title="Clear local state for this screen">Reset state</button>
+        </div>
+      </section>
+      <section id="editor" aria-label="Kotlin editor">
+        <div class="tab">
+          <strong id="filename"></strong><button id="revert" hidden>Discard edits</button>
+        </div>
+        <div class="code">
+          <pre id="numbers" aria-hidden="true"></pre>
+          <textarea
+            id="source"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            wrap="off"
+            aria-label="Kotlin code, changes stay in this tab"
+          ></textarea>
+        </div>
+        <div class="foot"><span id="origin"></span><span id="line"></span></div>
+      </section>
+    </main>
+    <div id="message" role="status" hidden></div>
+  </body>
+</html>

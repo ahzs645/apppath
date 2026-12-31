@@ -9,6 +9,7 @@ AppPath itself has no licence file yet, so nobody else has permission to reuse i
 | [PGMaps](https://github.com/ahzs645/PGMaps)                                                                                                                                           | MIT               | The app. Its data has sources and terms of its own                 |
 | [TCGer](https://github.com/ahzs645/TCGer)                                                                                                                                             | No licence file   | Compiled screens. Its source is read from GitHub and not published |
 | [SwiftUIWeb](https://github.com/iamcgn/swiftui-web) with UIKitWeb, [JavaScriptKit](https://github.com/swiftwasm/JavaScriptKit)                                                        | Apache 2.0, MIT   | TCGer's Swift screens and PGMaps' controls                         |
+| [WasmDroid v0.0.1](https://github.com/Aditya1404Sal/wasmdroid/releases/tag/v0.0.1), © 2026 Aditya Salunkhe                                                                            | MIT and others    | [Local Android 17 phone](scripts/apps/ANDROID.md#run-a-full-apk)   |
 | [SwiftPeek](https://github.com/Michalogene/swiftpeek)                                                                                                                                 | MIT or Apache 2.0 | The engine of the instant preview                                  |
 | [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), Jetpack Compose, Material                                                                                | Apache 2.0        | TCGer for Android                                                  |
 | [React](https://react.dev), [React Native Web](https://github.com/necolas/react-native-web)                                                                                           | MIT               | PGMaps, the React Native previews and the playground               |
@@ -21,6 +22,8 @@ AppPath itself has no licence file yet, so nobody else has permission to reuse i
 | [UI Journey Review](https://github.com/OffloopHQ/ui-journey-review), [OpenPeach](https://github.com/Indosaram/openpeach), [Web Sim](https://github.com/nearbycoder/web-sim)'s samples | MIT               | Saved journeys, and one of the compared renderers                  |
 
 The published site keeps the full texts, with every package inside the apps: [apps](https://projects.ahmadjalil.com/apppath/lab/mobile/NOTICES.txt), [Android](https://projects.ahmadjalil.com/apppath/lab/tcger-android/licenses/NOTICES.txt), and a `LICENSE` or `NOTICES` file beside each other program. The build collects them and stops if a package without a licence file changes version.
+
+The optional local viewer serves the [WasmDroid notice](scripts/apps/licenses/wasmdroid.txt) and the release notices under **Licences**. The kernel, LineageOS and other parts have their own terms.
 
 Map data and tiles have credits of their own. The app shows them, and the [MapLibre guide](scripts/apps/MAPLIBRE.md) lists them.
 

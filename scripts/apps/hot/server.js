@@ -3,6 +3,7 @@
 //   npm run hot
 //   npm run hot -- --app pgmaps --port 4690 --editor cursor
 //   npm run hot -- --swift
+//   npm run hot -- --android --wasmdroid
 // TCGer's Swift source is drawn at once by the instant preview. With --swift the
 // app is also compiled after each change, which takes longer and is exact.
 // MOBILE_SOURCES chooses the folder which holds the two checkouts. `apppath open`
@@ -15,6 +16,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   renameSync,
   statSync,
   watch,
@@ -27,10 +29,13 @@ import { checkout } from '../checkout.js';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
 import { localSource, pageName, pageText, swiftFiles } from '../instant/pack.js';
 import { runFiles } from '../run/files.js';
+import { phoneServer } from '../wasmdroid/serve.js';
 import { committedFiles, followCode, moveTo } from '../workspace/code.js';
 import { workspaceAt } from '../workspace/workspace.js';
 import { serveWorkspace } from '../workspace/serve.js';
 import { asScript, createModules } from './modules.js';
+import { androidCheckout, buildPreview, composeCheckout, liveApk, watchAndroid } from './android.js';
+import { composeProject } from '../compose/project.js';
 
 const { values } = parseArgs({
   options: {
@@ -38,9 +43,18 @@ const { values } = parseArgs({
     port: { type: 'string', default: '4690' },
     editor: { type: 'string', default: 'vscode' },
     swift: { type: 'boolean', default: false },
+    android: { type: 'boolean', default: false },
+    compose: { type: 'boolean', default: false },
+    wasmdroid: { type: 'boolean', default: false },
   },
 });
 const site = resolve(process.env.APPPATH_SITE_OUT || 'dist/pages');
+const kotlin = values.android && androidCheckout();
+const project = kotlin && join(kotlin, 'mobile-apps/android');
+if (kotlin && !existsSync(join(project, 'app/src/main')))
+  throw Error('Set TCGER_ANDROID to a TCGer checkout with mobile-apps/android. See scripts/apps/ANDROID.md.');
+const debug = project && values.wasmdroid ? liveApk(project) : undefined;
+const sources = (values.compose || values.android) && composeProject(composeCheckout());
 // What is made here goes to the workspace, or to folders that Git ignores.
 const workspace = process.env.APPPATH_WORKSPACE && workspaceAt(process.env.APPPATH_WORKSPACE);
 const place = (name) => (workspace ? workspace.place(name) : resolve('.' + name));
@@ -525,9 +539,41 @@ function swift() {
   compile(sources);
 }
 
+// Keep the last successful preview in memory until a whole rebuild succeeds.
+// A change to a native-only file can leave the preview byte for byte the same.
+let kotlinStart;
+const compose = {
+  start(names) {
+    building++;
+    if (debug) debug.current.state = 'preview';
+    kotlinStart = Date.now();
+    say('Building Android Preview for', names.join(', '));
+    tell({ type: 'working', app: 'android', message: 'Building Android Preview…' });
+  },
+  build: () => buildPreview(kotlin),
+  ready(files, names) {
+    const prefix = 'lab/tcger-android/';
+    failed.delete('android');
+    say('Android Preview ready in', Date.now() - kotlinStart, 'ms');
+    if (Object.entries(files).every(([name, data]) => memory.get(prefix + name)?.equals(data)))
+      return tell({ type: 'done', app: 'android', message: 'Android Preview is unchanged.' });
+    for (const [name, data] of Object.entries(files)) memory.set(prefix + name, data);
+    tell({ type: 'reload', app: 'android', version: ++version, names });
+  },
+  failed(error) {
+    say('Android Preview did not compile\n' + error.message);
+    tell({ type: 'error', app: 'android', message: error.message });
+  },
+  finish() {
+    kotlinStart = undefined;
+    building--;
+  },
+};
+
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.wasm': 'application/wasm',
@@ -542,18 +588,22 @@ const phones = {
   'lab/tcger-uikit/': 'tcger',
   'lab/tcger-ios/': 'swift',
   'lab/instant/': 'instant',
+  ...(kotlin && { 'lab/tcger-android/': 'android' }),
 };
 // What the agent did, for the page that shows runs.
 const runs = runFiles(process.env.APPPATH_RUNS || place('runs'));
 // The phones that run from the checkout. The others are builds of an earlier commit.
 const fromFiles = Object.entries(phones)
   .filter(([, app]) =>
-    app === 'instant' ? instant : app === 'swift' ? values.swift : values.app.includes(app),
+    app === 'instant'
+      ? instant
+      : app === 'swift'
+        ? values.swift
+        : app === 'android' || values.app.includes(app),
   )
   .map(([folder]) => folder);
-// The same phones can show the last commit. A compiled Swift app cannot, because
-// that would compile the whole app a second time.
-const ofCommits = fromFiles.filter((folder) => folder !== 'lab/tcger-ios/');
+// Leave compiled previews out. They would need a second full build.
+const ofCommits = fromFiles.filter((folder) => !['swift', 'android'].includes(phones[folder]));
 const space =
   workspace &&
   serveWorkspace(workspace, {
@@ -566,6 +616,8 @@ const space =
 const client = readFileSync(new URL('client.js', import.meta.url));
 const versionClient = readFileSync(new URL('versions.js', import.meta.url));
 
+// Only this opt-in server adds the isolation headers and local Android image.
+const android = values.wasmdroid && (await phoneServer(undefined, debug?.current));
 const server = createServer((request, response) => {
   // Only this computer's own pages. A web site that points its name at this
   // address would send its own name here.
@@ -578,6 +630,8 @@ const server = createServer((request, response) => {
   } catch {
     return response.writeHead(400).end();
   }
+  if (android && android(request, response, path)) return;
+  if (sources && sources.serve(request, response, path)) return;
   if (space?.answer(request, response, path)) return;
   if (path === 'lab/hot/answer' && request.method === 'PUT') return takeAnswer(request, response);
   if (path === 'lab/hot/review' && request.method === 'PUT') return takeReview(request, response);
@@ -597,7 +651,8 @@ const server = createServer((request, response) => {
         JSON.stringify({
           type: 'hello',
           version: ofCommit ? commitVersion : version,
-          error: apps.get(item.app)?.error || undefined,
+          error: apps.get(item.app)?.error || failed.get(item.app),
+          working: item.app === 'android' && kotlinStart ? 'Building Android Preview…' : undefined,
         }) +
         '\n\n',
     );
@@ -607,7 +662,8 @@ const server = createServer((request, response) => {
     return send(
       JSON.stringify({
         version,
-        busy: building > 0,
+        busy: building > 0 || ['preview', 'building'].includes(debug?.current.state),
+        apk: debug?.current.state,
         changes,
         errors: Object.fromEntries(failed),
         warnings: [...apps.values()].flatMap(warnings),
@@ -633,6 +689,20 @@ const server = createServer((request, response) => {
   }
   if (path === 'lab/hot/source') {
     const asked = url.searchParams.get('path');
+    if (kotlin && url.searchParams.get('app') === 'android' && asked) {
+      const prefix = 'mobile-apps/android/app/src/main/';
+      const src = prefix + 'java/com/ahmadjalil/tcger/';
+      const name = asked.slice(src.length);
+      const used =
+        asked === prefix + 'res/values/strings.xml' ||
+        (asked.startsWith(src) &&
+          /^[\w/]+\.kt$/.test(name) &&
+          existsSync(join('scripts/apps/android-ui/build/tcger', name)));
+      const file = join(kotlin, asked);
+      if (used && existsSync(file) && realpathSync(file) === file)
+        return send(readFileSync(file), 'text/plain; charset=utf-8');
+      return send('Not found', 'text/plain', 404);
+    }
     const swiftFile =
       instant && swiftFiles().find((name) => 'mobile-apps/ios/TCGer/' + pageName(name) === asked);
     const past = url.searchParams.get('ap-code') === 'commit' && url.searchParams.get('app');
@@ -691,6 +761,7 @@ const server = createServer((request, response) => {
       .toString()
       .replace('</head>', '<script type="module" src="/lab/hot/versions.js"></script>\n</head>');
   if (path === 'AppPath-Views.html' && space) body = space.page(body);
+  if (path === 'AppPath-Views.html' && sources) body = body.replace('<html ', '<html data-compose-watch ');
   // Side by side can have your files and the last commit.
   if (path === 'lab/variants/index.html') {
     const at = Object.fromEntries([...codes].map(([name, { now }]) => [name, now.commit?.slice(0, 7)]));
@@ -725,9 +796,10 @@ const server = createServer((request, response) => {
     const pins = JSON.parse(body);
     pins.local = {
       editor: values.editor,
-      live: [...apps.keys()],
+      live: [...apps.keys(), ...(kotlin ? ['android'] : [])],
       roots: {
         apppath: process.cwd(),
+        ...(kotlin && { android: kotlin }),
         ...Object.fromEntries([...apps].map(([id, app]) => [id, app.modules.repo])),
       },
     };
@@ -741,12 +813,24 @@ const [hostFiles] = await Promise.all([host(), ...values.app.map(start)]);
 observe(hostFiles, hostChanged);
 if (instant) observe(swiftFiles(), instantChanged);
 if (values.swift) swift();
+if (project) watchAndroid(project, debug ? [compose, debug] : [compose]);
 server.listen(Number(values.port), '127.0.0.1', () => {
   const base = 'http://127.0.0.1:' + server.address().port + '/';
-  workspace?.runs({ url: base, pid: process.pid });
+  workspace?.runs({
+    url: base,
+    pid: process.pid,
+    wasmdroid: values.wasmdroid,
+    android: values.android,
+    compose: !!sources,
+  });
   console.log('\nPhones with hot reload');
   if (values.app.includes('pgmaps')) console.log('  PGMaps  ' + base + 'AppPath-Views.html#explore');
   if (values.app.includes('tcger')) console.log('  TCGer   ' + base + 'AppPath-Views.html#tcger-native');
+  if (sources) console.log('  Kotlin source   ' + base + 'AppPath-Views.html?source=1#android-home');
+  if (android || project)
+    console.log(
+      (android ? '  Android and APK   ' : '  Android   ') + base + 'AppPath-Views.html#android-home',
+    );
   if (instant) console.log('  Swift, instant   ' + base + 'AppPath-Views.html#instant-tcger');
   if (values.swift) console.log('  Swift, compiled  ' + base + 'AppPath-Views.html#uikit-home');
   console.log('\nSave a file in a checkout to see it on the phone. Press Control-C to stop.');

@@ -71,6 +71,7 @@
     if (event.type === 'hello') {
       // The computer slept, or a file changed while the page was loading.
       if (event.version !== current) reload(['a newer version']);
+      else if (event.working) show(event.working, 'working');
       else if (event.error) show(event.error, 'error');
     } else if (event.type === 'update') {
       queue = queue.then(() => update(event)).catch((error) => show(String(error), 'error'));
@@ -79,5 +80,6 @@
     } else if (event.type === 'reload') reload(event.names);
     else if (event.type === 'error') show(event.message, 'error');
     else if (event.type === 'working') show(event.message, 'working');
+    else if (event.type === 'done') show(event.message);
   };
 })();

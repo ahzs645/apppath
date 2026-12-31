@@ -84,11 +84,11 @@ test('the agent guide lists the tools that the server has', () => {
 });
 
 test('the settings in the developer guide are used', () => {
-  const code = execFileSync(
-    'git',
-    ['grep', '-hoE', '(APPPATH_[A-Z]+|[A-Z]+_[A-Z]+|SCREENSHOTS)', '--', '*.js', '*.sh'],
-    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 26 },
-  ).split('\n');
+  const code = execFileSync('git', ['grep', '-hoE', '([A-Z]+(_[A-Z]+)+|SCREENSHOTS)', '--', '*.js', '*.sh'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 2 ** 26,
+  }).split('\n');
   const used = new Set(code);
   const listed = [
     ...read('DEVELOPING.md')
