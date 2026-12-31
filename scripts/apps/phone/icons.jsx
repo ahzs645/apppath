@@ -1,5 +1,6 @@
 // Icons for the phone's own apps and controls. All of them were drawn for AppPath.
 import React from 'react';
+import { useNow } from './kit.jsx';
 
 const line = {
   fill: 'none',
@@ -8,9 +9,63 @@ const line = {
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
 };
-const gear = Array.from({ length: 8 }, (_, i) => (
-  <rect key={i} x="28" y="9" width="8" height="12" rx="2.5" transform={`rotate(${i * 45} 32 32)`} />
-));
+const turned = (count, draw) => Array.from({ length: count }, (_, i) => draw(i, (i * 360) / count));
+
+// Sixty marks along a square with round corners.
+const marks = turned(60, (i, angle) => {
+  const [x, y] = [Math.sin((angle * Math.PI) / 180), -Math.cos((angle * Math.PI) / 180)];
+  const edge = 28.5 / (Math.abs(x) ** 5 + Math.abs(y) ** 5) ** 0.2;
+  const long = i % 5 ? 2.6 : 4.6;
+  const at = (r) => `${(32 + x * r).toFixed(2)} ${(32 + y * r).toFixed(2)}`;
+  return (
+    <path
+      key={i}
+      d={`M${at(edge)}L${at(edge - long)}`}
+      stroke={i % 5 ? '#a2a2a8' : '#2c2c2e'}
+      strokeWidth={i % 5 ? 0.6 : 0.9}
+    />
+  );
+});
+/** The clock's icon shows the time. */
+function ClockFace() {
+  const now = useNow();
+  const minute = now.getMinutes() * 6;
+  return (
+    <>
+      {marks}
+      <g fill="#1c1c1e" fontSize="8.500" fontWeight="500" textAnchor="middle">
+        <text x="32" y="17.500">
+          12
+        </text>
+        <text x="50" y="35">
+          3
+        </text>
+        <text x="32" y="53">
+          6
+        </text>
+        <text x="14" y="35">
+          9
+        </text>
+      </g>
+      <g fill="none" stroke="#111113" strokeLinecap="round">
+        <path
+          d="M32 32V20"
+          strokeWidth="2.800"
+          transform={`rotate(${(now.getHours() % 12) * 30 + minute / 12} 32 32)`}
+        />
+        <path d="M32 32V11.500" strokeWidth="2.200" transform={`rotate(${minute} 32 32)`} />
+      </g>
+      <path
+        d="M32 37V9"
+        stroke="#ff9500"
+        strokeWidth="1"
+        strokeLinecap="round"
+        transform={`rotate(${now.getSeconds() * 6} 32 32)`}
+      />
+      <circle cx="32" cy="32" r="1.700" fill="#ff9500" />
+    </>
+  );
+}
 const faces = {
   pgmaps: [
     '#e9f3ec',
@@ -39,86 +94,81 @@ const faces = {
     </>,
   ],
   camera: [
-    '#e7e7ec',
-    '#c9c9d1',
+    '#ececf0',
+    '#b4b5be',
     <>
-      <path d="M13 24q0-5 5-5h5l3-4.500h12L41 19h5q5 0 5 5v18q0 5-5 5H18q-5 0-5-5Z" fill="#3a3a40" />
-      <circle cx="32" cy="32.500" r="9" fill="none" stroke="#e7e7ec" strokeWidth="3" />
-      <circle cx="45" cy="25" r="1.800" fill="#ffd60a" />
+      <radialGradient id="face-camera-lens" cx=".42" cy=".36">
+        <stop stopColor="#5f8fd6" />
+        <stop offset=".38" stopColor="#1f3f7c" />
+        <stop offset="1" stopColor="#060a14" />
+      </radialGradient>
+      <circle cx="32" cy="32" r="22.500" fill="#4b4d56" />
+      <circle cx="32" cy="32" r="20.500" fill="#16171b" />
+      <circle cx="32" cy="32" r="15" fill="#2c2e36" />
+      <circle cx="32" cy="32" r="13" fill="url(#face-camera-lens)" />
+      <ellipse cx="27" cy="26" rx="4" ry="2.600" fill="#fff" opacity=".8" transform="rotate(-40 27 26)" />
+      <circle cx="37.500" cy="38" r="1.600" fill="#9cc4ff" opacity=".7" />
+      <circle cx="52" cy="12" r="1.900" fill="#ffcc33" />
     </>,
   ],
   photos: [
     '#ffffff',
-    '#f3f3f6',
-    <g>
-      {['#ff9f0a', '#ff6b5e', '#d65bd6', '#7d7aff', '#40a9ff', '#37c8a6', '#8fd14f', '#ffd60a'].map(
+    '#f7f7f9',
+    <g style={{ isolation: 'isolate' }}>
+      {['#ff9d1e', '#f7d21c', '#9ed23a', '#3fc58a', '#3fa5f5', '#7b78e8', '#d774cf', '#fb5b50'].map(
         (fill, i) => (
-          <ellipse
+          <rect
             key={fill}
-            cx="32"
-            cy="20"
-            rx="6.500"
-            ry="10"
+            x="25"
+            y="8"
+            width="14"
+            height="22.500"
+            rx="7"
             fill={fill}
-            opacity=".86"
+            opacity=".88"
+            style={{ mixBlendMode: 'multiply' }}
             transform={`rotate(${i * 45} 32 32)`}
           />
         ),
       )}
     </g>,
   ],
-  clock: [
-    '#1c1c1e',
-    '#000000',
-    <>
-      <circle cx="32" cy="32" r="22" fill="#fff" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <rect
-          key={i}
-          x="31.200"
-          y="12.500"
-          width="1.600"
-          height="4.500"
-          fill="#1c1c1e"
-          transform={`rotate(${i * 30} 32 32)`}
-        />
-      ))}
-      <path
-        d="M32 32 23.500 26.500M32 32l9.500-9.500"
-        stroke="#1c1c1e"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path d="M32 36V17" stroke="#ff9f0a" strokeWidth="1.200" transform="rotate(200 32 32)" />
-      <circle cx="32" cy="32" r="2" fill="#ff9f0a" />
-    </>,
-  ],
+  clock: ['#ffffff', '#f1f1f4', <ClockFace />],
   notes: [
     '#ffffff',
-    '#f4f4f0',
+    '#f1f1f0',
     <>
-      <path d="M0 0h64v18H0Z" fill="#ffd34d" />
-      <path d="M12 30h40M12 39h40M12 48h26" stroke="#c9c9cf" strokeWidth="2.400" strokeLinecap="round" />
+      <path d="M0 0h64v17H0Z" fill="#ffd22e" />
+      <path
+        d="M2.500 20.500h60"
+        stroke="#b9b9bf"
+        strokeWidth="1.500"
+        strokeDasharray="0 3.100"
+        strokeLinecap="round"
+      />
+      <path d="M10 34h44M10 47h44" stroke="#cfcfd4" strokeWidth="1.800" strokeLinecap="round" />
     </>,
   ],
   settings: [
-    '#a9adb8',
-    '#6d717c',
-    <g fill="#f4f5f8">
-      {gear}
-      <circle cx="32" cy="32" r="15.500" />
-      <circle cx="32" cy="32" r="6.500" fill="#7f838e" />
+    '#a5a7ae',
+    '#6f7178',
+    <g fill="none" stroke="#e9eaee">
+      <circle cx="32" cy="32" r="23.500" strokeWidth="3.600" strokeDasharray="2.200 1.4914" />
+      <circle cx="32" cy="32" r="20" strokeWidth="4" />
+      <circle cx="32" cy="32" r="5.500" strokeWidth="3" />
+      {turned(3, (i, angle) => (
+        <path key={i} d="M32 26V13" strokeWidth="3.200" transform={`rotate(${angle + 60} 32 32)`} />
+      ))}
+      <circle cx="32" cy="32" r="13" strokeWidth="1.200" opacity=".55" />
     </g>,
   ],
   controls: [
-    '#1f8fff',
-    '#0a5fe0',
-    <g>
-      <rect x="13" y="15" width="38" height="14" rx="7" fill="#fff" opacity=".95" />
-      <circle cx="44" cy="22" r="5" fill="#34c759" />
-      <rect x="13" y="42" width="38" height="4" rx="2" fill="#fff" opacity=".6" />
-      <circle cx="26" cy="44" r="7" fill="#fff" />
-    </g>,
+    '#fbfbfd',
+    '#d9dae0',
+    <>
+      <rect x="10" y="20.500" width="44" height="23" rx="11.500" fill="#32c759" />
+      <rect x="26" y="23" width="25.500" height="18" rx="9" fill="#fff" />
+    </>,
   ],
   expo: [
     '#26262b',

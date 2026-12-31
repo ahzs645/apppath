@@ -1,5 +1,9 @@
 # Changes
 
+## Icons closer to an iPhone's
+
+Added on December 31, 2026. The phone's own apps have [new icons](scripts/apps/PHONE.md), drawn for AppPath after the look of the ones on an iPhone. The clock's icon shows the time. Tested in desktop Chromium on Linux, in light and dark, on an iPhone Air and an iPhone SE. Not tested in Safari, Firefox or on a real phone, and not published yet.
+
 ## Android Source, Preview and Full APK
 
 - [Read Kotlin directly](scripts/apps/ANDROID.md#try-kotlin-without-a-build) with **Source**. Try the two examples, open local files or watch a folder with `npm run compose`. Use `--compose` with hot reload to see Kotlin and Swift edits without compiling either app.

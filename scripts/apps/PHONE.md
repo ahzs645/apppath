@@ -4,6 +4,8 @@ An iPhone in the browser with PGMaps and TCGer on its home screen, and seven app
 
 It is AppPath's own code and drawings. **It was not compared with a real iPhone.** Its springs are the ones that [the motion guide](MOTION.md) has for pages and panels, and its sizes are estimates.
 
+The icons of Camera, Photos, Clock, Notes, Controls and Settings follow the look that people know from an iPhone. They are [drawn in code](phone/icons.jsx) for AppPath. No picture from Apple or from another simulator is in them. The clock's icon shows the time.
+
 ## What you can do
 
 | You want           | By touch or mouse                              | By keyboard                                  |
