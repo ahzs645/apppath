@@ -43,7 +43,12 @@ private fun formatPrintf(format: String, args: Array<out Any?>): String {
         if (type == "%") return@replace "%"
         val arg = args.getOrNull(if (position.isEmpty()) next++ else position.toInt() - 1)
         val text = when (type) {
-            "f" -> java.text.fixed((arg as Number).toDouble(), precision.ifEmpty { "6" }.toInt(), ',' in flags)
+            "f" -> {
+                val digits = precision.ifEmpty { "6" }.toInt()
+                val phone = java.util.Locale.getDefault()
+                if (phone.language == "en") java.text.fixed((arg as Number).toDouble(), digits, ',' in flags)
+                else java.text.localized((arg as Number).toDouble(), phone, digits, digits, ',' in flags)
+            }
             "x", "X" -> when (arg) {
                 is Byte -> (arg.toInt() and 0xff).toString(16)
                 is Number -> arg.toLong().toString(16)

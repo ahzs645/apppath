@@ -240,7 +240,7 @@ export function createInspector(viewer) {
     return el;
   }
   let wanted = '';
-  const folderOf = () => ({ PGMaps: 'pgmaps', TCGer: 'tcger' })[row.app];
+  const folderOf = () => ({ PGMaps: 'pgmaps', TCGer: 'tcger', Android: 'android' })[row.app];
   // Every component on the measured screens, with where it is.
   function collect() {
     const all = new Map();
@@ -380,8 +380,6 @@ export function createInspector(viewer) {
     };
   }
   function components() {
-    if (!folderOf())
-      return [about('The Android app runs compiled, and it does not say which component drew what.')];
     const all = collect();
     const list = all.filter(isListed);
     const search = make('input', {

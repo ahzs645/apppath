@@ -23,6 +23,8 @@ import {
 } from '../scripts/apps/views/settings.js';
 import { installTimeZone } from '../scripts/apps/controls/locale.js';
 import { androids, deviceOf, devices, families, safeArea, screenOf } from '../scripts/apps/views/devices.js';
+import { mostOf, roomOf } from '../scripts/apps/views/compose-checks.js';
+import { readKotlin } from '../scripts/apps/views/component-index.js';
 import { placeOf, sayMark } from '../scripts/apps/views/draw.js';
 import { curlOf, matches } from '../scripts/apps/views/network-panel.js';
 import { findKey, keys, keysTable } from '../scripts/apps/views/keys.js';
@@ -124,6 +126,47 @@ test('Android phones are only for the Android app', () => {
     assert.deepEqual(phoneSize({ device: id, turn: 'portrait' }), deviceOf(id).size);
   }
   assert(fitsApp(usualFor(app), app) && fitsApp(usualFor(other), other));
+});
+
+test('An Android control has the room that its neighbours leave', () => {
+  const button = (x, y = 0) => ({ box: [x, y, 24, 24], touch: [x - 12, y - 12, 48, 48] });
+  const one = button(100);
+  assert.deepEqual(roomOf(one, []), [48, 48]);
+  assert.deepEqual(roomOf(one, [button(128)]), [38, 48]);
+  assert.deepEqual(roomOf(one, [button(100, 30), button(300)]), [48, 39]);
+  // A row that it is in takes nothing.
+  assert.deepEqual(roomOf(one, [{ box: [0, -20, 400, 64] }]), [48, 48]);
+});
+
+test('The colour behind a text is the one that is there most', () => {
+  const data = Uint8ClampedArray.from(
+    [...Array(6)].flatMap((_, i) => (i < 4 ? [250, 248, 255, 255] : [20, 20, 20, 255])),
+  );
+  assert.deepEqual(mostOf(data), { colour: [250, 248, 255, 1], share: 4 / 6 });
+});
+
+test('Composables are found in Kotlin with the ones that they use', () => {
+  const code = [
+    '@Composable',
+    'fun BinderRow(',
+    '    name: String,',
+    ') {',
+    '    Cover(name)',
+    '}',
+    '',
+    '@Composable private fun Cover(name: String) { Text(name) }',
+    'fun Binder(name: String) = 1',
+    'fun Other() {',
+    '    Cover("")',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    readKotlin(code).map(([name, from, to]) => [name, from, to]),
+    [
+      ['BinderRow', 2, 6],
+      ['Cover', 8, 8],
+    ],
+  );
 });
 
 test('A folding phone turns one half round the hinge', () => {

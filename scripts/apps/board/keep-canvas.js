@@ -1,8 +1,9 @@
 // A WebGL canvas forgets its picture once it is on the screen. The viewer's
 // board asks the phone to keep it, so that it can take a picture of the screen.
-export function keepCanvas(view) {
+// The design checks of an Android screen need it too, to measure contrast.
+export function keepCanvas(view, always = false) {
   try {
-    if (!view.frameElement?.appPathPictures) return;
+    if (!always && !view.frameElement?.appPathPictures) return;
   } catch {
     return;
   }

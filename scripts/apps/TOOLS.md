@@ -15,7 +15,7 @@ The buttons under the phone are for what your hand would do. On the [map](BOARD.
 | Turn the phone              | All               | Portrait or landscape                                                                   |
 | Closed, Partly open, Open   | iPhone Duo        | Moves the [hinge](#iphone-duo)                                                          |
 | Dark appearance, Show in 3D | All               | The same as in **Device**. 3D is on wide screens only                                   |
-| Show a notification         | iPhone            | Drops one over the screen. Write your own in [Send](#send)                              |
+| Show a notification         | All               | Drops one over the screen. Write your own in [Send](#send)                              |
 
 The picture is a PNG with three pixels to each point, named after the phone and the time. **Include Device Frame** draws the phone around it, bent if the Duo is partly open. The frame is [AppPath's own drawing](views/shot.js), always from the front.
 
@@ -38,6 +38,7 @@ Change the iPhone and its settings while the app runs. The choices go into the p
 - **Time zone** changes what `Date` and `Intl` tell the app, and starts it again. The compiled TCGer screens use sample dates and don't react.
 - **Clean status bar** starts each view at 9:41 on June 9, 2026 and runs on from there, so two pictures of one screen match.
 - **Show borders** outlines every element, and in TCGer every control.
+- The Android app has [its own list](ANDROID.md#settings) of settings.
 
 These show what the setting is for, but are estimates:
 
@@ -57,7 +58,7 @@ These names work in the address of the viewer. A phone opened on its own takes t
 | `motion`       | Reduce Motion                                                                                                                            | `auto`     | `reduce`                                                                                                                                                                                                                                                                                                                                |
 | `turn`         | How the phone is held                                                                                                                    | `portrait` | `landscape`                                                                                                                                                                                                                                                                                                                             |
 | `offline`      | No connection                                                                                                                            | `0`        | `1`                                                                                                                                                                                                                                                                                                                                     |
-| `device`       | Which phone. The Android ones are only for the Android app, and the iPhones for the rest                                                 | `17-pro`   | `14`, `15`, `16`, `17`, `duo`, `18-pro`, `18-pro-max`, `17e`, `17-pro-max`, `air`, `16e`, `16-plus`, `16-pro`, `16-pro-max`, `15-plus`, `15-pro`, `15-pro-max`, `14-pro`, `se`, `android`, `android-small`, `android-tall`                                                                                                              |
+| `device`       | Which phone. The Android ones are only for the Android app, and the iPhones for the rest                                                 | `17-pro`   | `14`, `15`, `16`, `17`, `duo`, `18-pro`, `18-pro-max`, `17e`, `17-pro-max`, `air`, `16e`, `16-plus`, `16-pro`, `16-pro-max`, `15-plus`, `15-pro`, `15-pro-max`, `14-pro`, `se`, `android`, `android-small`, `android-tall`, `android-short`, `android-large`, `android-cover`, `android-inner`, `android-tablet`                        |
 | `locale`       | Language and region. rtl turns the layout around in English                                                                              | `auto`     | `en-US`, `en-GB`, `en-CA`, `en-AU`, `ar`, `zh-Hans-CN`, `zh-Hant-TW`, `cs-CZ`, `da-DK`, `nl-NL`, `fi-FI`, `fr-FR`, `fr-CA`, `de-DE`, `el-GR`, `he-IL`, `hi-IN`, `hu-HU`, `id-ID`, `it-IT`, `ja-JP`, `ko-KR`, `nb-NO`, `pl-PL`, `pt-BR`, `pt-PT`, `ro-RO`, `ru-RU`, `es-ES`, `es-MX`, `sv-SE`, `th-TH`, `tr-TR`, `uk-UA`, `vi-VN`, `rtl` |
 | `clock`        | test starts at 9:41 each time                                                                                                            | `real`     | `test`                                                                                                                                                                                                                                                                                                                                  |
 | `zone`         | Time zone                                                                                                                                | `auto`     | `America/Vancouver`, `America/Edmonton`, `America/Toronto`, `America/St_Johns`, `America/New_York`, `America/Sao_Paulo`, `UTC`, `Europe/London`, `Europe/Paris`, `Asia/Dubai`, `Asia/Kolkata`, `Asia/Kathmandu`, `Asia/Tokyo`, `Australia/Sydney`, `Pacific/Auckland`                                                                   |
@@ -110,7 +111,7 @@ These names work in the address of the viewer. A phone opened on its own takes t
 
 ## Side by side
 
-**Compare side by side** opens one view in up to six phones, each with one setting changed: `lab/variants/?view=maps&set=light,dark,XXXL`. What you tap, scroll or type on one phone is repeated on the others. Turn that off to use each alone. The iPhone Duo is there closed, partly open and open.
+**Compare side by side** opens one view in up to six phones, each with one setting changed: `lab/variants/?view=maps&set=light,dark,XXXL`. What you tap, scroll or type on one phone is repeated on the others. Turn that off to use each alone. The iPhone Duo is there closed, partly open and open. A screen of the Android app has Android's phones and settings.
 
 ## Checks
 
@@ -120,8 +121,9 @@ These names work in the address of the viewer. A phone opened on its own takes t
 - The compiled TCGer screens are one picture, so their text cannot be measured. Open the same screen under [Instant Swift preview](INSTANT.md), which has these checks from SwiftPeek's engine.
 - Some findings are Apple's own style. Grey section headings, for example, fall short of 4.5:1 on many iPhone screens.
 - Maps and documents in frames of their own are not checked.
+- The Android app is measured against [Google's guide](ANDROID.md#design-checks).
 
-**VoiceOver** lists what a screen reader would say for each part, in the order of the app's elements, and marks controls without a usable name. It is read from the names and roles in the app. A real iPhone can group or order them another way, so finish on a device.
+**VoiceOver**, or **TalkBack** for the Android app, lists what a screen reader would say for each part, in the order of the app's elements, and marks controls without a usable name. It is read from the names and roles in the app. A real iPhone can group or order them another way, so finish on a device.
 
 ## Record
 
@@ -155,8 +157,8 @@ Then write what should change and press **Copy for your agent**. The text holds 
 ## Send
 
 - **Location** tells the app it is at UNBC, at one of the other places or at a point you choose, or that it may not know. Tap the map or drag the pin, and the running app hears of the new place at once. You can also type the numbers. The map is from [OpenFreeMap](https://openfreemap.org/) with OpenStreetMap data. PGMaps asks for it. TCGer doesn't.
-- **Open link** hands the app a link as iOS does. PGMaps opens `pgmaps-field://map/transit` and its other maps. TCGer has no code that opens links.
-- **Push notification** draws a banner as iOS would. Tap it to open its link.
+- **Open link** hands the app a link as iOS does. PGMaps opens `pgmaps-field://map/transit` and its other maps. TCGer for iPhone has no code that opens links. TCGer for Android opens its own, such as `tcger://search?q=charizard`.
+- **Push notification** draws a banner as iOS or Android would. Tap it to open its link.
 
 ## Draw on a screen
 

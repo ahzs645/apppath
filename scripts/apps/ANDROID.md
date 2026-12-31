@@ -124,15 +124,45 @@ The app's Kotlin is compiled to WebAssembly with [Compose Multiplatform](https:/
 ### What works
 
 - 14 starting screens, and everything you can reach from them with taps
-- Light and dark, text size, three sizes of phone, landscape, 3D and the 9:41 status bar
+- The [settings of an Android phone](#settings)
+- [Design checks](#design-checks) and [components](#components) from what Compose itself draws
+- [Compare side by side](TOOLS.md#side-by-side), with a foldable, a tablet and other phones
+- [Open link](TOOLS.md#send) with TCGer's own links, such as `tcger://search?q=charizard`, and a notification as Android draws it
 - [Record](TOOLS.md#record) and play back, the list of what a screen reader finds, and the code behind what you [pick](TOOLS.md#code)
 - The same screens through [the agent server](AGENT.md)
+
+### Settings
+
+The **Device** panel shows what an Android phone has.
+
+| Setting | What it does here |
+| --- | --- |
+| Phone | Four sizes of phone, a short one, a foldable closed and open, and a tablet. They stand for common sizes and not for one model. Their corners and bars are estimates. |
+| Light and dark, text size, landscape, 3D, 9:41 | As on the iPhones. Android's text goes up to 200%. |
+| Remove animations | Compose goes straight to the end of each movement. Scrolling still glides. |
+| Show layout bounds | Compose's own outlines, as under Developer options on a phone. |
+| Colour filter | Greys, or colours as people with a kind of colour blindness see them. |
+| Language and region | Numbers and prices, and the direction of the layout. TCGer's words are in English, and a few of its prices are always written the American way. The app starts again. |
+| Time zone | The clock in the status bar. TCGer shows no local times of its own. |
+
+An iPhone has more, which would do nothing here. TCGer for Android asks for no location, the preview has no camera and no network to turn off, and Android has no Liquid Glass, Face ID or Dynamic Island.
+
+**Network** lists what the app asks for. Each request ends with "no network", because the preview has no server.
+
+### Design checks
+
+**Checks → Design** measures against Google's guide: 48 × 48 dp for a finger, contrast, cut-off text, controls that overlap, and controls under the bars or past the edge. Compose gives a small button more room than it shows, so a button is only marked when a neighbour takes that room.
+
+Compose says where each text is, how large and in which colour. The colour behind it is the one that most of its box has in the picture. Text over a picture is counted and left out. [compose-checks.js](views/compose-checks.js) has the checks, and [Inspect.kt](android-ui/src/preview/Inspect.kt) reads the screen.
+
+### Components
+
+[Components](BOARD.md#components) lists TCGer's own composables on the screen, with the line of each. Compose keeps the name and the file of what it draws. Material's parts are left out. After changing the pinned app, run `npm run build:components` and [measure its screens again](BOARD.md#working-on-it) for the map: `npm run pictures -- --look --again --match android`.
 
 ### Preview limits
 
 - **The scanner** says that it needs a phone, and **pack opening** is not available. They need a camera and a WebView.
 - **Game Store** shows an error, because the page has no network. Decks, trades and activity need a server.
-- **Language, location, notifications and the design checks** are for the iPhone apps only.
 - **Hot reload** with [`--android`](#rebuild-tcger-on-save) rebuilds Kotlin and restarts the preview. On the public site it stays at the published build.
 - It needs a browser with WebAssembly garbage collection. It was tested in desktop Chromium on Linux, not in Firefox, Safari or on a phone.
 
@@ -150,9 +180,9 @@ SCREENSHOTS=.test-android/screens npm run test:android -- matrix
 
 The usual checks cover starting screens, phone settings, recording and playback, code lookup and the switch back to an iPhone. They also switch search filters, use Back on a screen and a dialog, check the clock when the app and phone use different themes, and add a card to a new binder. Reloading starts with the original sample cards again. The offline check opens the scanner, packs and Game Store, checks the explanation for each unavailable feature and goes back to Home.
 
-To run one check, use `npm run test:android -- collection` or replace `collection` with `filters`, `navigation`, `offline` or `appearance`.
+To run one check, use `npm run test:android -- collection` or replace `collection` with `filters`, `navigation`, `offline`, `appearance`, `motion`, `language`, `send`, `network`, `checks`, `components` or `side`.
 
-The optional matrix opens all 14 starting screens on the three Android sizes, in both themes and both orientations. It checks the route, heading, phone size and theme, and requires 14 different pictures for each combination. On each phone it also creates and opens a binder, uses Back and changes the search filter. With `SCREENSHOTS` it keeps the 168 pictures in 12 folders. These checks catch a missing or wrong screen. Look at the pictures to check spacing and clipping.
+The optional matrix opens all 14 starting screens on every Android size, in both themes and both orientations. It checks the route, heading, phone size and theme, and requires 14 different pictures for each combination. On each phone it also creates and opens a binder, uses Back and changes the search filter. Add the start of a name to run a part, such as `matrix android-inner`. With `SCREENSHOTS` it keeps the 448 pictures in 32 folders. These checks catch a missing or wrong screen. Look at the pictures to check spacing and clipping.
 
 See [the APK comparison](ANDROID-CHECKS.md) for the same app on Android and in other runtimes.
 

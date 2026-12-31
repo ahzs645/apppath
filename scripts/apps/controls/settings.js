@@ -3,7 +3,16 @@
 // them too:
 // ?ap-scheme=dark&ap-text=XXXL&ap-motion=reduce&ap-offline=1
 // ?ap-device=se&ap-locale=ar&ap-clock=test
-import { colourFilters, devices, isSpot, locales, places, timeZones, usualDevice } from '../views/devices.js';
+import {
+  colourFilters,
+  devices,
+  isAndroid,
+  isSpot,
+  locales,
+  places,
+  timeZones,
+  usualDevice,
+} from '../views/devices.js';
 import { installClock, installLocale, installTimeZone } from './locale.js';
 import { keepCanvas } from '../board/keep-canvas.js';
 import { installLocation } from './location.js';
@@ -56,7 +65,7 @@ export function clean(values) {
     text: Object.hasOwn(textSizes, text) ? text : 'L',
     motion: motion === 'reduce' ? 'reduce' : 'auto',
     offline: on(all.offline),
-    device: Object.hasOwn(devices, device) ? device : usualDevice,
+    device: Object.hasOwn(devices, device) || isAndroid(device) ? device : usualDevice,
     locale: Object.hasOwn(locales, locale) ? locale : 'auto',
     clock: clock === 'test' ? 'test' : 'real',
     zone: Object.hasOwn(timeZones, zone) ? zone : 'auto',
@@ -244,6 +253,8 @@ function paintFilter(document, name) {
 function createQuery(view, native, query, state) {
   let source, matches;
   const list = new view.EventTarget();
+  // An app can ask whether it is a real one, as Compose does.
+  Object.setPrototypeOf(list, view.MediaQueryList.prototype);
   const update = () => {
     source?.removeEventListener('change', update);
     source = native(resolveQuery(query, state()));
@@ -251,8 +262,7 @@ function createQuery(view, native, query, state) {
     const before = matches;
     matches = source.matches;
     if (before === undefined || before === matches) return;
-    const event = new view.Event('change');
-    Object.defineProperties(event, { matches: { value: matches }, media: { value: query } });
+    const event = new view.MediaQueryListEvent('change', { matches, media: query });
     list.dispatchEvent(event);
     list.onchange?.call(list, event);
   };
