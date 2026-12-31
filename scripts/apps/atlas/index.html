@@ -119,10 +119,12 @@
         </label>
         <div id="windows" class="choice" role="group" aria-label="Window size" hidden></div>
         <div id="board-tools" role="group" aria-label="Map">
-          <button id="board-out" class="plain" aria-label="Zoom out">−</button>
-          <output id="board-zoom"></output>
-          <button id="board-in" class="plain" aria-label="Zoom in">+</button>
-          <button id="board-overview" class="plain" title="Show the whole map">Fit</button>
+          <div role="group" aria-label="Zoom">
+            <button id="board-out" class="plain" aria-label="Zoom out">−</button>
+            <output id="board-zoom"></output>
+            <button id="board-in" class="plain" aria-label="Zoom in">+</button>
+            <button id="board-overview" class="plain" title="Show the whole map">Fit</button>
+          </div>
         </div>
         <div class="actions">
           <button class="small" id="copy-link" aria-label="Copy link" title="Copy link">

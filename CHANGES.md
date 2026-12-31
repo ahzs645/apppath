@@ -1,5 +1,19 @@
 # Changes
 
+## A calmer map and apps from GitHub
+
+Added on December 31, 2026, after everything below. Tested in desktop Chromium on Linux, also at phone sizes. Not tested in Safari, Firefox or on a real phone.
+
+| Feature           | What it does                                                                                              | Guide                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Lines on the map  | The ways on from a screen share one line. Names show when you point at a branch, and numbers open a list. | [App tree](scripts/apps/BOARD.md#app-tree)                |
+| Components        | The chosen one is large in the panel, with its code and screens. Arrow keys go through them.              | [Components](scripts/apps/BOARD.md#components)            |
+| Wider sides       | Drag the edge of the list or the panel. The browser remembers it.                                         | [Components](scripts/apps/BOARD.md#components)            |
+| Toolbar and lists | Buttons stand in holders, and lists to choose from have AppPath's look in Chrome and Edge.                | [Design](scripts/apps/DESIGN.md#rules-for-the-viewer)     |
+| Address           | The section is in it, so that a reload and a copied link keep it.                                         | [The map](scripts/apps/BOARD.md)                          |
+| Apps from GitHub  | Paste a link to a public SwiftUI project and see its screens, as an estimate.                             | [From GitHub](scripts/apps/github/README.md)              |
+| Less work         | Labels far off the screen are not painted, and glass that changes its width reuses its picture.           | [Design](scripts/apps/DESIGN.md#what-was-improved-so-far) |
+
 ## A whole phone
 
 Added on December 31, 2026, after everything below. Tested in desktop Chromium on Linux. Nothing was compared with a real iPhone.

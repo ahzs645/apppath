@@ -169,6 +169,7 @@ export const viewerFiles = [
   'look.js',
   'agent-panel.js',
   'app-menu.js',
+  'sizers.js',
   'draw.js',
   'network-panel.js',
   'slow-motion.js',
@@ -208,6 +209,7 @@ export const boardFiles = [
   'panel.js',
   'past.js',
   'path.js',
+  'ways.js',
   'pictures.js',
   'versions.js',
 ];
@@ -245,6 +247,18 @@ export function buildRuns(site) {
   copyFileSync(join(root, '../licenses/atlas-loop.txt'), join(dir, 'atlas-loop-LICENSE.txt'));
   writeFileSync(join(dir, 'site.json'), JSON.stringify(builtFrom()) + '\n');
 }
+// The page for a link to a repository. It needs the instant preview's engine.
+export const githubFiles = [
+  'index.html',
+  'github.css',
+  'page.js',
+  'link.js',
+  'files.js',
+  'read.js',
+  'swift.js',
+  'phone/index.html',
+  'phone/phone.js',
+];
 export const compareFiles = [
   'index.html',
   'compare.css',
@@ -307,6 +321,11 @@ export async function buildViews(site) {
   // It reads TCGer the way that the instant preview does.
   mkdirSync(join(site, 'lab/instant/page'), { recursive: true });
   copyFileSync(join(root, '../instant/page/source.js'), join(site, 'lab/instant/page/source.js'));
+  if (hasInstant(site)) {
+    mkdirSync(join(site, 'lab/github/phone'), { recursive: true });
+    for (const name of githubFiles)
+      copyFileSync(join(root, '../github', name), join(site, 'lab/github', name));
+  }
   // The viewer reads screens with the app map's own code, and the maps are there.
   buildAtlas(site);
   mkdirSync(join(site, 'lab/board'), { recursive: true });

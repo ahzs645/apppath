@@ -22,6 +22,38 @@ function colorChannels(css) {
   return { red: r / 255, green: g / 255, blue: b / 255, alpha };
 }
 
+// Each painted canvas is a layer that the browser composes again for every frame that
+// moves. So only what is on the screen or near it has one. The rest is the browser's
+// own text, which is also what is there before anything is painted.
+const near = 300;
+const seen = new WeakMap();
+const watcher =
+  window.IntersectionObserver &&
+  new IntersectionObserver(
+    (entries) => {
+      // The last entry of each says where it is now.
+      for (const [box, shown] of new Map(entries.map((one) => [one.target, one.isIntersecting])))
+        seen.get(box)?.(shown);
+    },
+    { root: document, rootMargin: near + 'px', scrollMargin: near + 'px' },
+  );
+function isNear(box) {
+  const { left, top, right, bottom } = box.getBoundingClientRect();
+  return right > -near && bottom > -near && left < innerWidth + near && top < innerHeight + near;
+}
+// Many labels change together. All are measured first and then all are painted, so that
+// the browser lays the page out once and not once for each of them.
+const waiting = new Set();
+function soon(paint) {
+  if (!waiting.size)
+    queueMicrotask(() => {
+      const all = [...waiting];
+      waiting.clear();
+      for (const put of all.map((measure) => measure())) put?.();
+    });
+  waiting.add(paint);
+}
+
 function Surface({ kind, text, fill, id, disabled, title, paintOnDemand, wrap, fit }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
@@ -31,7 +63,7 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand, wrap, f
     // UIKitWeb makes a line smaller to fit. iOS cuts it, which the browser does
     // too, and only makes it smaller for a text that asks.
     function cut(words, width) {
-      words.style.fontSize = '';
+      if (words.style.fontSize) words.style.fontSize = '';
       const natural = words.offsetWidth;
       if (natural <= Math.ceil(width)) return false;
       // The space between letters stays as it is, so once is not always enough.
@@ -41,7 +73,22 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand, wrap, f
       }
       return true;
     }
-    function paint() {
+    // What is away is measured again when it comes back.
+    let stale = true;
+    function show(now) {
+      if (now === canvas.near) return;
+      canvas.near = now;
+      canvas.style.display = now ? '' : 'none';
+      const painted = canvas.dataset.uikit;
+      if (painted && label) canvas.previousElementSibling.style.opacity = now ? '0' : '';
+      else if (painted && fill) box.toggleAttribute('data-uikit-fill', now);
+      if (now && stale) soon(measure);
+    }
+    // Reads the page and gives what to write to it, if there is something new.
+    function measure() {
+      canvas.near ??= !watcher || isNear(box);
+      stale = !canvas.near;
+      if (stale) return () => (canvas.style.display = 'none');
       const css = getComputedStyle(box);
       // A view fills the space under its border too, which a canvas inside the
       // border cannot reach. The browser draws both as iOS does.
@@ -53,8 +100,7 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand, wrap, f
       }
       if (bordered && kind !== 'UIButton') {
         delete canvas.lastPaint;
-        clear();
-        return;
+        return clear;
       }
       const ink = colorChannels(label ? css.color : getComputedStyle(canvas).color);
       const left = label ? parseFloat(css.paddingLeft) : 0;
@@ -75,9 +121,10 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand, wrap, f
       if (!ink || width <= 0 || height <= 0 || width * height > 1000000) return;
       if (label && css.whiteSpace === 'nowrap' && cut(canvas.previousElementSibling, width)) {
         delete canvas.lastPaint;
-        clear();
-        canvas.previousElementSibling.style.opacity = '';
-        return;
+        return () => {
+          clear();
+          canvas.previousElementSibling.style.opacity = '';
+        };
       }
       const scale = Math.min(3, Math.max(2, devicePixelRatio));
       const fontSize = parseFloat(css.fontSize);
@@ -108,43 +155,58 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand, wrap, f
       const key = JSON.stringify(spec);
       if (canvas.lastPaint === key) return;
       canvas.lastPaint = key;
-      // UIKitWeb moves a word down to keep the last line from being short, and
-      // has its own line height. The browser breaks such text more like SwiftUI.
-      if (label && !spec.lines) {
-        clear();
-        box.style.textWrap = wrap;
-        canvas.previousElementSibling.style.opacity = '';
-        return;
-      }
-      canvas.width = Math.ceil(width * scale);
-      canvas.height = Math.ceil(height * scale);
-      Object.assign(canvas.style, {
-        width: width + 'px',
-        height: height + 'px',
-        left: left + 'px',
-        top: top + 'px',
-      });
-      const painted = kit.paint(spec, label ? labelContext(canvas, css) : canvas.getContext('2d'));
-      // Painting is also what gives UIKit the button to press.
-      if (bordered) clear();
-      else if (painted) {
-        canvas.dataset.uikit = kind;
-        if (label) canvas.previousElementSibling.style.opacity = '0';
-        else if (fill) box.setAttribute('data-uikit-fill', '');
-      } else {
-        delete canvas.dataset.uikit;
-        if (label) canvas.previousElementSibling.style.opacity = '';
-        else box.removeAttribute('data-uikit-fill');
-      }
+      return () => {
+        // UIKitWeb moves a word down to keep the last line from being short, and
+        // has its own line height. The browser breaks such text more like SwiftUI.
+        if (label && !spec.lines) {
+          clear();
+          box.style.textWrap = wrap;
+          canvas.previousElementSibling.style.opacity = '';
+          return;
+        }
+        canvas.width = Math.ceil(width * scale);
+        canvas.height = Math.ceil(height * scale);
+        Object.assign(canvas.style, {
+          width: width + 'px',
+          height: height + 'px',
+          left: left + 'px',
+          top: top + 'px',
+        });
+        const painted = kit.paint(spec, label ? labelContext(canvas, css) : canvas.getContext('2d'));
+        // Painting is also what gives UIKit the button to press.
+        if (bordered) clear();
+        else if (painted) {
+          canvas.dataset.uikit = kind;
+          if (label) canvas.previousElementSibling.style.opacity = '0';
+          else if (fill) box.setAttribute('data-uikit-fill', '');
+        } else {
+          delete canvas.dataset.uikit;
+          if (label) canvas.previousElementSibling.style.opacity = '';
+          else box.removeAttribute('data-uikit-fill');
+        }
+      };
     }
-    const observer = new ResizeObserver(paint);
+    const observer = new ResizeObserver(() => soon(measure));
     observer.observe(box);
-    const styles = new MutationObserver(paint);
+    const styles = new MutationObserver(() => soon(measure));
     styles.observe(box, { attributes: true, attributeFilter: ['class', 'style'] });
-    if (paintOnDemand) paintOnDemand.current = paint;
-    paint();
+    if (watcher) {
+      seen.set(box, show);
+      watcher.observe(box);
+    }
+    if (paintOnDemand)
+      paintOnDemand.current = () => {
+        show(true);
+        measure()?.();
+      };
+    soon(measure);
     return () => {
       if (paintOnDemand) paintOnDemand.current = null;
+      waiting.delete(measure);
+      if (watcher && seen.get(box) === show) {
+        seen.delete(box);
+        watcher.unobserve(box);
+      }
       observer.disconnect();
       styles.disconnect();
       delete canvas.lastPaint;

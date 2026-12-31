@@ -12,7 +12,14 @@ const make = (tag, props = {}, ...inside) => {
 const sizeOf = (bytes) => (bytes < 1e6 ? Math.round(bytes / 1e3) + ' KB' : (bytes / 1e6).toFixed(1) + ' MB');
 
 /** What a choice is until someone changes it. */
-export const usualChoices = { front: 'tree', 'phone-start': 'usual', follow: 'ask' };
+export const usualChoices = {
+  front: 'tree',
+  lines: 'few',
+  'phone-start': 'usual',
+  follow: 'ask',
+  'github-keep': 'yes',
+  'github-copy': 'use',
+};
 
 // `kept` has the lists that this browser keeps: how many there are, and how to
 // remove them. `touches` and `frame` are switches that live elsewhere.
@@ -40,6 +47,8 @@ export function createPreferences({ saved, touches, frame, pictures, kept, chang
     for (const name of Object.keys(usualChoices)) press(name, choice(name));
     $('touches').checked = touches.on;
     $('frame-usual').checked = frame.on;
+    // The page for a GitHub link comes with the instant preview.
+    $('settings-github').hidden = !document.querySelector('#apps a');
     // Only the hot reload server can show what an agent does.
     $('settings-workspace').hidden = !$('workspace');
   }

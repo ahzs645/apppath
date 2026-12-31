@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { layoutBoard } from '../scripts/apps/board/layout.js';
-import { arrowPath } from '../scripts/apps/board/arrows.js';
+import { arrowPath, sharedLine, thickness } from '../scripts/apps/board/arrows.js';
 import { firstOf, wayTo } from '../scripts/apps/board/path.js';
 import {
   flowOfRecording,
@@ -245,4 +245,32 @@ test('A line leaves beside its control, on the nearer side, and does not cross a
   assert(down > 1002 || down < 600, d);
   assert(middle[1] > 2300 && middle[1] < 2600);
   assert(arrowPath(from, to, size, [20, 25, 20, 10]).start[0] < 700);
+});
+
+test('the ways on from one screen share a line that gets thinner after each screen', () => {
+  const size = [400, 860];
+  const from = { x: 1000, y: 0 };
+  const near = [600, 1400, 1900].map((x) => ({ x, y: 1130 }));
+  const { parts, counts } = sharedLine(from, near, size, -45);
+  assert.equal(parts.filter(({ last }) => last).length, 3);
+  assert.equal(parts.find(({ first }) => first).n, 3);
+  // To the right there are two screens, and after the first of them one.
+  assert(parts.some(({ d, n }) => d === 'M1200 1075H1600' && n === 2));
+  assert(parts.some(({ d, n }) => d === 'M1600 1075H2100' && n === 1));
+  assert.deepEqual(counts, []);
+  // Rows further down are reached along the edge. The line there carries what is left.
+  const far = [2260, 3390].flatMap((y) => [0, 500].map((x) => ({ x, y })));
+  const long = sharedLine(from, [...near, ...far], size, -45);
+  assert.deepEqual(
+    long.counts.map(({ y, n }) => [y, n]),
+    [
+      [2200, 2],
+      [3330, 2],
+    ],
+  );
+  assert.deepEqual(
+    long.parts.filter(({ d }) => /^M-45 \d+V/.test(d)).map(({ n }) => n),
+    [4, 2],
+  );
+  assert(thickness(1) === 1 && thickness(34) > thickness(6) && thickness(500) === 4);
 });

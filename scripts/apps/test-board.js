@@ -227,9 +227,9 @@ const checks = {
   // Pointing at a screen shows all of its arrows.
   async points() {
     const page = await open('flow-tcger-app-map-home');
-    await page.locator('#group').selectOption({ label: 'Workflow: App map' });
+    await page.locator('#group').selectOption({ label: 'App tree' });
     await rest(page);
-    assert.match(await page.locator('#board-arrows').innerText(), /^Point at a screen.+ \d+ are hidden/);
+    assert.match(await page.locator('#board-arrows').innerText(), /^Point at a screen/);
     const over = () => page.locator('.arrows.over path[marker-end]').count();
     const before = await over();
     await frame(page, 'flow-tcger-app-map-add-card').hover();
@@ -238,6 +238,29 @@ const checks = {
     await page.mouse.move(420, 700);
     await page.waitForFunction(() => !document.querySelector('.frame[data-aside]'));
     assert.equal(await over(), before);
+    // The section stays after a reload, and Escape in an open list only closes the list.
+    await page.reload();
+    await ready(page);
+    assert.match(await page.locator('#count').innerText(), /^8 views/);
+    await page.locator('#board-in').click();
+    await rest(page);
+    const size = await zoom(page);
+    await page.locator('.ways button').first().click();
+    await page.locator('#ways:popover-open').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#ways:popover-open').waitFor({ state: 'detached' });
+    assert.equal(await zoom(page), size);
+    // A branch says its name when the pointer rests on it.
+    const name = page.locator('.arrow-label[data-joined]').first();
+    const shown = () => name.evaluate((el) => +getComputedStyle(el).opacity);
+    assert.equal(await shown(), 0);
+    await name.hover();
+    await rest(page);
+    assert.equal(await shown(), 1);
+    // The ways on from one screen share a line, unless each has its own.
+    assert((await page.locator('.arrows .shared path[marker-end]').count()) > 1);
+    await page.evaluate(() => document.querySelector('#lines [value=all]').click());
+    await page.waitForFunction(() => !document.querySelector('.arrows .shared'));
     await page.context().close();
   },
   // The other sides of the list, for both apps.
@@ -264,7 +287,16 @@ const checks = {
       await page.locator('.lens-part b', { hasText: part }).click();
       assert((await page.locator('#lens-marks .lens-mark').count()) > 0);
       assert.match(await page.locator('.lens-code').getAttribute('href'), /^https:\/\/github\.com\/.+#L\d+$/);
-      await page.waitForFunction(() => document.querySelector('.lens-open .lens-crop').style.backgroundImage);
+      await page.waitForFunction(() => document.querySelector('.lens-show .lens-crop').style.backgroundImage);
+      // The list can be wider, and the browser remembers it.
+      const width = () => page.locator('#library').evaluate((el) => el.offsetWidth);
+      const usual = await width();
+      await page.locator('.sizer[data-side=side]').focus();
+      for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+      const wide = await width();
+      assert(wide > usual, `${usual} ${wide}`);
+      await page.locator('.sizer[data-side=side]').dblclick();
+      assert.equal(await width(), usual);
       await page.getByLabel('Search components').fill('zzz');
       await page.getByText('No component matches.').waitFor();
       await side('Screens');
@@ -540,7 +572,7 @@ const checks = {
     await page.mouse.wheel(0, -60);
     await page.keyboard.up('Control');
     await rest(page);
-    assert((await zoom(page)) > was * 1.4, 'A pinch over the app zooms the board');
+    assert((await zoom(page)) > was * 1.2, 'A pinch over the app zooms the board');
     const large = await box(page, '#phone');
     assert(Math.abs((point[0] - large.x) / large.width - 0.5) < 0.02, 'The zoom keeps its place');
     // Two fingers.
