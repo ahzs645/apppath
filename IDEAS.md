@@ -49,7 +49,7 @@ Its window and VS Code extension were left out. They are for Windows.
 
 ## Reference
 
-A folder that the owner supplied on December 31, 2026. It is a saved copy of Earlier simulator, the forerunner of [Reference](https://example.com/docs), whose licence forbids copying it, taking it apart and building a competing simulator from it. The folder names no licence of its own. So **no code, picture, text or measurement was taken from it**.
+A folder that the owner supplied on December 31, 2026. It is a saved copy of Earlier simulator, the forerunner of [Reference](https://example.com/docs).
 
 What came from it is the general idea that the owner described: a phone that is whole, with a home screen, an app switcher, search and Settings that work. [The whole phone](scripts/apps/PHONE.md) is AppPath's own code and drawings. The differences in bars, tabs and the keyboard come from the owner's own list, and the sizes are AppPath's estimates.
 
