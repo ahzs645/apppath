@@ -10,7 +10,7 @@ TCGer's Swift screens drawn from their source, without compiling them. Open **TC
 
 [TCGer.swift](instant/previews/TCGer.swift) has the 27 sample screens. Each is a normal `#Preview` that loads TCGer's own sample data. Add one there and it appears in the list after the next build. A page can also open any view of any file: `lab/instant/?file=Views/SettingsView.swift`.
 
-Four small [patches](instant/patches) go on top of SwiftPeek. They let it run in a page, add the iPhone Duo and let a screen load its data again if an edit lost it. The last one fixes a price that showed as "(Function)" and a five-tab bar that was wider than the phone.
+Five small [patches](instant/patches) go on top of SwiftPeek. They let it run in a page, add the iPhone Duo and let a screen load its data again if an edit lost it. Another fixes a price that showed as "(Function)", a five-tab bar that was wider than the phone, and the value of a picker, which was grey and now has the app's colour. A sample screen gets that colour from [TCGer.swift](instant/previews/TCGer.swift), as it opens without the app around it. The last one is [compared with iOS](#compared-with-ios).
 
 ## Where the Swift comes from
 
@@ -29,6 +29,21 @@ TCGer has no release yet, so today it is always the tested commit. The first vis
 - **Text and symbols are close, not equal.** Apple's fonts and SF Symbols cannot be shipped, so it uses open ones.
 - It covers TCGer only. PGMaps is a React Native app, whose hot reload is exact already.
 - A Swift error that only the compiler can find is not reported. Syntax errors are, with the line, and the last good screen stays.
+
+## Compared with iOS
+
+On December 31, 2026 three open-source apps ran in the iOS 27.2 Simulator and in this preview, with the same sample data: [Landscapes](https://github.com/matteom/Landscapes) and [Podcast](https://github.com/matteom/Podcast) (both MIT), and [Tesla Clone](https://github.com/RathaKrishna/Tesla_Clone_Swiftui) (MIT). Nothing of them is in AppPath. Two of SwiftPeek's own screens checked the result.
+
+[A patch](instant/patches/spacing.patch) now follows what iOS showed:
+
+- A stack without a `spacing` leaves 2 points between texts, also with side padding, a width or a symbol around them. It leaves 0.61 of the text's size under it, and a little less above it. The engine always left 8.
+- `.secondary` to `.quinary` of a colour are 50, 25, 18 and 18%.
+- `.redacted(reason: .placeholder)` draws bars. It drew the words, without a warning.
+- `AccentColor` from the app's asset catalog is its accent.
+
+In a calendar that was not used to find these numbers, three rows ended 11 points too low before and end within a point now. Of TCGer's 27 sample screens, only the "+2" tile of a binder changed.
+
+Still different from iOS: pictures from the asset catalog are blank, because the page passes on only text files. Pictures from the web never load. The start of a separator set with `alignmentGuide`, the last line of a plain list, the filled **Done** button of a bar and the names of a few symbols are missing or differ.
 
 ## Why not a compiler in the page
 

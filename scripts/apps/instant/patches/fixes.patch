@@ -34,3 +34,23 @@ index 3e86053..b348675 100644
                      };
                      let framed = self.wrap(
                          cell,
+diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
+index a7e8885..bbba1f7 100644
+--- a/crates/runtime/src/controls.rs
++++ b/crates/runtime/src/controls.rs
+@@ -988,10 +988,11 @@ impl Builder<'_> {
+             PickerStyle::Menu | PickerStyle::Navigation => {
+                 let nav = env.picker_style == PickerStyle::Navigation;
+                 let secondary = Fill::Color(env.color("secondaryLabel"));
+-                let color = if env.in_list {
+-                    secondary.clone()
+-                } else {
+-                    Fill::Color(env.accent())
++                // A menu in a list is gray until the app sets a tint, as on iOS.
++                let color = match env.tint {
++                    Some(tint) if !nav => Fill::Color(tint),
++                    _ if env.in_list => secondary.clone(),
++                    _ => Fill::Color(env.accent()),
+                 };
+                 let value = self.styled_text(
+                     &value_text,

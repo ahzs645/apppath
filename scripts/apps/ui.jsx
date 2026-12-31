@@ -10,10 +10,10 @@ import {
   Modal,
 } from 'react-native-web';
 import { SymbolView } from './icons.jsx';
-import { MapSheet, SheetScale, SheetSurface, SheetTint } from './controls/sheet.jsx';
+import { MapSheet, SheetPaper, SheetRaised, SheetScale, SheetSearch, SheetSurface, SheetTint } from './controls/sheet.jsx';
 import { SimulatorTabs } from './controls/simulator.jsx';
 import { MapBar } from './controls/tabs.jsx';
-import { BackAction, PushedPage } from './controls/navigation.jsx';
+import { BackAction, PageStack, PushedPage } from './controls/navigation.jsx';
 import { letterSpacing } from './controls/typography.js';
 import { Range, Segments, Toggle } from './controls/form.jsx';
 import { AnchoredMenu, ChoiceMenu } from './controls/picker.jsx';
@@ -24,18 +24,21 @@ const adaptive = !PEACH && !!window.appPathUIKit?.mapTabs && !!window.appPathUIK
 const darkMode = !PEACH && matchMedia('(prefers-color-scheme: dark)');
 const systemThemes = [
   {ink:'#000',note:'#68686d',fill:'#fff',group:'#f2f2f7',placeholder:'#77777e',field:'#7676801f',segment:'#fff',accent:'#007aff'},
-  {ink:'#fff',note:'#aeaeb2',fill:'#2c2c2e',group:'#151517',placeholder:'#bcbcc3',field:'#76768048',segment:'#636366',accent:'#57aeff'},
+  {ink:'#fff',note:'#aeaeb2',fill:'#1c1c1e',group:'#000',placeholder:'#bcbcc3',field:'#76768048',segment:'#636366',accent:'#57aeff'},
 ];
 function listenAppearance(listener) {
   if(!darkMode)return ()=>{};
   darkMode.addEventListener('change',listener);
   return ()=>darkMode.removeEventListener('change',listener);
 }
+// What lies above the page: iOS lights the greys of a sheet one step.
+const raisedTheme={...systemThemes[1],fill:'#2c2c2e',group:'#1c1c1e'};
 function usePalette() {
   if(!adaptive)return systemThemes[0];
+  const raised=React.useContext(SheetRaised);
   const dark=React.useSyncExternalStore(listenAppearance,()=>document.documentElement.dataset.storeView
     ? document.documentElement.dataset.appearance==='dark' : darkMode.matches);
-  return systemThemes[Number(dark)];
+  return dark && raised ? raisedTheme : systemThemes[Number(dark)];
 }
 function Text({style,...props}){
   const palette=usePalette();
@@ -47,6 +50,8 @@ function Text({style,...props}){
     heading && {fontSize:17,fontWeight:'500'},inset && bar && {fontWeight:'600'}]:style}/>;
 }
 const ToolbarContext=React.createContext(false);
+// The capsule around the buttons is the glass, so they have none of their own.
+const BarGroup=React.createContext(false);
 export function Glass({ style, children, tintColor, glassEffectStyle, isInteractive }) {
   return (
     <View
@@ -162,8 +167,8 @@ function SystemImage({systemName,size,modifiers}){
   const palette=usePalette();
   const secondary=adaptive && mod(modifiers,'foregroundStyle')==='secondary';
   const color=mod(modifiers,'foregroundStyle');
-  const tint=adaptive && typeof color==='string' && CSS.supports('color',color)?color:colors?.accent;
-  return <SymbolView name={systemName} size={adaptive?size:undefined} tintColor={secondary?palette.note:tint}/>;
+  const tint=adaptive && typeof color==='string' && CSS.supports('color',color)?color:colors?.ink ?? palette.ink;
+  return <SymbolView name={systemName} size={adaptive?size ?? mod(modifiers,'font')?.size:undefined} tintColor={secondary?palette.note:tint}/>;
 }
 // Expo's SwiftUI hosts have their own color scheme. An authored reader
 // can override the surrounding app (and the OS) in either direction.
@@ -191,8 +196,8 @@ function StyledText({textStyle,style,children,...props}) {
     <Text testID={props.testID} accessibilityLabel={props.accessibilityLabel}
       style={[{flexShrink:1},color && {color},frameStyle(props.modifiers),fontStyle(props.modifiers),textStyle,
       popup?.floor && (heading
-        ? {fontSize:17,fontWeight:'600',lineHeight:32,color:palette.ink==='#000'?'rgba(60,60,67,.56)':palette.note}
-        : {fontSize:19,top:-1}),
+        ? {fontSize:15,fontWeight:'600',lineHeight:32,color:palette.ink==='#000'?'rgba(60,60,67,.56)':palette.note}
+        : {fontSize:17}),
       adaptive && mod(props.modifiers,'multilineTextAlignment')==='center' && {textAlign:'center'},style]}
       numberOfLines={props.numberOfLines ?? mod(props.modifiers,'lineLimit')}>
       {children}
@@ -215,22 +220,20 @@ function HostScroll({axes,modifiers,...props}) {
   },[position,horizontal]);
   React.useLayoutEffect(()=>{ if(horizontal)center() },[center,horizontal]);
   if(!horizontal && popup?.content){
-    const frame=frameStyle(modifiers);
-    // PGMaps sizes its SwiftUI content. The iPhone presentation adds room
-    // inside the glass beyond the last row and either side of the list.
-    const shell=popup.floor && frame?.width && frame.height
-      ? {width:Math.min(innerWidth-24,frame.width+28),height:frame.height+37} : null;
     return <ScrollView {...props} dataSet={popup.floor?{iosFloorList:'true'}:props.dataSet}
-      style={[{flexGrow:0,flexShrink:0},frame,shell,props.style]}/>;
+      style={[{flexGrow:0,flexShrink:0},frameStyle(modifiers),props.style]}/>;
   }
   if(!horizontal)return <ScrollView {...props}/>;
   return <ScrollView {...props} ref={ref} horizontal showsHorizontalScrollIndicator={false}
     style={[{flexGrow:1,flexShrink:1,minWidth:0},frameStyle(modifiers),props.style]}
     onContentSizeChange={center} onLayout={center} />;
 }
+// Expo's own Button asks SwiftUI for one of three styles by name.
+const buttonStyles={filled:'borderedProminent',outlined:'bordered',text:'plain'};
 function button(props) {
-  const { label, title, children, onPress, systemImage, modifiers, role, testID } = props;
+  const { label, title, children, onPress, systemImage, modifiers, role, testID, variant } = props;
   const bar=React.useContext(ToolbarContext);
+  const joined=React.useContext(BarGroup);
   const popover=React.useContext(PopoverPart);
   const inPopup=popover?.content;
   // The floor and scale supply their own hit areas in a fitted RNHostView.
@@ -241,19 +244,30 @@ function button(props) {
   const palette=usePalette();
   const dismiss=bar && role==='close';
   const inset=React.useContext(SheetScale)<1;
-  const accent=React.useContext(SheetTint) ?? (inset && palette.ink==='#000' ? '#2062b9' : palette.accent);
+  const inSheet=React.useContext(SheetRaised);
+  const sheetTint=React.useContext(SheetTint);
+  const accent=sheetTint ?? (inset && palette.ink==='#000' ? '#2062b9' : palette.accent);
   const iconOnly = dismiss || (mod(modifiers, 'labelStyle') === 'iconOnly' && systemImage);
   const dimensions=frameStyle(modifiers,{stretch:true});
   const colors = React.useContext(Appearance);
   const target = adaptive ? mod(modifiers,'id') : undefined;
   const current = target != null && mod(modifiers,'buttonStyle')==='borderedProminent';
-  const tint = bar ? (bar==='confirmationAction'||dismiss?accent:palette.ink) : current ? colors?.paper || '#fff' :
+  // A plain button has the colour and the space of its label alone. The two
+  // others are capsules, in the sheet's tint or in the system's blue.
+  const look = adaptive && !bar && !inPopup && target==null ? mod(modifiers,'buttonStyle') ?? buttonStyles[variant] : undefined;
+  const plain = look==='plain';
+  const capsule = look==='borderedProminent' || (variant && look==='bordered');
+  const blue = sheetTint ?? colors?.accent ?? (palette.ink==='#000'?'#0088ff':'#0091ff');
+  const own = plain && mod(modifiers,'foregroundStyle');
+  const tint = capsule ? (look==='bordered'?blue:'#fff') :
+    plain ? (own==='secondary'?palette.note:typeof own==='string' && CSS.supports('color',own)?own:colors?.ink ?? palette.ink) :
+    bar ? (bar==='confirmationAction'||dismiss||inSheet?accent:palette.ink) : current ? colors?.paper || '#fff' :
     adaptive && mod(modifiers,'foregroundStyle')==='secondary'?palette.note:colors?.accent;
   const caption = children ?? label ?? title ?? (role === 'close' ? 'Done' : '');
   return (
     <Pressable
       accessibilityRole="button"
-      dataSet={bar ? {iosMaterial:'regular',iosInteractive:'true',barItem:bar} : target!=null?{scrollId:String(target)}:undefined}
+      dataSet={bar ? {iosMaterial:joined?undefined:'regular',iosInteractive:joined?undefined:'true',barItem:bar} : target!=null?{scrollId:String(target)}:undefined}
       accessibilityState={target!=null?{selected:current}:undefined}
       aria-pressed={inPopup?!!selected:undefined}
       aria-haspopup={popover?.id?'dialog':undefined}
@@ -267,7 +281,7 @@ function button(props) {
         ?mod(modifiers,'onLongPressGesture'):undefined}
       style={{
         minHeight: inPopup?44:38,
-        padding: inPopup || fittedTrigger ? 0 : 8,
+        padding: inPopup || fittedTrigger || plain ? 0 : 8,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -278,10 +292,13 @@ function button(props) {
           flexShrink:0,justifyContent:'center',borderRadius:20,
           backgroundColor:current ? colors?.accent || '#0069d9':'rgba(125,135,145,0.12)',
         } : {}),
+        ...(plain && variant ? {minHeight:34} : {}),
+        ...(capsule ? {minHeight:34*(inset?.96:1),paddingVertical:0,paddingHorizontal:12,borderRadius:22,justifyContent:'center',
+          backgroundColor:look==='bordered'?blue+(/^#[\da-f]{6}$/i.test(blue)?'2e':''):blue} : {}),
         ...dimensions,
       }}
     >
-      {(systemImage||dismiss) && <SymbolView name={dismiss?'xmark':systemImage} tintColor={tint} size={bar?20:19}/>}
+      {(systemImage||dismiss) && <SymbolView name={dismiss?'xmark':systemImage} tintColor={tint} size={bar?inSheet && !dismiss?inset?23:24:20:19}/>}
       {!iconOnly &&
         (typeof caption === 'string' ? (
           <Text numberOfLines={adaptive ? mod(modifiers,'lineLimit') : undefined}
@@ -507,6 +524,7 @@ function Menu({
   const show=()=>set(true);
   const colors=React.useContext(Appearance);
   const bar=React.useContext(ToolbarContext);
+  const joined=React.useContext(BarGroup);
   const palette=usePalette();
   const tint=React.useContext(SheetTint) ?? palette.ink;
   return (
@@ -514,7 +532,7 @@ function Menu({
       <Pressable
         ref={anchor}
         testID={testID}
-        dataSet={bar ? {iosMaterial:'regular',iosInteractive:'true',barItem:bar}:undefined}
+        dataSet={bar ? {iosMaterial:joined?undefined:'regular',iosInteractive:joined?undefined:'true',barItem:bar}:undefined}
         accessibilityRole="button"
         accessibilityLabel={caption}
         aria-haspopup={actions?'menu':undefined}
@@ -532,6 +550,7 @@ function Menu({
           justifyContent: 'center',
           paddingHorizontal: typeof label === 'string' ? 7 : 0,
           flexShrink: 1,
+          ...(React.isValidElement(label) && frameStyle(label.props.modifiers,{stretch:true})?.flexGrow ? {flexGrow:1} : {}),
           ...(bar ? {width:44,height:44,borderRadius:22,alignItems:'center'} : {}),
         }}
         onLongPress={show}
@@ -712,11 +731,12 @@ function NavigationStack({ path = [], onPathChange, children }) {
   if (adaptive) {
     const base = parts.filter(p=>p.type!==ui.NavigationDestination);
     const item = name=>parts.find(p=>p.type===ui.NavigationDestination && p.props.value===name)?.props.children;
-    if(!path.length)return <BackAction.Provider value={null}><View style={{flex:1}}>{base}</View></BackAction.Provider>;
-    return <PushedPage key={path.join('/')} enter={path.length>=previousDepth.current} onBack={()=>onPathChange(path.slice(0,-1))}
+    return <PageStack depth={path.length}>{!path.length ?
+      <BackAction.Provider value={null}><View style={{flex:1}}>{base}</View></BackAction.Provider> :
+      <PushedPage key={path.join('/')} enter={path.length>=previousDepth.current} onBack={()=>onPathChange(path.slice(0,-1))}
       underneath={path.length>1?item(path.at(-2)):base}>
       {item(path.at(-1))}
-    </PushedPage>;
+    </PushedPage>}</PageStack>;
   }
   if (!path.length)
     return <View style={{ flex: 1 }}>{parts.filter((p) => p.type !== ui.NavigationDestination)}</View>;
@@ -734,20 +754,30 @@ function NavigationStack({ path = [], onPathChange, children }) {
     </View>
   );
 }
-function DrawerSearch({search}) {
+function DrawerSearch({search,active,onActive,low}) {
   const palette=usePalette();
   const [value,options]=search;
   const ref=React.useRef(null);
   const text=value?.value ?? value ?? '';
   return (
-    <View dataSet={{iosSearch:'true'}} style={{flexDirection:'row',alignItems:'center',backgroundColor:palette.field,
-      minHeight:44,borderRadius:22,paddingLeft:14,paddingRight:10,gap:7,marginHorizontal:16,marginVertical:8}}>
-      <SymbolView name="magnifyingglass" size={18} tintColor={palette.note}/>
-      <ui.TextField text={value} ref={ref} placeholder={options.prompt} searchField onTextChange={options.onChange}/>
-      {!!text && <Pressable accessibilityRole="button" accessibilityLabel="Clear search"
-        style={{width:32,height:40,alignItems:'center',justifyContent:'center'}}
-        onPress={()=>{value?.set?.('');options.onChange?.('');ref.current?.focus()}}>
-        <SymbolView name="xmark.circle.fill" size={18} tintColor={palette.note}/>
+    <View dataSet={{iosSearch:low?undefined:'true',iosSearchLow:low?'true':undefined,active:active?'true':undefined}}
+      style={{flexDirection:'row',alignItems:'center',gap:low?9:11,minHeight:44,...(low?{}:{marginHorizontal:16,marginVertical:8})}}>
+      <View dataSet={{iosSearchField:'true',iosMaterial:low?'regular':undefined}} style={{flexDirection:'row',flex:1,minWidth:0,alignSelf:'stretch',alignItems:'center',
+        backgroundColor:active||low?undefined:palette.field,borderRadius:low?25:22,paddingLeft:14,paddingRight:10,gap:low?9:7}}>
+        <SymbolView name="magnifyingglass" size={low?20:18} tintColor={active||low?palette.ink:palette.note}/>
+        <ui.TextField text={value} ref={ref} placeholder={options.prompt} searchField onTextChange={options.onChange}
+          onFocusChange={on=>on && onActive(true)}/>
+        {!!text && <Pressable accessibilityRole="button" accessibilityLabel="Clear search"
+          style={{width:32,height:40,alignItems:'center',justifyContent:'center'}}
+          onPress={()=>{value?.set?.('');options.onChange?.('');ref.current?.focus()}}>
+          <SymbolView name="xmark.circle.fill" size={18} tintColor={active?palette.ink:palette.note}/>
+        </Pressable>}
+      </View>
+      {active && <Pressable accessibilityRole="button" accessibilityLabel="Close search"
+        dataSet={{iosMaterial:'regular',iosInteractive:'true',barItem:'cancelSearch'}}
+        style={{width:low?50:44,height:low?50:44,borderRadius:low?25:22,alignItems:'center',justifyContent:'center'}}
+        onPress={()=>{value?.set?.('');options.onChange?.('');ref.current?.blur();onActive(false)}}>
+        <SymbolView name="xmark" size={20} tintColor={palette.ink}/>
       </Pressable>}
     </View>
   );
@@ -760,9 +790,22 @@ function InlineNavigation({controls,name}) {
   const principal=items.find(item=>item.props?.placement==='principal');
   const onLeft=item=>['cancellationAction','topBarLeading'].includes(item.props?.placement);
   const sides=[items.filter(item=>item!==principal && onLeft(item)),items.filter(item=>item!==principal && !onLeft(item))];
-  const inlineWidth=Math.max(44,Math.max(sides[0].length+Number(!!back),sides[1].length)*49-5);
+  // iOS puts neighbouring actions at the trailing edge into one capsule, the
+  // last one of the source first. A confirming action stays on its own.
+  const joined=sides[1].length>1 && sides[1].every(item=>item.props?.placement==='topBarTrailing');
+  const inlineWidth=Math.max(44,(sides[0].length+Number(!!back))*49-5,joined?sides[1].length*54-8:sides[1].length*49-5);
   const side=(left)=>{
     const group=sides[left?0:1];
+    if(!left && joined)return <View style={{minWidth:inlineWidth,flexShrink:0,alignItems:'flex-end'}}>
+      <View dataSet={{iosMaterial:'regular',barGroup:'true'}}
+        style={{flexDirection:'row',gap:10,paddingHorizontal:1,height:44,borderRadius:22,alignItems:'center'}}>
+        <BarGroup.Provider value={true}>
+          {group.toReversed().map((item,index)=><ToolbarContext.Provider key={index} value={item.props.placement}>
+            {item}
+          </ToolbarContext.Provider>)}
+        </BarGroup.Provider>
+      </View>
+    </View>;
     return <View style={{minWidth:inlineWidth,flexDirection:'row',gap:5,flexShrink:0,alignItems:'center',justifyContent:left?'flex-start':'flex-end'}}>
       {left && !!back && <Pressable accessibilityRole="button" accessibilityLabel="Back"
         testID="navigation-back" onPress={back} dataSet={{iosMaterial:'regular',iosInteractive:'true',barItem:'back'}}
@@ -779,7 +822,7 @@ function InlineNavigation({controls,name}) {
       minHeight:44,marginHorizontal:16,marginBottom:2}}>
       {side(true)}
       <View style={{flex:1,minWidth:0,alignItems:'center',justifyContent:'center'}}>
-        {principal || (!!name && <Text numberOfLines={1} allowFontScaling={false} style={{fontSize:17,fontWeight:'600',textAlign:'center',letterSpacing:inset?undefined:-.52}}>{name}</Text>)}
+        {principal || (!!name && <Text numberOfLines={1} allowFontScaling={false} style={{fontSize:17,fontWeight:'600',textAlign:'center',letterSpacing:inset||!letterSpacing(17)?undefined:-.52}}>{name}</Text>)}
       </View>
       {side(false)}
     </View>
@@ -787,6 +830,10 @@ function InlineNavigation({controls,name}) {
 }
 function Toolbar({ children }) {
   const palette=usePalette();
+  const enlarge=React.useContext(SheetSearch);
+  const inSheet=React.useContext(SheetRaised);
+  const low=React.useContext(SheetPaper);
+  const [searching,setSearching]=useState(false);
   const parts = React.Children.toArray(children);
   const body = parts.find((p) => p.type !== ui.Toolbar.Content);
   const controls = parts.find((p) => p.type === ui.Toolbar.Content);
@@ -800,14 +847,17 @@ function Toolbar({ children }) {
     (p) => p.props?.placement === 'principal',
   );
   if(adaptive && mod(form?.props.modifiers,'navigationBarTitleDisplayMode')==='inline') {
-    return <View dataSet={{iosToolbar:'true',iosCatalogue:name==='Maps'?'true':undefined,iosSaved:name==='Saved'?'true':undefined}} style={{flex:1,backgroundColor:fills?undefined:palette.group}}>
-      <InlineNavigation controls={controls} name={name}/>
+    const drawer = search && <DrawerSearch search={search} active={searching} low={low}
+      onActive={on=>{setSearching(on);enlarge?.(on)}}/>;
+    return <View dataSet={{iosToolbar:'true',iosCatalogue:name==='Maps'?'true':undefined,iosPage:!inSheet&&name!=='Maps'?'true':undefined}} style={{'--app-tint':mod(form?.props.modifiers,'tint'),flex:1,backgroundColor:fills?undefined:palette.group}}>
+      {!(search && searching) && <InlineNavigation controls={controls} name={name}/>}
       {fills ? React.cloneElement(body,{style:{flex:1,minHeight:0,paddingBottom:window.appPathSafeArea?.bottom ?? 0}}) : <>
-      {search && <DrawerSearch search={search}/>}
+      {search && !low && drawer}
       <ScrollView dataSet={{iosList:'true'}} tabIndex={0} accessibilityLabel={name + ' list'}
         contentContainerStyle={{paddingHorizontal:16,paddingBottom:115}}>
         {body}
       </ScrollView>
+      {search && low && drawer}
       </>}
     </View>;
   }
@@ -899,6 +949,27 @@ function ProgressView(props) {
     </div>
   </View>;
 }
+// A story measures its host and makes its chapters as high as that. The list
+// of a side panel has no end, so there the host takes what the panel leaves.
+function useSidePanelRoom(host, active) {
+  const [room, setRoom] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const node = active && host.current;
+    const panel = node && node.closest('[data-testid=map-side-panel]');
+    if (!panel) return;
+    const read = () => {
+      const list = node.closest('[data-ios-list]');
+      const above = node.getBoundingClientRect().top - (list ?? panel).getBoundingClientRect().top;
+      const top = (list ?? panel).getBoundingClientRect().top + above + (list?.scrollTop ?? 0);
+      setRoom(Math.max(160, Math.round(panel.getBoundingClientRect().bottom - top)));
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [active]);
+  return room;
+}
 const slot = (extras = {}) => Object.assign((p) => group(p), extras);
 export const ui = {
   Column: props=>group({...props,style:[adaptive && {minWidth:0,flexShrink:Number.isFinite(props.style?.width)?0:1},props.style]}),
@@ -926,8 +997,10 @@ export const ui = {
   // virtualized rows. A nested ScrollView has no intrinsic height to offer.
   RNHostView: ({ children, matchContents, onLayout, style }) => {
     const fills=React.useContext(SheetSurface);
-    return <View onLayout={onLayout} dataSet={PEACH ? undefined : {expoHostSize: matchContents ? "fit" : "fill"}}
-      style={[!matchContents && onLayout && (fills ? { flex:1,minHeight:0 } : { height: 460 }), style]}>
+    const host=React.useRef(null);
+    const room=useSidePanelRoom(host,!matchContents && !onLayout);
+    return <View ref={host} onLayout={onLayout} dataSet={PEACH ? undefined : {expoHostSize: matchContents ? "fit" : "fill"}}
+      style={[!matchContents && onLayout && (fills ? { flex:1,minHeight:0 } : { height: 460 }), room && { height: room }, style]}>
       {children}
     </View>;
   },

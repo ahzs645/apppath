@@ -1,71 +1,85 @@
-/* The Saved page and the expanded Explorer form use the same iPhone list
-   metrics. Keep the catalogue grid, pushed pages and floating panels separate.
+/* Every page of a tab and every form pulled up to full height use the same iPhone
+   list metrics, measured at the usual text size (L). A floating form is this
+   layout at 96%, in inset.css. Only the catalogue grid has its own.
    These are minimums so translated labels and multi-line results can grow. */
-html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
+html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-page], .pg-sheet[data-ios-full]) {
   --list-paper: #f2f2f7;
   --panel-group: #fff;
   --list-secondary: rgb(60 60 67 / 60%);
   --list-divider: rgb(60 60 67 / 12%);
-  --list-accent: #1f5fbf;
+  --list-accent: var(--app-tint, #1f5fbf);
   --list-field: #e3e3e8;
   --list-prompt: #b1b1b7;
-  --list-spacing: -.49px;
-  --list-heading-spacing: -.53px;
+  /* Apple's own font brings its tracking along: 0 there, and the usual table
+     for the other faces. A number written here would be added to it. */
+  --list-spacing: var(--app-text-spacing, normal);
+  --list-heading-spacing: var(--app-text-spacing, normal);
 
-  & [data-ios-navigation] [dir] {
-    font-size: 19px !important;
-    line-height: 24px !important;
+  /* A title of two lines, 15 points, keeps its own size. */
+  & [data-ios-navigation] [dir][style*="line-clamp: 2"] {line-height: 18px !important}
+  & [data-ios-navigation] [dir]:not([style*="line-clamp: 2"]) {
+    font-size: 17px !important;
+    line-height: 22px !important;
     letter-spacing: var(--list-spacing) !important;
   }
+  & [data-ios-list] div:has(> [data-ios-section]) {gap: 0 !important}
   & [data-ios-section] {
-    margin: 0 !important;
-    gap: 13px !important;
-  }
-  & :is([data-ios-section], [data-ios-bare]) + [data-ios-section] {
-    margin-top: 13px !important;
-  }
-  & [data-ios-section]:has(> [data-ios-heading]) {
-    margin-top: 15.333px !important;
+    margin: 10px 0 0 !important;
+    gap: 0 !important;
   }
   & [data-ios-heading] {
     margin: 0 20px !important;
-    top: 2px;
+    padding-block: 9.167px;
     color: var(--list-secondary) !important;
-    font-size: calc(19px * var(--ap-text, 1)) !important;
+    font-size: calc(17px * var(--ap-text, 1)) !important;
     font-weight: 600 !important;
-    line-height: calc(24px * var(--ap-text, 1)) !important;
+    line-height: calc(22px * var(--ap-text, 1)) !important;
     letter-spacing: var(--list-heading-spacing) !important;
   }
   & [data-ios-group]:not(:has(> [data-ios-bare])) {
     padding: 0 20px !important;
-    border-radius: 25px !important;
+    border-radius: 26px !important;
     gap: 0 !important;
   }
   & [data-ios-row] {
     gap: 12px !important;
-    min-height: 56.333px !important;
+    min-height: max(52px, 29.333px + 22px * var(--ap-text, 1)) !important;
   }
-  & [data-ios-row][data-ios-subtitle] {min-height: 74px !important}
-  & [data-ios-row][data-ios-subtitle] > div {gap: 2px !important}
+  /* Space above and below instead of a height, so a subtitle of two lines makes the row taller. */
+  & [data-ios-row][data-ios-subtitle] {padding-block: 14.167px !important}
+  & [data-ios-row][data-ios-subtitle] > div {gap: 0 !important}
+  /* A second line of the small text stands 21.33 below the first. */
+  & [data-ios-row][data-ios-subtitle] > div > [dir]:not(:first-child) {
+    line-height: calc(21.333px * var(--ap-text, 1)) !important;
+    margin-block: -1.167px !important;
+  }
+  & [data-ios-row] > div > [dir]:first-child {
+    font-size: calc(17px * var(--ap-text, 1)) !important;
+  }
   & [data-ios-row] > div > [dir]:first-child,
   & [data-ios-group] > [dir] {
-    font-size: calc(19px * var(--ap-text, 1)) !important;
-    line-height: calc(24px * var(--ap-text, 1)) !important;
+    line-height: calc(22px * var(--ap-text, 1)) !important;
     letter-spacing: var(--list-spacing) !important;
   }
   & [data-ios-group] > [dir] {
-    padding-block: 14.5px;
-    line-height: calc(26px * var(--ap-text, 1)) !important;
+    padding-block: 13.667px;
     text-wrap: pretty;
   }
-  & [data-ios-footer] {margin-top: -4px}
+  & [data-ios-footer] {margin-top: 8px}
   & [data-ios-footer] > [dir] {
     color: var(--list-secondary) !important;
-    font-size: calc(15px * var(--ap-text, 1)) !important;
-    line-height: calc(22px * var(--ap-text, 1)) !important;
-    letter-spacing: -.18px !important;
+    font-size: calc(13px * var(--ap-text, 1)) !important;
+    line-height: calc(18px * var(--ap-text, 1)) !important;
   }
-  & [data-ios-group] > :is([data-ios-row], .ap-picker):not(:last-child)::after {
+  & [data-ios-group] > .pg-toggle-row {
+    position: relative;
+    min-height: max(52px, 29.333px + 22px * var(--ap-text, 1));
+  }
+  & [data-ios-group] > [data-ios-bare]:has(.pg-segments) {
+    min-height: 52px;
+    justify-content: center;
+  }
+  & [data-ios-group] > :is([data-ios-row], .pg-toggle-row, .ap-picker, [dir]):not(:last-child)::after {
     content: '';
     position: absolute;
     inset: auto 0 0;
@@ -74,13 +88,25 @@ html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[
     pointer-events: none;
   }
   & [data-ios-group] > [data-ios-row][data-ios-leading]:not(:last-child)::after {left: 32px}
+  & .ap-picker {
+    position: relative;
+    min-height: 64.667px;
+    padding-inline: 11.667px;
+    justify-content: flex-start;
+    gap: 6px;
+    color: var(--list-accent);
+    font-size: calc(17px * var(--ap-text, 1));
+    line-height: calc(22px * var(--ap-text, 1));
+    letter-spacing: var(--list-spacing);
+  }
+  & .ap-picker > svg {opacity: 1}
   & [data-ios-row] > [data-symbol] {transform: scale(.9)}
   & [data-ios-row] > [data-symbol="checkmark"] {transform: scale(.92, 1.17)}
   & [data-ios-row] > [data-symbol="chevron.forward"] {transform: scale(1.18);opacity: .8}
 
   /* Saved places its search control in the first scrollable row. Explorer
      uses the navigation drawer above its list and keeps the field pinned. */
-  & :is([data-ios-search], [data-ios-bare] > div:has(> [data-symbol=magnifyingglass] + input)) {
+  & :is([data-ios-search]:not([data-active]) [data-ios-search-field], [data-ios-bare] > div:has(> [data-symbol=magnifyingglass] + input)) {
     background: var(--list-field) !important;
     min-width: 0;
   }
@@ -88,45 +114,53 @@ html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[
     visibility: hidden;
   }
   & [data-symbol=magnifyingglass] + input {
-    font-size: var(--list-search-size, 19px) !important;
+    font-size: 17px !important;
     letter-spacing: var(--list-spacing) !important;
     caret-color: var(--list-accent);
     outline: none;
   }
+  & [data-ios-bare]:has([data-symbol=magnifyingglass] + input) {padding-block: 4px}
+  & [data-ios-group] > [data-ios-bare]:has(> [data-expo-host-size]) {padding-block: 3px}
   & [data-symbol=magnifyingglass] + input::placeholder {color: var(--list-prompt)}
   @media (prefers-contrast: more) {
     & [data-symbol=magnifyingglass] + input::placeholder {color: var(--ap-foreground)}
   }
-  & div:has(> [data-symbol=magnifyingglass] + input:focus-visible) {
+  /* As on iOS, the caret says that a field is in use. With a keyboard there is a ring too. */
+  html:not([data-input=pointer]) & div:not([data-active] > *):has(> [data-symbol=magnifyingglass] + input:focus-visible) {
     outline: 2px solid var(--list-accent);
     outline-offset: 2px;
   }
 }
-html[data-device=pgmaps][data-app-font=inter] :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
-  --list-spacing: -.44px;
+html[data-device=pgmaps][data-app-font=inter] :is([data-ios-page], .pg-sheet[data-ios-full]) {
   --list-heading-spacing: -.17px;
 }
-html[data-device=pgmaps][data-appearance=dark] :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
-  --list-paper: #151517;
+html[data-device=pgmaps][data-appearance=dark] :is([data-ios-page], .pg-sheet[data-ios-full]) {
+  /* A sheet lies above the page, so iOS lights both of its greys one step. */
+  --list-paper: #1c1c1e;
   --panel-group: #2c2c2e;
   --list-secondary: #aeaeb2;
   --list-divider: rgb(235 235 245 / 16%);
-  --list-accent: #75baff;
+  --list-accent: var(--app-tint, #8fb4ff);
   --list-field: #333336;
   --list-prompt: #aaaab0;
 }
+html[data-device=pgmaps][data-appearance=dark] [data-ios-toolbar][data-ios-page] {
+  --list-paper: #000;
+  --panel-group: #1c1c1e;
+  --list-field: #1c1c1f;
+}
 
-html[data-device=pgmaps]:not([data-store-view]) [data-ios-saved] {
+html[data-device=pgmaps]:not([data-store-view]) [data-ios-page] {
   padding-top: var(--ap-top);
-  & [data-ios-navigation] {margin-bottom: 15.333px !important}
-  & [data-ios-bare] [data-symbol=magnifyingglass] {width: 20px;height: 20px}
-  /* Leave room for the longer search prompt on small phones. */
-  & input:placeholder-shown {--list-search-size: clamp(16px, 6.5vw - 4.8px, 19px)}
+  & [data-ios-navigation] {margin-bottom: 0 !important}
+  & [data-ios-navigation]:has(+ [data-ios-search]) {margin-bottom: 9px !important}
+  & [data-ios-list] [data-ios-bare]:first-child:has(> div > [data-symbol=magnifyingglass] + input) {margin-top: 9px !important}
+  & [data-ios-bare] [data-symbol=magnifyingglass] {width: 18px;height: 18px}
 }
 
 /* At full height the background is opaque. Leave the map visible above
    the detent and retain the glass on its two navigation buttons. */
-html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"][data-detent=large] {
+html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[data-ios-full] {
   background: var(--list-paper) !important;
   box-shadow: none !important;
   border-radius: 37px 37px 0 0;
@@ -139,6 +173,8 @@ html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"]
     display: grid !important;
     grid-template-columns: 1fr minmax(0, auto) 1fr;
   }
+  & [data-ios-navigation] {margin-bottom: 0 !important}
+  & [data-ios-navigation] > :nth-child(2) {max-width: 54vw}
   & .pg-handle {position: relative;flex-basis: 16px}
   & .pg-handle span {
     position: absolute;
@@ -147,21 +183,34 @@ html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"]
     height: 4px;
     left: calc(50% - 30px);
   }
-  & [data-bar-item=cancellationAction] img {width: 27px;height: 27px}
+  & [data-ios-list] [data-ios-section]:first-child:not(:has(> [data-ios-heading])) {margin-top: 19px !important}
+  & [data-ios-search] ~ [data-ios-list] [data-ios-section]:first-child {margin-top: 10px !important}
+  & [data-bar-item=cancellationAction] img {width: 25px;height: 25px}
   & [data-bar-item=confirmationAction] [dir] {color: var(--list-accent) !important}
-  & [data-ios-search] {margin-block: 7px 9px !important}
-  & [data-ios-search] input::placeholder {font-weight: 500}
+  & [data-ios-search] {margin-block: 10px 0 !important}
+  /* Searching: the field stands where the title was. */
+  & [data-ios-search][data-active] {margin-top: 0 !important}
   & [data-ios-search] [data-symbol=magnifyingglass] {width: 21px;height: 21px;opacity: .72}
-  & .ap-picker {
-    position: relative;
-    min-height: 71.667px;
-    padding-inline: 12px;
-    justify-content: flex-start;
-    gap: 6px;
-    color: var(--list-accent);
-    font-size: calc(19px * var(--ap-text, 1));
-    line-height: calc(24px * var(--ap-text, 1));
-    letter-spacing: var(--list-spacing);
-  }
-  & .ap-picker > svg {opacity: 1}
 }
+
+/* The search of a project floats over the end of its list. In use it stands
+   on the keyboard and is wider. The floating sheet is this at 96%. */
+[data-ios-search-low] {
+  --low: 1;
+  position: absolute;
+  z-index: 2;
+  inset-inline: calc(28px * var(--low));
+  bottom: calc(28px * var(--low));
+  & > [data-ios-search-field] {min-height: calc(50px * var(--low))}
+  & input {
+    min-height: calc(50px * var(--low)) !important;
+    font-size: calc(17px * var(--low) * var(--ap-text, 1)) !important;
+    outline: none;
+  }
+  &[data-active] {
+    inset-inline: 8px;
+    bottom: max(8px, 28px - var(--ap-keyboard, 0px));
+  }
+  html:not([data-input=pointer]) & > :has(input:focus-visible) {outline: 2px solid var(--ap-tint, #1f5fbf);outline-offset: 2px}
+}
+.pg-sheet-layer[data-floating=true] [data-ios-search-low] {--low: .96}

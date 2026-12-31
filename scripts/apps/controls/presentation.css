@@ -95,7 +95,23 @@ dialog.ap-choice-host{
   padding:10px 20px 10px 10px;overflow-wrap:anywhere;text-wrap:pretty;
 }
 .ap-choice-list button svg{flex:none}
-.ap-action-list button{justify-content:space-between;padding-inline:16px;gap:24px}
+/* Measured on a menu of iOS 27.2: 250 points wide, rows of 42 and 10 around them. */
+.ap-action-list{min-width:min(250px,100vw - 24px);padding:10px;border-radius:34px}
+.ap-choice-list.ap-action-list button{min-height:42px}
+:is(.ap-action-list,.ap-menu-drop) button{justify-content:space-between;padding-inline:18px;gap:24px}
+.ap-choice-host:has(> .ap-action-list)::backdrop{background:transparent}
+/* The glass on its way from a button to its menu, or back. See morph.js. */
+.ap-menu-drop{
+  position:fixed;inset:auto;margin:0;border:0;padding:0;box-sizing:border-box;overflow:hidden;pointer-events:none;
+  color:var(--ap-foreground);background:color-mix(in srgb,var(--ios-solid) 77%,transparent);
+  -webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%);
+  box-shadow:0 9px 33px rgb(0 0 0 / 16%),0 1px 5px rgb(0 0 0 / 6%),inset 0 0 0 .5px var(--ios-ring,rgb(0 0 0 / 12%));
+}
+.ap-menu-drop > div{position:absolute;left:50%;top:50%;translate:-50% -50%;padding:10px;box-sizing:border-box}
+.ap-menu-drop button{appearance:none;font:400 17px/22px var(--app-font);letter-spacing:-.43px;border:0;margin:0;background:none;
+  display:flex;align-items:center;width:100%;min-height:42px;padding-block:10px;color:inherit;text-align:left;box-sizing:border-box}
+.ap-menu-drop button.destructive{color:var(--ios-red,#ff3b30)}
+@media (prefers-reduced-transparency:reduce){.ap-menu-drop{background:var(--ios-solid)}}
 .ap-action-list button.destructive{color:var(--ios-red,#ff3b30)}
 .ap-action-list button span{min-width:0}
 .ap-action-list button img{flex:none;max-width:24px;max-height:24px}
@@ -122,20 +138,15 @@ dialog.ap-choice-host{
 }
 .ap-popover[data-side=bottom]::before{bottom:calc(100% - 1px)}
 .ap-popover[data-side=top]::before{top:calc(100% - 1px);transform:rotate(180deg)}
-/* The outdoors trigger includes the map symbol. Keep its icon and
-   chevrons inset by the app's padding as the system font changes. */
-[data-testid=indoor-floor] [data-testid=glass]:has(> [data-symbol=map]){
-  min-width:157px;justify-content:space-between;
-}
-/* UIKit dims the selected tab behind the floor popover. Retain the
+/* UIKit dims the selected tab behind the floor and credits popovers. Retain the
    app's accent on the active map and restore it on dismissal. */
 @media (forced-colors:none) and (prefers-contrast:no-preference){
-  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
+  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor],dialog.pg-credits[open])
     .pg-tabs[data-control=UITabBar][data-appearance=light]{
       --ink:rgb(0 0 0 / 77%);
       --dimmed-tab:rgb(0 0 0 / 45%);
     }
-  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
+  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor],dialog.pg-credits[open])
     .pg-tabs[data-control=UITabBar] button[aria-selected=true]{color:var(--dimmed-tab,#8e8e93)}
 }
 dialog.ap-choice-host:has([data-ios-surface=floor])::backdrop{background:transparent}

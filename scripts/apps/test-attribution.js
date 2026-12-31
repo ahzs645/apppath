@@ -58,7 +58,8 @@ const expanded = info.filter({ hasText: /© OpenMapTiles\s*© OpenStreetMap/ });
 const dialog = page
   .locator('dialog.pg-credits[open]')
   .and(page.getByRole('dialog', { name: 'MapLibre Native iOS', exact: true }));
-const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+const first = dialog.locator('a,button').first();
+const outside = () => page.touchscreen.tap(12, page.viewportSize().height * 0.6);
 const by = (id) => page.getByTestId(id).first();
 
 async function checkMap(route, name) {
@@ -164,13 +165,13 @@ async function waitForSheetMap(name) {
 }
 
 async function checkSheet(name, tablet = false) {
-  await cancel.waitFor();
+  await first.waitFor();
   if (name === 'small-phone' || tablet) await waitForSheetMap(name);
   await dialog.getByRole('link', { name: 'OpenStreetMap', exact: true }).waitFor();
   if (wk && await page.evaluate(() => !!document.querySelector('.ap-frost[data-source=map]'))) {
     await page.waitForFunction(() => {
       const surfaces = [...document.querySelectorAll('dialog.pg-credits[open] > [data-ios-material]')];
-      return surfaces.length === 2 && surfaces.every(surface =>
+      return surfaces.length === 1 && surfaces.every(surface =>
         surface.querySelector(':scope > .ap-frost[data-source=map]:not([hidden]) canvas'));
     });
   }
@@ -201,11 +202,18 @@ async function checkSheet(name, tablet = false) {
   });
   const { width, height } = page.viewportSize();
   assert(state.left >= 0 && state.right <= width && state.top > 45 && state.bottom <= height);
-  if (tablet) assert(state.left > width / 2 && state.top < height / 3, 'expected a top-right tablet sheet');
-  else assert(height - state.bottom <= 44 && state.left < 32, 'expected a bottom action sheet');
-  assert.equal(state.glass.length, 2, 'sources and Cancel should have their own glass surfaces');
+  // iOS shows the list beside its button, which stays in view.
+  const button = await info.getByTestId('glass').boundingBox();
+  const middle = button.y + button.height / 2;
+  assert(
+    state.right < button.x + button.width - 30 && state.right > button.x - 24 - button.width,
+    'the credits should stand beside the button ' + JSON.stringify({ state, button }),
+  );
+  assert(state.top < middle && state.bottom > middle, 'the pointer should reach the button');
+  assert(Math.abs(state.right - state.left - 239) < 1);
+  assert.equal(state.glass.length, 1, 'the credits should have one glass surface');
   assert(state.glass.every((filter) => /blur\(/.test(filter)) && state.reachable, JSON.stringify(state));
-  assert.deepEqual(state.actions, ['OpenFreeMap', '© OpenMapTiles', 'Data From', 'OpenStreetMap', 'Cancel']);
+  assert.deepEqual(state.actions, ['OpenFreeMap', '© OpenMapTiles', 'Data From', 'OpenStreetMap']);
   const [free, tiles, osm] = state.links;
   assert.equal(state.links.length, 3);
   assert.equal(free.href, 'https://openfreemap.org/');
@@ -271,8 +279,8 @@ try {
   await info.press('Enter');
   await checkSheet('credits');
   assert(
-    await cancel.evaluate((el) => el === document.activeElement && getComputedStyle(el).outlineStyle !== 'none'),
-    'Opening credits with the keyboard should visibly focus Cancel',
+    await first.evaluate((el) => el === document.activeElement && getComputedStyle(el).outlineStyle !== 'none'),
+    'Opening credits with the keyboard should visibly focus the first source',
   );
   await checkSourceUpdates();
   await dismiss(() => page.keyboard.press('Escape'));
@@ -282,10 +290,10 @@ try {
   await checkSheet('small-phone');
   await page.setViewportSize({ width: 768, height: 1024 });
   await checkSheet('tablet', true);
-  await dismiss(() => cancel.tap());
+  await dismiss(outside);
   await page.setViewportSize(phone);
   await info.tap();
-  await cancel.waitFor();
+  await first.waitFor();
   await dismiss(() => page.touchscreen.tap(12, 100));
   assert(!(await expanded.isVisible()), 'dismissing credits restarted the timer');
 
@@ -319,7 +327,7 @@ try {
   await sources.tap();
   await sources.waitFor({ state: 'hidden' });
   await checkSheet('campus-credits');
-  await dismiss(() => cancel.tap());
+  await dismiss(outside);
   await by('indoor-legend').waitFor();
   await button('Floor, Floor 1').waitFor();
   await by('indoor-angle').tap();
@@ -349,7 +357,7 @@ try {
   await checkMap('add', 'placing-point');
   await checkInfo('placing-info');
   assert.deepEqual(errors, []);
-  console.log('OK startup credits, glass sheets, secure sources, dismissal, campus floors and camera pitch');
+  console.log('OK startup credits, the list beside the button, secure sources, dismissal, campus floors and camera pitch');
 } catch (error) {
   await shot('failed').catch(() => {});
   console.error(errors, records.at(-1));

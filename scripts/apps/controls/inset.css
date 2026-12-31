@@ -10,9 +10,20 @@
   --panel-group:rgb(216 216 222 / 10%);
   --panel-heading:#aeaeaf;
 }
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet]:not([data-ios-ride]) .pg-toggle[data-on=false] {background:rgb(60 60 67 / 46%)}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet]:not([data-ios-ride]) .pg-toggle[data-on=false] {background:rgb(235 235 245 / 30%)}
+/* A project asks for the thick material. iOS 27.2 draws it as a solid page. */
+.pg-sheet[data-ios-paper] {
+  --panel-heading:rgb(60 60 67 / 60%);
+  background:#f2f2f7;
+}
+[data-appearance=dark] .pg-sheet[data-ios-paper] {
+  --panel-heading:#aeaeb2;
+  background:#1c1c1e;
+}
 .pg-sheet[data-ios-material=sheet] [data-ios-group]:not(:has(> [data-ios-bare])) {
   background:var(--panel-group) !important;
-  border-radius:23px !important;
+  border-radius:25px !important;
 }
 .pg-sheet[data-ios-material=sheet] [data-ios-group] > canvas[data-uikit=UIView] {visibility:hidden}
 .pg-sheet[data-ios-material=sheet] [data-ios-footer] {margin-block:0 6px}
@@ -31,8 +42,9 @@
 .pg-sheet[data-ios-material=sheet] [data-bar-item=cancellationAction] > svg {width:26px;height:26px}
 .pg-sheet[data-ios-material=sheet] [data-bar-item] > svg {pointer-events:none}
 
-/* The floating form has a small gap above its first control, followed by
-   a larger margin for a section. The title bar stays above the scroll view. */
+/* iOS lays a floating form out as it does at full height and scales the whole
+   to the narrower sheet, 386 of 402 points. So these are the numbers of
+   pg-lists.css times .96: 52 for a row, 10 between sections, 40.33 for a heading. */
 .pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet] {
   --ios-frost:12px;
   --ios-saturation:158%;
@@ -40,7 +52,15 @@
 .pg-sheet-layer[data-floating=true] [data-ios-navigation] {
   display:grid !important;
   grid-template-columns:1fr minmax(0,auto) 1fr;
-  margin-inline:18px !important;
+  margin-inline:15.36px !important;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride],[data-ios-table]) .pg-handle {flex-basis:15.36px}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride],[data-ios-table]) {
+  [data-ios-navigation] {min-height:42.24px !important;margin-bottom:0 !important}
+  [data-ios-navigation] [data-bar-item] {min-height:42.24px !important;min-width:42.24px !important}
+  [data-ios-search] {min-height:40.32px !important;margin:9.6px 15.36px 0 !important}
+  [data-ios-search] input {min-height:40.32px !important}
+  [data-ios-search] ~ [data-ios-list] [data-ios-section]:first-child {margin-top:9.6px !important}
 }
 .pg-sheet-layer[data-floating=true] [data-ios-navigation] > :nth-child(2) {
   max-width:54vw;
@@ -51,23 +71,22 @@
   height:22px;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-list] > :first-child {
-  padding-inline:19px !important;
-  padding-block-start:26px !important;
+  padding-inline:15.36px !important;
 }
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-list] div:has(> [data-ios-section]) {gap:0 !important}
 .pg-sheet-layer[data-floating=true] [data-ios-section] {
-  margin-block:15px 0 !important;
-  gap:9px !important;
+  margin-block:9.6px 0 !important;
+  gap:0 !important;
 }
-.pg-sheet-layer[data-floating=true] [data-ios-section] + [data-ios-section] {
-  margin-top:6.5px !important;
+.pg-sheet-layer[data-floating=true] [data-ios-section]:first-child:not(:has(> [data-ios-heading])) {
+  margin-top:18.24px !important;
 }
-/* Allow a little extra space between the last control group and the first list row. */
-.pg-sheet-layer[data-floating=true] [data-ios-section]:has(.pg-segments) + [data-ios-section]:not(:has(.pg-segments,> [data-ios-heading])) {margin-top:7.5px !important}
-.pg-sheet-layer[data-floating=true] [data-ios-section]:has(> [data-ios-heading]) {margin-top:16.5px !important}
 .pg-sheet-layer[data-floating=true] [data-ios-heading] {
-  margin:0 20px !important;
+  margin:0 19.2px !important;
+  padding-block:8.8px;
   color:var(--panel-heading) !important;
-  line-height:20.33px !important;
+  font-weight:600 !important;
+  line-height:21.12px !important;
 }
 /* Use a common grade for secondary headings above grouped lists. At this
    size the SF Pro web face needs slightly more ink than its 500 instance. */
@@ -76,26 +95,68 @@ html[data-app-font=sf-pro] :is(.pg-sheet-layer[data-floating=true], [data-ios-ca
   letter-spacing:-.32px !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-group]:not(:has(> [data-ios-bare])) {
-  padding:5px 19.333px !important;
+  padding:5px 19.2px !important;
   gap:0 !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-group]:has(> [data-ios-row]) {
   padding-block:0 !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-row] {
-  min-height:50px !important;
-  gap:11.667px !important;
+  min-height:49.92px !important;
+  gap:11.52px !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] {
-  min-height:66.667px !important;
+  padding-block:13.51px !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] > div {gap:0 !important}
+.pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] > div > [dir]:not(:first-child) {line-height:20.48px !important;margin-block:-1.12px !important}
 .pg-sheet-layer[data-floating=true] [data-ios-row] [data-symbol] {width:19px;height:19px}
-.pg-sheet-layer[data-floating=true] [data-ios-footer] {margin-top:0;padding:0}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .ap-picker {
+  position:relative;
+  min-height:62.08px;
+  padding-inline:11.2px;
+  justify-content:flex-start;
+  gap:6px;
+  color:var(--app-tint,#1f5fbf);
+  font-size:calc(16.32px * var(--ap-text,1));
+  line-height:calc(21.12px * var(--ap-text,1));
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .ap-picker {color:var(--app-tint,#8fb4ff)}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .ap-picker > svg {opacity:1}
+.pg-sheet-layer[data-floating=true] [data-ios-footer] {margin-top:7.68px;padding:0}
 .pg-sheet-layer[data-floating=true] [data-ios-footer] > [dir] {line-height:17px !important}
 
 .pg-sheet-layer[data-floating=true] [data-ios-group]:has(.pg-segments) {padding-block:15px 13.667px !important}
 .pg-sheet-layer[data-floating=true] [data-ios-group] > :has(> .pg-segments) {gap:6.5px !important}
+/* A row that holds nothing but the choice is as tall as any other. */
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(> canvas + div:last-child > .pg-segments:only-child) {
+  padding-block:9.46px !important;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > .pg-toggle-row {
+  position:relative;
+  min-height:49.92px;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > [dir] {
+  padding-block:13.12px;
+  line-height:21.12px !important;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > :is(.pg-toggle-row,.ap-picker,[dir]):not(:last-child)::after {
+  content:'';
+  position:absolute;
+  inset:auto 0 0;
+  height:1px;
+  background:rgb(60 60 67 / 12%);
+  pointer-events:none;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > :is(.pg-toggle-row,.ap-picker,[dir]):not(:last-child)::after {
+  background:rgb(235 235 245 / 16%);
+}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(> .pg-toggle-row,> .ap-picker) {padding-block:0 !important}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .pg-toggle-row > .pg-toggle {scale:.96;transform-origin:100% 50%}
+/* Anything else that an app puts into a row keeps the space of a row around it. */
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group]:not(:has(.pg-segments)) > :is(div,button):not([data-ios-row],[data-ios-bare],[dir],.pg-toggle-row,.ap-picker,.pg-range) {
+  padding-block:13.12px !important;
+}
 .pg-sheet-layer[data-floating=true] .pg-segments {min-height:31px;padding:2px}
 .pg-sheet-layer[data-floating=true] [data-ios-list] .pg-segments:not([data-ios-group] .pg-segments) {top:-.333px}
 .pg-sheet-layer[data-floating=true] .pg-segments .pg-form-thumb {
@@ -206,6 +267,7 @@ html[data-device=pgmaps] .pg-tabs:has([data-testid=current-explore]) .pg-platter
 .pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section] {margin:15px 0 0 !important;gap:13px !important}
 .pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section]:first-child {margin-top:16px !important}
 .pg-sheet[data-ios-ride] [data-ios-heading] {
+  padding-block:0;
   margin:0 20px !important;top:2px;color:var(--ride-secondary) !important;
   font-size:19px !important;line-height:24px !important;font-weight:600 !important;letter-spacing:-.53px !important;
 }
@@ -260,9 +322,9 @@ html[data-device=pgmaps][data-appearance=light] [data-testid=glass]:has(> div > 
 .pg-sheet[data-ios-table] [data-bar-item] img[data-symbol=ellipsis] {width:25px;height:25px}
 .pg-sheet[data-ios-table] .pg-segments {flex-shrink:0}
 .pg-sheet[data-ios-table] [data-symbol=magnifyingglass] + input {
-  outline:none;font-size:calc(19px * var(--ap-text,1)) !important;letter-spacing:-.4px !important;
+  outline:none;font-size:calc(17px * var(--ap-text,1)) !important;letter-spacing:var(--app-text-spacing,normal) !important;
 }
-.pg-sheet[data-ios-table] img[data-symbol=magnifyingglass] {width:21px;height:21px;opacity:.75}
+.pg-sheet[data-ios-table] img[data-symbol=magnifyingglass] {width:19px;height:19px;opacity:.75}
 [data-appearance=light] .pg-sheet[data-ios-table] {
   background-color:rgb(255 255 255 / 97%) !important;
   .pg-segments {--control-track:rgb(60 60 67 / 17%)}

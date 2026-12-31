@@ -43,13 +43,14 @@ async function open(id) {
   await page.goto(new URL('?page=' + id, base).href, { waitUntil: 'domcontentloaded' });
   const selector = {
     maps: '[data-ios-catalogue]',
-    saved: '[data-ios-saved]',
+    saved: '[data-ios-page]',
     results: '.pg-sheet[aria-label="Explorer"]',
   }[id];
   const heading = { maps: 'Around town', saved: 'Downloads', results: 'Food spinner' }[id];
   const view = page.locator(selector).filter({ hasText: heading }).first();
   await view.waitFor();
   await pause();
+  await view.evaluate((root) => Promise.allSettled(root.getAnimations().map((animation) => animation.finished)));
   const metrics = await view.evaluate((root) => {
     const rect = root.getBoundingClientRect();
     const gutter = (el) =>

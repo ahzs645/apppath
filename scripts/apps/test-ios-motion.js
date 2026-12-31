@@ -43,17 +43,6 @@ await page.addInitScript(() => {
       const style = document.createElement('style');
       style.textContent = '.pg-sheet,.ap-keyboard{animation-play-state:paused!important}';
       document.head.appendChild(style);
-      // The sheet adjusts to the keyboard on a second animation. Keep
-      // these clocks together when seeking, even on a slow compositor.
-      new MutationObserver(() => {
-        if (!document.documentElement.dataset.typing) return;
-        const layer = document.querySelector('.pg-sheet-layer');
-        const transition = layer?.getAnimations().find((a) => a.transitionProperty === 'bottom');
-        if (transition) {
-          transition.pause();
-          window.panelLift = transition;
-        }
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-typing'] });
     },
     { once: true },
   );
@@ -75,15 +64,12 @@ async function measure(surface, kind, name) {
         effect.pause();
         effect.currentTime = duration * fraction;
         if (name === 'ap-key-show') {
-          if (!window.panelLift) throw Error('Missing panel adjustment');
+          // At full height the sheet stays where it is and its list ends above the keys.
           const layer = document.querySelector('.pg-sheet-layer');
-          const lifts = layer.getAnimations().filter((a) => a.transitionProperty === 'bottom');
-          if (lifts.some((lift) => lift !== window.panelLift))
-            throw Error('Keyboard height changed during entrance and restarted the sheet transition');
-          window.panelLift.currentTime = duration * fraction;
+          if (layer.getAnimations().length) throw Error('The keyboard moved a sheet of full height');
           const panel = document.querySelector('.pg-sheet').getBoundingClientRect();
           const { y, height } = node.getBoundingClientRect();
-          return { y, height, duration, easing, edge: y - panel.bottom, top: panel.top };
+          return { y, height, duration, easing, bottom: panel.bottom, top: panel.top };
         }
         const { y, height } = node.getBoundingClientRect();
         return { y, height, duration, easing };
@@ -93,9 +79,8 @@ async function measure(surface, kind, name) {
     assert(Math.abs(measurement.duration - profile.duration) < 1);
     const sample = { fraction, y: measurement.y, height: measurement.height };
     if (kind === 'keyboard') {
-      sample.gap = measurement.edge;
       sample.formTop = measurement.top;
-      assert(Math.abs(sample.gap) < 1, 'Keyboard gap of ' + sample.gap + 'pt at ' + fraction);
+      assert(Math.abs(measurement.bottom - 874) < 1, 'The sheet left the bottom edge at ' + fraction);
       assert(Math.abs(sample.formTop - 62) < 1, 'Form moved under the status area at ' + fraction);
     }
     samples.push(sample);
@@ -112,7 +97,6 @@ async function measure(surface, kind, name) {
       );
   }
   report[kind] = samples;
-  if (kind === 'keyboard') await page.evaluate(() => window.panelLift.finish());
   console.log('OK', kind, samples.map((s) => s.y.toFixed(1)).join(' → '));
   await surface.evaluate(
     (el, name) =>
@@ -167,7 +151,7 @@ try {
     report.keyboardBackdrop = paint;
     await shot('keyboard-settled');
   }
-  await keyboard.locator('[data-key="p"]').click();
+  await keyboard.locator('[data-key="P"]').click();
   assert.equal((await search.inputValue()).toLowerCase(), 'p');
   await dismiss(keyboard, 'keyboard');
   if (wk) await keyboard.locator(':scope > .ap-frost').waitFor({ state: 'detached' });

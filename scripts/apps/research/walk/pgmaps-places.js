@@ -103,10 +103,11 @@ export default function places(flow){
     await c.see(credits);
     await c.gone('@indoor-basemap-credits');
     await c.see(credits.getByRole('link',{name:/OpenStreetMap/}));
-    await c.capture('campus-credits','Campus basemap credits',credits.getByText('Cancel'),{check:async()=>{
+    await c.capture('campus-credits','Campus basemap credits',credits.getByRole('link',{name:/OpenStreetMap/}),{check:async()=>{
       assert.match(await credits.innerText(),/OpenStreetMap/);
     }});
-    await c.tap(credits.getByText('Cancel'),'Tap Cancel.');
+    await c.point(200,600);
+    c.step('Tap the map to close it.');
     await c.gone(credits);
     await c.see('@indoor-legend');
   });

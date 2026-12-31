@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { profiles, sampleDrag, springCurve } from './motion.js';
+import { keepBack, picture } from './picture.js';
 
 // The inline toolbar owns its leading item. A nested sheet starts a new
 // stack and must never inherit the parent page's Back action.
@@ -7,6 +8,45 @@ export const BackAction = React.createContext(null);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)');
 const fraction = (x) => Math.max(0, Math.min(1, x));
 const refresh = () => window.dispatchEvent(new Event('apppath-page'));
+
+// React takes the old page away in the commit that adds the new one. Keep a
+// picture of it, with what was scrolled and drawn, to move away underneath.
+export class PageStack extends React.Component {
+  host = React.createRef();
+  getSnapshotBeforeUpdate(before) {
+    if (this.props.depth <= before.depth || reduceMotion().matches) return null;
+    return picture(this.host.current.firstElementChild);
+  }
+  componentDidUpdate(before, state, old) {
+    const page = old && this.host.current.querySelector('.pg-page[data-enter=true]');
+    if (!page) return;
+    const under = document.createElement('div');
+    under.className = 'pg-page-under';
+    under.dataset.picture = 'true';
+    under.inert = true;
+    under.setAttribute('aria-hidden', 'true');
+    under.append(old.node);
+    page.prepend(under);
+    old.scroll();
+    const front = page.querySelector(':scope > .pg-page-front');
+    const back = under.querySelector('[data-bar-item=back]') ? undefined : keepBack(page, front, true);
+    const motion = front.getAnimations().find((item) => item.animationName === 'pg-forward');
+    // A drag or Back takes over with the live page, so the picture goes at once.
+    const done = () => {
+      under.remove();
+      back?.();
+    };
+    if (motion) motion.finished.then(done, done);
+    else done();
+  }
+  render() {
+    return (
+      <div ref={this.host} style={{ display: 'contents' }}>
+        {this.props.children}
+      </div>
+    );
+  }
+}
 
 export function PushedPage({ onBack, underneath, children, enter = true }) {
   const node = useRef(null),
@@ -150,6 +190,9 @@ export function PushedPage({ onBack, underneath, children, enter = true }) {
     const easing = CSS.supports('animation-timing-function', 'linear(0,1)')
       ? springCurve({ ...profiles.push, duration, omega: (omega * full) / duration }, velocity)
       : 'cubic-bezier(.2,.78,.2,1)';
+    const settled = under.current?.querySelector('[data-bar-item=back]')
+      ? undefined
+      : keepBack(view, front.current, false, drag.pop && duration);
     const animations = pages.map((page, i) =>
       page.animate(
         [{ transform: starts[i] }, { transform: getComputedStyle(page).transform }],
@@ -163,6 +206,7 @@ export function PushedPage({ onBack, underneath, children, enter = true }) {
       active = false;
       reduced.removeEventListener('change', stop);
       animations.forEach((item) => item.cancel());
+      settled?.();
     };
   }, [phase]);
 

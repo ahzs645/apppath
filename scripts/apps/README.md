@@ -41,7 +41,7 @@ npm ci
 git fetch origin gh-pages
 npm run setup:mobile-lab
 npm run build:mobile-lab
-python3 -m http.server 4677 -b 127.0.0.1 -d dist/pages
+npm run serve
 ```
 
 The pinned Pages tree includes compiled modules and screenshots. To rebuild the two mobile Swift modules, install Swift 6.4.4 and its matching WebAssembly SDK, then run `npm run build:uikitweb` followed by `npm run build:mobile-lab`. The optional arguments `-- ios` and `-- bridge` build a single product. The SDK and compiler must match.

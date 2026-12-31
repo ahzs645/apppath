@@ -83,7 +83,8 @@ async function read(page,id,title,folder) {
       // makes the DOM wrapper transparent after it has painted.
       const backing=cover.querySelector(':scope > canvas[data-uikit=UIView]');
       const background=backing?color(backing,'color'):color(cover,'backgroundColor');
-      const text=[...cover.querySelectorAll('span')].filter(n=>n.textContent && !n.childElementCount)
+      // The Start button has its own colours.
+      const text=[...cover.querySelectorAll('span')].filter(n=>n.textContent && !n.childElementCount && !n.closest('[role=button],button'))
         .map(n=>color(n.parentElement,'color'));
       return {background,text,ratio:Math.round(100*Math.min(...text.map(v=>ratio(luminance(v),luminance(background)))))/100};
     });

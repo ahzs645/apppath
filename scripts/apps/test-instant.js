@@ -48,6 +48,57 @@ const checks = {
     };
     await Promise.all([work(), work()]);
   },
+  // Sizes read from the same views in the iOS 27.2 Simulator.
+  async layout() {
+    const page = await shared.newPage();
+    await page.setViewportSize({ width: 402, height: 874 });
+    page.on('pageerror', (error) => errors.push('layout ' + error.message));
+    const source = `import SwiftUI
+struct Probe: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading) { Text("Side one").padding(.horizontal); Text("Side two").padding(.horizontal) }
+            VStack(alignment: .leading) { Text("Padded one").padding(.bottom, 8); Text("Padded two").padding(.top, 8) }
+            VStack(alignment: .leading) { Text("Over line").font(.largeTitle); Divider(); Text("Under line") }
+            Text("Hidden words").redacted(reason: .placeholder)
+        }
+    }
+}`;
+    await page.route('**/lab/instant/source.json*', (route) =>
+      route.fulfill({ json: { sources: { 'TCGer/Probe.swift': source } } }),
+    );
+    await page.goto(new URL('lab/instant/?file=Probe.swift', base).href);
+    await page.locator('html[data-instant=ready]').waitFor({ timeout: 40000 });
+    const boxes = await page.evaluate(() => {
+      const found = {};
+      const visit = (node) => {
+        if (node.label && node.frame) found[node.label] ??= node.frame;
+        node.children?.forEach(visit);
+      };
+      window.appPathInstant.tree().forEach(visit);
+      return found;
+    });
+    const gap = (above, below) => boxes[below][1] - boxes[above][1] - boxes[above][3];
+    const near = (value, want) => assert(Math.abs(value - want) < 0.8, value + ' is not ' + want);
+    near(gap('Side one', 'Side two'), 2);
+    near(gap('Padded one', 'Padded two'), 24);
+    near(gap('Over line', 'Under line'), 20.6 + 6.7 + 0.5);
+    // A bar has one colour, where words have many shades.
+    const [x, y, width, height] = boxes['Hidden words'];
+    const shades = await page.evaluate(
+      ([x, y, width, height]) => {
+        const canvas = document.querySelector('canvas');
+        const scale = canvas.width / 402;
+        const { data } = canvas
+          .getContext('2d')
+          .getImageData((x + 4) * scale, (y + height / 2) * scale, (width - 8) * scale, 1);
+        return new Set(Array.from({ length: data.length / 4 }, (_, i) => data[i * 4])).size;
+      },
+      [x, y, width, height],
+    );
+    assert.equal(shades, 1, 'Redacted words show');
+    await page.close();
+  },
   async touch() {
     const page = await open('view=TCGer');
     assert.equal(await page.locator('#controls [role=tab]').count(), 5);

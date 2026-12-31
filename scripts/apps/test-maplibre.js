@@ -97,8 +97,8 @@ async function outdoors() {
   console.log('outdoor-layout', JSON.stringify(layout));
   const close = (actual, expected) =>
     actual?.length === expected.length && actual.every((v, i) => Math.abs(v - expected[i]) < 2.5);
-  assert(close(layout.menu, [28, 183, 260, 350]));
-  assert(close(layout.floor, [12, 122, 157, 48]));
+  assert(close(layout.menu, [10, 183, 232, 313]));
+  assert(close(layout.floor, [12, 122, 151, 48]));
   assert(close(layout.fit, [342, 598, 48, 48]));
   assert(close(layout.locate, [342, 654, 48, 48]));
   assert(Math.abs(state.camera.zoom - 14.61) < 0.03);
@@ -113,7 +113,7 @@ async function outdoors() {
   );
   layout.rows.forEach(([name, selected, rect], i) => {
     assert.equal(selected, String(name === 'Campus outdoors'));
-    assert(close(rect, [46, 223 + i * 44, 224, 44]), name);
+    assert(close(rect, [28, 223 + i * 44, 196, 44]), name);
   });
   const marker = (name) => layout.markers.find(([text]) => name === text)?.[1];
   const [x, y, w, h] = marker('14');

@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { beginEntrance } from './motion.js';
+import { beginEntrance, leave } from './motion.js';
 
 const published = new Map();
 
@@ -108,23 +108,56 @@ export function readCredits(container) {
   return { text, nodes, actions };
 }
 
+// The list stands beside the button that opened it and points at it, as on iOS
+// 27.2. A press anywhere else closes it.
+const POINTER = 13;
+function placeBeside(dialog) {
+  const page = getComputedStyle(document.documentElement);
+  const edge = (name, least) => Math.max(least, parseFloat(page.getPropertyValue(name)) || 0);
+  const top = edge('--ap-top', 12);
+  const end = innerHeight - edge('--ap-bottom', 12);
+  // Three maps can be mounted. The one on show has the only button with a size.
+  const button = [...document.querySelectorAll('[aria-label="Map information"]')]
+    .filter((node) => !node.closest('[aria-hidden="true"]') && node.getClientRects().length)
+    .at(-1);
+  dialog.style.maxHeight = end - top + 'px';
+  const { offsetWidth: width, offsetHeight: height } = dialog;
+  const area = (button?.querySelector('[data-testid="glass"]') ?? button)?.getBoundingClientRect();
+  dialog.toggleAttribute('data-pointer', !!area);
+  if (!area) {
+    Object.assign(dialog.style, { left: (innerWidth - width) / 2 + 'px', top: (top + end - height) / 2 + 'px' });
+    return;
+  }
+  // The tip reaches the symbol, not the edge of its round glass.
+  const middle = area.top + area.height / 2;
+  const left = Math.max(12, area.right - 38 - POINTER - width);
+  const y = Math.max(top, Math.min(end - height, middle - height / 2));
+  const tip = Math.max(34 + 14, Math.min(height - 34 - 14, middle - y));
+  Object.assign(dialog.style, { left: left + 'px', top: y + 'px', transformOrigin: `100% ${tip}px` });
+  dialog.style.setProperty('--credit-tip', tip + 'px');
+}
+
 export function MapInformation({ container, onClose }) {
   const ref = useRef(null);
-  const cancel = useRef(null);
   const [info, setInfo] = useState(() => readCredits(container));
   useLayoutEffect(() => {
     const dialog = ref.current;
     const update = () => setInfo(readCredits(container));
     const observer = watchCredits(container, update);
     update();
-    // React attempts autoFocus while the dialog is closed. Tell showModal
-    // which control to focus before it selects the first external link.
-    cancel.current.autofocus = true;
-    const finishEntry = beginEntrance(dialog, 'pg-credit-rise');
+    const finishEntry = beginEntrance(dialog, 'pg-credit-in');
     dialog.showModal();
+    const place = () => placeBeside(dialog);
+    const resized = new ResizeObserver(place);
+    resized.observe(dialog);
+    window.addEventListener('resize', place);
+    place();
     return () => {
       finishEntry?.();
       observer?.disconnect();
+      resized.disconnect();
+      window.removeEventListener('resize', place);
+      leave(dialog);
       dialog.close();
     };
   }, [container]);
@@ -156,9 +189,6 @@ export function MapInformation({ container, onClose }) {
           ),
         )}
       </div>
-      <button data-ios-material="sheet" type="button" ref={cancel} onClick={onClose}>
-        Cancel
-      </button>
     </dialog>,
     document.body,
   );

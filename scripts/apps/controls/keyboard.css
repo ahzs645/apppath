@@ -10,6 +10,8 @@
   --kb-face:#000;
   --kb-extra:#c6c9cd;
   --kb-pop:#fff;
+  --kb-off:#bfbfc5;
+  --kb-off-ink:#a4a5aa;
   --kb-size:min(1px,calc(100vw / 402));
   font-size:var(--kb-size);
   position:fixed;
@@ -35,6 +37,8 @@ html[data-appearance=dark] .ap-keyboard {
   --kb-suggestion:#e7e8ed;
   --kb-face:#fff;
   --kb-pop:#76777e;
+  --kb-off:#7a7a7b;
+  --kb-off-ink:#5c5c5e;
 }
 .ap-keyboard[hidden]{display:none!important}
 .ap-keyboard:has(> .ap-frost) {
@@ -138,6 +142,9 @@ html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{paddin
  flex:0 0 23.9%;font-size:calc(17.5 * var(--kb-size));letter-spacing:-.35px;padding-bottom:calc(1 * var(--kb-size))
 }
 .ap-key-row3 [data-key=Return] svg{width:calc(25 * var(--kb-size))}
+.ap-key-row3 [data-search] svg{width:calc(23 * var(--kb-size))}
+.ap-keyboard .ap-key-row3 [data-search]:not(:disabled){background:#007aff;color:#fff}
+.ap-keyboard .ap-key-row3 [data-search]:disabled{background:var(--kb-off);color:var(--kb-off-ink);cursor:default}
 .ap-keyboard .ap-key-row2 [data-key="Change layout"]{font-size:calc(14 * var(--kb-size))}
 .ap-keyboard .ap-key-foot{display:flex;justify-content:space-between;align-items:center;height:61em;padding:0 24em}
 .ap-keyboard .ap-key-foot button{background:none;width:calc(36 * var(--kb-size));height:calc(40 * var(--kb-size))}
@@ -147,6 +154,9 @@ html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{paddin
 .ap-keyboard .ap-key-foot [aria-pressed=true] svg{color:var(--ap-tint);fill:none}
 .ap-keyboard[data-mode=emoji] .ap-key-row div button{font-size:calc(20 * var(--kb-size))}
 html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard,0px)}
+/* A sheet at full height stays where it is, and the keyboard slides over it. */
+html[data-typing=true] .pg-sheet-layer:has(> .pg-sheet[data-ios-full]) {bottom:0;transition:none}
+html[data-typing=true] .pg-sheet[data-ios-full] {box-sizing:border-box;padding-bottom:var(--ap-keyboard,0px)}
 /* Let the animated layer define the available height at each instant.
    Using the keyboard's final height here makes the form shrink in one frame. */
 html[data-device] .pg-sheet-layer > .pg-sheet {
@@ -163,7 +173,7 @@ html[data-typing=true] .ap-tabs{visibility:hidden}
     animation-duration:var(--ap-key-return);
   }
   @keyframes ap-key-return {from{transform:translateY(var(--ap-key-offset))}to{transform:translateY(0)}}
-  html[data-device] .pg-sheet-layer {
+  html[data-device] .pg-sheet-layer:not(:has(> .pg-sheet[data-ios-full])) {
     transition: bottom var(--ap-keyboard-time,383.3ms) var(--ap-keyboard-spring,cubic-bezier(.24,.74,.26,1));
   }
 }

@@ -3,16 +3,18 @@ export { springStep };
 
 // A unit step in a mass-spring-damper system, sampled once for native
 // CSS and Web Animations. Use elapsed time, not a frame-counted tween.
-// Only the keyboard profile comes from both supplied iOS web traces.
-// The other response times and damping ratios are AppPath tuning.
+// The keyboard profile comes from both supplied iOS web traces, the push from
+// the iOS Simulator. The other values are from sources in MOTION.md or our own.
 const dismissal = spring({ duration: 0.22, bounce: 0 });
 const sheet = spring({ mass: 3, stiffness: 1000, damping: 2 * Math.sqrt(3000) });
 const lens = spring({ response: 0.4, dampingFraction: 0.85 });
+// Measured on a page that iOS 27.2 pushes in the Simulator.
+const push = spring({ response: 0.326, dampingFraction: 0.94 });
 export const profiles = Object.freeze({
   keyboard: { duration: 383.3, ...spring({ mass: 1, stiffness: 555.0265, damping: 47.118 }) },
   panel: { duration: settlingTime(sheet, 0.005), ...sheet },
   lens: { duration: settlingTime(lens, 0.005), ...lens },
-  push: { duration: 365, omega: 22, damping: 1 },
+  push: { duration: settlingTime(push, 0.005), ...push },
   press: { duration: 285, omega: 29, damping: 0.68 },
   popover: { duration: 300, omega: 27, damping: 0.76 },
   dismiss: { duration: settlingTime(dismissal), ...dismissal },

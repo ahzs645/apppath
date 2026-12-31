@@ -20,15 +20,33 @@ See [scrolling](SCROLLING.md) for the compiler evidence, scrollbar issue and iPh
 
 [The spring implementation](controls/motion.js) solves the damped oscillator for elapsed time. It samples at intervals of at most 8 ms and supplies a CSS `linear()` easing curve to the browser. The last point lands directly at the target. Browsers without that syntax use cubic Bézier fallbacks. Durations describe the full travel at rest.
 
-| Surface | Time | Damping ratio | Behaviour |
-| --- | ---: | ---: | --- |
-| Desktop keyboard | 383.3 ms | ≈1 | Follows the recorded configuration. Touch phones use the system keyboard. |
-| Map sheets | 407 ms | 1 | Follow the handle and settle toward a permitted height. A throw of 1,000 points a second or more uses 0.8 and lands with a small bounce. |
-| Tab selector | 431 ms | 0.85 | Follows the finger directly while scrubbing and rebounds slightly on release. |
-| Navigation | 365 ms | 1 | Reveals the previous page more slowly than the top page moves. |
-| Buttons and form thumbs | 285 ms | 0.68 | A small change in size marks contact and release. |
-| Menus and alerts | 300 ms | 0.76 | Menus expand from the point of attachment. |
-| Dismissed menus and alerts | ≈230 ms | 1 | An inert copy shrinks away. The choice, focus and next alert do not wait for it. |
+| Surface                    |     Time | Damping ratio | Behaviour                                                                                                                                |
+| -------------------------- | -------: | ------------: | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Desktop keyboard           | 383.3 ms |            ≈1 | Follows the recorded configuration. Touch phones use the system keyboard.                                                                |
+| Map sheets                 |   407 ms |             1 | Follow the handle and settle toward a permitted height. A throw of 1,000 points a second or more uses 0.8 and lands with a small bounce. |
+| Tab selector               |   431 ms |          0.85 | Follows the finger directly while scrubbing and rebounds slightly on release.                                                            |
+| Navigation                 |   325 ms |          0.94 | A page slides in, and the one below moves 30% aside and darkens.                                                                         |
+| Buttons and form thumbs    |   285 ms |          0.68 | A small change in size marks contact and release.                                                                                        |
+| Menus and alerts           |   300 ms |          0.76 | The glass of a button becomes its menu. Other menus and alerts expand from the point of attachment.                                      |
+| Dismissed menus and alerts |  ≈230 ms |             1 | An inert copy shrinks away. The choice, focus and next alert do not wait for it.                                                         |
+
+These follow the iOS 27.2 Simulator on an iPhone 17, read from the frames of recordings:
+
+| Movement                        | iOS (response, damping) | AppPath       |
+| ------------------------------- | ----------------------- | ------------- |
+| A sheet opens                   | 0.34 s, 1               | 0.344 s, 1    |
+| A sheet closes                  | 0.349 s, 1              | 0.35 s, 1     |
+| A sheet goes up by its handle   | 0.314 s, 1.1            | 0.35 s, 1     |
+| A sheet goes down by its handle | 0.286 s, 1.14           | 0.35 s, 1     |
+| A search field takes the focus  | 0.256 s, 1.02           | 0.344 s, 1    |
+| The search ends                 | 0.242 s, 1.04           | 0.349 s, 1    |
+| A page slides in                | 0.326 s, 0.94           | 0.326 s, 0.94 |
+
+- [A button's menu](controls/morph.js) follows measured steps: the glass draws together to a drop, swings out and settles. Closing goes the other way.
+- [A tapped tab](controls/tabs.jsx) lifts its lens past the edge of the bar for 300 ms while it glides. A sheet at full height stays where it is when the keyboard comes.
+- The information button of the map opens a glass bubble beside it, without darkening the map. A press outside closes it.
+
+The way back of a page by its Back button was not recorded on iOS. It uses the same spring.
 
 - [Springs](controls/springs.js) accept the three forms used by Apple's APIs: duration and bounce, response and damping fraction, or mass, stiffness and damping. Use them to copy a value from a Swift source into a profile. The tests check the worked examples in Apple's [Spring reference](https://developer.apple.com/documentation/swiftui/spring).
 - Pulling a sheet past its last detent, or a locked sheet below its first, meets increasing resistance. This is the published scroll view formula with a constant of 0.55. The room left above the sheet is the limit.
@@ -38,7 +56,8 @@ See [scrolling](SCROLLING.md) for the compiler evidence, scrollbar issue and iPh
 - TCGer's tab bar shrinks to the selected tab on scrolling down and returns on scrolling up, at the top, or with a tap. Its scroll edges blur and fade the content behind the bars.
 - [Sheets](controls/sheet.jsx) measure the current height on pickup. The last pointer samples determine whether a short drag is a flick. Holding still clears the velocity. A locked chapter strip can expand or collapse without being dismissed.
 - [Navigation](controls/navigation.jsx) keeps the previous page inert while it is revealed. Reversing a swipe can cancel it. The app receives its Back action once the return commits.
-- [The preview keyboard](controls/keyboard.js) uses a real editable field. During presentation the sheet fits the height currently available above the keyboard. During dismissal the outgoing surface stays mounted and inert. Reopening cancels its pending removal.
+- [The preview keyboard](controls/keyboard.js) uses a real editable field. During presentation the sheet fits the height currently available above the keyboard. During dismissal the outgoing surface stays mounted and inert. Reopening cancels its pending removal. It starts with a capital where the field asks for one, and a search field has a magnifier key that waits for a word. TCGer's Swift fields don't say what they want, so they start small.
+- A tap on a sheet's search field raises the sheet to its full height, as on iOS. The field takes the place of the bar, with a cross beside it that brings back the former height.
 - [Horizontal scrolling](controls/scroll-momentum.jsx) forwards the end of a real scroll to the app. The gallery can update the current slide and the results table can snap to column groups while keeping the name column fixed. Nested vertical scrolling does not finish the horizontal gesture.
 
 ## Glass
@@ -49,15 +68,15 @@ Large sheets, the floor menu and small controls need different amounts of blur. 
 
 ## Compared with other implementations
 
-| Behaviour | Reference, from its public documentation | swiftui-web at `46bd840` | AppPath |
-| --- | --- | --- | --- |
-| Spring parameters | [Three Apple forms](https://example.com/docs/peach/react-native/peach-kit) | SwiftUI forms and the smooth, snappy and bouncy presets. No UIKit property animator or `CASpringAnimation` | Three Apple forms |
-| Animation clock | Native drivers on a separate worker | Swift, drawn to a canvas | CSS and Web Animations in the browser |
-| Rendering | Skia through CanvasKit, with no DOM inside the screen | Canvas | DOM, SVG filters and MapLibre, or [one Skia canvas](CANVAS.md) over transparent page elements |
-| Haptics | Vibration, with each tap also shown on the device frame | SwiftUI `sensoryFeedback` is accepted without effect. UIKit's feedback generators are empty | Vibration, and shown on the phone frame, for both apps |
-| Scrolling past an edge | Scroll physics in the shell worker | UIKit's `UIScrollView` bounces under a finger. SwiftUI lists only pull to refresh | Native in Safari. Added for desktop Chromium and Swift lists |
-| Tab bar minimizing on scroll | Not found in the pages read | `tabBarMinimizeBehavior` is accepted and ignored | Added to the Swift build |
-| Scroll edge effects | Not found in the pages read | `scrollEdgeEffectStyle` is accepted and ignored | Added to the Swift build |
+| Behaviour                    | Reference, from its public documentation                                     | swiftui-web at `46bd840`                                                                                   | AppPath                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Spring parameters            | [Three Apple forms](https://example.com/docs/peach/react-native/peach-kit) | SwiftUI forms and the smooth, snappy and bouncy presets. No UIKit property animator or `CASpringAnimation` | Three Apple forms                                                                             |
+| Animation clock              | Native drivers on a separate worker                                         | Swift, drawn to a canvas                                                                                   | CSS and Web Animations in the browser                                                         |
+| Rendering                    | Skia through CanvasKit, with no DOM inside the screen                       | Canvas                                                                                                     | DOM, SVG filters and MapLibre, or [one Skia canvas](CANVAS.md) over transparent page elements |
+| Haptics                      | Vibration, with each tap also shown on the device frame                     | SwiftUI `sensoryFeedback` is accepted without effect. UIKit's feedback generators are empty                | Vibration, and shown on the phone frame, for both apps                                        |
+| Scrolling past an edge       | Scroll physics in the shell worker                                          | UIKit's `UIScrollView` bounces under a finger. SwiftUI lists only pull to refresh                          | Native in Safari. Added for desktop Chromium and Swift lists                                  |
+| Tab bar minimizing on scroll | Not found in the pages read                                                 | `tabBarMinimizeBehavior` is accepted and ignored                                                           | Added to the Swift build                                                                      |
+| Scroll edge effects          | Not found in the pages read                                                 | `scrollEdgeEffectStyle` is accepted and ignored                                                            | Added to the Swift build                                                                      |
 
 [Wave](https://github.com/jtrivedi/Wave) (MIT) is a useful reference for handing a gesture's velocity to a spring, projecting where a flick will land and rubber banding. For glass, [liquid-dom](https://github.com/andrewprifer/liquid-dom) and [liquid-glass-studio](https://github.com/iyinchao/liquid-glass-studio) render with WebGPU or WebGL. Neither has been tested over a live MapLibre map here.
 
@@ -82,7 +101,7 @@ Serve the assembled [lab](README.md) and set `PAGES_URL` to its site root. The f
 ```sh
 node --test test/motion.test.js test/springs.test.js test/scroll-band.test.js test/scroll-momentum.test.js
 node --test test/scroll-momentum.browser.js test/glass-optics.browser.js test/navigation-motion.browser.js
-node --test test/keyboard-motion.browser.js test/ios-feel.browser.js
+node --test test/keyboard-motion.browser.js test/keyboard-keys.browser.js test/ios-feel.browser.js
 export PAGES_URL=http://127.0.0.1:4677/
 npm run test:ios-motion
 npm run test:ios-motion -- --webkit
@@ -97,6 +116,6 @@ node scripts/apps/test-navigation.js
 
 [The feel test](../../test/ios-feel.browser.js) pulls a sheet past both limits, checks that the held tab lens is centred under the finger on every tab, measures its stretch and dismisses an alert with and without Reduce Motion.
 
-[The keyboard test](../../test/keyboard-motion.browser.js) returns focus to the search field partway through dismissal. It checks that the keyboard resumes from the current sheet edge, remains usable and stops moving when Reduce Motion is enabled.
+[The keyboard test](../../test/keyboard-motion.browser.js) returns focus to the search field partway through dismissal. It checks that the keyboard resumes from the current sheet edge, remains usable and stops moving when Reduce Motion is enabled. [The key test](../../test/keyboard-keys.browser.js) checks the capitals and the search key.
 
 [The motion test](test-ios-motion.js) pauses the browser animations and measures the real element rectangles at six fractions of the timeline. It checks the form edge against the keyboard, types through an on-screen key and observes both dismissals. It reopens the same sheet with Reduce Motion enabled. PNGs and measurements are written under `dist/motion` by default. These checks measure positions and interaction. Measuring frame rate requires a separate real-time run.

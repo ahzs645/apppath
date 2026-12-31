@@ -428,10 +428,11 @@ function navigation(flow){
     await c.tap('!Map information','Open Map information in the upper right.');
     const content=c.p.locator('dialog.pg-credits');
     await c.see(content.getByRole('link',{name:/OpenStreetMap/}));
-    await c.capture('map-information','Map credits',content.getByText('Cancel'),{check:async()=>{
+    await c.capture('map-information','Map credits',content.getByRole('link',{name:/OpenStreetMap/}),{check:async()=>{
       if(!/OpenStreetMap/.test(await content.innerText()))throw Error('Map credits are still loading');
     }});
-    await c.tap(content.getByText('Cancel'),'Tap Cancel.');
+    await c.point(200,600);
+    c.step('Tap the map to close it.');
     await c.gone(content);
   });
   flow('map-scale','explore','Map panels','@map-scale',async c=>{

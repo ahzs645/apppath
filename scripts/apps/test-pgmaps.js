@@ -362,7 +362,7 @@ async function visit(id, title, route) {
     await testId('match-place-0').waitFor();
   } else if (id === 'options') {
     await label('Map options').click();
-    await inside().getByText('Manage downloads').waitFor();
+    await p.getByRole('menuitem', { name: 'Manage downloads' }).waitFor();
   } else if (id === 'columns' || id === 'summary') {
     await text(id === 'columns' ? 'Columns' : 'Summary').click();
     await inside()

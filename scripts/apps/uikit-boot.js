@@ -2,6 +2,8 @@
 // JavaScript bundle used for the RN Web and OpenPeach comparisons.
 const status = document.querySelector('#status');
 try {
+  // The page's own scripts ran before this one. Without one of them the app only looks started.
+  if (status.dataset.error) throw Error('A script of this page did not load');
   const kind=location.pathname.includes('pgmaps-')?'pgmaps':'react';
   const classic=new URLSearchParams(location.search).get('controls')==='classic';
   await AppPathDevice.initialize(classic?'classic':kind,{route:new URLSearchParams(location.search).get('page')});
@@ -18,6 +20,6 @@ try {
   status.remove();
 } catch (error) {
   console.error(error);
-  status.textContent = 'UIKitWeb could not start. Reload or choose RN Web in AppPath.';
-  status.dataset.error = 'true';
+  // start-guard.js, written into the page, says so and has the button.
+  appPathStart.fail();
 }

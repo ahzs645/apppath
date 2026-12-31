@@ -1,5 +1,25 @@
 # Changes
 
+## Closer to the iOS Simulator
+
+Added on December 31, 2026, after everything below. PGMaps was compared with its own app in the iOS 27.2 Simulator, on an iPhone 17. The instant preview was compared with three open-source apps there.
+
+| Feature               | What it does                                                                                                                              | Guide                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Start again           | A phone whose files do not arrive says so and has **Try again**. After 15 quiet seconds it says that it takes long.                       | [Design](scripts/apps/DESIGN.md#what-was-improved-so-far) |
+| `npm run serve`       | Shows the built site here. Python's server lost files when phones asked for many at once.                                                 | [Work on AppPath](DEVELOPING.md)                          |
+| Lists                 | Saved, Maps, Explorer, Search, Add and the results table have the sizes of iOS at its usual text size. Choose **XL** for the former look. | [Device](scripts/apps/TOOLS.md#device)                    |
+| Search                | The sheet goes to full height, the field takes the place of the bar, and the keyboard starts with a capital and has a search key.         | [Motion](scripts/apps/MOTION.md)                          |
+| Dark                  | Black pages with `#1c1c1e` cards, lighter greys on sheets, and a selected tab that is darker than its bar.                                | [Design](scripts/apps/DESIGN.md)                          |
+| Bar buttons           | The two buttons at the end of a bar share one capsule.                                                                                    | [Design](scripts/apps/DESIGN.md)                          |
+| Instant preview       | The values of TCGer's pickers have the app's colour. Default spacing, faint colours, an app's accent and redacted text follow iOS.        | [Instant preview](scripts/apps/INSTANT.md)                |
+| Movements             | Pages, a button's menu, a tapped tab and the sheet with its keyboard move as in recordings of iOS.                                        | [Motion](scripts/apps/MOTION.md)                          |
+| Map information       | A glass bubble beside its button. It has no Cancel: press outside.                                                                        | [Motion](scripts/apps/MOTION.md)                          |
+| Projects              | The list of projects, their sheets, the stories and the campus map have the sizes and colours of iOS.                                     | [Design](scripts/apps/DESIGN.md)                          |
+| Stories on their side | The panel ends with the screen. It grew without an end, and its text was a narrow column.                                                 | [Design](scripts/apps/DESIGN.md)                          |
+
+Ride options still has its former sizes.
+
 ## The board
 
 Added on December 30, 2026, after everything below.

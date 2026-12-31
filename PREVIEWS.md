@@ -39,7 +39,7 @@ Use Node.js 22.14 or newer, Git, Bun, Chromium, Swift 6.4.3 and the matching ful
 npm ci
 npm run setup:pages
 npm run build:pages
-python3 -m http.server 4677 --bind 127.0.0.1 --directory dist/pages
+npm run serve
 ```
 
 Open [the local site](http://127.0.0.1:4677/) in a WebGL-capable browser. Run the following in a second terminal. Set `CHROME_PATH` if Chromium is outside the usual Playwright or Linux locations.

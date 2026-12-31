@@ -49,6 +49,22 @@ body:has(#mobile) {
     500 14px/1.5 system-ui,
     sans-serif;
   text-align: center;
+  place-content: center;
+  gap: 14px;
+}
+[data-appearance='dark'] #status {
+  background: #000;
+  color: #d5dbe3;
+}
+#status button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: #0a66d6;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
 }
 
 /* A full-height RNHostView inside the SwiftUI story stack must measure
