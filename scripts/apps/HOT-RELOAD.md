@@ -46,7 +46,7 @@ With `--swift`, the server compiles once when it starts, and each compiled edit 
 ## Limits
 
 - React Native files are swapped. Changes to native modules, `app.config.ts` or packages need a new `npm run hot`.
-- The two apps run in their web form, as everywhere in AppPath. This is not Metro and does not update an iPhone.
+- The two apps run in their web form, as everywhere in AppPath. This is not Metro and does not update an iPhone. For any other Expo project, see [your Expo app on the phone](EXPO.md).
 - Newer PGMaps files that AppPath stages outside the checkout are watched too, but editing them does not change the checkout.
 
 ```sh

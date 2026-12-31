@@ -1,0 +1,143 @@
+// Opening, closing and switching apps. Each open app is a box as large as the screen.
+// Only its transform and its clip change, so the app inside never lays out again.
+import { profiles, sampleDrag, springCurve } from '../controls/motion.js';
+import { stillness } from '../system/sheet.js';
+import { get } from './state.js';
+
+const linear = () => CSS.supports('animation-timing-function', 'linear(0,1)');
+// The usual animation, or as fast as Settings has it.
+const opening = () => ({ ...profiles.push, duration: 46000 / get().speed });
+const boxOf = (element) => element?.getBoundingClientRect();
+const corner = () =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ap-corner')) || 0;
+
+/** How a window looks when it covers an icon: as wide as the icon, and cut to a square. */
+export function overIcon(icon, width, height) {
+  if (!icon)
+    return {
+      transform: `translate(${width * 0.4}px, ${height * 0.4}px) scale(.2)`,
+      clipPath: `inset(0px 0px 0px 0px round 60px)`,
+    };
+  const scale = icon.width / width;
+  return {
+    transform: `translate(${icon.left}px, ${icon.top}px) scale(${scale})`,
+    clipPath: `inset(0px 0px ${Math.max(0, height - width)}px 0px round ${width * 0.235}px)`,
+  };
+}
+export const whole = () => ({
+  transform: 'translate(0px, 0px) scale(1)',
+  clipPath: `inset(0px 0px 0px 0px round ${corner()}px)`,
+});
+/** A card of the switcher. `at` counts from the one in the middle. */
+export function asCard(at, width, height) {
+  const scale = get().cards / 100;
+  const x = (width * (1 - scale)) / 2 + at * width * (scale + 0.06);
+  return {
+    transform: `translate(${x}px, ${(height * (1 - scale)) / 2.3}px) scale(${scale})`,
+    clipPath: `inset(0px 0px 0px 0px round ${corner() || 24}px)`,
+  };
+}
+/** The window under a finger that pulls it up from the bottom. */
+export function pulled({ x, y, fromX, fromY }, width, height) {
+  const up = Math.max(0, fromY - y);
+  const scale = Math.max(0.34, 1 - (up / height) * 1.05);
+  const left = (width - width * scale) / 2 + (x - fromX) * 0.9;
+  const top = y - fromY + height - height * scale + Math.min(0, up * 0.12);
+  return {
+    transform: `translate(${left}px, ${Math.min(top, height * (1 - scale))}px) scale(${scale})`,
+    clipPath: `inset(0px 0px 0px 0px round ${corner() || 24}px)`,
+  };
+}
+
+export function glide(node, to, { profile = profiles.push, velocity = 0, from, options } = {}) {
+  const { transform, clipPath, opacity } = getComputedStyle(node);
+  const start = from || {
+    transform,
+    clipPath: clipPath === 'none' ? whole().clipPath : clipPath,
+    ...('opacity' in to && { opacity }),
+  };
+  for (const animation of node.getAnimations()) animation.cancel();
+  Object.assign(node.style, to);
+  if (stillness())
+    return node
+      .animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 160 })
+      .finished.catch(() => 'stopped');
+  return node
+    .animate([start, to], {
+      duration: profile.duration,
+      easing: linear() ? springCurve(profile, velocity) : 'cubic-bezier(.2,.8,.2,1)',
+      ...options,
+    })
+    .finished.catch(() => 'stopped');
+}
+
+/**
+ * Moves the windows. `nodes` is a Map of them by app, and `iconOf` finds an app's icon
+ * on the home screen while it shows.
+ */
+export function createWindows({ nodes, home, iconOf, size }) {
+  const cover = (node, on, animate = true) => {
+    const face = node.querySelector('.ph-cover');
+    face.style.opacity = on ? 1 : 0;
+    if (animate && !stillness())
+      face.animate([{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], {
+        duration: on ? 260 : 220,
+        easing: 'ease',
+      });
+  };
+  const back = (away, animate = true) => {
+    if (!home.current) return;
+    const to = away ? { transform: 'scale(.9)', opacity: 0 } : { transform: 'scale(1)', opacity: 1 };
+    if (animate) glide(home.current, to, { profile: opening() });
+    else Object.assign(home.current.style, to);
+  };
+  return {
+    async open(id, { from = iconOf(id), quick } = {}) {
+      const node = nodes.get(id);
+      const [width, height] = size();
+      node.style.visibility = 'visible';
+      if (quick) {
+        Object.assign(node.style, whole());
+        node.querySelector('.ph-cover').style.opacity = 0;
+        return back(true, false);
+      }
+      back(true);
+      // A card grows from where it is.
+      if (from === 'card') return void (await glide(node, whole(), { profile: opening() }));
+      cover(node, false);
+      await glide(node, whole(), { profile: opening(), from: overIcon(boxOf(from), width, height) });
+    },
+    async close(id, { velocity = 0 } = {}) {
+      const node = nodes.get(id);
+      const [width, height] = size();
+      back(false);
+      const icon = iconOf(id);
+      // The icon stands still at its place while the home screen grows back.
+      const at = icon && home.current && { ...rest(icon, home.current) };
+      cover(node, true);
+      const done = await glide(node, overIcon(at, width, height), {
+        profile: opening(),
+        velocity: Math.min(6, velocity * 3),
+      });
+      return done !== 'stopped';
+    },
+    back,
+    glide: (id, to, options) => glide(nodes.get(id), to, options),
+    place(id, to) {
+      const node = nodes.get(id);
+      for (const animation of node.getAnimations()) animation.cancel();
+      Object.assign(node.style, to);
+    },
+  };
+}
+// Where an icon is when the home screen has its full size.
+function rest(icon, home) {
+  let left = 0;
+  let top = 0;
+  for (let node = icon; node && node !== home; node = node.offsetParent) {
+    left += node.offsetLeft - (node.scrollLeft || 0);
+    top += node.offsetTop - (node.scrollTop || 0);
+  }
+  return { left, top, width: icon.offsetWidth, height: icon.offsetHeight };
+}
+export { sampleDrag };

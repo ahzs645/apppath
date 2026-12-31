@@ -15,12 +15,12 @@ const fixture = `
   import { installMotion } from './motion.js';
   installMotion(document.documentElement);
   function Back() {
-    return <button id="back" onClick={useContext(BackAction)}>Back</button>;
+    return <button id="back" data-bar-item={window.bar} onClick={useContext(BackAction)}>Back</button>;
   }
   function Route() {
     const [shown, show] = useState(true);
     return shown ? <PushedPage onBack={() => { ++window.pops; show(false) }}
-      underneath={<button id="parent">Parent</button>}><Back/></PushedPage> : <p id="done">Parent</p>;
+      underneath={<button id="parent" data-bar-item={window.twin}>Parent</button>}><Back/></PushedPage> : <p id="done">Parent</p>;
   }
   const root = createRoot(document.querySelector('main'));
   let serial = 0;
@@ -123,6 +123,38 @@ test('a push hands off to one Back or edge action and never replays after Reduce
   await handoff(249);
   await finish();
   await popped();
+
+  // The Back button keeps its place while the page follows the finger, also
+  // when the page below has one, and the real one comes back when it cancels.
+  for (const twin of [undefined, 'back']) {
+    await page.evaluate((value) => {
+      window.bar = 'back';
+      window.twin = value;
+      window.mount();
+      document.querySelector('.pg-page-front').getAnimations().forEach((a) => a.finish());
+    }, twin);
+    await stationary();
+    const place = await page.locator('#back').boundingBox();
+    await page.mouse.move(7, 205);
+    await page.mouse.down();
+    await page.mouse.move(57, 205, { steps: 3 });
+    const still = page.locator('.pg-back-still');
+    await still.waitFor();
+    assert(Math.abs((await offset()) - 50) < 1);
+    const kept = await still.boundingBox();
+    assert(Math.abs(kept.x - place.x) < 1 && Math.abs(kept.y - place.y) < 1, 'The Back button moved');
+    for (const id of twin ? ['back', 'parent'] : ['back'])
+      assert.equal(await page.locator('#' + id).evaluate((el) => getComputedStyle(el).opacity), '0');
+    // Held still first, so that the release is not a flick.
+    await page.mouse.move(27, 205, { steps: 3 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.glides.length === 2);
+    await finish();
+    await stationary();
+    assert.equal(await still.count(), 0);
+    assert.equal(await page.locator('#back').evaluate((el) => getComputedStyle(el).opacity), '1');
+  }
+  await page.evaluate(() => { window.bar = window.twin = undefined; });
 
   const interrupted = await push();
   await page.locator('#back').click();

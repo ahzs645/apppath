@@ -18,7 +18,8 @@
   bottom:0;
   width:100%;
   z-index:2137482900;
-  height:328.5em;
+  --kb-row:43em;
+  height:calc(156.5em + 4 * var(--kb-row));
   left:0;
   pointer-events:auto;
   border-radius:26em 26em 0 0;
@@ -29,6 +30,13 @@
   touch-action:none;
   overscroll-behavior:none;
 }
+/* Apple's keys are taller on wide phones. It has been so since the iPhone 6 Plus,
+   whose keyboard was 226 points high beside 216. How much on iOS 27 is an estimate. */
+@media (min-width:414px) and (orientation:portrait) {
+  .ap-keyboard{--kb-row:45.125em}
+}
+html[data-keys=short] .ap-keyboard{--kb-row:43em}
+html[data-keys=tall] .ap-keyboard{--kb-row:45.125em}
 html[data-appearance=dark] .ap-keyboard {
   --kb-solid:#26272b;
   --key: #55575c;
@@ -115,7 +123,7 @@ html[data-appearance=dark] .ap-keyboard {
   background:none;
 }
 .ap-key-row {
-  height:43em;
+  height:var(--kb-row);
   padding-inline:6.5em;
   margin-bottom:11em;
   display:flex;

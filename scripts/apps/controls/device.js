@@ -9,13 +9,20 @@ import { playHaptic } from './haptics.js';
 import { reportFeedback } from '../views/feedback.js';
 import { createSettings } from './settings.js';
 import { addRailStyle, ring } from './rail.js';
-import { notify, openLink } from './notify.js';
+import { notify as showNotice, openLink } from './notify.js';
+import { installSystem } from '../system/install.js';
 import { deviceOf, safeArea, screenOf } from '../views/devices.js';
 
-export { tabBar, notify, openLink };
+export { tabBar, openLink };
 window.AppPathFont = typography;
 // Before any other script, so that none keeps the browser's own values.
 export const settings = createSettings(window);
+export const notify = (notice) => showNotice({ seconds: settings.get().banner, ...notice });
+// The camera, photos, sharing, notifications and Face ID of the phone.
+export const system = installSystem(window, settings, {
+  notify,
+  name: { tcger: 'TCGer', pgmaps: 'PGMaps Field' }[/(tcger|pgmaps)-/.exec(location.pathname)?.[1]],
+});
 
 // Swift's generated loader checks the module's realm with instanceof.
 // A direct link, cross-origin embedding or an engine unable to clone
@@ -168,7 +175,8 @@ async function start(mode,options) {
   addEventListener('resize',setInsets);
   settings.subscribe(setInsets);
   if(mode==='tcger')window.appPathTabs=swiftTabs(navTop,area);
-  if(options.status!==false)statusBar(listing?'9:41':options.time,listing);
+  // The whole phone draws one status bar for all of its apps.
+  if(options.status!==false && !system.inPhone)statusBar(listing?'9:41':options.time,listing);
   const stop=installMaterials({skia:!!skia});
   const stopIndicators=installScrollIndicators();
   const stopBounce=installScrollBounce();

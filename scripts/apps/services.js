@@ -1,5 +1,6 @@
 import { files } from './memory-files.js';
 import { haptics } from './controls/haptics.js';
+import { createExpoSystem, toBase64 } from './system/expo.js';
 
 // Per-frame, in-memory services. This comparison must never write to a device or a real account.
 const dbs = new Map(),
@@ -138,6 +139,9 @@ class File {
   async text() {
     return new TextDecoder().decode(await this.bytes());
   }
+  async base64() {
+    return toBase64(await this.bytes());
+  }
 }
 // PGMaps commits a completed data download by moving a staging directory.
 // Keep the transaction entirely inside the iframe, including nested files.
@@ -180,24 +184,15 @@ class Directory extends File {
     this.name = destination.name;
   }
 }
-const none = async () => ({ canceled: true }),
-  unavailable = () => {
+const unavailable = () => {
     throw Error('Unavailable in AppPath. Use the native app.');
   },
   noop = () => {},
-  denied = async () => ({ granted: false, status: 'denied', canAskAgain: false }),
   no = async () => false;
-// Only a place chosen in the Device panel. The browser's own is never asked for
-// here, because the app wants it as soon as it opens.
-const simulatedPlace = () => window.AppPathDevice?.settings?.place();
-const mayLocate = async () =>
-  simulatedPlace() ? { granted: true, status: 'granted', canAskAgain: true } : denied();
-const locate = () =>
-  new Promise((done) =>
-    simulatedPlace() ? navigator.geolocation.getCurrentPosition(done, () => done(null)) : done(null),
-  );
 const store = new SQLiteStorage();
 export const services = {
+  // The camera, photos, place, sharing, notifications and Face ID.
+  ...createExpoSystem(files),
   'expo-sqlite': {
     openDatabaseAsync,
     openDatabaseSync,
@@ -216,40 +211,11 @@ export const services = {
     Paths: { document: 'memory:documents', cache: 'memory:cache' },
     FileMode: {},
   },
-  'expo-image-picker': {
-    launchImageLibraryAsync: none,
-    launchCameraAsync: none,
-    requestCameraPermissionsAsync: denied,
-    requestMediaLibraryPermissionsAsync: denied,
-  },
-  'expo-image-manipulator': { SaveFormat: { JPEG: 'jpeg' }, manipulateAsync: unavailable },
-  'expo-sharing': { isAvailableAsync: no, shareAsync: unavailable },
-  'expo-document-picker': { getDocumentAsync: none },
+  'expo-document-picker': { getDocumentAsync: async () => ({ canceled: true }) },
   'expo-crypto': {
     randomUUID: () => crypto.randomUUID(),
     digest: (a, d) => crypto.subtle.digest(a, d),
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
-  },
-  // Walk alerts need a recording, which needs the phone's own location service.
-  'expo-notifications': {
-    AndroidImportance: { HIGH: 4 },
-    SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
-    setNotificationHandler: noop,
-    setNotificationChannelAsync: async () => null,
-    getPermissionsAsync: denied,
-    requestPermissionsAsync: denied,
-    getAllScheduledNotificationsAsync: async () => [],
-    scheduleNotificationAsync: unavailable,
-    cancelScheduledNotificationAsync: async () => {},
-  },
-  'expo-local-authentication': {
-    authenticateAsync: async () => ({ success: false, error: 'not_available' }),
-    hasHardwareAsync: no,
-    isEnrolledAsync: no,
-  },
-  'expo-camera': {
-    CameraView: () => null,
-    useCameraPermissions: () => [{ granted: false, canAskAgain: false }, denied],
   },
   'expo/fetch': { fetch: window.fetch.bind(window) },
   'expo-asset': {
@@ -265,24 +231,6 @@ export const services = {
         };
       },
     },
-  },
-  'expo-location': {
-    Accuracy: { Balanced: 3, High: 4, Highest: 5, BestForNavigation: 6 },
-    getForegroundPermissionsAsync: mayLocate,
-    getBackgroundPermissionsAsync: denied,
-    requestForegroundPermissionsAsync: mayLocate,
-    requestBackgroundPermissionsAsync: denied,
-    hasStartedLocationUpdatesAsync: no,
-    hasServicesEnabledAsync: async () => !!simulatedPlace(),
-    getLastKnownPositionAsync: locate,
-    getCurrentPositionAsync: async () => (await locate()) ?? unavailable(),
-    async watchPositionAsync(options, found) {
-      if (!simulatedPlace()) unavailable();
-      const id = navigator.geolocation.watchPosition(found, noop);
-      return { remove: () => navigator.geolocation.clearWatch(id) };
-    },
-    // A browser has no compass to ask.
-    watchHeadingAsync: async () => ({ remove: noop }),
   },
   'expo-haptics': haptics,
   'expo-task-manager': { defineTask: noop, isTaskRegisteredAsync: no },

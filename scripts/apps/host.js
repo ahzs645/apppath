@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle, iconData } from './host-bundle.js';
 import { buildAtlas } from './atlas/build.js';
 import { buildPlayground } from './playground/build.js';
+import { buildPhone } from './phone/build.js';
 import { readFileSync as read, writeFileSync as write, copyFileSync as cp, mkdirSync } from 'node:fs';
 
 const base = process.env.APPPATH_HOST_OUT || 'dist/pages/lab',
@@ -75,6 +76,7 @@ for (const mode of ['uikit', 'web', 'peach']) {
   }
 }
 const playground = await buildPlayground(resolve(base, '..'), iconData);
+await buildPhone(resolve(base, '..'), iconData);
 buildAtlas(resolve(base, '..'));
 write(shared + '/glass.css', glassStyles());
 // Keep notices beside the static application, including dependencies embedded by esbuild.

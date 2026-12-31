@@ -53,7 +53,7 @@ const checks = {
     assert(await page.locator('#details').isHidden());
     // Android has no settings of an iPhone.
     await page.locator('#tab-network').click();
-    await page.locator('#apps [data-app=Android]').click();
+    await page.locator('#system [value=Android]').click();
     await page.waitForFunction(() => document.body.dataset.kind === 'android');
     assert.deepEqual(await chosen(page), ['device']);
     await page.context().close();

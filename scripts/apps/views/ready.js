@@ -14,6 +14,7 @@ export function isVisible(doc, row) {
   if (row.id.startsWith('instant-')) return doc.documentElement.dataset.instant;
   if (row.app === 'Android') return doc.documentElement.dataset.android;
   if (row.app === 'TCGer') return doc.querySelector('#app canvas') && 'ready';
+  if (row.app === 'iPhone') return doc.documentElement.dataset.phone;
   const root = doc.getElementById('mobile');
   if (!root?.childElementCount || doc.defaultView.appPathUIKit?.name !== 'UIKitWeb') return;
   const { id } = row;

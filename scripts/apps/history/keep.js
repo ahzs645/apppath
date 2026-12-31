@@ -166,7 +166,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (values.keep) {
     const commit = git('rev-parse', values.at);
     const { catalogue } = await import('../views/build.js');
-    const site = catalogue({ instant: true, android: true });
+    const site = catalogue({ instant: true, android: true, phone: true });
     const rows = [...site, ...flowRows(readFlows(flowText()).flows, site)];
     const { index, counts, id } = await keepVersion({
       folder: historyFolder,

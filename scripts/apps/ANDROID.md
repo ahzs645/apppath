@@ -1,6 +1,6 @@
 # TCGer for Android
 
-TCGer's own Android screens in the browser, on an Android phone. Open **Android** in the [view browser](../../VIEWS.md).
+TCGer's own Android screens in the browser, on an Android phone. Open **TCGer** in the [view browser](../../VIEWS.md) and press **Android** under its name. **iOS** goes back, to the same screen if both have it.
 
 The app's Kotlin is compiled to WebAssembly with [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), so these are its real layouts and texts with sample cards. It is not Android: there is no emulator and no APK. Of TCGer's 63 files for screens and features, 58 are used as they are, 2 have a one-line [patch](android-ui/patches) and 3 are replaced.
 

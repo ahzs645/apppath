@@ -5,8 +5,8 @@ import { savedLinks, writeLinks } from '../board/links.js';
 import { savedVersions } from '../board/versions.js';
 
 const $ = (id) => document.getElementById(id);
-const names = { tcger: 'TCGer', pgmaps: 'PGMaps' };
-const appOf = (row) => (row ? (row.app === 'PGMaps' ? 'pgmaps' : 'tcger') : undefined);
+const names = { tcger: 'TCGer', pgmaps: 'PGMaps', iphone: 'iPhone' };
+const appOf = (row) => (row ? (names[row.app.toLowerCase()] ? row.app.toLowerCase() : 'tcger') : undefined);
 const store = (name) => 'apppath-' + name;
 const read = (name) => {
   try {

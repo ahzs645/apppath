@@ -775,8 +775,8 @@ ${edit('            .navigationTitle("Something else")', '')}`,
     await page.locator('#close-details').click();
     await page.waitForTimeout(1600);
     await inPlace(page, 'instant-home');
-    const android = page.locator('#apps [data-app=Android]');
-    if (await android.isVisible()) {
+    const android = page.locator('#system [value=Android]');
+    if (await android.count()) {
       await android.click();
       await ready(page);
       await rest(page);

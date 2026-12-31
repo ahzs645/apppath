@@ -68,6 +68,8 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
       id: e.pointerId, x: e.clientX, y: e.clientY, index, start: e.timeStamp,
       lastY: -e.clientX, lastTime: e.timeStamp, velocity: 0,
     };
+    const { left, top } = track.current.getBoundingClientRect();
+    track.current.style.transformOrigin = `${e.clientX - left}px ${e.clientY - top}px`;
     stretch.current ??= trackStretch(lens.current);
     lens.current.style.removeProperty('--ap-release');
     setScrub({ index, offset: index * pitch, rise: 0 });

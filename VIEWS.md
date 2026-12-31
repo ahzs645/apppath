@@ -80,7 +80,8 @@ One panel stands on the right. The strip at the edge chooses what it shows, and 
 | TCGer card picker        |           72 | 8 first choices and 64 ordered pairs, including 8 repeated choices               |
 | TCGer instant preview    |           27 | [Sample screens](scripts/apps/INSTANT.md) drawn from the Swift source            |
 | TCGer for Android        |           14 | [Its own Compose screens](scripts/apps/ANDROID.md) with sample cards             |
-| **Total**                |      **851** | **658 PGMaps, 179 TCGer and 14 TCGer for Android**                               |
+| Whole iPhone             |           25 | [Its home screen, apps and Settings](scripts/apps/PHONE.md)                      |
+| **Total**                |      **876** | **658 PGMaps, 179 TCGer, 14 TCGer for Android and 25 of the phone**              |
 
 The viewer shows a higher number, because it also lists each step of the [workflows](scripts/apps/BOARD.md#workflows). A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 

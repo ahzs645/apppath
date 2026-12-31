@@ -235,6 +235,7 @@ try {
   assert.equal(await page.locator('#play').innerText(), 'Pause');
   await page.locator('#play').click();
   assert.equal(await page.locator('#play').innerText(), 'Play');
+  await page.locator('#app-button').click();
   await page.locator('[data-app=TCGer]').click();
   await page.locator('#group').selectOption('Card picker');
   assert.equal(await page.locator('#items a').count(), 72);

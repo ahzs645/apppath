@@ -41,6 +41,7 @@ const help = `AppPath on your own computer
   apppath import <file>       Add a workspace from such a file
     --into <name or folder>   Add what is in it to a workspace that you have
   apppath review [folder]     Look in Swift source for what App Review can refuse
+  apppath expo [address]      Put the Expo app that you are working on inside the phone (8081)
   apppath mcp                 The tools for a coding agent, over standard input and output
 
 Workspaces are in ~/AppPath, or in APPPATH_HOME. Nothing is written to your
@@ -203,6 +204,16 @@ async function main([command, ...rest]) {
   if (more.length) throw Error('Too many names: ' + more.join(' '));
   if (values.help || !command || ['help', '--help', '-h'].includes(command)) return console.log(help);
   if (command === 'open') return open(values, first);
+  if (command === 'expo') {
+    const server = spawn(
+      process.execPath,
+      ['scripts/apps/expo/server.js', first || '8081', '--port', values.port || '4695'],
+      { cwd: root, stdio: 'inherit' },
+    );
+    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
+    process.exitCode = await new Promise((done) => server.on('exit', (code) => done(code || 0)));
+    return;
+  }
   if (command === 'mcp') {
     const workspace = current(values);
     if (workspace) process.env.APPPATH_WORKSPACE = workspace.folder;

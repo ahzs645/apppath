@@ -91,6 +91,7 @@ try {
     assert(await send(sources));
     assert.equal(await old.evaluate((el) => el.showCredits([])), false);
     assert(await line.isVisible());
+    if (gallery) await page.locator('#app-button').click();
     await page.locator(gallery ? '[data-app=TCGer]' : '.choice a[href="#tcger"]').click();
     await cleared();
     assert.equal(await frame.count(), 0);

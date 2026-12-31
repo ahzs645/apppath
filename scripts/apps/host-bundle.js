@@ -80,6 +80,8 @@ export const deviceBundle = {
   target: 'es2022',
   format: 'iife',
   globalName: 'AppPathDevice',
+  // The sheets of the system bring their style with them. See system/sheet.js.
+  loader: { '.css': 'text' },
   minify: true,
 };
 const styles = [

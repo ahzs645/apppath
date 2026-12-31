@@ -198,6 +198,11 @@ html[data-locating] .ap-status .ap-clock::after {
    and transient home indicator. The clock continues to use local time. */
 html[data-device=pgmaps] .ap-island {visibility:hidden}
 html[data-device=pgmaps] .ap-home {display:none}
+/* Somebody can choose otherwise. See island in views/options.js. */
+html[data-island=show]:not([data-cutout=none]) .ap-island {visibility:visible}
+html[data-island=show]:not([data-cutout=none]) .ap-home {display:block}
+html[data-island=hide] .ap-island {visibility:hidden}
+html[data-island=hide] .ap-home {display:none}
 html[data-device=pgmaps]:has([data-testid=indoor-title]) .ap-status {
   padding-top:2px;
   background:transparent;
@@ -317,6 +322,9 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 .ap-tab-track button[aria-selected=true]{color:var(--ap-tint);font-weight:600}
 .ap-tab-track button:focus-visible{outline:2px solid var(--ap-tint);outline-offset:-2px}
 .ap-tab-track button svg{width:26px;height:26px;fill:currentColor}
+/* The tab under a held lens takes the colour, as it would be chosen. */
+.ap-tabs:has([data-held=true]) button[aria-selected=true]:not([data-under]){color:var(--ap-tab-ink)}
+.ap-tab-track button[data-under]{color:var(--ap-tint)}
 /* Keep the optical centres of the glyphs on the label axes. The hand
    drawn handset and gear have different side bearings. */
 .ap-tab-track [data-tab=chats] svg{width:28px;translate:.25px .125px;scale:1.038}
@@ -339,7 +347,8 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
 }
 .ap-tab-track [data-tab=contacts] b{left:calc(50% + 7.5px);width:16.75px;height:16.75px}
 @media (prefers-reduced-motion:no-preference) {
- .ap-tab-track button {transition:color .16s}
+ .ap-tab-track button {transition:color .16s,scale var(--ap-press-time,220ms) var(--ap-press-spring,ease-out)}
+ html:not([data-swell=off]) .ap-tab-track button[data-under]{scale:1.12}
  .ap-tabs .ap-tab-lens {
    transition:transform var(--ap-lens-time,360ms) var(--ap-release,var(--ap-lens-spring,cubic-bezier(.18,.92,.24,1.12))),
      scale var(--ap-press-time,220ms) var(--ap-press-spring,ease-out),background-color .18s;

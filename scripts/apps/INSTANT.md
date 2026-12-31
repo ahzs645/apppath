@@ -1,6 +1,6 @@
 # Instant Swift preview
 
-TCGer's Swift screens drawn from their source, without compiling them. Open **TCGer › Instant Swift preview** in the [view browser](../../VIEWS.md), or run [hot reload](HOT-RELOAD.md) and edit a Swift file. In the test, a saved change reached the phone in 0.2 seconds. Compiling the same app takes about 16 seconds.
+TCGer's Swift screens drawn from their source, without compiling them. [Measured with 15 public Swift projects](research/samples/README.md). Open **TCGer › Instant Swift preview** in the [view browser](../../VIEWS.md), or run [hot reload](HOT-RELOAD.md) and edit a Swift file. In the test, a saved change reached the phone in 0.2 seconds. Compiling the same app takes about 16 seconds.
 
 **It is an estimate.** Use it to try a layout, then look at the compiled screens under the other TCGer sections before you trust a detail.
 
