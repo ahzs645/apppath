@@ -685,8 +685,12 @@ const checks = {
     await page.locator('#idea').fill('Another title');
     await page.locator('#version-count [value="2"]').click();
     await page.locator('#version-ask .main').click();
-    await page.waitForFunction(async () => (await navigator.clipboard.readText()).startsWith('Write 2'));
-    const request = await clipboard(page);
+    // The checks beside this one use the same clipboard, so it is read once.
+    const copied = await page.waitForFunction(async () => {
+      const text = await navigator.clipboard.readText();
+      return text.startsWith('Write 2') && text;
+    });
+    const request = await copied.jsonValue();
     assert.match(request, /=== Screen: instant-home/);
     assert.match(request, /DashboardView\.swift:\d+/);
     await page.locator('#answer').fill('Nothing useful');
