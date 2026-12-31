@@ -54,19 +54,15 @@ const stops = (file) => {
   const code = readFileSync(file, 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*/g, '');
   return code.length < 700 && stop.test(code) && code.split(/\bfunction\b|=>/).length < 3;
 };
-const chosen = new Map();
 /** The iPhone file in the place of a web file, or the same file if there is none. */
 function iphoneFile(path) {
   const found = /^(.*?)(\.web)?\.[jt]sx?$/.exec(path);
   if (!found) return path;
-  if (chosen.has(path)) return chosen.get(path);
   const [, base, web] = found;
   const other = first(['.ios', '.native', ''].flatMap((kind) => ends.map((end) => base + kind + '.' + end)));
   // Swift or Objective-C code does the work of this one, so its web version is better, if it is one.
   const keep = !other || (web && !has(path, refuses) && has(other, native));
-  const answer = keep ? path : other;
-  chosen.set(path, answer);
-  return answer;
+  return keep ? path : other;
 }
 
 // Packages that do less in a browser, or nothing. These parts do what the iPhone version does.

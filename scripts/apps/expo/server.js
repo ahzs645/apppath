@@ -128,9 +128,15 @@ export function serveExpo({ site, upstream }) {
   return server;
 }
 
+/** Whether something answers there already. */
+export const isTaken = (upstream) =>
+  new Promise((done) => {
+    const socket = connect({ host: upstream.hostname, port: Number(upstream.port) || 80 });
+    socket.on('connect', () => (socket.destroy(), done(true))).on('error', () => done(false));
+  });
+
 /** Starts a project's own Expo with its iPhone files in the place of its web files. */
 export function startIphone(project, upstream) {
-  if (!existsSync(join(project, 'package.json'))) throw Error('No project in ' + project);
   // The project's own Expo, without npx between, so that it stops when this does.
   const expo = createRequire(join(project, 'package.json')).resolve('expo/bin/cli');
   const child = spawn(process.execPath, [expo, 'start', '--web', '--port', upstream.port || '8081'], {
@@ -162,7 +168,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   };
   if (!existsSync(site + '/lab/phone/phone.js')) fail('Build the site first: npm run build:mobile-lab');
   const upstream = upstreamOf(positionals[0]);
-  if (values.iphone) startIphone(resolve(values.iphone), upstream);
+  const project = values.iphone && resolve(values.iphone);
+  if (project && !existsSync(join(project, 'package.json'))) fail('No project in ' + project);
+  // That server would show the website.
+  if (project && (await isTaken(upstream)))
+    fail(
+      `Something runs at ${upstream.host} already. Stop it, or give another port: npm run expo -- 8082 --iphone …`,
+    );
   // Only this computer can open it, as with Expo's own web server.
   serveExpo({ site, upstream })
     .on('error', (error) =>
@@ -174,6 +186,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     )
     .listen(Number(values.port), '127.0.0.1', () => {
       console.log(`${upstream.origin} is on the phone:\n  http://127.0.0.1:${values.port}/apppath`);
-      if (!values.iphone) console.log('Start your project with: npx expo start --web');
+      if (project) startIphone(project, upstream);
+      else console.log('Start your project with: npx expo start --web');
     });
 }

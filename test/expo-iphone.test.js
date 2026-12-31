@@ -44,6 +44,9 @@ test('an Expo project with its iPhone files keeps the web versions of its packag
   assert.equal(choose('Only.web.tsx'), 'Only.web.tsx');
   assert.equal(choose('Clip.web.tsx'), 'Clip.web.tsx');
   assert.equal(choose('node_modules/list/index.web.js'), 'node_modules/list/index.web.js');
+  // A file that comes later counts too.
+  writeFileSync(join(project, 'Header.ios.tsx'), '');
+  assert.equal(choose('Header.web.tsx'), 'Header.ios.tsx');
   // Android and iOS builds of the project are as before.
   assert.equal(choose('Header.web.tsx', 'android'), 'Header.web.tsx');
   const film = config.resolver.resolveRequest(
