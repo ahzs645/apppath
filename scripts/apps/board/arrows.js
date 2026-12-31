@@ -1,6 +1,7 @@
 // The lines of a workflow, from the control that is pressed to the screen that it
-// opens. They leave through the nearer side of the phone and go down the gap
-// beside it, so that they never cover what is on the screen.
+// opens. They leave through the nearer side of the phone and then stay in the gaps
+// between the phones. A line on goes in at the top of a screen and one back at its
+// side, always straight for the last piece, so that the head points where it goes.
 //
 // The way of drawing them is adapted from ScreenAtlas,
 // https://github.com/rio-sanjuan/screen-atlas, under this licence:
@@ -25,12 +26,21 @@ const svg = 'http://www.w3.org/2000/svg';
 const few = 14;
 // More lines than this at one screen say less than their number.
 const most = 6;
-const mix = (a, b, t) => a + (b - a) * t;
-const curveAt = ([a, b, c, d], t) =>
-  [0, 1].map((i) => {
-    const [ab, bc, cd] = [mix(a[i], b[i], t), mix(b[i], c[i], t), mix(c[i], d[i], t)];
-    return mix(mix(ab, bc, t), mix(bc, cd, t), t);
-  });
+
+// All in the phones' own points. A rail is the part of a line that runs along a row
+// of screens, this far above it. Names stand higher, under the row before.
+const above = 75;
+// Or this far below one, where the rows are close.
+const below = 125;
+const between = 22;
+// Beside a phone: the lanes of the lines that leave, and the one of those that come
+// back, which no other line uses.
+const lanes = [30, 42, 54, 78, 90];
+const beside = 66;
+const bend = 18;
+// The piece before the head is always solid and straight. The head and its gap to
+// the phone, which keep their size on the screen, never need more than this.
+const straight = 57;
 
 // A line that goes back to a screen on the way here.
 function isBefore(id, from, places) {
@@ -43,8 +53,8 @@ function isBefore(id, from, places) {
 }
 
 // Where a line begins: beside the control, on the side of the phone that is
-// nearer to it. `lane` keeps lines that leave together apart.
-function exitOf(from, [width, height], [cx, cy, w = 0, h = 0], lane) {
+// nearer to it.
+function exitOf(from, [width, height], [cx, cy, w = 0, h = 0]) {
   const right = cx >= 50;
   const x = from.x + (width * (right ? Math.min(cx + w / 2 + 1.5, 98) : Math.max(cx - w / 2 - 1.5, 2))) / 100;
   const y = from.y + (height * Math.min(98.5, Math.max(1.5, cy))) / 100;
@@ -54,75 +64,165 @@ function exitOf(from, [width, height], [cx, cy, w = 0, h = 0], lane) {
     (width * w) / 100,
     (height * h) / 100,
   ];
-  const beside = 22 + 13 * Math.min(lane, 5);
-  return { right, x, y, box, channel: right ? from.x + width + beside : from.x - beside };
+  return { side: right ? 1 : -1, x, y, box };
 }
 
-// The nearest place to go straight down between two heights without crossing a
-// screen.
-function clearWay(frames, [width, height], [top, bottom], near, wanted) {
-  const between = frames.filter(({ y }) => y < bottom && y + height > top);
-  const free = (x) => between.every((one) => x < one.x - 24 || x > one.x + width + 24);
-  const cost = (x) => Math.abs(x - wanted) + Math.abs(x - near) * 0.6;
-  return [near, wanted, ...between.flatMap(({ x }) => [x - 60, x + width + 60])]
-    .filter(free)
-    .reduce((best, x) => (best === undefined || cost(x) < cost(best) ? x : best), undefined);
+// Corners become arcs. A short piece gets a smaller one.
+export function rounded(points, radius = bend) {
+  const kept = points.filter(
+    ([x, y], i) => !i || Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) > 0.5,
+  );
+  const toward = ([x, y], [a, b], by) => {
+    const part = by / Math.hypot(a - x, b - y);
+    return [x + (a - x) * part, y + (b - y) * part];
+  };
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let d = 'M' + kept[0].join(' ');
+  kept.slice(1, -1).forEach((corner, i) => {
+    const [before, after] = [kept[i], kept[i + 2]];
+    const r = Math.min(radius, far(before, corner) / 2, far(corner, after) / 2);
+    d += `L${toward(corner, before, r).join(' ')}Q${corner.join(' ')} ${toward(corner, after, r).join(' ')}`;
+  });
+  return d + 'L' + kept.at(-1).join(' ');
 }
 
-export function arrowPath(from, to, size, start, lane = 0, arrival = 0, frames = []) {
+// The end of a line: where its body stops, the solid piece, and the head.
+function ending([x, y], [fromX, fromY]) {
+  const long = Math.hypot(x - fromX, y - fromY);
+  const by = Math.min(straight, Math.max(long / 2, long - bend)) / long;
+  const neck = [x + (fromX - x) * by, y + (fromY - y) * by];
+  const turn = Math.round((Math.atan2(y - fromY, x - fromX) * 180) / Math.PI);
+  return { neck, stem: `M${x} ${y}L${neck.join(' ')}`, tip: { x, y, turn } };
+}
+
+// Whether a screen goes in the way of a line down or along.
+const inTheWay = (frames, [width, height], [ax, ay], [bx, by]) => {
+  const [wide, tall] = ax === bx ? [8, 0] : [0, 8];
+  const [left, right] = [Math.min(ax, bx) - wide, Math.max(ax, bx) + wide];
+  const [top, foot] = [Math.min(ay, by) - tall, Math.max(ay, by) + tall];
+  let n = 0;
+  for (const { x, y } of frames) if (x < right && x + width > left && y < foot && y + height > top) n++;
+  return n;
+};
+
+// The way of one line. `rails` are its parts along a row of screens, which can still
+// move up to make room for each other, and `tag` is where its name stands: above a
+// row, on the line.
+export function planLine(from, to, size, { start, at = 0, arrival = 0, frames = [from, to], front } = {}) {
   const [width, height] = size;
-  const exit = start && exitOf(from, size, start, lane);
-  const round = 15;
-  const side = exit?.right ? 1 : -1;
-  const below = from.y + height + 30;
-  const out = (y) =>
-    `M${exit.x} ${exit.y}H${exit.channel - side * round}Q${exit.channel} ${exit.y} ${exit.channel} ${exit.y + round * Math.sign(y - exit.y || 1)}V${y}`;
-  const drop = (a, b) => {
-    const bend = (b[1] - a[1]) * 0.5;
-    return [a, [a[0], a[1] + bend], [b[0], b[1] - bend], b];
-  };
-  const say = ([, b, c, d]) => `C${b.join(' ')} ${c.join(' ')} ${d.join(' ')}`;
-  const base = { start: exit ? [exit.x, exit.y] : undefined, box: exit?.box };
-  const end = [to.x + width / 2 + arrival, to.y - 8];
+  const middle = from.x + width / 2;
+  const foot = from.y + height;
+  const up = to.y + height <= from.y;
+  // Without a tree the screens stand close, with titles above them. Lines then keep
+  // just below the names, and go into the side.
+  const inSide = up || !!to.close;
+  const next = Math.min(...frames.map(({ y }) => y).filter((y) => y >= foot));
+  const under = from.close ? foot + below : (next < Infinity ? next : foot + 170) - above;
+  const over = from.y - above;
 
-  if (to.y >= from.y + height) {
-    const first = exit ? [exit.channel, below] : [from.x + width / 2, from.y + height + 8];
-    let d = exit ? out(below) : `M${first.join(' ')}`;
-    let last = drop(first, end);
-    // Past other rows of screens, it goes down the gap beside the last one.
-    if (to.y - (from.y + height) > height) {
-      const [high, low] = [below + 215, to.y - 215];
-      const x = clearWay(frames, size, [high, low], first[0], end[0]) ?? first[0];
-      d += say(drop(first, [x, high])) + `V${low}`;
-      last = drop([x, low], end);
-    }
-    return { ...base, start: base.start || first, d: d + say(last), middle: curveAt(last, 0.7) };
+  const exit = start && exitOf(from, size, start);
+  let points, x;
+  // Straight down it goes behind the name of the screen. One that lies on top cannot.
+  if (exit || front || inSide || to.y < foot) {
+    const side = exit?.side ?? (to.x + width / 2 >= middle ? 1 : -1);
+    const y = exit?.y ?? from.y + height * 0.62;
+    const edge = side > 0 ? from.x + width : from.x;
+    x = edge + side * lanes[Math.min(at, from.close ? 2 : lanes.length - 1)];
+    points = [[exit?.x ?? edge, y]];
+    points.edge = edge;
+  } else {
+    x = middle;
+    points = [[middle, foot]];
   }
-  // Back up, or to a screen in the same row: into the side of the other screen.
-  const onRight = to.x + width / 2 > from.x + width / 2;
-  const enter = [onRight ? to.x - 12 : to.x + width + 12, to.y + height * 0.5 + arrival];
-  // First up the gap beside the phone, so that it does not cross it.
-  const up = exit && to.y + height < from.y;
-  const first = up
-    ? [exit.channel, from.y - 40]
-    : exit
-      ? [exit.channel, exit.y]
-      : [onRight ? from.x + width + 8 : from.x - 8, from.y + height * 0.5];
-  const bend = Math.max(90, Math.abs(enter[0] - first[0]) * 0.4);
-  const turn = [
-    first,
-    up ? [first[0], first[1] - 160] : [first[0] + (exit ? side : onRight ? 1 : -1) * bend, first[1]],
-    [enter[0] + (onRight ? -bend : bend), enter[1]],
-    enter,
-  ];
-  const lead = up ? out(first[1]) : exit ? `M${exit.x} ${exit.y}H${exit.channel}` : `M${first.join(' ')}`;
-  return {
-    ...base,
-    start: base.start || first,
-    d: lead + say(turn),
-    middle: curveAt(turn, 0.6),
-    aside: true,
+  const y = points[0][1];
+
+  // Into the top of the other screen, or into the side that is nearer.
+  let end, goal;
+  if (inSide) {
+    const right = Math.abs(x - to.x - width) <= Math.abs(x - to.x);
+    end = [right ? to.x + width : to.x, to.y + height / 2 + arrival];
+    goal = [end[0] + (right ? 1 : -1) * beside, end[1]];
+    // Straight up the same gap needs no turn.
+    if (Math.abs(goal[0] - x) < 40) x = goal[0];
+  } else goal = end = [to.x + width / 2 + arrival, to.y];
+
+  let best;
+  const offer = (...way) => {
+    const all = [[x, y], ...way, goal];
+    let cost = 0;
+    for (let i = 1; i < all.length; i++) {
+      const [a, b] = [all[i - 1], all[i]];
+      cost += Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + 60;
+      cost += 1e5 * inTheWay(frames, size, a, b);
+    }
+    if (!best || cost < best.cost) best = { cost, way: all };
   };
+  const near = from.close ? [under] : [over, under];
+  const last = to.close ? [...near, to.y + height + below] : inSide ? near : [to.y - above];
+  if (x === goal[0]) offer();
+  for (const rail of last) offer([x, rail], [goal[0], rail]);
+  // Something is between them, so it takes another gap.
+  if (best.cost >= 1e5) {
+    const gaps = new Set(frames.flatMap((one) => [one.x - beside, one.x + width + beside]));
+    for (const gap of gaps)
+      for (const one of near) for (const two of last) offer([x, one], [gap, one], [gap, two], [goal[0], two]);
+  }
+  points.push(...best.way);
+  if (inSide) points.push(end);
+  const rails = points.flatMap(([, rail], i) =>
+    i > 1 && points[i - 1][1] === rail && !(inSide && i === points.length - 1)
+      ? [{ row: rail, from: points[i - 1], to: points[i] }]
+      : [],
+  );
+  const leaves = Math.sign(points[2][1] - y) || 1;
+  // Between close rows the name lies on the line. Everywhere else it stands above a row.
+  const along = to.close ? rails.at(-1) : undefined;
+  const reach = along ? along.from[0] - along.to[0] : 0;
+  const tag = to.close
+    ? [goal[0] + Math.sign(reach) * Math.min(320, Math.abs(reach) / 2), to.y + height + below]
+    : inSide
+      ? [x, leaves < 0 ? from.y : under + above]
+      : end;
+  return { points, rails, tag, along, level: !!to.close, box: exit?.box, start: points[0], leaves, inSide };
+}
+
+// The drawing of a planned line. One that lies under the phones starts at the edge.
+// It is drawn from the head back, so that the dashes of lines that come together lie
+// on each other.
+export function drawLine({ points }, hidden) {
+  const { edge } = points;
+  const { neck, stem, tip } = ending(points.at(-1), points.at(-2));
+  const first = hidden && edge !== undefined ? [edge, points[0][1]] : points[0];
+  return { d: rounded([neck, ...points.slice(1, -1).reverse(), first]), stem, tip };
+}
+
+// Rails above one row keep apart: each takes the lowest place that is free. Those of
+// lines that come together at one screen share theirs.
+export function spreadRails(plans, frames, [, height], taken = []) {
+  const rows = new Map();
+  const take = (row, a, b, room, into) => {
+    const used = rows.get(row) || [];
+    let n = 0;
+    const meets = (one) => one.a < b + 40 && one.b > a - 40 && !(into && one.into === into);
+    while (n < room && used.some((one) => one.n === n && meets(one))) n++;
+    rows.set(row, [...used, { a, b, n, into }]);
+    return n;
+  };
+  for (const { row, a, b } of taken) take(row, a, b, 0);
+  const all = plans.flatMap(({ rails, into }) =>
+    rails.map((rail, i) => ({ rail, into: i === rails.length - 1 && into })),
+  );
+  const long = ({ rail: { from, to } }) => Math.abs(from[0] - to[0]);
+  for (const { rail, into } of all.sort((a, b) => long(a) - long(b))) {
+    const top = rail.row + above;
+    const feet = Math.max(-Infinity, ...frames.map(({ y }) => y + height).filter((y) => y <= top));
+    // The names under the row before need some room.
+    const room = Math.max(0, Math.min(5, Math.floor((top - feet - above - 100) / between)));
+    const [a, b] = [rail.from[0], rail.to[0]].sort((one, two) => one - two);
+    const y = rail.row - between * take(rail.row, a, b, room, into);
+    rail.from[1] = rail.to[1] = y;
+  }
+  for (const { along, tag } of plans) if (along) tag[1] = along.to[1];
 }
 
 // Several ways on from a screen share one line, as in a family tree: down from the
@@ -132,31 +232,67 @@ export function arrowPath(from, to, size, start, lane = 0, arrival = 0, frames =
 export function sharedLine(from, tos, [width, height], left, apart = 0) {
   const middle = from.x + width / 2;
   const foot = from.y + height;
-  const top = foot + 215;
+  const isNear = (y) => y < from.y + height * 2;
   const rows = new Map();
-  for (const to of tos) rows.set(to.y, [...(rows.get(to.y) || []), to.x + width / 2]);
-  const parts = [{ d: `M${middle} ${foot + 8}V${top}`, n: tos.length, first: true }];
+  for (const to of tos) rows.set(to.y, [...(rows.get(to.y) || []), { x: to.x + width / 2, id: to.row?.id }]);
+  const sorted = [...rows].sort(([a], [b]) => a - b);
+  const near = sorted.filter(([y]) => isNear(y));
+  const far = sorted.filter(([y]) => !isNear(y));
+  const top = (near.length ? near[0][0] : foot + 310) - above;
   const counts = [];
-  const far = [...rows].filter(([y]) => y >= from.y + height * 2).sort(([a], [b]) => a - b);
-  let below = far.reduce((sum, [, xs]) => sum + xs.length, 0);
-  let at = top - apart;
-  if (far.length) parts.push({ d: `M${middle} ${at}H${left}`, n: below });
-  for (const [y, xs] of [...rows].sort(([a], [b]) => a - b)) {
-    const near = y < from.y + height * 2;
-    const rail = near ? top : y - 60;
-    const start = near ? middle : left;
-    if (!near) {
-      parts.push({ d: `M${left} ${at}V${rail}`, n: below });
-      at = rail;
-      below -= xs.length;
-      counts.push({ x: left, y: rail, n: xs.length });
+  const isBelow = near.some(([, list]) => list.some(({ x }) => Math.abs(x - middle) < 1));
+  const at = top - apart;
+  const parts = [
+    {
+      d: `M${middle} ${foot}V${isBelow ? top : (near.length ? top : at) - bend}`,
+      n: tos.length,
+      first: true,
+    },
+  ];
+  let below = far.reduce((sum, [, list]) => sum + list.length, 0);
+  let fromY;
+  for (const [y, list] of sorted) {
+    const next = isNear(y);
+    const rail = y - above;
+    const start = next ? middle : left;
+    if (!next) {
+      const lead = fromY
+        ? [[left, fromY]]
+        : [
+            [middle, at - bend],
+            [middle, at],
+            [left, at],
+          ];
+      fromY = rail - bend;
+      parts.push({ d: rounded([...lead, [left, fromY]]), n: below });
+      below -= list.length;
+      counts.push({ x: left, y: rail, n: list.length });
     }
-    // Along the row it gets thinner after each screen.
+    // Along the row it gets thinner after each screen, and each way leaves in an arc.
     for (const side of [-1, 1]) {
-      const on = xs.filter((x) => (x - start) * side > 0).sort((a, b) => (a - b) * side);
-      on.forEach((x, i) => parts.push({ d: `M${i ? on[i - 1] : start} ${rail}H${x}`, n: on.length - i }));
+      const on = list.filter(({ x }) => (x - start) * side >= 1).sort((a, b) => (a.x - b.x) * side);
+      on.forEach(({ x }, i) => {
+        const end = i === on.length - 1 ? x - side * bend : x;
+        const way = i
+          ? [[on[i - 1].x, rail]]
+          : [
+              [start, rail - bend],
+              [start, rail],
+            ];
+        parts.push({ d: rounded([...way, [end, rail]]), n: on.length - i });
+      });
     }
-    for (const x of xs) parts.push({ d: `M${x} ${rail}V${y - 8}`, n: 1, last: true });
+    for (const { x, id } of list) {
+      const side = Math.abs(x - start) < 1 ? 0 : Math.sign(x - start);
+      const { neck, stem, tip } = ending([x, y], [x, rail]);
+      const way = side
+        ? [
+            [x - side * bend, rail],
+            [x, rail],
+          ]
+        : [[x, rail - 1]];
+      parts.push({ d: rounded([...way, neck]), n: 1, last: true, stem, tip, id });
+    }
   }
   return { parts, counts };
 }
@@ -164,40 +300,70 @@ export function sharedLine(from, tos, [width, height], left, apart = 0) {
 export const thickness = (n) => Math.min(4, 1 + 0.6 * Math.log2(n));
 
 export function createArrows(sheet, { startsOf }) {
+  const make = (name, attributes) => {
+    const el = document.createElementNS(svg, name);
+    for (const [key, value] of Object.entries(attributes)) if (value) el.setAttribute(key, value);
+    return el;
+  };
   const layer = (name) => {
-    const el = document.createElementNS(svg, 'svg');
-    el.setAttribute('class', 'arrows ' + name);
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<defs><marker id="arrow-${name}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1.5 9 5 1 8.5"/></marker>${name === 'under' ? '<marker id="arrow-back" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="30" markerHeight="30" orient="auto-start-reverse"><path d="M1 1.5 9 5 1 8.5"/></marker>' : ''}</defs><g></g>`;
+    const el = make('svg', { class: 'arrows ' + name, 'aria-hidden': 'true' });
+    el.append(make('g', {}));
     return el;
   };
   const [under, over] = [layer('under'), layer('over')];
   const labels = document.createElement('div');
   labels.className = 'arrow-labels';
-  const line = ({ link, on, start, lane, arrival }, name, places, size) => {
-    const path = arrowPath(places.get(link.from), places.get(link.to), size, start, lane, arrival, [
-      ...places.values(),
-    ]);
+  // Every line ends in the same way: a solid piece, a head that keeps its size on
+  // the screen, and a small gap to the phone. The style has their sizes.
+  const headOf = ({ stem, tip: { x, y, turn } }) => {
+    const tip = make('path', { class: 'tip', d: 'M0 0L-9-4.5Q-7 0-9 4.5Z' });
+    tip.style.cssText = `--x:${x}px;--y:${y}px;--turn:${turn}deg`;
+    return [make('path', { class: 'stem', d: stem }), tip];
+  };
+  const line = ({ link, on, plan }, name, places, current) => {
+    const isOver = name === 'over';
+    const { d, stem, tip } = drawLine(plan, !isOver);
     const back = isBefore(link.to, link.from, places);
-    const el = document.createElementNS(svg, 'g');
-    el.setAttribute(
-      'class',
-      [link.drawn && 'drawn', link.note && 'note', back && 'back', typeof on === 'string' && on]
+    const look = {
+      class: [
+        link.drawn && 'drawn',
+        link.note && 'note',
+        back && 'return',
+        link.to === current?.id && 'here',
+        typeof on === 'string' && on,
+      ]
         .filter(Boolean)
         .join(' '),
-    );
-    const curve = document.createElementNS(svg, 'path');
-    curve.setAttribute('d', path.d);
-    curve.setAttribute('marker-end', `url(#arrow-${name})`);
-    el.append(curve);
-    if (start) {
-      const dot = document.createElementNS(svg, 'circle');
-      dot.setAttribute('cx', path.start[0]);
-      dot.setAttribute('cy', path.start[1]);
-      el.append(dot);
-    }
-    return { el, path, link };
+      'data-way': link.from + ' ' + link.to,
+    };
+    const [el, head] = [make('g', look), make('g', look)];
+    el.append(make('path', { d }));
+    head.append(...headOf({ stem, tip }));
+    if (isOver && plan.box !== undefined) el.append(make('circle', { cx: plan.start[0], cy: plan.start[1] }));
+    // What a line crosses is cut, so that you can tell the two apart.
+    const [around, before] = isOver
+      ? [
+          make('path', { class: 'around', d }),
+          make('path', { class: 'around ahead ' + (link.to === current?.id ? 'here' : ''), d: stem }),
+        ]
+      : [];
+    return { el, head, around, before, link };
   };
+  // Lines that come together do not cut each other. Heads lie on top.
+  const stack = (lines) => {
+    const bundles = [...Map.groupBy(lines, ({ into }) => into).values()];
+    const parts = (...names) =>
+      bundles.flatMap((bundle) => names.flatMap((name) => bundle.map((one) => one[name])));
+    return [...parts('around', 'el'), ...parts('before', 'head')].filter(Boolean);
+  };
+  // Resting on a name shows which line it belongs to.
+  const light = (event) => {
+    const ways = event.target.closest?.('.arrow-label')?.dataset.ways?.split(',') || [];
+    for (const el of [...under.querySelectorAll('[data-way]'), ...over.querySelectorAll('[data-way]')])
+      el.classList.toggle('lit', ways.includes(el.dataset.way));
+  };
+  for (const type of ['pointerover', 'pointerleave', 'focusin', 'focusout'])
+    labels.addEventListener(type, light);
   // Under the screen that you look at: its name, and how many ways go on and come in.
   function signOf({ row, x, y }, [width, height], out, into) {
     const sign = document.createElement('div');
@@ -319,45 +485,80 @@ export function createArrows(sheet, { startsOf }) {
           Math.min(...tree.map(({ x }) => x)) - 45 - (wraps ? 34 * Math.max(0, wrapping - 1 - lane) : 0);
         const apart = wraps && lane ? 34 : 0;
         if (wraps) lane++;
-        const ids = new Set(items.map(({ link }) => link.to));
-        const back = mine ? into.some(({ from }) => ids.has(from)) : false;
-        shared.push({ items, ...sharedLine(start, tos, size, left, apart), mine, back });
+        const rails = [...new Set(tos.map(({ y }) => y))].map((y) => {
+          const row = tos.filter((to) => to.y === y).map(({ x }) => x + size[0] / 2);
+          const from = y < start.y + size[1] * 2 ? start.x + size[0] / 2 : left;
+          return { row: y - above, a: Math.min(from, ...row), b: Math.max(from, ...row) };
+        });
+        shared.push({ items, ...sharedLine(start, tos, size, left, apart), mine, rails });
         for (const item of items) base.splice(base.indexOf(item), 1);
       }
-      // Lines that leave one side of a screen: the highest takes the outer lane,
-      // so that none crosses another. Lines into one screen spread along its top.
       const all = [...base, ...front];
+      const frames = [...places.values()];
+      const onTop = new Set(front);
+      const joined = new Set(shared.flatMap(({ items }) => items.map(({ link }) => link.to)));
+      // Lines that come to one place at a screen join there and have one head. Yours
+      // have another colour, so they come in beside the others.
+      const kinds = new Map();
+      for (const item of all) {
+        const { from, to, drawn } = item.link;
+        item.start = startsOf(places.get(from).row)?.[to];
+        item.plan = planLine(places.get(from), places.get(to), size, {
+          ...item,
+          frames,
+          front: onTop.has(item),
+        });
+        item.place = item.plan.inSide ? to + ' ' + item.plan.points.at(-1)[0] : to;
+        item.into = item.place + (drawn ? ' yours' : '');
+        const seen = kinds.get(item.place) || new Set(!item.plan.inSide && joined.has(to) ? [false] : []);
+        kinds.set(item.place, seen.add(!!drawn));
+      }
+      for (const item of all) if (item.link.drawn && kinds.get(item.place).size > 1) item.arrival = 80;
+      // Lines that leave one side of a screen take a lane each, unless one goes up
+      // and the other down. Of those that go down, the lowest has the inner lane.
       const sides = new Map();
       for (const item of all) {
-        const { row } = places.get(item.link.from);
-        item.start = startsOf(row)?.[item.link.to];
-        if (!item.start) continue;
-        const key = row.id + (item.start[0] >= 50);
-        sides.set(key, [...(sides.get(key) || []), item]);
+        const { points, leaves, start } = item.plan;
+        if (points.edge === undefined) continue;
+        const key = item.link.from + points.edge;
+        sides.set(key, [...(sides.get(key) || []), { item, leaves, y: start[1] }]);
       }
-      for (const items of sides.values())
-        items.sort((a, b) => b.start[1] - a.start[1]).forEach((item, i) => (item.lane = i));
-      const ends = new Map();
-      for (const item of all) ends.set(item.link.to, [...(ends.get(item.link.to) || []), item]);
-      for (const items of ends.values()) {
-        const step = Math.min(70, (size[0] * 0.7) / Math.max(1, items.length - 1));
-        items
-          .sort((a, b) => places.get(a.link.from).x - places.get(b.link.from).x)
-          .forEach((item, i) => (item.arrival = (i - (items.length - 1) / 2) * step));
+      for (const items of sides.values()) {
+        const used = [];
+        for (const one of items.sort((a, b) => a.leaves - b.leaves || (b.y - a.y) * a.leaves)) {
+          const meets = (other) => other.leaves === one.leaves || (one.y - other.y) * other.leaves > -30;
+          one.item.at = 0;
+          while (used.some((other) => other.item.at === one.item.at && meets(other))) one.item.at++;
+          used.push(one);
+        }
       }
-      const make = (list, name) => list.map((item) => ({ ...line(item, name, places, size), ...item }));
-      const [below, above] = [make(base, 'under'), make(front, 'over')];
-      const tracks = shared.map(({ parts, mine, back }) => {
-        const el = document.createElementNS(svg, 'g');
-        el.setAttribute('class', mine ? 'shared mine' : 'shared');
-        for (const { d, n, first, last } of parts) {
-          const path = document.createElementNS(svg, 'path');
-          path.setAttribute('d', d);
+      for (const item of all)
+        item.plan = planLine(places.get(item.link.from), places.get(item.link.to), size, {
+          ...item,
+          frames,
+          front: onTop.has(item),
+        });
+      spreadRails(
+        all.map(({ plan, into }) => ({ ...plan, into })),
+        frames,
+        size,
+        shared.flatMap(({ rails }) => rails),
+      );
+      const drawAll = (list, name) => list.map((item) => ({ ...line(item, name, places, current), ...item }));
+      const [below, upper] = [drawAll(base, 'under'), drawAll(front, 'over')];
+      const tracks = shared.map(({ parts, mine, items }) => {
+        const el = make('g', { class: mine ? 'shared mine' : 'shared' });
+        const { from } = items[0].link;
+        for (const { d, n, last, stem, tip, id } of parts) {
+          const path = make('path', { d });
           path.style.setProperty('--thick', thickness(n));
-          if (last) path.setAttribute('marker-end', 'url(#arrow-under)');
-          // Some of these screens lead back, so the line has a point at both ends.
-          if (first && back) path.setAttribute('marker-start', 'url(#arrow-back)');
-          el.append(path);
+          if (!last) {
+            el.append(path);
+            continue;
+          }
+          const branch = make('g', { 'data-way': from + ' ' + id, class: id === current?.id && 'here' });
+          branch.append(path, ...headOf({ stem, tip }));
+          el.append(branch);
         }
         return el;
       });
@@ -372,55 +573,83 @@ export function createArrows(sheet, { startsOf }) {
           el.style.cssText = `left:${x}px;top:${y}px`;
           return el;
         });
-      under.querySelector('g').replaceChildren(...tracks, ...below.map(({ el }) => el));
-      over.querySelector('g').replaceChildren(...above.map(({ el }) => el));
+      under.querySelector('g').replaceChildren(...tracks, ...stack(below));
+      over.querySelector('g').replaceChildren(...stack(upper));
       // The controls of a busy screen are marked too, without their lines.
       const marked = quiet.flatMap((link) => {
         const from = places.get(link.from);
         const start = startsOf(from.row)?.[link.to];
-        return start ? [{ link, path: exitOf(from, size, start, 0) }] : [];
+        return start ? [{ link, plan: exitOf(from, size, start) }] : [];
       });
-      const spots = [...above, ...marked].flatMap(({ path, link }) => {
-        if (!path.box) return [];
+      const spots = [...upper, ...marked].flatMap(({ plan, link }) => {
+        if (!plan.box) return [];
         const spot = document.createElement('i');
         spot.className = 'spot';
         if (link.drawn) spot.dataset.drawn = '';
-        const [x, y, w, h] = path.box;
+        const [x, y, w, h] = plan.box;
         spot.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
         return [spot];
       });
-      const rank = new Map();
       const about = !way && places.get(current?.id);
-      // On a joined line, each name is where its branch leaves.
+      // Every name stands above a row of screens, on its line and clear of the phones.
       const branches = shared.flatMap(({ items, mine }) =>
         items.map((item) => {
           const { x, y } = places.get(item.link.to);
-          return { ...item, on: mine, joined: true, path: { middle: [x + size[0] / 2, y - 57] } };
+          return { ...item, on: mine, joined: true, plan: { tag: [x + size[0] / 2, y] } };
         }),
       );
+      // Lines that come together have one name with the number of the others.
+      const alone = [...(upper.length > few * 2 ? [] : upper), ...below.filter(({ on }) => !on)];
+      const heads = new Map();
+      for (const item of alone) {
+        const key = item.plan.tag.join(' ') + item.into;
+        const first = heads.get(key);
+        if (!first) heads.set(key, { ...item, all: [item.link] });
+        else if (first.on || !item.on) first.all.push(item.link);
+      }
+      const named = [...branches, ...heads.values()].map(({ link, plan, on, more, joined, all = [link] }) => {
+        const said = [...new Set(all.map(({ label }) => label))];
+        const others = said.length - 1 + more;
+        const button = document.createElement('button');
+        button.className = 'arrow-label';
+        button.textContent = link.label.replace(/^Tap “(.*)”$/, '$1') + (others ? ` +${others}` : '');
+        button.title = said.join(', ') + (more ? ` and ${more} more` : '');
+        button.dataset.to = link.to;
+        button.dataset.from = link.from;
+        button.dataset.ways = all.map(({ from, to }) => from + ' ' + to).join(',');
+        if (link.drawn) button.dataset.drawn = '';
+        if (on) button.dataset.on = '';
+        if (joined) button.dataset.joined = '';
+        if (plan.level) button.dataset.level = '';
+        const [x, y] = plan.tag;
+        // The sign of the open screen needs this room when the map is small. The name
+        // then goes beside it, on the side that the line comes from.
+        const off = about ? x - about.x - size[0] / 2 : 0;
+        if (about && y > about.y && y - about.y - size[1] < 330 && Math.abs(off) < 330) {
+          const middle = Math.abs(off) < 90;
+          const left = middle ? plan.points?.at(-3)?.[0] < x : off < 0;
+          button.dataset.close = left ? 'left' : 'right';
+          if (!middle) button.dataset.beside = '';
+        }
+        if (link.to === current?.id && !plan.inSide) button.dataset.here = '';
+        button.style.cssText = `left:${x}px;top:${y}px`;
+        return { button, x, y, joined, wide: Math.min(470, (button.textContent.length * 6.5 + 18) / 0.3) };
+      });
+      // Names that would touch go one above the other.
+      const stood = [];
+      for (const one of named.filter(({ joined }) => !joined)) {
+        one.n = 0;
+        const touches = (other) =>
+          other.y === one.y && other.n === one.n && Math.abs(other.x - one.x) < (other.wide + one.wide) / 2;
+        while (stood.some(touches)) one.n++;
+        one.button.style.setProperty('--n', one.n);
+        stood.push(one);
+      }
       labels.replaceChildren(
         ...spots,
         ...counts,
         ...(about && (out.length || into.length) ? [signOf(about, size, out, into)] : []),
-        ...[...branches, ...below.filter(({ on }) => !on), ...(above.length > few * 2 ? [] : above)].map(
-          ({ link, path, on, more, joined }) => {
-            const button = document.createElement('button');
-            button.className = 'arrow-label';
-            button.textContent = link.label.replace(/^Tap “(.*)”$/, '$1') + (more ? ` +${more}` : '');
-            button.title = link.label + (more ? ` and ${more} more` : '');
-            button.dataset.to = link.to;
-            button.dataset.from = link.from;
-            if (link.drawn) button.dataset.drawn = '';
-            if (on) button.dataset.on = '';
-            if (joined) button.dataset.joined = '';
-            // Names of lines into one screen go one above the other.
-            const n = rank.get(link.to) || 0;
-            rank.set(link.to, n + 1);
-            const [x, y] = path.middle;
-            button.style.cssText = `left:${x}px;top:${y}px;--n:${n}`;
-            return button;
-          },
-        ),
+        ...named.map(({ button }) => button),
       );
       sheet.prepend(under);
       sheet.append(over, labels);
