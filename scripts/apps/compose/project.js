@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { watchTree } from '../hot/tree.js';
 
 const mainFolders = ['mobile-apps/android/app/src/main', 'app/src/main', 'src/main'];
 const ignored = new Set(['build', 'out', 'node_modules', 'generated', 'dist', 'assets', 'vendor']);
@@ -30,10 +31,15 @@ export function composeProject(input) {
   }
   // Accumulate rapid or atomic writes between reads. A file can disappear
   // while the editor replaces it, in which case the viewer keeps its screen.
-  const watcher = watch(root, { recursive: !single, persistent: false }, (_, path) => {
+  const saved = (path) => {
     if (!path || (single ? path === basename(dir) : inside(path))) changed();
-  });
-  watcher.on('error', changed);
+  };
+  let unwatch;
+  if (single) {
+    const watcher = watch(root, { persistent: false }, (_, path) => saved(path));
+    watcher.on('error', changed);
+    unwatch = () => watcher.close();
+  } else unwatch = watchTree(root, saved, { persistent: false, ignored });
   function read() {
     const files = Object.create(null);
     let bytes = 0;
@@ -69,7 +75,7 @@ export function composeProject(input) {
   console.log('Compose reading', single ? dir : root);
   return {
     close() {
-      watcher.close();
+      unwatch();
       clearTimeout(timer);
       for (const answer of waiting) answer();
     },

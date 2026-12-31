@@ -2,12 +2,13 @@
 // local checkout selected on the command line can supply a Gradle wrapper.
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, existsSync, watch } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { checkout } from '../checkout.js';
 import { selectedApk } from '../wasmdroid/serve.js';
+import { watchTree } from './tree.js';
 
 // The standard mobile checkout can be sparse, with only Swift and React.
 // Never fetch, reset or check out files in a developer's working tree.
@@ -69,7 +70,7 @@ export function watchAndroid(project, jobs, delay = 350) {
       timer = setTimeout(build, delay);
     }
   }
-  const watcher = watch(source, { recursive: true }, (_, name) => {
+  const unwatch = watchTree(source, (name) => {
     if (!name || !/^(main|debug)\//.test(name) || /(^|\/)\.|(~|\.tmp|\.swp)$/.test(name)) return;
     changed('app/src/' + name);
   });
@@ -78,7 +79,7 @@ export function watchAndroid(project, jobs, delay = 350) {
   return () => {
     closed = true;
     clearTimeout(timer);
-    watcher.close();
+    unwatch();
   };
 }
 
