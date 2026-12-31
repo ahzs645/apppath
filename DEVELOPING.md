@@ -40,6 +40,7 @@ After a change, build only what it touches:
 | `scripts/apps/compare`                    | Two versions of TCGer side by side                                   | [Compare](scripts/apps/COMPARE.md)                                                                   |
 | `scripts/apps/history`                    | Keeps what each screen looked like in each version                   | [History](scripts/apps/BOARD.md#history)                                                             |
 | `scripts/apps/workspace`, `hot`           | `apppath open`, the workspace and hot reload                         | [Local use](scripts/apps/LOCAL.md), [hot reload](scripts/apps/HOT-RELOAD.md)                         |
+| `workspaces`                              | What was made with AppPath for TCGer and PGMaps                      | [Workspaces](workspaces/README.md)                                                                   |
 | `scripts/apps/agent`                      | The tools for coding agents                                          | [Agent](scripts/apps/AGENT.md)                                                                       |
 | `scripts/apps/atlas`                      | The crawler and the app map                                          | [App map](scripts/apps/ATLAS.md)                                                                     |
 | `scripts/apps/pgmaps`, `controls`, `skia` | PGMaps' maps, its iOS controls and the canvas renderer               | [Maps](scripts/apps/MAPLIBRE.md), [motion](scripts/apps/MOTION.md), [canvas](scripts/apps/CANVAS.md) |
@@ -65,7 +66,7 @@ The viewer is plain JavaScript modules without a build step. A new file must be 
 | Map                   | `npm run test:board`. Add names to run a part, such as `-- links notes`                                                                                                    |
 | Runs, agent tools     | `npm run test:runs`, `npm run test:agent`, `npm run test:agent-tab`                                                                                                        |
 | Comparison            | `npm run test:compare`                                                                                                                                                     |
-| Hot reload, workspace | `npm run test:hot`, `npm run test:workspace`                                                                                                                               |
+| Hot reload, workspace | `npm run test:hot`, `npm run test:workspace`, `npm run test:export`                                                                                                        |
 | PGMaps, controls      | The browser tests in the [motion guide](scripts/apps/MOTION.md#checks), `npm run test:pgmaps`, `npm run test:controls`, `npm run test:maplibre`, `npm run test:navigation` |
 | TCGer                 | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android`                                                                       |
 

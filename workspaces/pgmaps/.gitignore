@@ -1,0 +1,9 @@
+# Only for this computer, or private.
+local.json
+server.json
+agent/
+runs/
+*.new
+# Versions hold source of the app.
+versions.json
+versions/

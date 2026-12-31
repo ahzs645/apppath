@@ -270,3 +270,70 @@ test('a change that no longer fits leaves the file, except for the launch hook',
   await assert.rejects(loadOrLeave(fails('Check PGMaps launch hook'), args, unfitted), /launch hook/);
   await assert.rejects(loadOrLeave(fails('Something else'), args, unfitted), /Something else/);
 });
+
+const flowText = (name, tap) => `=== Flow: ${name}\n=== Start: uikit-home\nHome -> Next: tap "${tap}"\n`;
+test('adds what is in a file and changes nothing that is there', (t) => {
+  const at = temporary(t);
+  const commit = 'a'.repeat(40);
+  const theirs = createWorkspace({
+    name: 'Theirs',
+    app: 'tcger',
+    source: { repo: 'ahzs645/TCGer', branch: 'idea', commit },
+    home: join(at, 'a'),
+  });
+  theirs.keep('notes', note('New'));
+  theirs.keep('flows', JSON.stringify([{ name: 'Search', text: flowText('Search', 'Search Cards') }]));
+  // An agent wrote this one to a file, with a link after it.
+  writeFileSync(
+    join(theirs.place('flows'), 'agent.txt'),
+    flowText('Open', 'Settings') + '=== Links\nuikit-home -> uikit-search: note "Here"\n',
+  );
+  const bytes = theirs.pack();
+
+  const own = flowText('Search', 'Something else');
+  const mine = createWorkspace({
+    name: 'Mine',
+    app: 'tcger',
+    source: { repo: 'ahzs645/TCGer', branch: 'main', commit: 'b'.repeat(40) },
+    home: join(at, 'b'),
+  });
+  mine.keep('flows', JSON.stringify([{ name: 'Search', text: own }]));
+  const { results } = mine.add(bytes);
+  assert.deepEqual(
+    Object.entries(results).map(([name, { added }]) => [name, added]),
+    [
+      ['notes', 1],
+      ['links', 1],
+      ['flows', 2],
+      ['versions', 0],
+    ],
+  );
+  const flows = JSON.parse(mine.list('flows'));
+  assert.deepEqual(
+    flows.map(({ name }) => name),
+    ['Search', 'Search 2', 'Open'],
+  );
+  assert.equal(flows[0].text, own);
+  // The note keeps the commit that it was made at.
+  assert.equal(mine.stampFor('notes', JSON.stringify(JSON.parse(mine.list('notes'))[0])).commit, commit);
+  const again = mine.add(bytes).results;
+  assert(Object.values(again).every(({ added }) => added === 0));
+
+  const maps = createWorkspace({ name: 'Maps', app: 'pgmaps', home: join(at, 'c') });
+  assert.throws(() => maps.add(bytes), /for another app/);
+});
+
+test('has a workspace for TCGer and one for PGMaps, with nothing private in them', () => {
+  const root = join(import.meta.dirname, '../workspaces');
+  for (const app of ['tcger', 'pgmaps']) {
+    const folder = join(root, app);
+    assert.equal(workspaceAt(folder).about.app, app);
+    const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', folder], {
+      encoding: 'utf8',
+    });
+    // Versions hold the app's source, and runs its pictures and requests.
+    assert.doesNotMatch(files, /local\.json|server\.json|versions|runs\/|agent\//);
+    // It goes to somebody else like any other one.
+    assert(workspaceAt(folder).pack().length > 100);
+  }
+});

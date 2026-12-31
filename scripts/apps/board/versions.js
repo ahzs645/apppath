@@ -160,15 +160,17 @@ export function savedVersions(storage = globalThis.localStorage) {
 const save = (list) => localStorage.setItem(store, JSON.stringify(list));
 
 const keyOf = ({ screen, name }) => screen.replace(/^instant-/, '') + '-' + hash(name).slice(0, 5);
+export const versionOf = ({ name, screen, files }) => ({
+  name,
+  screen,
+  files,
+  key: keyOf({ screen, name }),
+  stamp: hash(JSON.stringify(files)),
+});
 // `file` names where a version came from, if that is a file on this computer.
 export function addVersions(text, fallback, file) {
   const { versions, problems } = readVersions(text, fallback);
-  const made = versions.map((version) => ({
-    ...version,
-    key: keyOf(version),
-    stamp: hash(JSON.stringify(version.files)),
-    ...(file && { file }),
-  }));
+  const made = versions.map((version) => ({ ...versionOf(version), ...(file && { file }) }));
   const keys = new Set(made.map(({ key }) => key));
   const list = [
     ...savedVersions().filter((old) => !keys.has(old.key) && !(file && old.file === file)),

@@ -67,6 +67,21 @@
       if (name && this === localStorage) keep(name, String(value));
     };
 
+  // Adds a file to the workspace. The server answers with the lists as they are now.
+  space.add = async (bytes) => {
+    const response = await fetch('/lab/workspace/package', {
+      method: 'PUT',
+      headers: { 'X-AppPath-Token': token },
+      body: bytes,
+    }).catch(() => {
+      throw Error('Not added. Is the server still running?');
+    });
+    const answer = await response.json();
+    if (!response.ok) throw Error(answer.error);
+    space.counts = answer.counts;
+    return answer.results;
+  };
+
   // Which code a screen runs from.
   space.codeOf = ({ url = '' }) =>
     space.live.some((folder) => url.startsWith(folder)) ? 'Your files' : 'An older build';
@@ -192,11 +207,26 @@
       panel.replaceChildren(
         make('h2', { id: 'workspace-name' }, space.name),
         facts(),
-        make('p', {}, 'The file leaves out runs, because their pictures and requests can be private.'),
+        make(
+          'p',
+          {},
+          'An exported file leaves out runs, because their pictures and requests can be private.',
+        ),
         make(
           'footer',
           {},
-          make('a', { href: '/lab/workspace/package', download: '' }, 'Save as one file'),
+          make(
+            'button',
+            {
+              type: 'button',
+              onclick() {
+                panel.close();
+                dispatchEvent(new Event('apppath-import'));
+              },
+            },
+            'Import…',
+          ),
+          make('a', { href: '/lab/workspace/package', download: '' }, 'Export'),
           make('button', { type: 'button', onclick: () => panel.close() }, 'Done'),
         ),
       );

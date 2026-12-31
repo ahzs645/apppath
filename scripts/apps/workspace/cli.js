@@ -3,13 +3,14 @@
 //   apppath open [folder]        see the app of this checkout, live
 //   apppath mcp                  the tools for a coding agent
 //   apppath workspaces           what you have
-//   apppath save, load           a workspace as one file
+//   apppath export, import       a workspace as one file
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { sayMerge } from './merge.js';
 import { reviewSource, sayReview } from './review.js';
 import { appIn, known, missingParts, sayStamp, sourceOf } from './source.js';
 import {
@@ -36,8 +37,9 @@ const help = `AppPath on your own computer
     --port <number>           Another address. --no-browser opens no window
   apppath workspaces          List your workspaces
   apppath tie | untie         Remember the repository of a workspace, or forget it (--workspace <name>)
-  apppath save [file]         Save a workspace as one file (--runs adds the runs)
-  apppath load <file>         Add a workspace from such a file
+  apppath export [file]       Save a workspace as one file (--runs adds the runs)
+  apppath import <file>       Add a workspace from such a file
+    --into <name or folder>   Add what is in it to a workspace that you have
   apppath review [folder]     Look in Swift source for what App Review can refuse
   apppath mcp                 The tools for a coding agent, over standard input and output
 
@@ -55,6 +57,7 @@ const options = {
   port: { type: 'string' },
   'no-browser': { type: 'boolean' },
   runs: { type: 'boolean' },
+  into: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
 };
 
@@ -236,7 +239,8 @@ async function main([command, ...rest]) {
     if (found.missing.length || found.hidden.length) process.exitCode = 1;
     return;
   }
-  if (command === 'save') {
+  // They were called save and load at first.
+  if (command === 'export' || command === 'save') {
     const workspace = need(current(values));
     const file = resolve(first || fileName(workspace.about.name) + '.apppath.zip');
     if (existsSync(file)) throw Error(file + ' is already there.');
@@ -245,8 +249,15 @@ async function main([command, ...rest]) {
       `Saved ${file}` + (values.runs ? '\nIt has your runs. Look through them before you share it.' : ''),
     );
   }
-  if (command === 'load') {
-    if (!first) throw Error('Name the file: apppath load <file>');
+  if (command === 'import' || command === 'load') {
+    if (!first) throw Error('Name the file: apppath import <file>');
+    if (values.into) {
+      const workspace = findWorkspace(values.into);
+      if (workspace.running())
+        throw Error(`“${workspace.about.name}” is open. Import the file in its Settings, or stop it first.`);
+      const { results, runs } = workspace.add(readFileSync(first));
+      return console.log(`${sayMerge(results, runs)}\n  ${workspace.folder}`);
+    }
     const { about, folder } = unpack(readFileSync(first));
     return console.log(`Added “${about.name}”\n  ${folder}`);
   }

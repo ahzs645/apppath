@@ -1,6 +1,7 @@
 // Settings of AppPath itself. What belongs to one phone stays beside the phone,
 // in the panel's Device tab, and travels in the address.
 import { keys, nameOf } from './keys.js';
+import { createWorkspaceFile } from './workspace-file.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...inside) => {
@@ -15,7 +16,7 @@ export const usualChoices = { front: 'tree', 'phone-start': 'usual', follow: 'as
 
 // `kept` has the lists that this browser keeps: how many there are, and how to
 // remove them. `touches` and `frame` are switches that live elsewhere.
-export function createPreferences({ saved, touches, frame, pictures, kept, changed }) {
+export function createPreferences({ saved, touches, frame, pictures, kept, changed, move }) {
   const dialog = $('settings');
   const tabs = [...$('settings-tabs').children];
   const choice = (name) => saved(name) || usualChoices[name];
@@ -26,7 +27,10 @@ export function createPreferences({ saved, touches, frame, pictures, kept, chang
       tab.setAttribute('aria-pressed', String(chosen));
       $('settings-' + tab.value).hidden = !chosen;
     }
-    if (name === 'kept') drawKept();
+    if (name === 'kept') {
+      drawKept();
+      file.draw();
+    }
   }
   function press(id, value) {
     for (const button of $(id).children) button.setAttribute('aria-pressed', String(button.value === value));
@@ -73,7 +77,7 @@ export function createPreferences({ saved, touches, frame, pictures, kept, chang
         }
         button.onblur = null;
         await remove();
-        drawKept();
+        show('kept');
       };
       return make(
         'div',
@@ -97,6 +101,10 @@ export function createPreferences({ saved, touches, frame, pictures, kept, chang
     );
     $('kept-list').replaceChildren(...rows);
   }
+
+  const file = createWorkspaceFile({ ...move, drawKept });
+  // The workspace's own window has a button for it.
+  addEventListener('apppath-import', () => open('kept'));
 
   let group;
   for (const item of keys) {
@@ -125,12 +133,10 @@ export function createPreferences({ saved, touches, frame, pictures, kept, chang
       setTimeout(() => (button.textContent = 'Copy'), 2000);
     };
   dialog.addEventListener('click', ({ target }) => target === dialog && dialog.close());
-  return {
-    choice,
-    open(name = 'general') {
-      draw();
-      show(name);
-      if (!dialog.open) dialog.showModal();
-    },
-  };
+  function open(name = 'general') {
+    draw();
+    show(name);
+    if (!dialog.open) dialog.showModal();
+  }
+  return { choice, open };
 }

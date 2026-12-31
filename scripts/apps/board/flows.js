@@ -178,6 +178,12 @@ export const sayLink = ({ steps: all }) => {
   return { key: 'Press ' + step.key, scroll: 'Scroll', drag: 'Drag' }[step.do] || 'Tap' + more;
 };
 
+// Those that `others` does not have, word for word.
+export function without(flows, others) {
+  const known = new Set(others.map(writeFlow));
+  return flows.filter((flow) => !known.has(writeFlow(flow)));
+}
+
 // The screens of a flow as views of the list. `own` flows are in this browser.
 export function flowRows(flows, catalogue, own = false) {
   return flows.flatMap((flow) => {

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
 import { checkout } from './checkout.js';
+import { createWorkspace } from './workspace/workspace.js';
 
 const home = mkdtempSync(join(tmpdir(), 'apppath-home-'));
 const cli = join(import.meta.dirname, 'workspace/cli.js');
@@ -82,10 +83,36 @@ try {
   );
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    panel.getByText('Save as one file').click(),
+    panel.getByText('Export', { exact: true }).click(),
   ]);
   assert.equal(download.suggestedFilename(), 'TCGer.apppath.zip');
-  await panel.getByText('Done').click();
+
+  // Somebody else's file. Its note keeps the commit that it was made at.
+  const theirs = createWorkspace({
+    name: 'Theirs',
+    app: 'tcger',
+    source: { repo: 'ahzs645/TCGer', branch: 'idea', commit: 'c'.repeat(40) },
+    home: join(home, 'other'),
+  });
+  theirs.keep('notes', JSON.stringify([{ ...note, text: 'From them' }]));
+  await panel.getByText('Import…').click();
+  await page
+    .locator('#import-choose')
+    .setInputFiles({ name: 'a.zip', mimeType: 'application/zip', buffer: theirs.pack() });
+  await page.locator('#import-words', { hasText: 'It adds 1 note.' }).waitFor();
+  await page.locator('#import-add').click();
+  await page.locator('#move-said', { hasText: 'Added 1 note.' }).waitFor();
+  await until(() => /Old one[^]*From them/.test(readFileSync(notes, 'utf8')), 'the note was added');
+  await page.locator('#kept-list', { hasText: /Notes\s*2/ }).waitFor();
+  const commits = Object.values(JSON.parse(readFileSync(join(folder, 'stamps.json'), 'utf8'))).map(
+    (stamp) => stamp.commit,
+  );
+  assert.deepEqual(commits.sort(), [commit, 'c'.repeat(40)].sort());
+  assert.throws(
+    () => execFileSync(process.execPath, [cli, 'import', 'x.zip', '--into', folder], { env, stdio: 'pipe' }),
+    /is open/,
+  );
+  await page.getByRole('button', { name: 'Close settings' }).click();
 
   // Another browser has the same workspace.
   const other = await (await browser.newContext()).newPage();
@@ -150,7 +177,7 @@ try {
   assert.deepEqual(errors, []);
   assert.match(
     execFileSync(process.execPath, [cli, 'workspaces'], { env, encoding: 'utf8' }),
-    /TCGer \(open\)[^]*1 note, 1 run/,
+    /TCGer \(open\)[^]*2 notes, 1 run/,
   );
   server.kill('SIGTERM');
   await new Promise((done) => server.on('exit', done));
