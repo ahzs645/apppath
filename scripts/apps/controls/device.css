@@ -353,6 +353,8 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
  /* The buttons of a bar keep clear of the rounded ends. */
  #mobile [data-ios-toolbar=true]{padding-inline:var(--ap-side)}
  #mobile .pg-sheet [data-ios-toolbar=true]{padding-inline:0}
+ /* The side panel has already left the space beside the camera. */
+ #mobile [data-testid=map-side-panel] [data-ios-toolbar=true]{padding-inline:0}
  /* On its side the bar is 44 pt high, with each symbol beside its title. */
  .ap-tabs{bottom:20px;height:44px;padding:0;width:min(var(--ap-tab-count) * 112px + 8px,100vw - 140px)}
  .ap-tab-small{bottom:20px;width:44px;height:44px}
@@ -385,10 +387,23 @@ html[data-rail] #mobile .pg-sheet [data-ios-toolbar=true]{padding-right:0}
 html[data-borders=true] body :not(.ap-status,.ap-status *,.ap-notice *,script,style){outline:.75px solid rgb(255 0 80/.6);outline-offset:-.75px}
 /* Swift paints one canvas. Its controls are elements that nobody sees. */
 html[data-borders=true] #app > div > *{opacity:1!important;color:transparent!important;background:none!important}
-[data-ios-toolbar=true] {padding-top:calc(var(--ap-nav) + 5px)}
+[data-ios-toolbar=true] {padding-top:var(--ap-nav)}
+[data-ios-toolbar=true]:not(.pg-sheet *) > [data-ios-navigation] {margin-bottom:7px !important}
+@media (max-height:570px) and (orientation:landscape) {
+  [data-ios-toolbar=true] {padding-top:calc(var(--ap-nav) + 5px)}
+}
 .pg-sheet [data-ios-toolbar=true] {padding-top:0}
 [data-external-credits=true] [data-testid=street-credits]{display:none !important}
 [data-ios-search=true] input {outline:none}
+/* A search in use takes the place of the bar, on the bar's own light surface. */
+[data-ios-search][data-active] > [data-ios-search-field] {
+  background: #f7f7fa;
+  box-shadow: 0 0 0 .5px rgb(9 13 25 / 20%), 0 1px 5px rgb(0 0 0 / 5%);
+}
+[data-appearance=dark] [data-ios-search][data-active] > [data-ios-search-field] {
+  background: #3b3b3d;
+  box-shadow: 0 0 0 .5px rgb(255 255 255 / 22%);
+}
 [data-ios-group=true] [data-ios-row=true]:not(:last-child)::after {
   content:"";
   background:rgb(60 60 67 / 24%);
@@ -414,7 +429,7 @@ html[data-borders=true] #app > div > *{opacity:1!important;color:transparent!imp
    column count, card widths and list layout at compact or large text sizes.
    Only restore the native section metrics and BareRow listRowInsets here. */
 html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
-  --catalogue-margin: 20px;
+  --catalogue-margin: 16px;
   --catalogue-heading: #808086;
   --catalogue-detail: #848489;
 }
@@ -422,17 +437,19 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
   --catalogue-heading: #aeaeb2;
   --catalogue-detail: #aeaeb2;
 }
-@media (max-width:349px) {
-  html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
-    --catalogue-margin: 16px;
-  }
-}
 [data-ios-catalogue=true]:not(.pg-sheet *) > :is([data-ios-navigation],[data-ios-search]) {
   margin-inline: var(--catalogue-margin) !important;
+}
+[data-ios-catalogue=true][data-ios-toolbar]:not(.pg-sheet *) > [data-ios-navigation] {
+  margin-bottom: 0 !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol] {
   width: 24px !important;
   height: 24px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol=plus] {
+  width: 21px !important;
+  height: 21px !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol=ellipsis] {
   width: 22px !important;
@@ -440,7 +457,7 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-list] > :first-child {
   padding-inline: var(--catalogue-margin) !important;
-  padding-top: 1px !important;
+  padding-top: 0 !important;
 }
 /* Sheet.tsx puts FilterSearch above the Form. In the shared scroll host
    it needs to cancel the Form inset and keep its own 16pt side padding. */
@@ -461,16 +478,20 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
   outline-offset: 2px;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-section] {
-  margin-block: 17px 0 !important;
-  gap: 10px !important;
+  margin-block: 10px 0 !important;
+  gap: 0 !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) div:has(> [data-ios-section]) {
+  gap: 0 !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-heading] {
   margin: 0 20px !important;
+  padding-block: 9.167px;
   color: var(--catalogue-heading) !important;
   font-size: calc(17px * var(--ap-text, 1)) !important;
-  font-weight: 500 !important;
-  letter-spacing: -.23px !important;
-  line-height: calc(61px / 3 * var(--ap-text, 1)) !important;
+  font-weight: 600 !important;
+  letter-spacing: var(--app-text-spacing, normal) !important;
+  line-height: calc(22px * var(--ap-text, 1)) !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-group] {
   gap: 0 !important;

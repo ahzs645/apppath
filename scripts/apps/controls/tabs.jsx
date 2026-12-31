@@ -12,6 +12,11 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
   const stretch = useRef(null);
   const [width, measure] = useState(0);
   const [scrub, setScrub] = useState(null);
+  // On iOS a short tap raises the glass too. It lands about 0.3 seconds later.
+  const [lifted, lift] = useState(false);
+  const landing = useRef();
+  useLayoutEffect(() => () => clearTimeout(landing.current), []);
+  const held = !!scrub || lifted;
   useLayoutEffect(() => {
     const box = host.current;
     const observer = new ResizeObserver(() => measure(box.clientWidth));
@@ -60,7 +65,7 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
     button.setPointerCapture(e.pointerId);
     const index = Array.from(track.current.querySelectorAll('button')).indexOf(button);
     drag.current = {
-      id: e.pointerId, x: e.clientX, y: e.clientY, index,
+      id: e.pointerId, x: e.clientX, y: e.clientY, index, start: e.timeStamp,
       lastY: -e.clientX, lastTime: e.timeStamp, velocity: 0,
     };
     stretch.current ??= trackStretch(lens.current);
@@ -93,7 +98,12 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
     if (d?.id !== e.pointerId) return;
     move(e);
     cancel();
-    if (!d.moved) return;
+    if (!d.moved) {
+      lift(true);
+      clearTimeout(landing.current);
+      landing.current = setTimeout(() => lift(false), Math.max(0, 300 - (e.timeStamp - d.start)));
+      return;
+    }
     const curve = releaseCurve('lens', (d.index ?? selected) * pitch - d.offset, d.velocity);
     if (curve) lens.current.style.setProperty('--ap-release', curve);
     // Pointer capture produces a click on the original button after a drag.
@@ -116,7 +126,7 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
           aria-label="Map sections"
           data-appearance={dark ? 'dark' : 'light'}
           data-control="UITabBar"
-          data-held={!!scrub}
+          data-held={held}
           data-dragging={!!drag.current?.moved}
           onPointerDown={down}
           onPointerMove={move}
@@ -134,7 +144,7 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
           }}
         >
           <span className="pg-platter" data-ios-material="bar" data-ios-surface={tabs[selected]?.id==='explore'?'map':'bar'} data-testid="glass-tabs" aria-hidden="true" />
-          <span ref={lens} className="pg-selector" data-ios-material="lens" data-held={!!scrub} aria-hidden="true" />
+          <span ref={lens} className="pg-selector" data-ios-material="lens" data-held={held} aria-hidden="true" />
           {tabs.map((t, i) => (
             <button
               type="button"

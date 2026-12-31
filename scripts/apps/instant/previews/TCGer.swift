@@ -23,6 +23,8 @@ private struct Sample<Content: View>: View {
 
     var body: some View {
         content
+            // TCGer's root view does this. A screen opened by itself is without it.
+            .tint(store.accentColorChoice.color)
             .environmentObject(store)
             .environmentObject(dependencies)
             .environmentObject(wishlists)

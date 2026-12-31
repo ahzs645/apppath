@@ -96,5 +96,18 @@ try {
       await p.screenshot({path:output+'/failed-'+id+'.png'}).catch(()=>{});
     }
   }
+  if(!only.length){
+    // On its side the phone shows the story in a panel. It once grew without an end.
+    current='landscape';
+    await p.setViewportSize({width:874,height:402});
+    await p.goto(new URL('?page=project-nechako-learning-module',root).href,{waitUntil:'domcontentloaded',timeout:45000*scale});
+    const narrative=p.getByTestId('story-narrative');
+    await narrative.waitFor();
+    await p.waitForTimeout(1500);
+    const box=await narrative.boundingBox();
+    assert(box.height>200&&box.height<402,'landscape story height '+box.height);
+    assert(box.width>260,'landscape story width '+box.width);
+    console.log('OK landscape',Math.round(box.width),Math.round(box.height));
+  }
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

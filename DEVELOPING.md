@@ -11,7 +11,7 @@ npm ci
 git fetch origin gh-pages
 npm run setup:mobile-lab
 npm run build:mobile-lab
-python3 -m http.server 4677 -b 127.0.0.1 -d dist/pages
+npm run serve
 ```
 
 `setup:mobile-lab` fetches TCGer and PGMaps at fixed commits into `.sources/mobile`. The compiled Swift, Android and instant preview programs come from the published site, so most work needs no Swift or Kotlin. [The app guide](scripts/apps/README.md#rebuild-and-verify-on-linux) says how to rebuild them.
@@ -58,17 +58,18 @@ The viewer is plain JavaScript modules without a build step. A new file must be 
 
 `npm test` needs no browser. The others need the built site, with `CHROME_PATH` and `PAGES_URL=http://127.0.0.1:4677/`.
 
-| Changed               | Run                                                                                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anything              | `npm test`, `npm run check:site`                                                                                                                                           |
-| Viewer                | `npm run test:view-header`, `npm run test:shelf`, `npm run test:views -- uikit-home explore`                                                                               |
-| Phone tools           | `npm run test:tools`, `npm run test:devices`, `npm run test:phone-bar`, `npm run test:panel`                                                                               |
-| Map                   | `npm run test:board`. Add names to run a part, such as `-- links notes`                                                                                                    |
-| Runs, agent tools     | `npm run test:runs`, `npm run test:agent`, `npm run test:agent-tab`                                                                                                        |
-| Comparison            | `npm run test:compare`                                                                                                                                                     |
-| Hot reload, workspace | `npm run test:hot`, `npm run test:code`, `npm run test:workspace`, `npm run test:export`                                                                                   |
-| PGMaps, controls      | The browser tests in the [motion guide](scripts/apps/MOTION.md#checks), `npm run test:pgmaps`, `npm run test:controls`, `npm run test:maplibre`, `npm run test:navigation` |
-| TCGer                 | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android`                                                                       |
+| Changed                   | Run                                                                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything                  | `npm test`, `npm run check:site`                                                                                                                                           |
+| Start of a phone, `serve` | `npm run test:start`, `node --test test/serve.test.js`                                                                                                                     |
+| Viewer                    | `npm run test:view-header`, `npm run test:shelf`, `npm run test:views -- uikit-home explore`                                                                               |
+| Phone tools               | `npm run test:tools`, `npm run test:devices`, `npm run test:phone-bar`, `npm run test:panel`                                                                               |
+| Map                       | `npm run test:board`. Add names to run a part, such as `-- links notes`                                                                                                    |
+| Runs, agent tools         | `npm run test:runs`, `npm run test:agent`, `npm run test:agent-tab`                                                                                                        |
+| Comparison                | `npm run test:compare`                                                                                                                                                     |
+| Hot reload, workspace     | `npm run test:hot`, `npm run test:code`, `npm run test:workspace`, `npm run test:export`                                                                                   |
+| PGMaps, controls          | The browser tests in the [motion guide](scripts/apps/MOTION.md#checks), `npm run test:pgmaps`, `npm run test:controls`, `npm run test:maplibre`, `npm run test:navigation` |
+| TCGer                     | `npm run test:view-programs`, `npm run test:effects`, `npm run test:instant`, `npm run test:android`                                                                       |
 
 Each guide names the tests of its part. [Before publishing](VIEWS.md#verify-and-publish), run the whole list there. GitHub runs only the check of the finished site, so run the tests yourself.
 

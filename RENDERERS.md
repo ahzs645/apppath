@@ -105,7 +105,7 @@ done
 npm run check:gallery -- --typecheck
 npm run assemble:lab
 npm run test:lab
-python3 -m http.server 4677 --bind 127.0.0.1 --directory dist/pages
+npm run serve
 ```
 
 The Canvas, UIKitWeb and CrossSwift builds remove debug metadata and use gzip with browser-side streaming decompression. Use a recent Chromium browser and GNU gzip on the build host.

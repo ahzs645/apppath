@@ -6,6 +6,7 @@ const paths={
  shift:'<path d="M1.8 12.8q-1.2-.1-.3-1.3l9.6-9.2q.9-.8 1.8 0l9.6 9.2q.9 1.2-.3 1.3H17v6.7q0 1.3-1.2 1.3H8.2Q7 20.8 7 19.5v-6.7Z"/>',
  delete:'<path d="M1 12 7.5 4H20q3 0 3 3v10q0 3-3 3H7.5Z"/><path d="m11 9 6 6m0-6-6 6"/>',
  return:'<path d="M14 4.5h3.7q3.1 0 3.1 3v3.3q0 3-3.1 3H3.4m5.5-5.3-5.5 5.3 5.5 5.4"/>',
+ search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m15.7 15.7 5.3 5.3"/>',
  emoji:'<circle cx="12" cy="12" r="10.5"/><path d="M5.5 13q6.5 2 13 0-.6 5.3-6.5 5.3T5.5 13Z"/><path d="M8.2 8.5v1.2m7.6-1.2v1.2" stroke-width="2.2"/>',
  dictation:'<rect x="9" y="1.5" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-3 0h6"/>',
 };
@@ -80,7 +81,24 @@ export function attachKeyboard(forced=false) {
   cap.setAttribute('aria-hidden','true');
   panel.append(bar,keys,foot,cap);
   document.body.append(panel);
+  // iOS starts a sentence, or each word, with a capital, unless the field says
+  // otherwise. PGMaps' fields carry their setting. Swift's do not, so they stay small.
+  function capital(){
+    const input=owner;
+    const wanted=input?.getAttribute('autocapitalize');
+    if(!wanted || ['none','off'].includes(wanted) || input.selectionStart==null)return false;
+    if(wanted==='characters')return true;
+    const before=input.value.slice(0,input.selectionStart);
+    return !before || (wanted==='words'?/\s$/:/[.!?]\s+$|\n$/).test(before);
+  }
+  function settle(){
+    if(shift!==2 && mode==='abc' && shift!==Number(capital())){shift=Number(!shift);build();}
+  }
+  // A field that searches has a magnifier in place of the arrow. It waits for a word.
+  const searches=()=>owner?.enterKeyHint==='search' || owner?.type==='search';
   function update(){
+    const go=keys.querySelector('[data-key=Return]');
+    if(go)go.disabled=searches() && !owner?.value;
     const typed=owner?.value?.slice(0,owner.selectionStart??undefined).trim().split(/\s+/u).at(-1);
     const word=typed||previous;
     suggestion.textContent=word?'“'+word+'”':'';
@@ -106,7 +124,12 @@ export function attachKeyboard(forced=false) {
     });
     const bottom=document.createElement('div');
     bottom.className='ap-key-row ap-key-row3';
-    bottom.append(button(mode==='abc'?'123':'ABC','Numbers or letters'),button('','Space'),button('','Return','return'));
+    bottom.append(button(mode==='abc'?'123':'ABC','Numbers or letters'),button('','Space'),button('','Return',searches()?'search':'return'));
+    if(searches()) {
+      bottom.lastChild.dataset.search='true';
+      bottom.lastChild.setAttribute('aria-label','Search');
+      bottom.lastChild.disabled=!owner.value;
+    }
     keys.append(bottom);
     emoji.setAttribute('aria-pressed',String(mode==='emoji'));
     panel.dataset.mode=mode;
@@ -239,7 +262,7 @@ export function attachKeyboard(forced=false) {
     owner=input;
     mode=['numeric','decimal','tel'].includes(input.inputMode)?'num':'abc';
     previous=initial;
-    shift=0;
+    shift=Number(capital());
     build();
     update();
     if(panel.hidden)stopEntry=beginEntrance(panel,'ap-key-show');
@@ -265,7 +288,7 @@ export function attachKeyboard(forced=false) {
     if(!input.dispatchEvent(new InputEvent('beforeinput',{...init,cancelable:true})))return;
     input.setRangeText(value,start,end,'end');
     input.dispatchEvent(new InputEvent('input',init));
-    if(shift===1 && !remove){shift=0;build();}
+    settle();
     update();
   }
   function returnKey(){
@@ -329,7 +352,7 @@ export function attachKeyboard(forced=false) {
         shift=performance.now()-lastShift<330 && shift===1?2:shift?0:1;
         lastShift=performance.now();build();break;
       case 'Change layout':mode=mode==='num'?'signs':'num';shift=0;build();break;
-      case 'Numbers or letters':mode=mode==='abc'?'num':'abc';shift=0;build();break;
+      case 'Numbers or letters':mode=mode==='abc'?'num':'abc';shift=Number(mode==='abc' && capital());build();break;
       case 'Emoji':mode=mode==='emoji'?'abc':'emoji';shift=0;build();break;
       case 'Delete':type('',true);break;
       case 'Space':type(' ');break;
@@ -387,7 +410,7 @@ export function attachKeyboard(forced=false) {
   document.addEventListener('focusout',()=>requestAnimationFrame(()=>{
     if(owner && document.activeElement!==owner)dismiss();
   }));
-  document.addEventListener('input',e=>{if(owner===e.target)update()});
+  document.addEventListener('input',e=>{if(owner===e.target){settle();update();}});
   document.addEventListener('keydown',e=>{
     if(owner && e.key==='Escape'){e.stopImmediatePropagation();dismissOnEscape(e);owner.blur();dismiss();}
   },true);

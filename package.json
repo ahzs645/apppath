@@ -12,6 +12,7 @@
   },
   "scripts": {
     "start": "node src/cli.js serve",
+    "serve": "node scripts/serve.js",
     "dev": "npm start",
     "build": "node src/cli.js build",
     "capture": "node src/cli.js capture",
@@ -63,6 +64,7 @@
     "test:pgmaps-hubs": "node scripts/apps/research/test-hubs.js",
     "measure:store": "python3 scripts/apps/research/compare/measure-store.py --check",
     "test:controls": "node scripts/apps/test-controls.js",
+    "test:start": "node scripts/apps/test-start.js",
     "test:navigation": "node scripts/apps/test-navigation.js",
     "test:form": "node scripts/apps/test-form.js",
     "test:attribution": "node scripts/apps/test-attribution.js",

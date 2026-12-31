@@ -2,6 +2,7 @@ import React,{useId,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {dismissOnEscape} from './escape.js';
 import {beginEntrance,leave} from './motion.js';
+import {growMenu,shrinkMenu} from './morph.js';
 
 // The portal avoids the sheet's clipped, scrolling content area.
 export function ChoiceMenu({choices,selected,pick,label,testID,disabled,caption}){
@@ -16,9 +17,9 @@ export function ChoiceMenu({choices,selected,pick,label,testID,disabled,caption}
       disabled={disabled} onClick={()=>setOpen(true)}
       onKeyDown={e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();setOpen(true)}}}>
       <span id={id+'-value'}>{caption}</span>
-      <svg aria-hidden="true" width="12" height="17" viewBox="0 0 12 17">
-        <path d="M2 6 6 2l4 4m-8 5 4 4 4-4" fill="none" stroke="currentColor"
-          strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round"/>
+      <svg aria-hidden="true" width="11" height="17" viewBox="0 0 11 17">
+        <path d="M1.5 6.3 5.5 2.3l4 4m-8 4.4 4 4 4-4" fill="none" stroke="currentColor"
+          strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     </button>
     {open&&<AnchoredMenu anchor={anchor} id={id} current={current} close={()=>setOpen(false)}
@@ -57,6 +58,9 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
     const outer=dialog.current,panel=menu.current;
     const button=popover?anchor.current.querySelector('[role=button]')||anchor.current:anchor.current;
     const rows=panel.querySelectorAll('button,[role=button]');
+    // A menu of a glass button takes the place of that glass, or of the capsule
+    // that several buttons share.
+    const glass=actions&&(button.closest('[data-bar-group]')||button.closest('[data-ios-material=regular][data-bar-item]'));
     function position(){
       const area=button.getBoundingClientRect();
       const edge=12;
@@ -74,9 +78,7 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
         const room=Math.max(1,down?below:above);
         const height=Math.min(panel.scrollHeight,room);
         const y=down?area.bottom+13:area.top-height-13;
-        // Keep the pointer clear of the floor card's 36pt corner even
-        // when the shorter indoor label replaces the outdoor trigger.
-        const inset=floor ? Math.max(edge,Math.min(28,middle-54,(innerWidth-panel.offsetWidth)/2)) : edge;
+        const inset=floor ? 10 : edge;
         const x=Math.max(inset,Math.min(innerWidth-inset-panel.offsetWidth,middle-panel.offsetWidth/2));
         if(floor)panel.style.setProperty('--ap-floor-room',room+'px');
         panel.dataset.side=down?'bottom':'top';
@@ -86,6 +88,14 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
         return;
       }
       const height=Math.min(panel.scrollHeight,end-top);
+      if(glass){
+        const {left,right,top:over,bottom:under}=glass.getBoundingClientRect();
+        const x=left+right>innerWidth?right-panel.offsetWidth:left;
+        const y=over+height<=end?over:Math.max(top,under-height);
+        Object.assign(panel.style,{left:Math.max(edge,Math.min(innerWidth-edge-panel.offsetWidth,x))+'px',
+          top:y+'px',maxHeight:(end-y)+'px'});
+        return;
+      }
       const below=end-area.bottom-6,above=area.top-top-6;
       const y=below>=height?area.bottom+6:above>=height?area.top-height-6:
         Math.min(end-height,Math.max(top,area.top-(current+.5)*44));
@@ -93,9 +103,10 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
       Object.assign(panel.style,{left:x+'px',top:y+'px',maxHeight:(end-top)+'px',
         transformOrigin:(area.left+area.width/2-x)+'px '+(area.top-y)+'px'});
     }
-    const finishEntry=beginEntrance(panel,'ap-choice-in');
+    const finishEntry=glass?undefined:beginEntrance(panel,'ap-choice-in');
     outer.showModal();
     position();
+    const grown=glass&&growMenu(outer,panel,glass);
     const focus=popover?panel.querySelector('[aria-pressed=true]')||rows[0]:
       rows[current]&&!rows[current].disabled?rows[current]:panel.querySelector('button:enabled');
     focus?.focus({preventScroll:true});
@@ -103,13 +114,13 @@ export function AnchoredMenu({anchor,id,label,current=0,close,children,actions=f
     if(!popover&&focus)panel.scrollTop=Math.max(0,focus.offsetTop-(panel.clientHeight-focus.offsetHeight)/2);
     window.addEventListener('resize',position);
     return ()=>{
-      if(outer.open)leave(outer,panel);
+      if(outer.open){if(glass)shrinkMenu(panel,glass,grown);else leave(outer,panel)}
       finishEntry?.();
       window.removeEventListener('resize',position);
       outer.close();
       if(button?.isConnected)button.focus({preventScroll:true});
     };
-  },[anchor,current,popover,floor]);
+  },[anchor,current,popover,floor,actions]);
   function keys(e){
     if(e.key==='Escape'){dismissOnEscape(e);close();return}
     const rows=[...menu.current.querySelectorAll('button:enabled,[role=button]:not([aria-disabled=true])')];

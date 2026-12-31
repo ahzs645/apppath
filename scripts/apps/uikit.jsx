@@ -5,6 +5,10 @@ import * as Web from 'react-native-web';
 import { labelContext, labelStyle } from './controls/typography.js';
 import { SheetScale } from './controls/sheet.jsx';
 export * from 'react-native-web';
+// The thinnest line of a phone is one of its pixels. React Native Web says 1.
+export const StyleSheet = Object.assign(Object.create(Web.StyleSheet), {
+  hairlineWidth: devicePixelRatio >= 2 ? 0.5 : 1,
+});
 
 const kit = window.appPathUIKit;
 let nextID = 0;
@@ -84,6 +88,14 @@ function Surface({ kind, text, fill, id, disabled, title, paintOnDemand }) {
       const key = JSON.stringify(spec);
       if (canvas.lastPaint === key) return;
       canvas.lastPaint = key;
+      // UIKitWeb moves a word down to keep the last line from being short, and
+      // has its own line height. The browser breaks such text more like SwiftUI.
+      if (label && !spec.lines) {
+        clear();
+        box.style.textWrap = 'pretty';
+        canvas.previousElementSibling.style.opacity = '';
+        return;
+      }
       canvas.width = Math.ceil(width * scale);
       canvas.height = Math.ceil(height * scale);
       Object.assign(canvas.style, {

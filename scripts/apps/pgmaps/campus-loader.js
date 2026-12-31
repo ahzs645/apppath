@@ -27,7 +27,6 @@ function indoorScreen(source) {
       '\n  const locate=useCampusLocation(campus && shell.active && !sheetOpen && !!data && !c.failure,c.reset+c.reframe,shell.centre,CampusAlert.alert)',
   );
   edit('{campus && shell.fix ? (', '{campus ? (');
-  edit("name: { fontSize: 16, fontWeight: '600' }", "name: { fontSize: 17.75, fontWeight: '600' }");
   edit('onPress={() => shell.fix && shell.centre(shell.fix.lon, shell.fix.lat)}', 'onPress={locate}');
   // Reserve the initial two control rows and footer in the overview. The
   // legend occupies a corner. Use measured space for routes and rooms.

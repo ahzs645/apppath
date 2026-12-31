@@ -12,6 +12,13 @@ export const SheetTint = React.createContext(null);
 // A sheet with its own opaque surface, such as the results table, holds content
 // that scrolls by itself. The toolbar gives it the whole width and height.
 export const SheetSurface = React.createContext(false);
+// A project's sheet, whose search field stands at the bottom, as on iOS 27.2.
+export const SheetPaper = React.createContext(false);
+// Whether the content lies above the page, which iOS shows with lighter greys in the dark.
+export const SheetRaised = React.createContext(false);
+// While its search field is in use, a form stands at full height. The app is not
+// told: closing the search brings back the height that it had.
+export const SheetSearch = React.createContext(null);
 const key = (value) => (typeof value === 'string' ? value : (value?.height ?? 'fraction-' + value?.fraction));
 const viewport = () => window.visualViewport?.height || window.innerHeight;
 
@@ -48,6 +55,7 @@ function SheetPanel({ host, group, close, closing, onExit }) {
   const [{height,width}, resize] = useState(()=>({height:viewport(),width:window.innerWidth}));
   const [changed, commit] = useState(null);
   const [tracking, follow] = useState(null);
+  const [searching, search] = useState(false);
   const pointer = useRef(null);
   const release = useRef(null);
   const frame = useRef(null);
@@ -65,24 +73,22 @@ function SheetPanel({ host, group, close, closing, onExit }) {
   const ride=host!==document.body && title==='Ride options' && height>width && width<700;
   const [tint]=prop('tint');
   const table=!ride && typeof surface==='string';
-  // A standard iPhone form or table floats at the medium detent. Numeric
-  // reader strips, materials and wide split views own their own layout.
-  const form=height>width && width<700 && (ride || table || !surface) && sizes.includes('medium') &&
-    sizes.every(value=>typeof value==='string');
-  const top=(ride && window.appPathSafeArea?.top) || Math.min(54,Math.round(height*.06));
+  // On an iPhone held upright every height below the full one floats: forms,
+  // tables, and the reader's strip. Wide split views keep their own layout.
+  const form=height>width && width<700;
+  const top=(form && window.appPathSafeArea?.top) || Math.min(54,Math.round(height*.06));
   const max=Math.max(1,height-top);
   const gap=8;
   // UIKitWeb resolves half the available height. The medium form uses
   // that midpoint as its top and includes the lower safe area below it.
-  // The resting edge of the ride and the table bisects the area clear of
-  // the 44pt bar.
-  const medium=ride || table ? height-44 : max;
+  // The resting edge bisects the area clear of the 44pt bar.
+  const medium=height-44;
+  // A height in points is that of the content above the home indicator.
+  const below=window.appPathSafeArea?.bottom ?? 0;
   const size=value=>{
-    // Standard forms share the large presentation edge. On iPhone the
-    // status area stays above both the results and search controllers.
-    if(value==='large' && (form || title==='Explorer') && height>width && width<700)
-      return Math.max(1,height-(window.appPathSafeArea?.top ?? top));
-    return form && value==='medium'?height-gap-sheetSize(value,medium):sheetSize(value,max);
+    if(!form || value==='large') return sheetSize(value,max);
+    if(value==='medium') return height-gap-sheetSize(value,medium);
+    return Math.min(max-gap,sheetSize(value,max)+Math.max(0,below-gap));
   };
   const stops = sizes
     .map((value) => ({ value, id: key(value), height: size(value) }))
@@ -92,10 +98,15 @@ function SheetPanel({ host, group, close, closing, onExit }) {
   const first = stops[0];
   const last = stops.at(-1);
   const requested = key(options.selection ?? first.value);
-  const current = stops.find((s) => s.id === (changed ?? requested)) ?? first;
-  const floating=form && current.id==='medium';
+  const tall = searching && stops.find((s) => s.id === 'large');
+  const current = tall || (stops.find((s) => s.id === (changed ?? requested)) ?? first);
+  const floating=form && current.id!=='large';
   // Ride options is glass at rest and solid once it is pulled up.
-  const solid=ride ? !floating : typeof surface==='string';
+  // The thick material of a project looks solid on iOS, in both heights.
+  const paper=!ride && !table && !!surface;
+  const solid=ride ? !floating : table || paper;
+  // Every other form is a list on a solid page once it is pulled up.
+  const full=!ride && !table && form && !floating;
   const inset=floating?gap:0;
   const index = stops.indexOf(current);
   const interactive =
@@ -188,6 +199,7 @@ function SheetPanel({ host, group, close, closing, onExit }) {
     const curve = next && releaseCurve('panel', next.height - node.getBoundingClientRect().height, speed);
     if (curve) node.style.setProperty('--ap-release', curve);
     if (!next || next.id === current.id) return;
+    search(false);
     commit(next.id);
     options.onSelectionChange?.(next.value);
   }
@@ -260,6 +272,8 @@ function SheetPanel({ host, group, close, closing, onExit }) {
         aria-label={typeof title === 'string' ? title : 'Map panel'}
         data-ios-ride={ride || undefined}
         data-ios-table={table || undefined}
+        data-ios-full={full || undefined}
+        data-ios-paper={paper || undefined}
         data-ios-material={solid ? undefined : 'sheet'}
         data-ios-density={surface?.material}
         ref={frame}
@@ -269,6 +283,7 @@ function SheetPanel({ host, group, close, closing, onExit }) {
         data-locked={!!locked}
         style={{
           '--ride-tint': tint,
+          '--app-tint': tint,
           '--pg-reserve': Math.max(0, Math.min(window.appPathSafeArea?.top ?? top, height-2*inset-Math.max(last.height,tracking ?? 0)))+'px',
           height: (closing ? release.current?.height : null) ?? tracking ?? current.height,
           backgroundColor: typeof surface === 'string' ? surface : undefined,
@@ -297,10 +312,16 @@ function SheetPanel({ host, group, close, closing, onExit }) {
             <span />
           </button>
         )}
-        <div className="pg-sheet-body" style={(ride || table) && floating ? {zoom:geometry.width/width}:undefined}>
-          <SheetScale.Provider value={floating && !ride && !table ? geometry.width / width : 1}>
+        <div className="pg-sheet-body" style={(ride || table || !title) && floating ? {zoom:geometry.width/width}:undefined}>
+          <SheetScale.Provider value={floating && !ride && !table && title ? geometry.width / width : 1}>
             <SheetTint.Provider value={tint}>
-              <SheetSurface.Provider value={table}>{group.props.children}</SheetSurface.Provider>
+              <SheetSurface.Provider value={table}>
+                <SheetRaised.Provider value={true}>
+                  <SheetPaper.Provider value={paper && form}>
+                    <SheetSearch.Provider value={search}>{group.props.children}</SheetSearch.Provider>
+                  </SheetPaper.Provider>
+                </SheetRaised.Provider>
+              </SheetSurface.Provider>
             </SheetTint.Provider>
           </SheetScale.Provider>
         </div>

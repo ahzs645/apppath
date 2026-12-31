@@ -1,0 +1,429 @@
+diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
+index 7cd4c14..89c9755 100644
+--- a/crates/layout/src/lib.rs
++++ b/crates/layout/src/lib.rs
+@@ -39,6 +39,37 @@ pub const DEFAULT_SPACING: f32 = 8.0;
+ /// spacing preferences; other pairs keep [`DEFAULT_SPACING`].
+ pub const TEXT_TEXT_SPACING: f32 = 2.0;
+ 
++/// What a stack without a `spacing` keeps between a text of size 1 and another view under it
++/// (measured in the iOS 27.2 Simulator: 10.3 pt under 17 pt, 20.7 pt under 34 pt).
++pub const UNDER_TEXT_SPACING: f32 = 0.607;
++
++/// The same above a text: a fixed part and one for each point of its size (6.7 pt above
++/// 17 pt, 12 pt above 34 pt).
++pub const ABOVE_TEXT_SPACING: (f32, f32) = (1.4, 0.312);
++
++/// What the edge of a view looks like to its neighbour in a `VStack`.
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub enum EdgeLook {
++    /// A text of this font size.
++    Text(f32),
++    /// An SF Symbol.
++    Symbol,
++    /// Anything else.
++    Other,
++}
++
++/// The space SwiftUI leaves between two views, one above the other.
++fn look_spacing(above: EdgeLook, below: EdgeLook) -> f32 {
++    use EdgeLook::{Other, Symbol, Text};
++    match (above, below) {
++        (Text(_), Text(_)) => TEXT_TEXT_SPACING,
++        (Text(_), Symbol) | (Symbol, Text(_)) => 0.0,
++        (Text(size), Other) => UNDER_TEXT_SPACING * size,
++        (Other, Text(size)) => ABOVE_TEXT_SPACING.0 + ABOVE_TEXT_SPACING.1 * size,
++        _ => DEFAULT_SPACING,
++    }
++}
++
+ /// Size a flexible view (shape, color) answers for an unspecified proposal.
+ pub const DEFAULT_FLEXIBLE_SIZE: f32 = 10.0;
+ 
+@@ -437,6 +468,15 @@ pub trait Measure {
+         false
+     }
+ 
++    /// How leaf `node` looks to its neighbours in a stack.
++    fn look(&mut self, node: NodeId) -> EdgeLook {
++        if self.is_text(node) {
++            EdgeLook::Text(17.0)
++        } else {
++            EdgeLook::Other
++        }
++    }
++
+     /// Runs the custom layout of node `node` ([`Kind::Custom`]) for `proposal`: its size
+     /// (`place_in == None`) or its placements in bounds of size `place_in`, with the subview
+     /// sizes `known`. `None`: no custom layout (the node is laid out like a `ZStack`).
+@@ -921,38 +961,79 @@ impl<'a> Engine<'a> {
+         })
+     }
+ 
+-    /// `true` if the top (`bottom == false`) or bottom edge of `id` is a text: through
+-    /// modifiers that keep their content's spacing and through the first / last child of a
+-    /// vertical stack.
+-    fn edge_is_text(&mut self, id: NodeId, bottom: bool) -> bool {
+-        let mut cur = id;
+-        for _ in 0..MAX_DEPTH {
+-            let Some(n) = self.node(cur) else {
+-                return false;
+-            };
+-            let next = match n.kind {
+-                Kind::Leaf => return self.m.is_text(cur),
+-                Kind::Passthrough if n.children.len() == 1 => n.children.first(),
+-                Kind::Background { .. }
+-                | Kind::Overlay { .. }
+-                | Kind::Offset { .. }
+-                | Kind::FixedSize { .. } => n.children.first(),
+-                Kind::Stack {
+-                    axis: Axis::Vertical,
+-                    ..
+-                } if bottom => n.children.last(),
+-                Kind::Stack {
+-                    axis: Axis::Vertical,
+-                    ..
+-                } => n.children.first(),
+-                _ => None,
++    /// The looks at the bottom (else the top) edge of `id`: side padding, a width, a background
++    /// and a row keep the ones inside; padding on that edge or a fixed height hides them.
++    fn edge_looks(&mut self, id: NodeId, bottom: bool, depth: usize, out: &mut Vec<EdgeLook>) {
++        let Some(n) = self.node(id).filter(|_| depth < 64 && out.len() < 64) else {
++            out.push(EdgeLook::Other);
++            return;
++        };
++        let children = &n.children;
++        let through = match &n.kind {
++            Kind::Leaf => {
++                let look = self.m.look(id);
++                out.push(look);
++                return;
++            }
++            Kind::Passthrough => children.len() == 1,
++            Kind::Background { .. }
++            | Kind::Overlay { .. }
++            | Kind::Offset { .. }
++            | Kind::FixedSize { .. } => true,
++            Kind::Padding(i) | Kind::Margin(i) => (if bottom { i.bottom } else { i.top }) == 0.0,
++            Kind::Frame { height, .. } => height.is_none(),
++            Kind::FlexFrame(f) => {
++                f.min_height.is_none() && f.ideal_height.is_none() && f.max_height.is_none()
++            }
++            _ => false,
++        };
++        let inside: Vec<NodeId> = match &n.kind {
++            _ if through => children.first().copied().into_iter().collect(),
++            Kind::Stack {
++                axis: Axis::Vertical,
++                ..
++            } => {
++                let end = if bottom {
++                    children.last()
++                } else {
++                    children.first()
++                };
++                end.copied().into_iter().collect()
++            }
++            Kind::Stack { .. } | Kind::ZStack { .. } => children.clone(),
++            _ => Vec::new(),
++        };
++        let before = out.len();
++        for c in inside {
++            // A spacer has no look, nor has the icon of a list's label, which overflows its row.
++            let bare = match self.node(c).map(|n| &n.kind) {
++                Some(Kind::Spacer { .. }) => true,
++                Some(Kind::Frame { height, .. }) => *height == Some(0.0),
++                _ => false,
+             };
+-            match next {
+-                Some(&c) => cur = c,
+-                None => return false,
++            if !bare {
++                self.edge_looks(c, bottom, depth + 1, out);
+             }
+         }
+-        false
++        if out.len() == before {
++            out.push(EdgeLook::Other);
++        }
++    }
++
++    /// The space between `above` and `below` in a `VStack` without a `spacing`: the largest one
++    /// that a pair of views along the edge asks for.
++    fn default_spacing(&mut self, above: NodeId, below: NodeId) -> f32 {
++        for id in [above, below] {
++            if matches!(self.node(id).map(|n| &n.kind), Some(Kind::Spacer { .. })) {
++                return DEFAULT_SPACING;
++            }
++        }
++        let (mut a, mut b) = (Vec::new(), Vec::new());
++        self.edge_looks(above, true, 0, &mut a);
++        self.edge_looks(below, false, 0, &mut b);
++        a.iter()
++            .flat_map(|x| b.iter().map(move |y| look_spacing(*x, *y)))
++            .fold(0.0, f32::max)
+     }
+ 
+     /// The size `id` answers for `p` (cached; may be infinite when probing flexibility).
+@@ -1958,13 +2039,7 @@ impl<'a> Engine<'a> {
+                 .map(|i| {
+                     let pair = children.get(i).zip(children.get(i + 1));
+                     match pair {
+-                        Some((&a, &b))
+-                            if axis == Axis::Vertical
+-                                && self.edge_is_text(a, true)
+-                                && self.edge_is_text(b, false) =>
+-                        {
+-                            TEXT_TEXT_SPACING
+-                        }
++                        Some((&a, &b)) if axis == Axis::Vertical => self.default_spacing(a, b),
+                         _ => DEFAULT_SPACING,
+                     }
+                 })
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index 63f6d7f..e382d30 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -304,6 +304,10 @@ pub(crate) struct Env {
+     pub(crate) chart: Option<Rc<crate::chart::ChartOpts>>,
+     /// `\.layoutDirection` is right to left.
+     pub(crate) rtl: bool,
++    /// Placeholder bars stand for the texts and symbols.
++    pub(crate) redacted: bool,
++    /// `AccentColor` of the asset catalogs.
++    pub(crate) app_accent: Option<Color>,
+     /// The iOS major whose palette and look are drawn (18 or 26).
+     pub(crate) ios: u8,
+     /// `.backgroundStyle(_:)`.
+@@ -383,6 +387,8 @@ impl Env {
+             values: None,
+             chart: None,
+             rtl: false,
++            redacted: false,
++            app_accent: None,
+             ios: 18,
+             container: None,
+             background: None,
+@@ -416,7 +422,9 @@ impl Env {
+     }
+ 
+     pub(crate) fn accent(&self) -> Color {
+-        self.tint.unwrap_or_else(|| self.color("blue"))
++        self.tint
++            .or(self.app_accent)
++            .unwrap_or_else(|| self.color("blue"))
+     }
+ 
+     pub(crate) fn foreground_fill(&self) -> Fill {
+@@ -1398,6 +1406,13 @@ impl<'a> Builder<'a> {
+                 }
+             }
+         }
++        if e.redacted != outer.redacted {
++            for &k in &nodes {
++                if let Some(n) = self.tree.nodes.get_mut(k) {
++                    n.redacted = Some(e.redacted);
++                }
++            }
++        }
+         nodes
+     }
+ 
+@@ -1644,6 +1659,14 @@ impl<'a> Builder<'a> {
+                 }
+                 true
+             }
++            "redacted" => {
++                e.redacted |= member_name(n.arg("reason")).as_deref() == Some("placeholder");
++                true
++            }
++            "unredacted" => {
++                e.redacted = false;
++                true
++            }
+             "disabled" => {
+                 if !matches!(first, Some(Value::Bool(false))) && !e.disabled {
+                     e.disabled = true;
+@@ -3457,7 +3480,6 @@ fn is_semantic_modifier(m: &str) -> bool {
+                 | "toolbarTitleMenu"
+                 | "sensoryFeedback"
+                 | "privacySensitive"
+-                | "redacted"
+                 | "truncationMode"
+                 | "allowsTightening"
+                 | "interactiveDismissDisabled"
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index bca3ab8..70a044f 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -799,6 +799,11 @@ impl Session {
+         env.rtl = self.options.right_to_left;
+         env.locale = self.options.locale;
+         env.ios = self.options.ios_major();
++        // The app's own accent, under the name Xcode gives it.
++        env.app_accent = match self.assets.color("AccentColor", scheme == Scheme::Dark) {
++            Some(assets::AssetColor::Rgba(c)) => Some(c),
++            _ => None,
++        };
+         let nodes = builder.build(&self.root, &env, "0");
+         let preferred = builder.preferred;
+         if first && preferred != self.preferred {
+diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
+index 6538190..d9a722d 100644
+--- a/crates/runtime/src/paint.rs
++++ b/crates/runtime/src/paint.rs
+@@ -221,6 +221,9 @@ pub(crate) type CustomLayout = (
+     Vec<Vec<(String, swiftpeek_interp::Value)>>,
+ );
+ 
++/// How much of its color a redacted text keeps.
++const REDACTED_OPACITY: f32 = 0.16;
++
+ /// Lays out `t` at `width`; when the paragraph is taller than `height`, keeps the lines that
+ /// fit (at least one) and truncates the rest with "…", like `Text` does in a short frame. A text
+ /// with a `minimumScaleFactor` first gets the largest font that needs no truncation, by steps of
+@@ -372,6 +375,15 @@ impl Measure for Measurer<'_> {
+             .is_some_and(|n| matches!(n.draw, Draw::Text(_)))
+     }
+ 
++    fn look(&mut self, node: LayoutId) -> swiftpeek_layout::EdgeLook {
++        use swiftpeek_layout::EdgeLook;
++        match self.tree.get(node).map(|n| &n.draw) {
++            Some(Draw::Text(t)) => EdgeLook::Text(t.font.size),
++            Some(Draw::Symbol { .. }) => EdgeLook::Symbol,
++            _ => EdgeLook::Other,
++        }
++    }
++
+     fn custom(
+         &mut self,
+         node: LayoutId,
+@@ -441,6 +453,8 @@ pub(crate) struct Painter<'a> {
+     /// The node being painted is laid out right to left (switches, sliders and progress
+     /// bars are drawn mirrored).
+     pub(crate) rtl: bool,
++    /// Bars are drawn for the texts and symbols (`.redacted(reason: .placeholder)`).
++    pub(crate) redacted: bool,
+ }
+ 
+ /// Standard deviation of the blur of a `Material`, in points, and how much it saturates what
+@@ -705,6 +719,7 @@ impl<'a> Painter<'a> {
+             bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
+             truncated: Vec::new(),
+             rtl: false,
++            redacted: false,
+         }
+     }
+ }
+@@ -768,6 +783,10 @@ impl Painter<'_> {
+         if let Some(rtl) = self.tree.get(id).and_then(|n| n.rtl) {
+             self.rtl = rtl;
+         }
++        let shown = self.redacted;
++        if let Some(redacted) = self.tree.get(id).and_then(|n| n.redacted) {
++            self.redacted = redacted;
++        }
+         let bottoms = self.bottoms.len();
+         if let Some(under) = self.under_inset(id) {
+             self.bottoms.push(under);
+@@ -775,6 +794,7 @@ impl Painter<'_> {
+         self.paint_node(id, depth);
+         self.bottoms.truncate(bottoms);
+         self.rtl = outer;
++        self.redacted = shown;
+     }
+ 
+     fn paint_node(&mut self, id: NodeId, depth: usize) {
+@@ -1112,6 +1132,23 @@ impl Painter<'_> {
+             swiftpeek_text::TextAlign::Center => ((f.width - l.width) / 2.0).max(0.0),
+             swiftpeek_text::TextAlign::Trailing => (f.width - l.width).max(0.0),
+         };
++        if self.redacted {
++            // One bar for each line, as high as a capital letter.
++            let paint = paint_of(&t.fill.clone().with_opacity(REDACTED_OPACITY), f);
++            let h = t.font.size * 0.705;
++            for (&(x, width), &bottom) in l.extents.iter().zip(&l.bottoms) {
++                let y = f.y + bottom - (l.line_height + h) / 2.0;
++                self.items.push(Item::Fill {
++                    shape: Shape::RoundedRect {
++                        rect: Rect::new(f.x + dx + x, y, width, h),
++                        radius: h * 0.2,
++                        continuous: false,
++                    },
++                    paint: paint.clone(),
++                });
++            }
++            return l.truncated;
++        }
+         let paints: Vec<Paint> = t.runs.iter().map(|r| paint_of(&r.fill, f)).collect();
+         for s in &l.spans {
+             if let Some(r) = t.runs.get(s.span)
+@@ -1245,6 +1282,13 @@ impl Painter<'_> {
+     /// proportions (ADR-0019) while a Phosphor / Lucide glyph is drawn in a square box whose
+     /// dominant dimension it fills, so the box is the frame's longer side, centred.
+     fn symbol(&mut self, name: &str, fill: &Fill, weight: f32, f: Rect) {
++        if self.redacted {
++            self.items.push(Item::Fill {
++                shape: Shape::Rect(f),
++                paint: paint_of(&fill.clone().with_opacity(REDACTED_OPACITY), f),
++            });
++            return;
++        }
+         let paint = paint_of(fill, f);
+         let s = f.width.max(f.height);
+         let cx = f.x + f.width / 2.0;
+diff --git a/crates/runtime/src/style.rs b/crates/runtime/src/style.rs
+index cd72a6d..048a842 100644
+--- a/crates/runtime/src/style.rs
++++ b/crates/runtime/src/style.rs
+@@ -134,7 +134,7 @@ pub fn system_color(name: &str, scheme: Scheme) -> Option<Color> {
+             pick(rgba(60, 60, 67, 0.3), rgba(235, 235, 245, 0.3))
+         }
+         "quaternary" | "quaternaryLabel" => pick(rgba(60, 60, 67, 0.18), rgba(235, 235, 245, 0.16)),
+-        "quinary" => pick(rgba(60, 60, 67, 0.1), rgba(235, 235, 245, 0.1)),
++        "quinary" => pick(rgba(60, 60, 67, 0.087), rgba(235, 235, 245, 0.08)),
+         "systemBackground" | "background" => pick(Color::WHITE, Color::BLACK),
+         "secondarySystemBackground" => pick(hex(0xF2F2F7, 1.0), hex(0x1C1C1E, 1.0)),
+         "tertiarySystemBackground" => pick(Color::WHITE, hex(0x2C2C2E, 1.0)),
+@@ -279,12 +279,16 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+                 return system_color(name, cx.scheme).map(Fill::Color);
+             }
+             "secondary" | "tertiary" | "quaternary" | "quinary" => {
++                // The levels of the label color have colors of their own.
++                if matches!(recv, Value::Native(b) if &*b.member == "primary") {
++                    return system_color(member, cx.scheme).map(Fill::Color);
++                }
+                 let base = fill(recv, cx, issues)?;
++                // Measured in the iOS 27.2 Simulator: the last two look the same.
+                 let o = match member {
+-                    "secondary" => 0.6,
+-                    "tertiary" => 0.3,
+-                    "quaternary" => 0.18,
+-                    _ => 0.1,
++                    "secondary" => 0.5,
++                    "tertiary" => 0.25,
++                    _ => 0.18,
+                 };
+                 return Some(base.with_opacity(o));
+             }
+diff --git a/crates/runtime/src/tree.rs b/crates/runtime/src/tree.rs
+index b3132b9..920879a 100644
+--- a/crates/runtime/src/tree.rs
++++ b/crates/runtime/src/tree.rs
+@@ -787,6 +787,8 @@ pub struct ViewNode {
+     /// of a right-to-left session, or the first nodes under `.environment(\.layoutDirection,
+     /// _)` (ADR-0021). The subtree is laid out left to right, then mirrored.
+     pub rtl: Option<bool>,
++    /// `.redacted(reason:)` or `.unredacted()` changes at this node.
++    pub redacted: Option<bool>,
+ }
+ 
+ /// A place in the program: file key (relative to the project root) and line / column range.
+@@ -832,6 +834,7 @@ impl ViewNode {
+             identifier: None,
+             source: None,
+             rtl: None,
++            redacted: None,
+         }
+     }
+ }

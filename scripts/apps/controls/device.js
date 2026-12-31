@@ -155,6 +155,8 @@ async function start(mode,options) {
     else delete page.dataset.rail;
     page.toggleAttribute('data-folds',!!phone().screens);
     page.style.setProperty('--ap-top',insets.top+'px');
+    // The corners of the screen, by the height of its status area. See views/devices.js.
+    page.style.setProperty('--ap-corner',(insets.top>=60?62:insets.top>=50?55:insets.top>=40?47:0)+'px');
     page.style.setProperty('--ap-side',insets.left+'px');
     page.style.setProperty('--ap-right',insets.right+'px');
     page.style.setProperty('--ap-bottom',insets.bottom+'px');

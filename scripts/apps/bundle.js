@@ -1,7 +1,7 @@
 import { installLocalMiniMaps, localMiniSource } from './pgmaps/mini-loader.js';
 import { installMiniWorker } from './pgmaps/mini-worker-loader.js';
 import { installCampus } from './pgmaps/campus-loader.js';
-import { installPhoneType, mapControlType } from './pgmaps/phone-type.js';
+import { installPhoneType } from './pgmaps/phone-type.js';
 import { widgets, rideScreenErrors } from './pgmaps/widget-loader.js';
 import { installLabExport } from './pgmaps/lab-export-loader.js';
 import { installParcelReads } from './pgmaps/parcel-loader.js';
@@ -221,9 +221,8 @@ export function appBundle(id, { snapshot = false, at } = {}) {
               const code = read(path, 'utf8');
               const marker = '<View style={[styles.notice,';
               if (code.split(marker).length !== 2) throw Error('Check PGMaps notice anchor');
-              const chrome = snapshot ? code : mapControlType(code);
               return {
-                contents: chrome.replace(marker, '<View testID="map-notice" style={[styles.notice,'),
+                contents: code.replace(marker, '<View testID="map-notice" style={[styles.notice,'),
                 loader: 'tsx',
               };
             });

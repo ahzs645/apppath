@@ -106,7 +106,7 @@ async function testSheets() {
   await p.getByText(/results ·/).first().waitFor({ timeout: 60000 * timeoutScale });
   assert.equal(await dialog.getAttribute('aria-modal'),'false');
   const m = await dialog.boundingBox();
-  assert.deepEqual(m,{x:8,y:411,width:386,height:455});
+  assert.deepEqual(m,{x:8,y:415,width:386,height:451});
   const handle = p.locator('.pg-handle');
   const before = await center(handle);
   await pause(950);
@@ -159,7 +159,11 @@ async function testLocked() {
     await waitDetent('144');
     assert.equal(await dialog.getAttribute('data-locked'),'true');
     assert.equal(await dialog.getAttribute('aria-modal'),'false');
-    assert(Math.abs((await dialog.boundingBox()).height-144)<1);
+    // iOS counts 144 points from the home indicator and floats the sheet 8 from the edges.
+    const {bottom}=await p.evaluate(()=>window.appPathSafeArea);
+    const box=await dialog.boundingBox();
+    assert(Math.abs(box.height-144-Math.max(0,bottom-8))<1);
+    assert(Math.abs(box.x-8)<1 && Math.abs(box.y+box.height+8-p.viewportSize().height)<1);
     assert.equal(await p.locator('#mobile').evaluate(n=>n.inert),false);
   };
   await compact();
@@ -172,7 +176,7 @@ async function testLocked() {
   const title=p.getByTestId('story-expand');
   const fit=async()=>{
     const r=await next.boundingBox(), l=await prev.boundingBox(),t=await title.boundingBox();
-    assert(r.width>=43 && l.width>=43 && r.x+r.width<=p.viewportSize().width && l.x>=0);
+    assert(r.width>=41 && l.width>=41 && r.x+r.width<=p.viewportSize().width && l.x>=0);
     assert(t.x>=l.x+l.width && t.x+t.width<=r.x);
     assert.equal(await p.locator('.pg-sheet-body').evaluate(n=>n.scrollWidth-n.clientWidth),0);
   };

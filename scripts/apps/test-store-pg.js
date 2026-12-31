@@ -53,7 +53,7 @@ async function capture(id) {
   }
   if (id === 'parks' || id === 'loop') {
     const rect = await sheet.boundingBox();
-    assert(Math.abs(rect.y - 451) <= 2 && Math.abs(rect.width - 424) <= 2, 'Expected an inset half sheet');
+    assert(Math.abs(rect.y - 456) <= 2 && Math.abs(rect.width - 424) <= 2, 'Expected an inset half sheet');
   }
   await page.screenshot({ path: out + '/' + id + '.png' });
 }

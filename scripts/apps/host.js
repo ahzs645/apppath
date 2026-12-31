@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { resolve } from 'node:path';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle, iconData } from './host-bundle.js';
 import { buildAtlas } from './atlas/build.js';
@@ -25,6 +25,7 @@ await build({
   outdir:shared,
 });
 cp('scripts/apps/node_modules/canvaskit-wasm/bin/canvaskit.wasm',shared+'/canvaskit.wasm');
+const guard = (await transform(read('scripts/apps/start-guard.js', 'utf8'), { minify: true })).code.trim();
 cp('scripts/apps/uikit-boot.js', shared + '/uikit-boot.js');
 cp('scripts/apps/node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2',shared+'/Inter.woff2');
 await build({ ...deviceBundle, outfile: shared + '/device.js' });
@@ -37,6 +38,8 @@ for (const mode of ['uikit', 'web', 'peach']) {
     const target = base + '/' + app + '-' + mode;
     mkdirSync(target, { recursive: true });
     const tags =
+      // Before every file that can fail to arrive.
+      (kit ? '<div id="status" role="status">Starting…</div><script>' + guard + '</script>' : '') +
       // The phone's settings wrap matchMedia, fetch and Worker, so they come first.
       (kit ? '<script src="../mobile/device.js"></script>' : '') +
       '<link rel="stylesheet" href="../material.css"><link rel="stylesheet" href="../mobile/glass.css"><script>window.mobileBase=new URL("../' +
@@ -47,7 +50,7 @@ for (const mode of ['uikit', 'web', 'peach']) {
           '<link rel="stylesheet" href="../mobile/maplibre-gl.css"><script src="../mobile/maplibre-gl.js"></script>'
         : '') +
       (kit
-        ? '<link rel="stylesheet" href="../mobile/device.css"><div id="status" role="status">Starting UIKitWeb…</div><script type="module" src="../mobile/uikit-boot.js"></script>'
+        ? '<link rel="stylesheet" href="../mobile/device.css"><script type="module" src="../mobile/uikit-boot.js"></script>'
         : '<script src="../mobile/' + mode + '.js"></script>');
     let html =
       '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
