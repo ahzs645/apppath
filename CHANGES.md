@@ -1,5 +1,11 @@
 # Changes
 
+## Expo apps with their iPhone look
+
+**Not published yet.** Added on December 31, 2026. Tested in desktop Chromium on Linux with a small app and with Bluesky, in light and dark. Not compared with a real iPhone.
+
+- [`npm run expo -- --iphone <folder>`](scripts/apps/EXPO.md#the-iphone-app-in-place-of-the-website) shows a project from its iPhone files instead of its web files. Bluesky's top bar is now below the clock, and its welcome screen is the iPhone's.
+
 ## Faster Swift edits, and a keyboard for Expo apps
 
 Added on December 31, 2026. Tested in desktop Chromium on Linux.

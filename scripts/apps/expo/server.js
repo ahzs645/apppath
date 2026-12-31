@@ -1,13 +1,16 @@
 // Puts an Expo app that you are working on inside AppPath's phone.
 //   npm run expo -- http://localhost:8081
 //   npm run expo -- 8081 --port 4695
+//   npm run expo -- --iphone ../my-app      starts it, with its iPhone files
 // The app is its web version, from Expo's own server. This server gives the phone and
 // the app one address, so that the app has the phone's camera, photos, place, Face ID,
 // notifications, safe area and settings, and a saved file still changes it at once.
 // It reads from Expo's server and from the built site, and writes nothing.
 import { existsSync, readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { createServer, request as ask } from 'node:http';
 import { request as askSafely } from 'node:https';
+import { createRequire } from 'node:module';
 import { connect } from 'node:net';
 import { connect as connectSafely } from 'node:tls';
 import { join, resolve } from 'node:path';
@@ -125,10 +128,30 @@ export function serveExpo({ site, upstream }) {
   return server;
 }
 
+/** Starts a project's own Expo with its iPhone files in the place of its web files. */
+export function startIphone(project, upstream) {
+  if (!existsSync(join(project, 'package.json'))) throw Error('No project in ' + project);
+  // The project's own Expo, without npx between, so that it stops when this does.
+  const expo = createRequire(join(project, 'package.json')).resolve('expo/bin/cli');
+  const child = spawn(process.execPath, [expo, 'start', '--web', '--port', upstream.port || '8081'], {
+    cwd: project,
+    stdio: 'inherit',
+    // The phone opens the page. Another window of the browser would only be in the way.
+    env: {
+      ...process.env,
+      BROWSER: 'none',
+      EXPO_OVERRIDE_METRO_CONFIG: fileURLToPath(new URL('iphone/metro.cjs', import.meta.url)),
+    },
+  });
+  child.on('exit', (code) => process.exit(code ?? 0));
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
+  return child;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { port: { type: 'string', default: '4695' } },
+    options: { port: { type: 'string', default: '4695' }, iphone: { type: 'string' } },
   });
   const site = resolve(
     process.env.APPPATH_SITE_OUT || fileURLToPath(new URL('../../../dist/pages', import.meta.url)),
@@ -139,6 +162,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   };
   if (!existsSync(site + '/lab/phone/phone.js')) fail('Build the site first: npm run build:mobile-lab');
   const upstream = upstreamOf(positionals[0]);
+  if (values.iphone) startIphone(resolve(values.iphone), upstream);
   // Only this computer can open it, as with Expo's own web server.
   serveExpo({ site, upstream })
     .on('error', (error) =>
@@ -150,6 +174,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     )
     .listen(Number(values.port), '127.0.0.1', () => {
       console.log(`${upstream.origin} is on the phone:\n  http://127.0.0.1:${values.port}/apppath`);
-      console.log('Start your project with: npx expo start --web');
+      if (!values.iphone) console.log('Start your project with: npx expo start --web');
     });
 }

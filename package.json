@@ -84,6 +84,7 @@
     "expo": "node scripts/apps/expo/server.js",
     "test:phone": "node scripts/apps/test-phone.js",
     "test:expo": "node scripts/apps/test-expo.js",
+    "test:expo-iphone": "node scripts/apps/test-expo-iphone.js",
     "setup:samples": "bash scripts/apps/research/samples/setup.sh",
     "test:samples": "node scripts/apps/research/samples/instant.js",
     "check:samples": "python3 -I scripts/apps/research/samples/compile.py",

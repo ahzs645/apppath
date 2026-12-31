@@ -45,6 +45,7 @@ const help = `AppPath on your own computer
     --into <name or folder>   Add what is in it to a workspace that you have
   apppath review [folder]     Look in Swift source for what App Review can refuse
   apppath expo [address]      Put the Expo app that you are working on inside the phone (8081)
+    --iphone <folder>         Start that project, with its iPhone files
   apppath mcp                 The tools for a coding agent, over standard input and output
 
 Workspaces are in ~/AppPath, or in APPPATH_HOME. Nothing is written to your
@@ -62,6 +63,7 @@ const options = {
   compose: { type: 'boolean' },
   editor: { type: 'string' },
   port: { type: 'string' },
+  iphone: { type: 'string' },
   'no-browser': { type: 'boolean' },
   runs: { type: 'boolean' },
   into: { type: 'string' },
@@ -234,7 +236,12 @@ async function main([command, ...rest]) {
   if (command === 'expo') {
     const server = spawn(
       process.execPath,
-      ['scripts/apps/expo/server.js', first || '8081', '--port', values.port || '4695'],
+      [
+        'scripts/apps/expo/server.js',
+        first || '8081',
+        ...['--port', values.port || '4695'],
+        ...(values.iphone ? ['--iphone', resolve(values.iphone)] : []),
+      ],
       { cwd: root, stdio: 'inherit' },
     );
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
