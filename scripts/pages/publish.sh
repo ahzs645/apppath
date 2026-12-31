@@ -4,7 +4,10 @@ set -euo pipefail
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
 origin="$(git remote get-url origin)"
-test "${origin%.git}" = "https://github.com/ahzs645/apppath"
+case "${origin%.git}" in
+  https://github.com/ahzs645/apppath | git@github.com:ahzs645/apppath) ;;
+  *) echo "origin is not ahzs645/apppath: $origin" >&2; exit 1 ;;
+esac
 test -s dist/pages/compare.html
 test -s dist/pages/index.html
 if [[ -f dist/pages/lab/mobile/uikit/AppPathUIKit.wasm.gz ]]; then
