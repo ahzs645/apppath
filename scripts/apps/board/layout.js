@@ -8,6 +8,8 @@ export const heading = 190;
 // for their names under a row.
 const lanes = 120;
 export const fall = 310;
+// Between the rows of the last screens, for a name, the name of a line and its head.
+const short = 270;
 
 export function layoutBoard(groups, [width, height], [roomX, roomY] = [16, 9]) {
   const cell = [width + gap[0], height + gap[1]];
@@ -51,6 +53,7 @@ export function layoutBoard(groups, [width, height], [roomX, roomY] = [16, 9]) {
           row,
           x: (i % columns) * cell[0],
           y: Math.floor(i / columns) * cell[1],
+          close: true,
         })),
       };
       if (x && x + block.width > columns * cell[0]) {
@@ -58,8 +61,7 @@ export function layoutBoard(groups, [width, height], [roomX, roomY] = [16, 9]) {
         x = tall = 0;
       }
       titles.push({ title, x, y: y + heading, width: block.width - gap[0], count: rows.length });
-      for (const frame of block.frames)
-        frames.push({ row: frame.row, x: x + frame.x, y: y + heading + frame.y });
+      for (const frame of block.frames) frames.push({ ...frame, x: x + frame.x, y: y + heading + frame.y });
       tall = Math.max(tall, heading + block.height);
       x += block.width;
       wide = Math.max(wide, x);
@@ -86,10 +88,10 @@ export function layoutBoard(groups, [width, height], [roomX, roomY] = [16, 9]) {
           frames: ends.map((child, i) => ({
             row: child,
             x: (i % columns) * step[0],
-            y: Math.floor(i / columns) * (height + 200),
+            y: Math.floor(i / columns) * (height + short),
           })),
           width: columns * step[0],
-          height: Math.ceil(ends.length / columns) * (height + 200) + fall - 200,
+          height: Math.ceil(ends.length / columns) * (height + short) + fall - short,
         });
       }
       const shelves = [];

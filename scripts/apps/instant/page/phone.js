@@ -135,6 +135,27 @@ const bringPictures = createPictures(missingPictures, (files) => {
   refresh();
 });
 
+// The engine has letters for Latin, Greek, Cyrillic, Arabic and Hebrew. It names the
+// other fonts that a text needs: Chinese and Japanese, and the designs of a font.
+const fonts = new Map();
+function bringFonts(names) {
+  for (const name of names || []) {
+    if (fonts.has(name)) continue;
+    page.dataset.fonts = 'loading';
+    fonts.set(name, false);
+    unpack(`./fonts/${name}.ttf.gz`)
+      .then((stream) => new Response(stream).arrayBuffer())
+      // Without it the letters stay as they are.
+      .catch(() => new ArrayBuffer(0))
+      .then((file) => {
+        engine.addFont(name, new Uint8Array(file));
+        fonts.set(name, true);
+        if (![...fonts.values()].includes(false)) delete page.dataset.fonts;
+        refresh();
+      });
+  }
+}
+
 // The controls. An element stays while its control does, so that a field keeps
 // its focus.
 const tags = { textField: 'input', secureField: 'input', searchField: 'input', textEditor: 'textarea' };
@@ -184,8 +205,9 @@ function describe() {
     // A button says what is in it.
     if (!roles[role] || role === 'image') children?.forEach(visit);
   };
-  const { data } = engine.call('get_ui_tree', { include: ['frames', 'source'] });
+  const { data, state } = engine.call('get_ui_tree', { include: ['frames', 'source'] });
   data.elements?.forEach(visit);
+  bringFonts(state.fonts);
   shown = next;
   for (const el of [...layer.children]) if (!rows.includes(el)) el.remove();
   rows.forEach((el, i) => layer.children[i] !== el && layer.insertBefore(el, layer.children[i] || null));
@@ -477,11 +499,15 @@ try {
       const [wrong] = laid ? problems({ category: 'syntax', severity: 'error' }) : [];
       if (wrong) throw Error(place(wrong)?.split('/').at(-1) + ': ' + wrong.message);
       // The engine draws what it can. A release that it cannot read, or that
-      // lacks something this screen needs, gives way to the tested version.
+      // lacks something this screen needs, gives way to the tested version. A file
+      // without SwiftUI draws nothing, so what cannot be read there does not matter.
       if (version.release) {
         const lost = problems({}).find(
-          ({ category, severity, code }) =>
-            (category === 'syntax' && severity === 'error') || code === 'runtime.unknown-symbol',
+          ({ category, severity, code, file }) =>
+            (category === 'syntax' &&
+              severity === 'error' &&
+              /^\s*import SwiftUI\b/m.test(sources[file?.replace(/^\/project\//, '')] ?? 'import SwiftUI')) ||
+            code === 'runtime.unknown-symbol',
         );
         if (lost) throw Error(lost.message);
       }

@@ -152,7 +152,7 @@ const checks = {
       viewport: { width: 1440, height: 900 },
     });
     await page.locator('#board-tree[aria-pressed=true]').waitFor();
-    await page.locator('.arrows path[marker-end]').first().waitFor({ state: 'attached' });
+    await page.locator('.arrows .tip').first().waitFor({ state: 'attached' });
     await page.keyboard.press('f');
     await rest(page);
     const count = await page.locator('.frame').count();
@@ -166,7 +166,7 @@ const checks = {
     const page = await open('flow-tcger-find-a-card-home');
     await rest(page);
     await page.locator('#group').selectOption({ label: 'Workflow: Find a card' });
-    await page.waitForFunction(() => document.querySelectorAll('.arrows path[marker-end]').length === 4);
+    await page.waitForFunction(() => document.querySelectorAll('.arrows .tip').length === 4);
     await pictured(page, 'flow-tcger-find-a-card-results');
     await rest(page);
     // The app goes on without starting again.
@@ -230,7 +230,7 @@ const checks = {
     await page.locator('#group').selectOption({ label: 'App tree' });
     await rest(page);
     assert.match(await page.locator('#board-arrows').innerText(), /^Point at a screen/);
-    const over = () => page.locator('.arrows.over path[marker-end]').count();
+    const over = () => page.locator('.arrows.over .tip').count();
     const before = await over();
     await frame(page, 'flow-tcger-app-map-add-card').hover();
     await page.locator('.frame[data-aside]').first().waitFor();
@@ -258,7 +258,7 @@ const checks = {
     await rest(page);
     assert.equal(await shown(), 1);
     // The ways on from one screen share a line, unless each has its own.
-    assert((await page.locator('.arrows .shared path[marker-end]').count()) > 1);
+    assert((await page.locator('.arrows .shared .tip').count()) > 1);
     await page.evaluate(() => document.querySelector('#lines [value=all]').click());
     await page.waitForFunction(() => !document.querySelector('.arrows .shared'));
     await page.context().close();

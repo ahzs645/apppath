@@ -87,6 +87,8 @@
     "setup:samples": "bash scripts/apps/research/samples/setup.sh",
     "test:samples": "node scripts/apps/research/samples/instant.js",
     "check:samples": "python3 -I scripts/apps/research/samples/compile.py",
+    "simulator:samples": "python3 -I scripts/apps/research/samples/simulator.py",
+    "compare:samples": "node scripts/apps/research/samples/compare.js",
     "test:workspace": "node scripts/apps/test-workspace.js",
     "test:code": "node scripts/apps/test-code.js",
     "test:export": "node scripts/apps/test-export.js",

@@ -2,7 +2,10 @@
 """Type-check the sample apps against UIKitWeb and SwiftUIWeb, file by file and
 page by page. Nothing of the samples is linked or run. Run setup.sh first.
 
-  python3 -I scripts/apps/research/samples/compile.py [project …] [--save]
+  python3 -I scripts/apps/research/samples/compile.py [project …] [--save] [--mac]
+
+--mac needs only Xcode, after setup.sh mac. The frameworks are then Mac modules, so that
+the samples also have Apple's Objective-C runtime. Without @objc the counts are close.
 """
 import json
 import re
@@ -21,36 +24,56 @@ OUT = ROOT / "dist/samples"
 TARGET = "wasm32-unknown-wasip1"
 VERSION = "swift-6.4.4-RELEASE_wasm"
 SDK = Path.home() / ".swiftpm/swift-sdks" / (VERSION + ".artifactbundle") / VERSION / TARGET
+CHECK = ["-swift-version", "5", "-parse-as-library", "-diagnostic-style", "llvm", "-no-color-diagnostics",
+         "-continue-building-after-errors", "-suppress-warnings", "-enable-bare-slash-regex"]
+MACROS = ["SwiftUIWebMacros", "SwiftDataMacros", "FoundationModelsMacros"]
 SWIFTC = shutil.which("swiftc") or "/opt/swift-6.4.4/usr/bin/swiftc"
 
 
-def compiler():
-    # The flags of scripts/apps/research/release-imports.py, for our own checkout.
-    products = SCRATCH / "out/Products/Release-webassembly-wasm32"
-    if not (SDK / "WASI.sdk").is_dir() or not (products / "UIKit.swiftmodule").exists():
-        sys.exit("Run setup.sh first: it needs the Swift 6.4.4 WebAssembly SDK and builds the frameworks")
-    command = [SWIFTC, "-typecheck", "-target", TARGET, "-sdk", SDK / "WASI.sdk",
-               "-resource-dir", SDK / "swift.xctoolchain/usr/lib/swift_static", "-static-stdlib",
-               "-swift-version", "5", "-parse-as-library",
-               "-diagnostic-style", "llvm", "-no-color-diagnostics", "-continue-building-after-errors",
-               "-suppress-warnings", "-enable-bare-slash-regex", "-I", products]
-    for macros in ["SwiftUIWebMacros", "SwiftDataMacros", "FoundationModelsMacros"]:
-        tool = SCRATCH / "out/Products/Release-linux-x86_64" / macros
-        if tool.exists():
-            command += ["-load-plugin-executable", f"{tool}#{macros}"]
+def mac_compiler():
+    products = WEB / "Examples/SampleCheckMac/.build/out/Products/Debug"
+    if not (products / "SwiftUI.swiftmodule").exists():
+        sys.exit("Run setup.sh mac first")
+    sdk = subprocess.run(["xcrun", "--sdk", "macosx", "--show-sdk-path"], capture_output=True, text=True).stdout.strip()
+    command = ["/usr/bin/swiftc", "-typecheck", "-target", "arm64-apple-macos27.0", "-sdk", sdk,
+               "-disable-cross-import-overlays", "-module-cache-path", STAGE / "cache", *CHECK, "-I", products]
+    for macros in MACROS:
+        command += ["-load-plugin-executable", f"{products / macros}#{macros}"]
+    return command + includes([(products, "include")])
+
+
+def includes(more):
+    command = []
     for lib, pattern in [
         (WEB, "Packages/UIKitWeb/Sources/UIKitWebCTypes"),
         (WEB, "Packages/UIKitWeb/Sources/UIKitSubmodules/include"),
-        (SCRATCH, "checkouts/JavaScriptKit/Sources/_C*/include"),
         (WEB, "Packages/WebGraphics/Sources/*/include"),
         (WEB, "Packages/WebGraphics/Sources/WebGraphicsCType"),
-        (WEB, "Packages/Shadows/Sources/*/include"),
-        (WEB, "Sources/*/include"), (products, "include"),
+        (WEB, "Sources/*/include"), *more,
     ]:
         for folder in sorted(lib.glob(pattern)):
             if folder.is_dir():
                 command += ["-I", folder]
     return command
+
+
+def compiler():
+    if "--mac" in sys.argv:
+        return mac_compiler()
+    # The flags of scripts/apps/research/release-imports.py, for our own checkout.
+    products = SCRATCH / "out/Products/Release-webassembly-wasm32"
+    if not (SDK / "WASI.sdk").is_dir() or not (products / "UIKit.swiftmodule").exists():
+        sys.exit("Run setup.sh first: it needs the Swift 6.4.4 WebAssembly SDK and builds the frameworks")
+    command = [SWIFTC, "-typecheck", "-target", TARGET, "-sdk", SDK / "WASI.sdk",
+               "-resource-dir", SDK / "swift.xctoolchain/usr/lib/swift_static", "-static-stdlib", *CHECK, "-I", products]
+    for macros in MACROS:
+        tool = SCRATCH / "out/Products/Release-linux-x86_64" / macros
+        if tool.exists():
+            command += ["-load-plugin-executable", f"{tool}#{macros}"]
+    return command + includes([
+        (SCRATCH, "checkouts/JavaScriptKit/Sources/_C*/include"),
+        (WEB, "Packages/Shadows/Sources/*/include"), (products, "include"),
+    ])
 
 
 IMPORT = re.compile(r"^([ \t]*)((?:@\w+(?:\([^)]*\))?[ \t]+)*import[ \t]+(?:struct |class |enum |func |protocol )?([A-Za-z_]\w*)[\w.]*)", re.M)
@@ -279,7 +302,7 @@ def main():
     if not only and "--save" in sys.argv:
         path = HERE / "results.json"
         results = json.loads(path.read_text()) if path.exists() else {}
-        results["compiled"] = {row["project"]: {"files": row["files"], **{
+        results["compiledOnMac" if "--mac" in sys.argv else "compiled"] = {row["project"]: {"files": row["files"], **{
             key: {k: row[key][k] for k in ("errors", "filesOk", "pages", "pagesOk")} for key in ("asWritten", "withoutObjC")}}
             for row in report}
         path.write_text(json.dumps(results, indent=2) + "\n")

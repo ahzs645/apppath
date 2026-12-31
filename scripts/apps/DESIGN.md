@@ -84,6 +84,7 @@ Change what AppPath draws, never the source of TCGer or PGMaps. If the app itsel
 - **Controls** have a corner of 7 or 8 px, panels 12 px. Use the shared `.choice` and `.switch` before making a new one.
 - **Everything works by keyboard and by touch:** a visible focus ring, a name for each icon, and larger targets under `pointer: coarse`.
 - **Names on the map keep their size** while it grows. Divide by `var(--z)`. Lines do too, but use `var(--hair)`: it lets them shrink with a very small map.
+- **A line on the map has one head, whatever it means.** Colour and dashes tell lines apart, never the head. Draw it with `headOf` in [arrows.js](board/arrows.js), which keeps it joined to its line at every zoom. Lines and their names stay in the gaps between phones.
 - **Buttons that belong together stand in one holder.** Two different jobs are two holders, such as the zoom and **App tree**.
 - **Lists to choose from** are styled in [theme.css](views/theme.css). Chrome and Edge draw them. Safari and Firefox still show their own.
 - **Movements are short:** 0.15 s for a control and 0.42 s for a flight over the map.
@@ -105,6 +106,7 @@ Change what AppPath draws, never the source of TCGer or PGMaps. If the app itsel
 
 | Part                                                        | Before                                                     | Now                                                                                        | Source                                             |
 | ----------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Heads and names of the lines                                | Loose heads in two sizes. Names and lines lay over phones  | One head joined to its line, just before the phone. Lines and names keep to the gaps       | The owner's pictures                               |
 | Lines on the map                                            | A curve for each way. 34 lay over each other at one screen | One line that branches and gets thinner. Names on demand                                   | The owner's pictures                               |
 | Components                                                  | Opened inside a narrow list                                | Large in the panel on the right. Both sides can be made wider                              | The owner                                          |
 | Toolbar                                                     | Loose buttons                                              | Holders for the zoom, the tree, Play and the page                                          | The owner                                          |

@@ -1,17 +1,60 @@
 //! SwiftPeek's engine behind a few functions that a web page can call. Requests and
 //! answers are JSON. The page keeps the files in a WASI file system.
 use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::{Value as Json, json};
 use swiftpeek_engine::{Engine, Input};
 use swiftpeek_layout::Point;
 use swiftpeek_protocol::{Outcome, parse_request};
+use swiftpeek_text::{FallbackFile, FallbackFont, FallbackFonts, install_fallback_fonts};
 
 struct Host {
     engine: Engine,
     answer: Vec<u8>,
     pixels: Vec<u8>,
+}
+
+/// The fonts that the page has brought, and the names of those that a text asked for.
+#[derive(Default)]
+struct PageFonts {
+    files: BTreeMap<&'static str, Arc<Vec<u8>>>,
+    asked: BTreeSet<&'static str>,
+}
+
+static FONTS: Mutex<Option<PageFonts>> = Mutex::new(None);
+
+fn fonts<R>(f: impl FnOnce(&mut PageFonts) -> R) -> R {
+    let mut fonts = FONTS.lock().unwrap_or_else(PoisonError::into_inner);
+    f(fonts.get_or_insert_with(PageFonts::default))
+}
+
+/// The page's name of a font. It has none for emoji, Korean and rare symbols yet.
+const fn font_name(font: FallbackFont) -> Option<&'static str> {
+    match font {
+        FallbackFont::Japanese | FallbackFont::SimplifiedChinese | FallbackFont::TraditionalChinese => Some("han"),
+        FallbackFont::Monospaced => Some("mono"),
+        FallbackFont::Rounded => Some("rounded"),
+        FallbackFont::Serif => Some("serif"),
+        _ => None,
+    }
+}
+
+struct FromPage;
+
+impl FallbackFonts for FromPage {
+    fn font(&self, font: FallbackFont, _bold: bool) -> Option<FallbackFile> {
+        let name = font_name(font)?;
+        fonts(|f| {
+            let file = f.files.get(name).cloned();
+            if file.is_none() {
+                f.asked.insert(name);
+            }
+            file.map(|bytes| FallbackFile::new(bytes, 0))
+        })
+    }
 }
 
 thread_local! {
@@ -20,10 +63,13 @@ thread_local! {
 
 fn with<R>(f: impl FnOnce(&mut Host) -> R) -> R {
     HOST.with(|host| {
-        f(host.borrow_mut().get_or_insert_with(|| Host {
-            engine: Engine::new(PathBuf::from("/project")),
-            answer: Vec::new(),
-            pixels: Vec::new(),
+        f(host.borrow_mut().get_or_insert_with(|| {
+            install_fallback_fonts(Arc::new(FromPage));
+            Host {
+                engine: Engine::new(PathBuf::from("/project")),
+                answer: Vec::new(),
+                pixels: Vec::new(),
+            }
         }))
     })
 }
@@ -45,6 +91,7 @@ fn state(engine: &Engine) -> Json {
         "title": view.title,
         "previews": view.previews,
         "preview": view.preview,
+        "fonts": fonts(|f| f.asked.iter().copied().collect::<Vec<_>>()),
         "editing": view.editing,
         "caret": view.caret.map(|r| [r.x, r.y, r.width, r.height]),
     })
@@ -77,6 +124,25 @@ fn input(engine: &mut Engine, args: &Json) -> Json {
 pub extern "C" fn reserve(len: usize) -> *mut u8 {
     let mut bytes = std::mem::ManuallyDrop::new(vec![0_u8; len].into_boxed_slice());
     bytes.as_mut_ptr()
+}
+
+/// Takes a font file at `ptr`, `kind` being its place in the page's list, and draws the
+/// screen again with it. An empty file says that there is none.
+///
+/// # Safety
+/// `ptr` and `len` come from `reserve`, and are used once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn font(kind: usize, ptr: *mut u8, len: usize) {
+    // SAFETY: the page passes back what `reserve` gave it.
+    let bytes = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) };
+    let Some(name) = ["han", "mono", "rounded", "serif"].get(kind).copied() else { return };
+    fonts(|f| {
+        f.asked.remove(name);
+        if !bytes.is_empty() {
+            f.files.insert(name, Arc::new(bytes.into_vec()));
+        }
+    });
+    with(|host| host.engine.refresh_fonts());
 }
 
 /// Runs the request at `ptr` and returns the length of the answer.
