@@ -20,18 +20,21 @@
 
 ## A calmer map and apps from GitHub
 
-Added on December 31, 2026, after everything below. Tested in desktop Chromium on Linux, also at phone sizes. Not tested in Safari, Firefox or on a real phone.
+Added on December 31, 2026, after everything below. Tested in desktop Chromium on Linux, also at phone sizes. The arrows and the Swift preview were tested in Chromium on a Mac. Not tested in Safari, Firefox or on a real phone.
 
-| Feature           | What it does                                                                                              | Guide                                                     |
-| ----------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Lines on the map  | The ways on from a screen share one line. Names show when you point at a branch, and numbers open a list. | [App tree](scripts/apps/BOARD.md#app-tree)                |
-| Components        | The chosen one is large in the panel, with its code and screens. Arrow keys go through them.              | [Components](scripts/apps/BOARD.md#components)            |
-| Wider sides       | Drag the edge of the list or the panel. The browser remembers it.                                         | [Components](scripts/apps/BOARD.md#components)            |
-| Toolbar and lists | Buttons stand in holders, and lists to choose from have AppPath's look in Chrome and Edge.                | [Design](scripts/apps/DESIGN.md#rules-for-the-viewer)     |
-| Address           | The section is in it, so that a reload and a copied link keep it.                                         | [The map](scripts/apps/BOARD.md)                          |
-| Apps from GitHub  | Paste a link to a public SwiftUI project and see its screens, as an estimate.                             | [From GitHub](scripts/apps/github/README.md)              |
-| Map credits       | Each map has its own. The viewer no longer repeats them.                                                  | [Maps](scripts/apps/MAPLIBRE.md)                          |
-| Less work         | Labels far off the screen are not painted, and glass that changes its width reuses its picture.           | [Design](scripts/apps/DESIGN.md#what-was-improved-so-far) |
+| Feature           | What it does                                                                                                                            | Guide                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Lines on the map  | The ways on from a screen share one line. Names show when you point at a branch, and numbers open a list.                               | [App tree](scripts/apps/BOARD.md#app-tree)                               |
+| Arrows            | One kind of head, joined to its line. Lines and their names stay between the phones, and lines into one screen join.                    | [How the lines are drawn](scripts/apps/BOARD.md#how-the-lines-are-drawn) |
+| Swift preview     | Glass, bars, pickers, sliders, UIKit views and Chinese are drawn like iOS 27.2. 240 of 274 public sample screens have no gap, from 134. | [Measured with samples](scripts/apps/research/samples/README.md)         |
+| Beside iOS        | Scripts that photograph sample screens in the iOS Simulator and say how much the preview differs.                                       | [Beside iOS](scripts/apps/research/samples/README.md#beside-ios)         |
+| Components        | The chosen one is large in the panel, with its code and screens. Arrow keys go through them.                                            | [Components](scripts/apps/BOARD.md#components)                           |
+| Wider sides       | Drag the edge of the list or the panel. The browser remembers it.                                                                       | [Components](scripts/apps/BOARD.md#components)                           |
+| Toolbar and lists | Buttons stand in holders, and lists to choose from have AppPath's look in Chrome and Edge.                                              | [Design](scripts/apps/DESIGN.md#rules-for-the-viewer)                    |
+| Address           | The section is in it, so that a reload and a copied link keep it.                                                                       | [The map](scripts/apps/BOARD.md)                                         |
+| Apps from GitHub  | Paste a link to a public SwiftUI project and see its screens, as an estimate.                                                           | [From GitHub](scripts/apps/github/README.md)                             |
+| Map credits       | Each map has its own. The viewer no longer repeats them.                                                                                | [Maps](scripts/apps/MAPLIBRE.md)                                         |
+| Less work         | Labels far off the screen are not painted, and glass that changes its width reuses its picture.                                         | [Design](scripts/apps/DESIGN.md#what-was-improved-so-far)                |
 
 ## A whole phone
 

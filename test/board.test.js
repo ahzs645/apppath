@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { packInspections, unpackInspections } from '../scripts/apps/board/pack.js';
 import { layoutBoard } from '../scripts/apps/board/layout.js';
-import { arrowPath, sharedLine, thickness } from '../scripts/apps/board/arrows.js';
+import { drawLine, planLine, sharedLine, spreadRails, thickness } from '../scripts/apps/board/arrows.js';
 import { firstOf, wayTo } from '../scripts/apps/board/path.js';
 import {
   flowOfRecording,
@@ -233,18 +237,65 @@ test('The way from one screen to another is the shortest one', () => {
 });
 test('A line leaves beside its control, on the nearer side, and does not cross a screen', () => {
   const size = [402, 874];
-  const [from, to] = [
-    { x: 600, y: 0 },
-    { x: 600, y: 2600 },
-  ];
-  const between = { x: 600, y: 1300 };
-  const { d, start, box, middle } = arrowPath(from, to, size, [80, 25, 20, 10], 0, 0, [from, between, to]);
+  const [from, between, to] = [0, 1300, 2600].map((y) => ({ x: 600, y }));
+  const frames = [from, between, to];
+  const { points, start, box, tag } = planLine(from, to, size, { start: [80, 25, 20, 10], frames });
   assert(start[0] > 600 + 402 * 0.8 && start[0] <= 1002 && Math.abs(start[1] - 218.5) < 1);
   assert.deepEqual(box.map(Math.round), [881, 175, 80, 87]);
-  const down = Number(/C[^V]*?([\d.]+) [\d.]+V2385/.exec(d)[1]);
-  assert(down > 1002 || down < 600, d);
-  assert(middle[1] > 2300 && middle[1] < 2600);
-  assert(arrowPath(from, to, size, [20, 25, 20, 10]).start[0] < 700);
+  assert(crosses(points.slice(1), frames, size) === 0, JSON.stringify(points));
+  // It ends at the middle of the top edge, from straight above, and its name is there.
+  assert.deepEqual(points.at(-1), [801, 2600]);
+  assert(points.at(-2)[0] === 801 && points.at(-2)[1] <= 2525);
+  assert.deepEqual(tag, [801, 2600]);
+  assert(planLine(from, to, size, { start: [20, 25, 20, 10] }).start[0] < 700);
+});
+// How many screens the pieces of a line go through.
+const crosses = (points, frames, [width, height]) =>
+  points.slice(1).reduce((sum, b, i) => {
+    const a = points[i];
+    return (
+      sum +
+      frames.filter(
+        ({ x, y }) =>
+          Math.min(a[0], b[0]) < x + width &&
+          Math.max(a[0], b[0]) > x &&
+          Math.min(a[1], b[1]) < y + height &&
+          Math.max(a[1], b[1]) > y,
+      ).length
+    );
+  }, 0);
+test('A line back or beside keeps to the gaps, and its head points where it ends', () => {
+  const size = [402, 874];
+  const row = [0, 522, 1044].map((x) => ({ x, y: 1184 }));
+  const home = { x: 522, y: 0 };
+  const frames = [home, ...row];
+  // Past the screen in between, and in from above.
+  const along = planLine(row[0], row[2], size, { start: [90, 90, 10, 5], frames });
+  assert.equal(crosses(along.points.slice(1), frames, size), 0);
+  assert.deepEqual(along.points.at(-1), [1245, 1184]);
+  assert.equal(drawLine(along).tip.turn, 90);
+  // Back up, into the nearer side.
+  const back = planLine(row[0], home, size, { start: [10, 95, 10, 5], frames });
+  assert.equal(crosses(back.points.slice(1), frames, size), 0);
+  assert.deepEqual(back.points.at(-1), [522, 437]);
+  assert.equal(drawLine(back).tip.turn, 0);
+  assert.deepEqual(back.tag[1], 1184);
+  // Two that would lie on each other get a height each, unless they come together.
+  const pair = () =>
+    [row[1], row[2]].map((to) => planLine(row[0], to, size, { start: [90, 50, 5, 5], frames }));
+  const heights = (plans) => {
+    spreadRails(plans, frames, size);
+    return new Set(plans.map(({ rails }) => rails.at(-1).to[1])).size;
+  };
+  assert.equal(heights(pair()), 2);
+  assert.equal(heights(pair().map((plan) => ({ ...plan, into: 'one' }))), 1);
+  // Under the phones a line starts at the edge.
+  assert(drawLine(along, true).d.endsWith('L402 1970.6'), drawLine(along, true).d);
+  // Without a tree it goes below the names and into the side.
+  const [a, b] = [0, 494].map((x) => ({ x, y: 190, close: true }));
+  const close = planLine(a, b, size, { frames: [a, b] });
+  assert.deepEqual(close.points.at(-1), [494, 627]);
+  assert.equal(close.tag[1], 190 + 874 + 125);
 });
 
 test('the ways on from one screen share a line that gets thinner after each screen', () => {
@@ -255,8 +306,13 @@ test('the ways on from one screen share a line that gets thinner after each scre
   assert.equal(parts.filter(({ last }) => last).length, 3);
   assert.equal(parts.find(({ first }) => first).n, 3);
   // To the right there are two screens, and after the first of them one.
-  assert(parts.some(({ d, n }) => d === 'M1200 1075H1600' && n === 2));
-  assert(parts.some(({ d, n }) => d === 'M1600 1075H2100' && n === 1));
+  assert(parts.some(({ d, n }) => d.startsWith('M1200 1037') && d.endsWith('L1600 1055') && n === 2));
+  assert(parts.some(({ d, n }) => d === 'M1600 1055L2082 1055' && n === 1));
+  // Each branch has its own head, which points down at the middle of its screen.
+  assert.deepEqual(
+    parts.filter(({ last }) => last).map(({ tip }) => [tip.x, tip.y, tip.turn]),
+    [800, 1600, 2100].map((x) => [x, 1130, 90]),
+  );
   assert.deepEqual(counts, []);
   // Rows further down are reached along the edge. The line there carries what is left.
   const far = [2260, 3390].flatMap((y) => [0, 500].map((x) => ({ x, y })));
@@ -264,13 +320,32 @@ test('the ways on from one screen share a line that gets thinner after each scre
   assert.deepEqual(
     long.counts.map(({ y, n }) => [y, n]),
     [
-      [2200, 2],
-      [3330, 2],
+      [2185, 2],
+      [3315, 2],
     ],
   );
   assert.deepEqual(
-    long.parts.filter(({ d }) => /^M-45 \d+V/.test(d)).map(({ n }) => n),
+    long.parts.filter(({ d }) => /L-45 \d+$/.test(d)).map(({ n }) => n),
     [4, 2],
   );
   assert(thickness(1) === 1 && thickness(34) > thickness(6) && thickness(500) === 4);
+});
+
+test('measurements that were pulled from the site are the ones that were packed', (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'apppath-pack-'));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const file = join(folder, 'inspections.json');
+  const all = {
+    home: { parts: [['Card', 'Card.swift', 4, [0, 10, 20, 30]]], controls: [], light: { findings: [] } },
+    list: {
+      parts: [
+        ['Row', 'Row.swift', 2, [1, 2, 3, 4]],
+        ['Card', 'Card.swift', 4, [5, 6, 7, 8]],
+      ],
+    },
+    plain: { controls: [] },
+  };
+  writeFileSync(file, JSON.stringify(all));
+  packInspections([{ id: 'home' }, { id: 'list' }, { id: 'plain' }, { id: 'none' }], folder, folder);
+  assert.deepEqual(unpackInspections(JSON.parse(readFileSync(file, 'utf8'))), all);
 });

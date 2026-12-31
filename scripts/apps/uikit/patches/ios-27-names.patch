@@ -1,0 +1,305 @@
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/BarItems.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/BarItems.swift
+index 2e2511f..334c440 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/BarItems.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/BarItems.swift
+@@ -48,7 +48,11 @@ open class UIBarItem: UIResponderBase {
+ /// A specialized button for placement on a toolbar, navigation bar, or shortcuts bar.
+ @preconcurrency @MainActor
+ open class UIBarButtonItem: UIBarItem {
+-    public enum Style: Int, Sendable { case plain = 0, done = 2 }
++    public enum Style: Int, Sendable {
++        case plain = 0, done = 2
++        /// iOS 26's name for `done`: the same value, as in UIKit.
++        public static var prominent: Style { .done }
++    }
+     public enum SystemItem: Int, Sendable {
+         case done = 0, cancel, edit, save, add, flexibleSpace, fixedSpace, compose, reply, action, organize, bookmarks, search, refresh, stop, camera, trash, play, pause, rewind, fastForward, undo, redo, close
+     }
+@@ -58,6 +62,12 @@ open class UIBarButtonItem: UIBarItem {
+     open var width: CGFloat = 0
+     open var tintColor: UIColor?
+     open var primaryAction: UIAction? { didSet { itemDidChange() } }
++    /// Whether the item goes without the glass behind it, and whether it may share one with its
++    /// neighbours (iOS 26). Kept: here each item always has a platter of its own.
++    open var hidesSharedBackground = false
++    open var sharesBackground = true
++    /// Matches items across a transition (iOS 26). Kept: the bars cross-fade.
++    open var identifier: String?
+     open var menu: UIMenu?
+     /// The target and action of the classic initializer. With the Objective-C runtime (decision
+     /// 0023) a tap sends the action, a selector, to the target; without it there is nothing to
+@@ -76,6 +86,8 @@ open class UIBarButtonItem: UIBarItem {
+         self.customView = customView
+     }
+ 
++    /// A title alone makes the item below, as in UIKit, where these arguments have no defaults.
++    @_disfavoredOverload
+     public convenience init(title: String?, style: Style = .plain, target: AnyObject? = nil, action: Any? = nil) {
+         self.init()
+         self.title = title
+@@ -84,6 +96,7 @@ open class UIBarButtonItem: UIBarItem {
+         self.action = action
+     }
+ 
++    @_disfavoredOverload
+     public convenience init(image: UIImage?, style: Style = .plain, target: AnyObject? = nil, action: Any? = nil) {
+         self.init()
+         self.image = image
+@@ -99,7 +112,7 @@ open class UIBarButtonItem: UIBarItem {
+         self.action = action
+     }
+ 
+-    public convenience init(title: String? = nil, image: UIImage? = nil, primaryAction: UIAction?, menu: UIMenu? = nil) {
++    public convenience init(title: String? = nil, image: UIImage? = nil, primaryAction: UIAction? = nil, menu: UIMenu? = nil) {
+         self.init()
+         self.title = title ?? primaryAction?.title
+         self.image = image ?? primaryAction?.image
+@@ -117,7 +130,7 @@ open class UIBarButtonItem: UIBarItem {
+     /// A space that takes what the bar has left over.
+     public static func flexibleSpace() -> UIBarButtonItem { UIBarButtonItem(barButtonSystemItem: .flexibleSpace) }
+ 
+-    public convenience init(systemItem: SystemItem, primaryAction: UIAction?, menu: UIMenu? = nil) {
++    public convenience init(systemItem: SystemItem, primaryAction: UIAction? = nil, menu: UIMenu? = nil) {
+         self.init()
+         self.systemItem = systemItem
+         self.primaryAction = primaryAction
+@@ -221,6 +234,8 @@ open class UITabBarItem: UIBarItem {
+ @preconcurrency @MainActor
+ open class UINavigationItem {
+     public enum LargeTitleDisplayMode: Int, Sendable { case automatic = 0, always, never, inline }
++    /// Where the bar puts an inline title (iOS 27.2).
++    public enum TitleAlignment: Int, Sendable { case automatic = 0, leading, center }
+     public enum BackButtonDisplayMode: Int, Sendable { case `default` = 0, generic, minimal }
+ 
+     open var title: String? { didSet { onChange?() } }
+@@ -228,6 +243,7 @@ open class UINavigationItem {
+     open var prompt: String?
+     open var backButtonTitle: String? { didSet { onChange?() } }
+     open var backButtonDisplayMode: BackButtonDisplayMode = .default
++    open var titleAlignment: TitleAlignment = .automatic { didSet { onChange?() } }
+     open var hidesBackButton = false { didSet { onChange?() } }
+     open var largeTitleDisplayMode: LargeTitleDisplayMode = .automatic { didSet { onChange?() } }
+     /// The bar's appearances while this item is on top (the bar's own where nil).
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/CompositionalLayout.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/CompositionalLayout.swift
+index a091938..75657ef 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/CompositionalLayout.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/CompositionalLayout.swift
+@@ -226,6 +226,9 @@ open class NSCollectionLayoutDecorationItem {
+     public class func background(elementKind: String) -> NSCollectionLayoutDecorationItem { NSCollectionLayoutDecorationItem(elementKind: elementKind) }
+ }
+ 
++/// UIKit's name for the behaviour outside its section.
++public typealias UICollectionLayoutSectionOrthogonalScrollingBehavior = NSCollectionLayoutSection.OrthogonalScrollingBehavior
++
+ /// A section: its group repeated along the layout's scroll direction until the items run out.
+ @preconcurrency @MainActor
+ open class NSCollectionLayoutSection {
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UINavigationController.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UINavigationController.swift
+index 75985e2..1d5800a 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UINavigationController.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UINavigationController.swift
+@@ -709,6 +709,8 @@ open class UINavigationBar: UIView {
+             button.frame = CGRect(x: x, y: 0, width: button.platterWidth, height: 44)
+             x += button.platterWidth + 8
+         }
++        // A leading title starts where a button would, 16 in, or after the buttons there (iOS 27.2).
++        if item?.titleAlignment == .leading { titleLabel.frame.origin.x = x + adjustment.horizontal }
+         var right = bounds.width - edgeInset
+         for button in rightButtons {
+             button.frame = CGRect(x: right - button.platterWidth, y: 0, width: button.platterWidth, height: 44)
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UITableView.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UITableView.swift
+index 4abc9e7..4515b4e 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UITableView.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Containers/UITableView.swift
+@@ -206,6 +206,9 @@ open class UITableView: UIScrollView, UIGestureRecognizerDelegate {
+     open var selectionFollowsFocus = false
+     open var rowHeight: CGFloat = UITableView.automaticDimension { didSet { setNeedsReload() } }
+     open var estimatedRowHeight: CGFloat = 0
++    /// Kept: headers and footers are measured, so no estimate is needed.
++    open var estimatedSectionHeaderHeight: CGFloat = 0
++    open var estimatedSectionFooterHeight: CGFloat = 0
+     open var sectionHeaderHeight: CGFloat = UITableView.automaticDimension
+     open var sectionFooterHeight: CGFloat = UITableView.automaticDimension
+     /// The space above the first section's header in the plain style (22 with a header).
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/MoreControls.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/MoreControls.swift
+index cfcebf9..291cad4 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/MoreControls.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/MoreControls.swift
+@@ -148,6 +148,7 @@ open class UISegmentedControl: UIControl {
+     /// (uikit/controls/rest: "A", "Second", "C" are 32, 65, 32).
+     open var apportionsSegmentWidthsByContent = false { didSet { setNeedsLayout(); invalidateIntrinsicContentSize() } }
+     open var selectedSegmentTintColor: UIColor?
++    private var titleAttributesByState: [UInt: [NSAttributedString.Key: Any]] = [:]
+     private var labels: [UILabel] = []
+     private var imageViews: [UIImageView] = []
+ 
+@@ -222,6 +223,22 @@ open class UISegmentedControl: UIControl {
+     }
+     open func widthForSegment(at segment: Int) -> CGFloat { fixedWidths.indices.contains(segment) ? fixedWidths[segment] : 0 }
+ 
++    /// The titles' attributes in a state: the font and the foreground colour show.
++    open func setTitleTextAttributes(_ attributes: [NSAttributedString.Key: Any]?, for state: UIControl.State) {
++        titleAttributesByState[state.rawValue] = attributes
++        setNeedsLayout()
++        invalidateIntrinsicContentSize()
++    }
++    open func titleTextAttributes(for state: UIControl.State) -> [NSAttributedString.Key: Any]? {
++        titleAttributesByState[state.rawValue]
++    }
++    /// A segment's attributes: those of its own state over the normal ones.
++    private func shownTitleAttributes(_ index: Int) -> [NSAttributedString.Key: Any] {
++        let normal = titleAttributesByState[UIControl.State.normal.rawValue] ?? [:]
++        let state: UIControl.State = !enabledSegments[index] ? .disabled : index == selectedSegmentIndex ? .selected : .normal
++        return normal.overlaid(with: titleAttributesByState[state.rawValue] ?? [:])
++    }
++
+     private func rebuild() {
+         for label in labels { label.removeFromSuperview() }
+         for view in imageViews { view.removeFromSuperview() }
+@@ -303,7 +320,9 @@ open class UISegmentedControl: UIControl {
+         let frames = segmentFrames()
+         for (index, label) in labels.enumerated() where index < frames.count {
+             let segment = frames[index]
+-            label.font = .systemFont(ofSize: titleSize, weight: emphasisesSelection && index == selectedSegmentIndex ? .medium : .regular)
++            let attributes = shownTitleAttributes(index)
++            label.font = attributes.barFont ?? .systemFont(ofSize: titleSize, weight: emphasisesSelection && index == selectedSegmentIndex ? .medium : .regular)
++            label.textColor = attributes.barColor ?? .label
+             label.isHidden = titles[index] == nil
+             let textSize = label.intrinsicContentSize
+             // The label is centred in the segment: 13 pt titles 16 tall at 8, 15 pt ones 18 tall at 7.
+@@ -670,7 +689,9 @@ open class UIPageControl: UIControl {
+         return current ? currentPageImages[page] ?? preferredCurrentPageIndicatorImage ?? regular : regular
+     }
+     open func setCurrentPageIndicatorImage(_ image: UIImage?, forPage page: Int) { currentPageImages[page] = image; setNeedsDisplay() }
+-    open var backgroundStyle = 0
++    /// The capsule behind the dots. Kept: it is not drawn.
++    public enum BackgroundStyle: Int, Sendable { case automatic = 0, prominent, minimal }
++    open var backgroundStyle: BackgroundStyle = .automatic
+     open var allowsContinuousInteraction = true
+ 
+     static let dot: CGFloat = 10
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/UIButton.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/UIButton.swift
+index a73e6e7..af90d5a 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/UIButton.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Controls/UIButton.swift
+@@ -577,6 +577,17 @@ open class UIButton: UIControl, UIAccessibilityContentSizeCategoryImageAdjusting
+         public static func bordered() -> Configuration { Configuration(style: .gray) }
+         public static func borderedTinted() -> Configuration { Configuration(style: .tinted) }
+         public static func borderedProminent() -> Configuration { Configuration(style: .filled) }
++        /// The glass configurations (iOS 26), as capsules of the grey and the filled style: the
++        /// glass itself is not drawn (approximate).
++        public static func glass() -> Configuration { capsule(.gray) }
++        public static func clearGlass() -> Configuration { capsule(.gray) }
++        public static func prominentGlass() -> Configuration { capsule(.filled) }
++        public static func prominentClearGlass() -> Configuration { capsule(.filled) }
++        private static func capsule(_ style: Style) -> Configuration {
++            var made = Configuration(style: style)
++            made.cornerStyle = .capsule
++            return made
++        }
+     }
+ }
+ 
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIAccessibility.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIAccessibility.swift
+index 176bc00..33ae0cb 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIAccessibility.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIAccessibility.swift
+@@ -53,6 +53,8 @@ public enum UIAccessibility {
+     nonisolated public static let reduceMotionStatusDidChangeNotification = NSNotification.Name("UIAccessibilityReduceMotionStatusDidChangeNotification")
+     public static var prefersCrossFadeTransitions: Bool { UIKitScene.shared.hostReducesMotion }
+     public static var isReduceTransparencyEnabled: Bool { false }
++    /// Posted when Reduce Transparency is switched; the page never switches it.
++    nonisolated public static let reduceTransparencyStatusDidChangeNotification = NSNotification.Name("UIAccessibilityReduceTransparencyStatusDidChangeNotification")
+     public static var isBoldTextEnabled: Bool { false }
+     /// The host's increase-contrast setting (`prefers-contrast: more`), and the notification
+     /// posted when it changes.
+diff --git a/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIGlassEffect.swift b/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIGlassEffect.swift
+index f29f6d6..2066d63 100644
+--- a/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIGlassEffect.swift
++++ b/Packages/UIKitWeb/Sources/UIKitWebCore/Views/UIGlassEffect.swift
+@@ -84,6 +84,19 @@ public struct UICornerConfiguration: Hashable, Sendable {
+         UICornerConfiguration(kind: .corners(topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius))
+     }
+ 
++    /// The same radius at every corner, by its later name.
++    public static func uniformCorners(radius: UICornerRadius) -> UICornerConfiguration { .corners(radius: radius) }
++
++    /// One radius along the top edge and one along the bottom.
++    public static func uniformEdges(topRadius: UICornerRadius, bottomRadius: UICornerRadius) -> UICornerConfiguration {
++        .corners(topLeftRadius: topRadius, topRightRadius: topRadius, bottomLeftRadius: bottomRadius, bottomRightRadius: bottomRadius)
++    }
++
++    /// One radius along the left edge and one along the right.
++    public static func uniformEdges(leftRadius: UICornerRadius, rightRadius: UICornerRadius) -> UICornerConfiguration {
++        .corners(topLeftRadius: leftRadius, topRightRadius: rightRadius, bottomLeftRadius: leftRadius, bottomRightRadius: rightRadius)
++    }
++
+     /// A radius for each corner; a nil corner is square.
+     public static func corners(topLeftRadius: UICornerRadius?, topRightRadius: UICornerRadius?, bottomLeftRadius: UICornerRadius?, bottomRightRadius: UICornerRadius?) -> UICornerConfiguration {
+         UICornerConfiguration(kind: .corners(topLeft: topLeftRadius, topRight: topRightRadius, bottomLeft: bottomLeftRadius, bottomRight: bottomRightRadius))
+diff --git a/Packages/UIKitWeb/Tests/UIKitWebTests/LaterNamesTests.swift b/Packages/UIKitWeb/Tests/UIKitWebTests/LaterNamesTests.swift
+new file mode 100644
+index 0000000..f74c72b
+--- /dev/null
++++ b/Packages/UIKitWeb/Tests/UIKitWebTests/LaterNamesTests.swift
+@@ -0,0 +1,37 @@
++import Testing
++@testable import UIKit
++@testable import UIKitWebCore
++
++/// Names that iOS 26 and 27 added, as the sample apps use them.
++@MainActor
++struct LaterNamesTests {
++    @Test func aProminentItemIsADoneOne() {
++        let item = UIBarButtonItem(title: "Save", style: .prominent, target: nil, action: nil)
++        #expect(item.style == .done)
++        #expect(UIBarButtonItem(image: UIImage(systemName: "list.number"), menu: UIMenu(title: "", children: [])).primaryAction == nil)
++        #expect(UIBarButtonItem(title: "One").title == "One")
++    }
++
++    @Test func aLeadingTitleStartsWhereAButtonWould() throws {
++        let bar = UINavigationBar(frame: CGRect(x: 0, y: 0, width: 402, height: 44))
++        let item = UINavigationItem(title: "Inbox")
++        bar.items = [item]
++        bar.layoutIfNeeded()
++        let title = try #require(bar.subviews.compactMap { $0 as? UILabel }.first { $0.text == "Inbox" })
++        #expect(title.frame.minX > 100)
++        item.titleAlignment = .leading
++        bar.layoutIfNeeded()
++        #expect(title.frame.minX == 16)
++    }
++
++    @Test func aSegmentTakesItsStatesAttributes() throws {
++        let control = UISegmentedControl(items: ["One", "Two"])
++        control.selectedSegmentIndex = 1
++        control.setTitleTextAttributes([.foregroundColor: UIColor.red], for: .normal)
++        control.setTitleTextAttributes([.foregroundColor: UIColor.blue], for: .selected)
++        control.layoutIfNeeded()
++        let labels = control.subviews.compactMap { $0 as? UILabel }
++        #expect(labels.first { $0.text == "One" }?.textColor == .red)
++        #expect(labels.first { $0.text == "Two" }?.textColor == .blue)
++    }
++}
+diff --git a/Sources/SwiftUIWebCore/API/Toolbar.swift b/Sources/SwiftUIWebCore/API/Toolbar.swift
+index dd16b35..7e86924 100644
+--- a/Sources/SwiftUIWebCore/API/Toolbar.swift
++++ b/Sources/SwiftUIWebCore/API/Toolbar.swift
+@@ -49,6 +49,9 @@ public struct ToolbarItemPlacement: Hashable, Sendable {
+     public static let bottomBar = ToolbarItemPlacement(group: .hidden, name: "bottomBar")
+     public static let topBarLeading = ToolbarItemPlacement(group: .leading, name: "topBarLeading")
+     public static let topBarTrailing = ToolbarItemPlacement(group: .trailing, name: "topBarTrailing")
++    /// The trailing edge, where the item stays when others move to the overflow menu (iOS 27).
++    /// Here no item moves, so it is a trailing one.
++    public static let topBarPinnedTrailing = ToolbarItemPlacement(group: .trailing, name: "topBarPinnedTrailing")
+     public static let navigationBarLeading = ToolbarItemPlacement(group: .leading, name: "navigationBarLeading")
+     public static let navigationBarTrailing = ToolbarItemPlacement(group: .trailing, name: "navigationBarTrailing")
+ }
+@@ -61,6 +64,8 @@ public struct ToolbarPlacement: Hashable, Sendable {
+     public static let navigationBar = ToolbarPlacement(name: "navigationBar")
+     public static let tabBar = ToolbarPlacement(name: "tabBar")
+     public static let bottomBar = ToolbarPlacement(name: "bottomBar")
++    /// The status bar (iOS 27), which the page around the app draws, as for `statusBarHidden(_:)`.
++    public static let statusBar = ToolbarPlacement(name: "statusBar")
+ }
+ 
+ /// One resolved toolbar item.

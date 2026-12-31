@@ -43,9 +43,17 @@ export async function createEngine(module, files = {}) {
     const length = exports.call(at, request.length);
     return JSON.parse(text.decode(new Uint8Array(exports.memory.buffer, exports.answer(), length)));
   }
+  // The fonts that a text on the screen needs, and one of them as a file.
+  const fonts = ['han', 'mono', 'rounded', 'serif'];
+  function addFont(name, file) {
+    const at = exports.reserve(file.length);
+    new Uint8Array(exports.memory.buffer, at, file.length).set(file);
+    exports.font(fonts.indexOf(name), at, file.length);
+  }
   return {
     call,
     write,
+    addFont,
     log,
     // Several files can change together, for example after a git checkout.
     update(changed) {

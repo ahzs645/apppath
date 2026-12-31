@@ -2,7 +2,7 @@
 
 **Map** in the [viewer](../../VIEWS.md) puts every view of the list on one sheet. The views are still pictures. The open one is live: the viewer's own phone stands in the details on the right, or in its place on the sheet when the details are closed. Taps, checks, recordings and the code panel all work on it.
 
-The look follows [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas) by Ryan San Juan, and so does the way the lines are drawn. It has a light and a dark side, which your system chooses. [The rules for it](DESIGN.md#rules-for-the-viewer) are in the design guide. Without a view in the address, the viewer opens on the app tree. `board=0` in the address opens the phone.
+The look follows [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas) by Ryan San Juan, and the lines began with its way of drawing them. It has a light and a dark side, which your system chooses. [The rules for it](DESIGN.md#rules-for-the-viewer) are in the design guide. Without a view in the address, the viewer opens on the app tree. `board=0` in the address opens the phone.
 
 [Open the board of TCGer's instant screens](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#instant-home). A link with `board=1` opens it.
 
@@ -50,6 +50,17 @@ A workflow is a set of screens with an arrow for each step between them. Choose 
 - A state is a screen too, such as "No results". Lines can branch and come back.
 - A step that no longer works says so in its frame.
 
+### How the lines are drawn
+
+- **In the gaps.** A line leaves beside its control and stays between the phones, with round corners. It never crosses another phone.
+- **One head.** Every line ends in the same filled head. It keeps its size on the screen, and stops just before the phone. The last piece is straight and solid, so the head belongs to its line.
+- **On and back.** A line on goes in at the top of a screen. A line back is dashed and goes in at the side.
+- **Together.** Lines into one screen join before it and have one head. The name then says how many more there are, such as "Collections +2".
+- **Names** stand above the head, clear of phones and titles. A long one is cut, and shows all of its words when you point at it. Its line gets thicker too.
+- A blue line that crosses another one cuts it, so you can tell them apart. Very far out, the heads and names go away.
+
+Your own links between screens that are not in a workflow run below the names, because those rows stand closer.
+
 [Open "Find a card" on the board](https://projects.ahmadjalil.com/apppath/AppPath-Views.html?board=1#flow-tcger-find-a-card-home).
 
 The site has three workflows that a coding agent recorded by using the apps. **App tree** shows every screen that the [crawler](ATLAS.md) reached. The instant preview of TCGer has one of its own. States, such as a search sheet pulled higher, are left out to keep the map readable. If a screen is only reached through one, its arrow has both taps. A large map always shows the shortest way to each screen, and the other arrows of the screen that is live.
@@ -84,7 +95,7 @@ The steps are `tap "name"`, `hold "name"`, `type "field" = "text"`, `press Enter
 - **One line for many.** The ways on from a screen share a line that is thicker where it carries more, and gets thinner after each branch. Each large family of screens has a lane of its own at the edge.
 - **Names on demand.** Rest on a branch to see what is pressed there, and press it to go there. Zoomed out, a screen says its name when you point at it.
 - **Numbers.** Below the open screen is how many ways lead out and in. Press a number for the list. Pointing at a row draws that one line.
-- The controls of the open screen are lit. A dotted line goes back, and a purple one is yours.
+- The controls of the open screen are lit. A dashed line goes back, and a purple one is yours.
 - For each line on its own, choose **Settings › General › Lines on the map › Each one**.
 
 ## Redline
@@ -109,7 +120,7 @@ PGMaps names its components itself. TCGer's come from the [instant Swift preview
 - Say what leads there: a control of the first screen, a text to type, or a note such as "After sign-in" if nothing is pressed.
 - **Try** does it on the phone and compares the screen it ends on with the one you chose.
 
-An added link is violet, and dashed if it is a note. The live phone goes along it like any other arrow. Links stay in your browser. **All links as text** shows them in a form that you can edit, share and give to your agent:
+An added link is violet, with long dashes if it is a note. The live phone goes along it like any other arrow. Links stay in your browser. **All links as text** shows them in a form that you can edit, share and give to your agent:
 
 ```
 === Links

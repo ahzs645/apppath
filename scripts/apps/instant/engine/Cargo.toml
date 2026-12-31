@@ -14,6 +14,7 @@ swiftpeek-engine = { path = "../../../../.runtimes/swiftpeek/crates/engine" }
 swiftpeek-protocol = { path = "../../../../.runtimes/swiftpeek/crates/protocol" }
 swiftpeek-layout = { path = "../../../../.runtimes/swiftpeek/crates/layout" }
 swiftpeek-render = { path = "../../../../.runtimes/swiftpeek/crates/render" }
+swiftpeek-text = { path = "../../../../.runtimes/swiftpeek/crates/text" }
 swiftpeek-runtime = { path = "../../../../.runtimes/swiftpeek/crates/runtime" }
 serde_json = "=1.0.157"
 

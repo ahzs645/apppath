@@ -10,10 +10,18 @@ out="$root/dist/pages/lab/instant"
 git -C "$dir" cat-file -e "$ref^{commit}" 2>/dev/null ||
   git -C "$dir" fetch -q --depth=1 https://github.com/Michalogene/swiftpeek.git "$ref"
 git -C "$dir" checkout -q --force --detach "$ref"
+# A patch can add files, which a second build would trip over.
+git -C "$dir" clean -qfd
+# In the order of their names: z-ios-27.patch changes what the others made.
 git -C "$dir" apply --whitespace=nowarn "$root"/scripts/apps/instant/patches/*.patch
+# The patch adds names of symbols and their free icons: pack them into the table again.
+(cd "$dir" && cargo run -q -p xtask -- symbols)
 swift="${SWIFT_BIN:-$(dirname "$(command -v swiftc)")}"
 sdk="$(ls -d "$HOME"/.swiftpm/swift-sdks/swift-*_wasm.artifactbundle/*/wasm32-unknown-wasip1/WASI.sdk | tail -1)"
-export CC_wasm32_wasip1="$swift/clang" AR_wasm32_wasip1="$swift/llvm-ar"
+ar="$swift/llvm-ar"
+# Xcode has no llvm-ar. Rust's own is in: rustup component add llvm-tools
+[[ -x "$ar" ]] || ar="$(cd scripts/apps/instant/engine && ls "$(rustc --print sysroot)"/lib/rustlib/*/bin/llvm-ar)"
+export CC_wasm32_wasip1="$swift/clang" AR_wasm32_wasip1="$ar"
 export CFLAGS_wasm32_wasip1="--target=wasm32-wasip1 --sysroot=$sdk -Oz"
 # The engine asks for a 16 MB stack. Deep views need it.
 export RUSTFLAGS="-C link-arg=-zstack-size=16777216"
@@ -29,3 +37,5 @@ cp "$dir/assets/fonts/inter/LICENSE.txt" "$out/licenses/Inter-OFL.txt"
 cp "$dir/assets/fonts/noto/LICENSE.txt" "$out/licenses/Noto-OFL.txt"
 cp "$dir/assets/symbols/phosphor/LICENSE" "$out/licenses/Phosphor-LICENSE.txt"
 cp "$dir/assets/symbols/lucide/LICENSE" "$out/licenses/Lucide-LICENSE.txt"
+# Fonts that the page loads when a text needs them.
+python3 -I "$root/scripts/apps/instant/fonts.py" "$root/.runtimes/fonts" "$out"

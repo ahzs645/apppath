@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { phoneSize, usual, usualFor } from '../views/settings.js';
 import { flowRows, readFlows } from './flows.js';
-import { pictureFile, pictureFolder, pinsOf } from './pack.js';
+import { pictureFile, pictureFolder, pinsOf, unpackInspections } from './pack.js';
 
 const { values } = parseArgs({
   options: {
@@ -33,6 +33,23 @@ mkdirSync(out, { recursive: true });
 if (values.pull) {
   execFileSync('git', ['fetch', '-q', 'origin', 'gh-pages']);
   execSync(`git archive FETCH_HEAD lab/pictures | tar -x --strip-components=2 -C "${out}"`);
+  // The site keeps these three in another form. Without them, the screens that are
+  // not taken again would lose their measurements, arrows and commits.
+  const save = (name, value) => writeFileSync(join(out, name), JSON.stringify(value));
+  const load = (name) => JSON.parse(readFileSync(join(out, name), 'utf8'));
+  const shown = (name) =>
+    JSON.parse(execFileSync('git', ['show', 'FETCH_HEAD:lab/history/' + name], { maxBuffer: 2 ** 28 }));
+  save('inspections.json', unpackInspections(load('inspections.json')));
+  save('starts.json', load('list.json').starts || {});
+  const { views } = shown(shown('index.json').versions[0].id + '.json');
+  save(
+    'taken.json',
+    Object.fromEntries(
+      Object.entries(views)
+        .filter(([, { at }]) => at)
+        .map(([id, { at, light, dark }]) => [id, { ...(light && { light: at }), ...(dark && { dark: at }) }]),
+    ),
+  );
 }
 const views = await (await fetch(new URL('lab/views/catalogue.json', base))).json();
 const flows = readFlows(await (await fetch(new URL('lab/board/flows.txt', base))).text());

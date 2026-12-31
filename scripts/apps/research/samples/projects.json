@@ -15,6 +15,16 @@
     "sources": ["ComponentLab", "Shared"],
     "flags": ["IOS27_SDK"],
     "alone": ["ComponentLabWidgets", "Shared"],
+    "sdk": [
+      ["\\.reorderContainer\\(for: String\\.self\\) \\{ from, to in[\\s\\S]*?\\n {16}\\}", ""],
+      ["\\.alert\\(error: \\$error\\) \\{ err in", ".alert(error: $error) {"],
+      ["err\\.localizedDescription", "\"\""],
+      ["\\.visibilityPriority\\(\\.high\\)", ""],
+      [
+        "ToolbarItem\\(placement: \\.topBarTrailing\\) \\{\\s*(ToolbarOverflowMenu \\{[\\s\\S]*?\\n {16}\\})\\s*\\}",
+        "\\1"
+      ]
+    ],
     "screens": "LabItem"
   },
   {

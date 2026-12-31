@@ -348,6 +348,88 @@ struct Probe: View {
     await page.keyboard.type('parity');
     await page.locator('#controls [aria-label^="parity 0 cards"]').waitFor();
     assert.equal(await page.locator('#controls [aria-label^="Favorites"]').count(), 0);
+  },
+  // A slider follows the finger, a wheel turns, and the date and colour pickers open.
+  async pickers() {
+    const { page, boxes } = await probe(`struct Probe: View {
+    @State private var size = 20.0
+    @State private var edits = 0
+    @State private var day = Date(timeIntervalSince1970: 1_760_000_000)
+    @State private var colour = Color.blue
+    @State private var row = 2
+    var body: some View {
+        VStack(spacing: 24) {
+            Text("Size \\(Int(size.rounded())), \\(edits) edits")
+            Slider(value: $size, in: 0...100, onEditingChanged: { _ in edits += 1 }).frame(height: 40)
+            DatePicker("Day", selection: $day, displayedComponents: .date)
+            ColorPicker("Colour", selection: $colour)
+            Picker("Row", selection: $row) { ForEach(0..<9) { Text("Item \\($0)").tag($0) } }.pickerStyle(.wheel)
+            Text("Row \\(row)")
+        }.padding(.horizontal, 20)
+    }
+}`);
+    const says = (text) =>
+      page.waitForFunction(
+        (text) => {
+          const found = (node) => node.label?.includes(text) || node.children?.some(found);
+          return window.appPathInstant.tree().some(found);
+        },
+        text,
+        { timeout: 5000 },
+      );
+    const drag = async (x, y, toX, toY) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(toX, toY, { steps: 6 });
+      await page.mouse.up();
+    };
+    const [, y, , height] = boxes['Size 20, 0 edits'];
+    const track = y + height + 24 + 20;
+    // The knob is 38 wide, so that its middle goes 324 points for the 100.
+    await drag(39 + 324 * 0.2, track, 39 + 324 * 0.7, track);
+    await says('Size 70, 2 edits');
+    const [, item, , tall] = boxes['Item 2'];
+    await drag(200, item + tall / 2, 200, item + tall / 2 - 64);
+    await says('Row 4');
+    const day = Object.keys(boxes).find((label) => label.startsWith('Day '));
+    await page.mouse.click(330, boxes[day][1] + boxes[day][3] / 2);
+    await says('October 2025');
+    await page.mouse.click(200, 30);
+    await page.waitForTimeout(500);
+    await page.mouse.click(368, boxes.Colour[1] + boxes.Colour[3] / 2);
+    await says('Spectrum');
+    await page.close();
+  },
+  // The other fonts come when a text needs them, and not before.
+  async fonts() {
+    const asked = [];
+    const note = (request) => /fonts\/(\w+)/.test(request.url()) && asked.push(RegExp.$1);
+    shared.on('request', note);
+    const latin = await probe('struct Probe: View { var body: some View { Text("Hello") } }');
+    await latin.page.close();
+    assert.deepEqual(asked, [], 'A Latin screen asked for a font');
+    const { page } = await probe(`struct Probe: View {
+    var body: some View { VStack { Text("你好").font(.largeTitle); Text("Serif").fontDesign(.serif) } }
+}`);
+    await page.waitForFunction(() => !document.documentElement.dataset.fonts);
+    assert.deepEqual(asked.sort(), ['han', 'serif']);
+    const missing = await page.evaluate(() => window.appPathInstant.missing());
+    assert.deepEqual(missing, []);
+    // Two characters, not twice the box for a missing one.
+    const [one, two] = await page.evaluate(() => {
+      const found = (node) => (node.label === '你好' ? node.frame : node.children?.map(found).find(Boolean));
+      const [x, y, width, height] = window.appPathInstant.tree().map(found).find(Boolean);
+      const canvas = document.querySelector('canvas');
+      const scale = canvas.width / 402;
+      return [0, width / 2].map((from) =>
+        canvas
+          .getContext('2d')
+          .getImageData((x + from) * scale, y * scale, (width / 2) * scale, height * scale)
+          .data.join(),
+      );
+    });
+    assert.notEqual(one, two);
+    shared.off('request', note);
     await page.close();
   },
   async settings() {

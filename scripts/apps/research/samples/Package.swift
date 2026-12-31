@@ -3,6 +3,7 @@
 import PackageDescription
 let package = Package(
     name: "SampleCheck",
+    platforms: [.macOS(.v14)],
     dependencies: [
         .package(name: "Shadows", path: "../../Packages/Shadows"),
         .package(name: "SwiftUIWeb", path: "../.."),
