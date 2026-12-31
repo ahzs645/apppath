@@ -936,7 +936,7 @@ function ProgressView(props) {
   const label=labelOf(props);
   const mini=mod(modifiers,'controlSize')==='mini';
   if(!Number.isFinite(value)||!Number.isFinite(total)||total<=0)
-    return <ActivityIndicator accessibilityLabel={label} size={mini?13:'small'} color={tint} style={style}/>;
+    return <ActivityIndicator accessibilityLabel={label} size={mini?'mini':'small'} color={tint} style={style}/>;
   // 0 is a real reading (e.g. the remaining water in Cloudburst).
   // A spinner is only appropriate while the fraction is unknown.
   const fraction=Math.max(0,Math.min(1,value/total));

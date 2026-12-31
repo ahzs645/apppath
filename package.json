@@ -65,6 +65,7 @@
     "measure:store": "python3 scripts/apps/research/compare/measure-store.py --check",
     "test:controls": "node scripts/apps/test-controls.js",
     "test:start": "node scripts/apps/test-start.js",
+    "test:native": "node scripts/apps/test-native.js",
     "test:navigation": "node scripts/apps/test-navigation.js",
     "test:form": "node scripts/apps/test-form.js",
     "test:attribution": "node scripts/apps/test-attribution.js",

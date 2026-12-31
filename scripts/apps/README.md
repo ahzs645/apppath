@@ -4,7 +4,7 @@ See [scrolling in a web phone](SCROLLING.md) for the differences between PeachSi
 
 [Browse the live catalogue](https://projects.ahmadjalil.com/apppath/AppPath-Views.html) or use the [view browser guide](../../VIEWS.md) for filters, direct links, JSON output and deployment. The [public build](views/build.js) opens a fresh app frame for each destination.
 
-The view browser can draw each phone with page elements or with [one Skia canvas](CANVAS.md). It also shows touches and haptics on the phone. See [motion](MOTION.md) for the animation, bounce and tab bar behaviour. The [playground](PLAYGROUND.md) edits a React Native app beside the phone, and the [app map](ATLAS.md) shows every screen a crawler reached and the taps between them. The [phone tools](TOOLS.md) change settings, record taps, find code and list requests. [Hot reload](HOT-RELOAD.md) shows an edit to TCGer or PGMaps on the phone.
+The view browser can draw each phone with page elements or with [one Skia canvas](CANVAS.md). It also shows touches and haptics on the phone. See [motion](MOTION.md) for the animation, bounce and tab bar behaviour. The [playground](PLAYGROUND.md) edits a React Native app beside the phone, and the [app map](ATLAS.md) shows every screen a crawler reached and the taps between them. The [phone tools](TOOLS.md) change settings, record taps, find code and list requests. [React Native's controls](REACT-NATIVE.md) are drawn as on iOS. [Hot reload](HOT-RELOAD.md) shows an edit to TCGer or PGMaps on the phone.
 
 The homepage and lab start with **UIKitWeb**. The iOS and RN targets are separate builds.
 

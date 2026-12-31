@@ -17,6 +17,26 @@ export const iconData = Object.fromEntries(
 import { readFileSync as read } from 'node:fs';
 import { resolve } from 'node:path';
 
+// Parts which React Native Web draws like Android, or not at all. Its own
+// lists use them too, so its files are replaced and not only its exports.
+const iosControls = {
+  name: 'ios-controls',
+  setup(b) {
+    b.onResolve({ filter: /\/(ActivityIndicator|Button|RefreshControl|Switch)$/ }, ({ path, importer }) => {
+      if (/[\\/]react-native-web[\\/]/.test(importer))
+        return { path: resolve('scripts/apps/controls/native', path.split('/').at(-1) + '.jsx') };
+    });
+  },
+};
+const uikitWeb = {
+  name: 'uikitweb',
+  setup(b) {
+    b.onResolve({ filter: /^react-native-web$/ }, ({ importer }) => {
+      if (!importer.endsWith('/uikit.jsx')) return { path: resolve('scripts/apps/uikit.jsx') };
+    });
+  },
+};
+
 export function hostBundle(mode, { development = false } = {}) {
   const op = mode === 'peach',
     kit = mode === 'uikit';
@@ -50,18 +70,7 @@ export function hostBundle(mode, { development = false } = {}) {
             },
           },
         ]
-      : kit
-        ? [
-            {
-              name: 'uikitweb',
-              setup(b) {
-                b.onResolve({ filter: /^react-native-web$/ }, ({ importer }) => {
-                  if (!importer.endsWith('/uikit.jsx')) return { path: resolve('scripts/apps/uikit.jsx') };
-                });
-              },
-            },
-          ]
-        : [],
+      : [iosControls, ...(kit ? [uikitWeb] : [])],
   };
 }
 
