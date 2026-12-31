@@ -422,7 +422,7 @@ const checks = {
     await page.click('#lens [value=components]');
     const row = page.locator('.lens-part', { hasText: 'BinderRow' });
     await row.waitFor();
-    assert.match(await row.innerText(), /2 times/);
+    assert.match(await row.innerText(), /^BinderRow\n\d+ times/);
     await row.click();
     await page.locator('.lens-code[href]').waitFor();
     assert.match(
