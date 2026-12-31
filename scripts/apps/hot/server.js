@@ -80,7 +80,8 @@ const tell = (event) => {
     failed.delete(event.app || 'AppPath');
   } else if (event.type === 'error') failed.set(event.app || 'AppPath', event.message);
   for (const { response, app } of clients)
-    if (!event.app || event.app === app) response.write('data: ' + JSON.stringify(event) + '\n\n');
+    if (!event.app || event.app === app || (app === '*' && event.app !== 'versions'))
+      response.write('data: ' + JSON.stringify(event) + '\n\n');
 };
 const say = (...text) => console.log(new Date().toTimeString().slice(0, 8), ...text);
 const explain = (error) =>
@@ -592,6 +593,14 @@ const phones = {
 };
 // What the agent did, for the page that shows runs.
 const runs = runFiles(process.env.APPPATH_RUNS || place('runs'));
+// Where an app is now, for a page that has just opened.
+const hello = (app) =>
+  JSON.stringify({
+    type: 'hello',
+    version: app?.endsWith('@commit') ? commitVersion : version,
+    error: apps.get(app)?.error || failed.get(app),
+    working: app === 'android' && kotlinStart ? 'Building Android Preview…' : undefined,
+  });
 // The phones that run from the checkout. The others are builds of an earlier commit.
 const fromFiles = Object.entries(phones)
   .filter(([, app]) =>
@@ -613,8 +622,11 @@ const space =
     live: fromFiles,
     flows: () => readFileSync(resolve(site, 'lab/board/flows.txt'), 'utf8'),
   });
-const client = readFileSync(new URL('client.js', import.meta.url));
-const versionClient = readFileSync(new URL('versions.js', import.meta.url));
+const read = (name) => readFileSync(new URL(name, import.meta.url));
+const listen = read('listen.js');
+const sharedEvents = read('events.js');
+const client = read('client.js');
+const versionClient = read('versions.js');
 
 // Only this opt-in server adds the isolation headers and local Android image.
 const android = values.wasmdroid && (await phoneServer(undefined, debug?.current));
@@ -645,17 +657,9 @@ const server = createServer((request, response) => {
     const item = { response, app: url.searchParams.get('app') };
     clients.add(item);
     request.on('close', () => clients.delete(item));
-    const ofCommit = item.app?.endsWith('@commit');
-    response.write(
-      'data: ' +
-        JSON.stringify({
-          type: 'hello',
-          version: ofCommit ? commitVersion : version,
-          error: apps.get(item.app)?.error || failed.get(item.app),
-          working: item.app === 'android' && kotlinStart ? 'Building Android Preview…' : undefined,
-        }) +
-        '\n\n',
-    );
+    // A page that shares its connection asks for its greeting. See events.js.
+    if (item.app === '*') return response.write(':\n\n');
+    response.write('data: ' + hello(item.app) + '\n\n');
     return;
   }
   if (path === 'lab/hot/state')
@@ -681,7 +685,10 @@ const server = createServer((request, response) => {
     const kept = runs.answer(path.slice('lab/run/agent/'.length));
     return kept ? send(kept.body, kept.type) : send('Not found', 'text/plain', 404);
   }
+  if (path === 'lab/hot/hello') return send(hello(url.searchParams.get('app')), types['.json']);
   if (path === 'lab/hot/client.js') return send(client, types['.js']);
+  if (path === 'lab/hot/events.js') return send(sharedEvents, types['.js']);
+  if (path === 'lab/hot/listen.js') return send(listen, types['.js']);
   const update = path.match(/^lab\/hot\/update\/(\d+)\.js$/);
   if (update) {
     const code = updates.get(Number(update[1]));
@@ -759,7 +766,10 @@ const server = createServer((request, response) => {
   if (path === 'AppPath-Views.html')
     body = body
       .toString()
-      .replace('</head>', '<script type="module" src="/lab/hot/versions.js"></script>\n</head>');
+      .replace(
+        '</head>',
+        '<script src="/lab/hot/listen.js"></script>\n<script type="module" src="/lab/hot/versions.js"></script>\n</head>',
+      );
   if (path === 'AppPath-Views.html' && space) body = space.page(body);
   if (path === 'AppPath-Views.html' && sources) body = body.replace('<html ', '<html data-compose-watch ');
   // Side by side can have your files and the last commit.
@@ -773,7 +783,7 @@ const server = createServer((request, response) => {
   const app = path.endsWith('index.html') && phones[path.slice(0, -10)];
   if (app) {
     const old = ofCommit && ofCommits.some((folder) => path.startsWith(folder));
-    const tag = `<script src="/lab/hot/client.js" data-app="${app + (old ? '@commit' : '')}" data-version="${old ? commitVersion : version}"></script>${old ? '<script>window.appPathBundle = "bundle.js?ap-code=commit"</script>' : ''}`;
+    const tag = `<script src="/lab/hot/listen.js"></script><script src="/lab/hot/client.js" data-app="${app + (old ? '@commit' : '')}" data-version="${old ? commitVersion : version}"></script>${old ? '<script>window.appPathBundle = "bundle.js?ap-code=commit"</script>' : ''}`;
     // Ahead of the scripts which start the app.
     const html = body.toString();
     body = html.includes('<body>')

@@ -35,12 +35,13 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--mute-audio'],
 });
 const errors = [];
-async function open(path) {
+async function open(path, prepare) {
   const context = await browser.newContext({ viewport: { width: 402, height: 874 } });
   await context.addInitScript(() => (window.chrome ??= {}));
   context.setDefaultTimeout(15000);
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(path + ' ' + error.message));
+  await prepare?.(page);
   await page.goto(base + path);
   await page.waitForFunction(() => !document.getElementById('status'), null, { timeout: 25000 });
   // A page that reloads loses this mark.
@@ -161,15 +162,25 @@ async function instantSwift() {
   assert(!mended.error);
   assert(await whole(), 'The instant preview reloaded');
   // A new phone starts from the edited file too.
-  const { page: other } = await open('lab/instant/?view=Collections');
+  // Its card back is slow to arrive, so the next edit is there first.
+  const old = Promise.withResolvers();
+  const late = Promise.withResolvers();
+  const { page: other } = await open('lab/instant/?view=Collections', (page) =>
+    page.route(
+      (url) => url.href.includes('pokemon_card_back.png'),
+      async (route) => {
+        const response = await route.fetch();
+        const body = await response.body();
+        old.resolve();
+        await late.promise;
+        await route.fulfill({ response, body });
+      },
+    ),
+  );
   await other.locator('html[data-instant=ready]').waitFor();
   assert.equal(await other.evaluate(() => document.documentElement.dataset.screenTitle), 'My shelves');
   // The card backs come from this computer, and a new one shows at once.
-  await other.waitForFunction(
-    () =>
-      !document.documentElement.dataset.pictures &&
-      !window.appPathInstant.missing().some((text) => text.startsWith('Image asset')),
-  );
+  await old.promise;
   const greens = () =>
     other.evaluate(() => {
       const canvas = document.querySelector('canvas');
@@ -184,8 +195,14 @@ async function instantSwift() {
   originals.set(back, readFileSync(back));
   writeFileSync(back, card);
   await other.waitForFunction(() => document.documentElement.dataset.hotResult);
-  await other.waitForTimeout(400);
+  const until = Date.now() + 5000;
+  while ((await greens()) < 1000 && Date.now() < until) await other.waitForTimeout(50);
   assert((await greens()) > 1000, 'The new picture is not on the phone');
+  // The one from before the edit does not take its place.
+  late.resolve();
+  await other.waitForFunction(() => !document.documentElement.dataset.pictures);
+  await other.waitForTimeout(400);
+  assert((await greens()) > 1000, 'An older picture took the place of the new one');
   return first.ms;
 }
 
@@ -229,6 +246,10 @@ async function versions() {
   context.setDefaultTimeout(20000);
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push('versions ' + error.message));
+  const streams = new Set();
+  context.on('request', (request) => /hot\/events\?/.test(request.url()) && streams.add(request));
+  for (const end of ['requestfinished', 'requestfailed'])
+    context.on(end, (request) => streams.delete(request));
   await page.goto(base + 'AppPath-Views.html#instant-home');
   await page.locator('html[data-versions]').waitFor();
   await page.locator('#state[data-phase=ready]').waitFor();
@@ -251,6 +272,9 @@ async function versions() {
   assert((await page.locator('#stage[data-board] .frame').count()) >= 2);
   write('Second try');
   await titled('Second try');
+  // The viewer and all its phones share their connections, because a browser has
+  // only six to a server and the next phone would wait for ever.
+  assert(streams.size <= 2, streams.size + ' event streams are open');
   // A workflow comes in the same way.
   mkdirSync('.flows', { recursive: true });
   writeFileSync(flowFile, '=== Flow: Hot flow\n=== Start: uikit-home\nHome -> Settings: tap "Settings"\n');

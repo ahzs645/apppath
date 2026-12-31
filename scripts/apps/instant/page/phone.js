@@ -126,10 +126,12 @@ function* missingPictures() {
     }
   }
 }
+const saved = new Set();
 const bringPictures = createPictures(missingPictures, (files) => {
   // Reloading an image can close a menu between opening it and choosing an item.
   if (touch || page.dataset.presented === 'menu') return false;
-  engine.update(files);
+  // A picture that was saved while its older copy was on the way is newer.
+  engine.update(Object.fromEntries(Object.entries(files).filter(([path]) => !saved.has(path))));
   refresh();
 });
 
@@ -437,6 +439,7 @@ window.appPathInstant = {
     for (const [path, text] of Object.entries(files)) {
       if (text === null) delete sources[path];
       else sources[path] = text;
+      saved.add(path);
     }
     refresh();
     return { ms: Math.round(performance.now() - began), used: !answer.unaffected };

@@ -51,6 +51,8 @@ In the test, a saved TCGer component reached the phone in 0.1 seconds. A PGMaps 
 
 The server accepts requests from this computer only.
 
+All phones and tabs [share their connection](hot/events.js) for live changes. A browser allows six to one server, and a phone with one of its own soon left none for the next. Chrome on Android cannot share them, so keep fewer than six phones open there.
+
 [code.js](workspace/code.js) reads from Git what is not committed. For [the last commit](LOCAL.md#your-files-and-the-last-commit) it makes a temporary folder with the old text of the changed files and links to all others. The app is built from there when somebody first asks for it, which took 1 to 2 seconds for TCGer and 4 to 7 for PGMaps.
 
 With `--swift`, the server compiles once when it starts, and each compiled edit replaces the TCGer app in `dist/pages`. Run `npm run build:uikitweb -- ios` on a clean checkout before you publish that folder.

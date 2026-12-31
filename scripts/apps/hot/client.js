@@ -65,9 +65,7 @@
     if (error) return show(error, 'error');
     show(short(names) + (used ? ' · ' + ms + ' ms' : ' is not on this screen'));
   }
-  const events = new EventSource('/lab/hot/events?app=' + app);
-  events.onmessage = ({ data }) => {
-    const event = JSON.parse(data);
+  window.appPathHotListen(app, (event) => {
     if (event.type === 'hello') {
       // The computer slept, or a file changed while the page was loading.
       if (event.version !== current) reload(['a newer version']);
@@ -81,5 +79,5 @@
     else if (event.type === 'error') show(event.message, 'error');
     else if (event.type === 'working') show(event.message, 'working');
     else if (event.type === 'done') show(event.message);
-  };
+  });
 })();
