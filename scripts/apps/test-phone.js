@@ -132,6 +132,73 @@ const tests = {
     assert.equal(await it.front(), 'clock');
     return it;
   },
+  async 'search brings the keyboard, a tap on its field keeps it, and a swipe up leaves'() {
+    const it = await phone();
+    await it.page.getByRole('button', { name: 'Search', exact: true }).tap();
+    const keyboard = it.page.getByRole('group', { name: 'Onscreen keyboard' });
+    await keyboard.waitFor();
+    const field = it.page.locator('.ph-field input');
+    const read = () =>
+      it.page.evaluate(() => [
+        document.querySelector('.ph-field input').value,
+        document.querySelector('.ph-phone').scrollTop,
+        document.querySelector('.ph-field').getBoundingClientRect().bottom <=
+          document.querySelector('.ap-keyboard').getBoundingClientRect().top,
+      ]);
+    await it.page.waitForTimeout(500);
+    // The field was already in use, so nothing may be typed and nothing may move.
+    await field.tap();
+    await it.page.waitForTimeout(600);
+    assert(await keyboard.isVisible());
+    assert.deepEqual(await read(), ['', 0, true]);
+    // It has the focus but no keyboard. The keyboard moves it, and the tap must not miss it.
+    await it.page.evaluate(() => window.appPathKeyboard.dismiss());
+    await keyboard.waitFor({ state: 'hidden' });
+    await field.tap();
+    await it.page.waitForTimeout(600);
+    assert(await keyboard.isVisible());
+    assert.deepEqual(await read(), ['', 0, true]);
+    await keyboard.getByRole('button', { name: 'n', exact: true }).tap();
+    assert.equal((await read())[0], 'n');
+    // A short pull goes back, a long one leaves.
+    await it.swipe([201, 868], [201, 855], { steps: 4, pause: 150 });
+    assert.equal(await it.page.locator('.ph-search').count(), 1);
+    await it.swipe(...up, { steps: 6 });
+    assert.equal(await it.page.locator('.ph-search').count(), 0);
+    await keyboard.waitFor({ state: 'hidden' });
+    assert.equal(await it.shows(), 'home');
+    return it;
+  },
+  async 'the world clock knows the day and the hours of another city'() {
+    const it = await phone('clock', {}, { timezoneId: 'America/Phoenix' });
+    await it.page.clock.setFixedTime(new Date('2026-12-31T21:00:00Z'));
+    await it.page.waitForTimeout(1300);
+    // Phoenix is 7 hours behind UTC all year, and Tokyo 9 ahead.
+    const says = (city) => it.page.locator('.ph-cities li', { hasText: city }).locator('small').innerText();
+    assert.equal(await says('Tokyo'), 'Tomorrow, +16HRS');
+    assert.equal(await says('London'), 'Today, +7HRS');
+    return it;
+  },
+  async 'the home screen is blurred behind an app, and not drawn once the app covers it'() {
+    const it = await phone();
+    const behind = () =>
+      it.page.evaluate(() => {
+        const { filter, visibility } = getComputedStyle(document.querySelector('.ph-home'));
+        return [/blur\((?!0px)/.test(filter), visibility];
+      });
+    assert.deepEqual(await behind(), [false, 'visible']);
+    await it.icon('Notes').tap();
+    await it.page.waitForFunction(() => 'covered' in document.querySelector('.ph-phone').dataset);
+    assert.deepEqual(await behind(), [true, 'hidden']);
+    await it.swipe([201, 868], [201, 640], { pause: 250 });
+    assert.equal(await it.shows(), 'switcher');
+    assert.deepEqual(await behind(), [true, 'visible']);
+    await it.page.touchscreen.tap(20, 800);
+    await it.page.waitForTimeout(700);
+    assert.equal(await it.shows(), 'home');
+    assert.deepEqual(await behind(), [false, 'visible']);
+    return it;
+  },
   async 'the options in Settings change the phone'() {
     const it = await phone('settings:home');
     const { page } = it;

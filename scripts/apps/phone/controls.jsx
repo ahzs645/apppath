@@ -92,6 +92,7 @@ function Controls() {
   const [picture, setPicture] = useState(null);
   const [shooting, setShooting] = useState(false);
   const shutter = React.useRef(null);
+  const [scrolled, setScrolled] = useState(false);
   const tell = (key, value) => say((before) => ({ ...before, [key]: value }));
   const done = ({ canceled, assets }) => !canceled && setPicture(assets[0]);
   if (shooting)
@@ -135,6 +136,8 @@ function Controls() {
     <Paint.Provider value={paint}>
       <AppScrollView
         style={{ flex: 1, backgroundColor: paint.page }}
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent }) => setScrolled(nativeEvent.contentOffset.y > 34)}
         contentContainerStyle={{ padding: 16, paddingTop: safe.top + 12, paddingBottom: safe.bottom + 24 }}
       >
         <Text
@@ -294,6 +297,26 @@ function Controls() {
           />
         </Card>
       </AppScrollView>
+      {/* The title goes into the bar, as on the phone's other pages. */}
+      <View
+        aria-hidden
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: safe.top + 58,
+          paddingTop: safe.top,
+          alignItems: 'center',
+          pointerEvents: 'none',
+          backgroundImage: `linear-gradient(${paint.page} 60%, transparent)`,
+          opacity: scrolled ? 1 : 0,
+          transitionProperty: 'opacity',
+          transitionDuration: '200ms',
+        }}
+      >
+        <Text style={{ color: paint.ink, fontSize: 17, fontWeight: '600', lineHeight: 44 }}>Controls</Text>
+      </View>
       <ui.BottomSheet isPresented={sheet} onIsPresentedChange={setSheet}>
         <ui.Group
           modifiers={[m.presentationDetents(['medium', 'large']), m.presentationDragIndicator('visible')]}

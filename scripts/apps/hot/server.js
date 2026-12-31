@@ -494,8 +494,8 @@ for (const name of agentFolders) {
   });
 }
 
-// Swift has no way to replace code in a running WebAssembly module, so a
-// change is compiled and the app starts again.
+// A change is compiled and the app starts again. Swift can also add code to a running
+// WebAssembly app, which would keep its state. See Tether in IDEAS.md.
 function swift() {
   const sources = join(checkout('tcger'), 'mobile-apps/ios/TCGer/TCGer');
   const list = (folder) =>

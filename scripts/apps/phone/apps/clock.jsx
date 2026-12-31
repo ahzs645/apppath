@@ -14,18 +14,36 @@ export const lasted = (ms, exact) => {
   return (hours ? hours + ':' : '') + two(minutes) + ':' + two(seconds) + (exact ? '.' + two(all % 100) : '');
 };
 const inZone = (now, zone, options) => now.toLocaleTimeString(undefined, { timeZone: zone, ...options });
-const minutesOf = (now, zone) => {
-  const [hour, minute] = now
-    .toLocaleTimeString('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit' })
-    .split(':');
-  return hour * 60 + Number(minute);
+// What a clock on the wall shows there, as if it were in UTC. Two of these tell the
+// hours between two cities and whether it is another day.
+const wallIn = (now, zone) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(now);
+  const [year, month, day, hour, minute] = ['year', 'month', 'day', 'hour', 'minute'].map((type) =>
+    Number(parts.find((part) => part.type === type).value),
+  );
+  return Date.UTC(year, month - 1, day, hour, minute);
 };
+/** As iOS says it: Tomorrow, +16HRS */
+export function apartFrom(here, there) {
+  const minutes = Math.round((there - here) / 60000);
+  const days = Math.floor(there / 864e5) - Math.floor(here / 864e5);
+  const [hours, rest] = [Math.floor(Math.abs(minutes) / 60), Math.abs(minutes) % 60];
+  return `${days > 0 ? 'Tomorrow' : days < 0 ? 'Yesterday' : 'Today'}, ${minutes < 0 ? '−' : '+'}${hours}${rest ? ':' + two(rest) : ''}${hours === 1 && !rest ? 'HR' : 'HRS'}`;
+}
 
 function World() {
   const now = useNow();
   const { cities } = useStore();
   const [adding, setAdding] = useState(false);
-  const here = now.getHours() * 60 + now.getMinutes();
+  const here = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
   return (
     <Stack
       pages={adding ? ['add'] : []}
@@ -67,30 +85,22 @@ function World() {
             }
           >
             <ul className="ph-cities">
-              {cities.map((zone) => {
-                const apart = ((minutesOf(now, zone) - here + 2160) % 1440) - 720;
-                const hours = Math.abs(apart) / 60;
-                return (
-                  <li key={zone}>
-                    <span>
-                      <small>
-                        {apart
-                          ? `${apart > 0 ? '+' : '−'}${hours % 1 ? hours.toFixed(1) : hours} h`
-                          : 'The same time'}
-                      </small>
-                      {timeZones[zone]?.split(',')[0] || zone}
-                    </span>
-                    <time>{inZone(now, zone, { hour: 'numeric', minute: '2-digit' })}</time>
-                    <button
-                      type="button"
-                      aria-label={'Remove ' + (timeZones[zone] || zone)}
-                      onClick={() => set({ cities: cities.filter((id) => id !== zone) })}
-                    >
-                      <Symbol name="close" size={16} />
-                    </button>
-                  </li>
-                );
-              })}
+              {cities.map((zone) => (
+                <li key={zone}>
+                  <span>
+                    <small>{apartFrom(here, wallIn(now, zone))}</small>
+                    {timeZones[zone]?.split(',')[0] || zone}
+                  </span>
+                  <time>{inZone(now, zone, { hour: 'numeric', minute: '2-digit' })}</time>
+                  <button
+                    type="button"
+                    aria-label={'Remove ' + (timeZones[zone] || zone)}
+                    onClick={() => set({ cities: cities.filter((id) => id !== zone) })}
+                  >
+                    <Symbol name="close" size={16} />
+                  </button>
+                </li>
+              ))}
             </ul>
           </Page>
         )

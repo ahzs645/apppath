@@ -342,9 +342,13 @@ export function attachKeyboard(forced=false) {
   },true);
   window.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)cancel()});
   window.addEventListener('blur',cancel);
+  // A field can move up while a finger is still on it. The browser then sends the
+  // rest of that tap to the key which lies there now: it typed a letter, and the
+  // field lost its focus. A key needs a press that began on the keyboard.
+  panel.addEventListener('mousedown',e=>e.preventDefault());
   panel.addEventListener('click',e=>{
     const key=e.target.closest('button')?.dataset.key;
-    const skip=e.detail!==0&&(drag?.handled||drag?.moved||drag?.repeated);
+    const skip=e.detail!==0&&(!drag||drag.handled||drag.moved||drag.repeated);
     drag=null;
     if(!owner||!key||skip)return;
     switch(key) {
@@ -389,8 +393,13 @@ export function attachKeyboard(forced=false) {
     }
     if(isText(event.target)&&event.target===document.activeElement){
       requested=null;
-      show(event.target);
+      if(owner)show(event.target);
     }
+  },true);
+  // A field that has the focus already, but no keyboard. It waits for the whole tap,
+  // like any other field: the keyboard moves it, and the rest of the tap would miss it.
+  document.addEventListener('click',({target})=>{
+    if(!owner&&isText(target)&&target===document.activeElement)show(target);
   },true);
   // A Swift canvas frame may block the main thread between the pointer
   // press and the browser's default focus action. Expire the request

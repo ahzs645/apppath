@@ -50,11 +50,12 @@ export function pulled({ x, y, fromX, fromY }, width, height) {
 }
 
 export function glide(node, to, { profile = profiles.push, velocity = 0, from, options } = {}) {
-  const { transform, clipPath, opacity } = getComputedStyle(node);
+  const { transform, clipPath, opacity, filter } = getComputedStyle(node);
   const start = from || {
     transform,
     clipPath: clipPath === 'none' ? whole().clipPath : clipPath,
     ...('opacity' in to && { opacity }),
+    ...('filter' in to && { filter }),
   };
   for (const animation of node.getAnimations()) animation.cancel();
   Object.assign(node.style, to);
@@ -85,9 +86,17 @@ export function createWindows({ nodes, home, iconOf, size }) {
         easing: 'ease',
       });
   };
+  // Behind an app that covers the whole screen nothing is drawn: a blur under a live
+  // map would be made again with each of its frames.
+  const root = () => home.current.closest('.ph-phone');
+  const hideBehind = (on) => root()?.toggleAttribute('data-covered', on);
   const back = (away, animate = true) => {
     if (!home.current) return;
-    const to = away ? { transform: 'scale(.9)', opacity: 0 } : { transform: 'scale(1)', opacity: 1 };
+    hideBehind(false);
+    root().toggleAttribute('data-away', away);
+    const to = away
+      ? { transform: 'scale(.92)', filter: 'blur(16px) brightness(.6)' }
+      : { transform: 'scale(1)', filter: 'blur(0px) brightness(1)' };
     if (animate) glide(home.current, to, { profile: opening() });
     else Object.assign(home.current.style, to);
   };
@@ -122,8 +131,14 @@ export function createWindows({ nodes, home, iconOf, size }) {
       return done !== 'stopped';
     },
     back,
-    glide: (id, to, options) => glide(nodes.get(id), to, options),
+    /** Once an app has the whole screen. The next movement shows the home screen again. */
+    covered: () => hideBehind(true),
+    glide(id, to, options) {
+      hideBehind(false);
+      return glide(nodes.get(id), to, options);
+    },
     place(id, to) {
+      hideBehind(false);
       const node = nodes.get(id);
       for (const animation of node.getAnimations()) animation.cancel();
       Object.assign(node.style, to);

@@ -38,13 +38,15 @@ const loadViews = () =>
       return [];
     }));
 
-export function Search({ close, open }) {
+export function Search({ close, box }) {
   const [text, setText] = useState('');
   const [screens, setScreens] = useState([]);
   const field = useRef(null);
   const { notes, suggest, screens: deep } = useStore();
   useEffect(() => {
     field.current.focus({ preventScroll: true });
+    // On a computer the page draws the keyboard. A phone brings its own.
+    window.appPathKeyboard?.show(field.current);
     if (deep) loadViews().then(setScreens);
   }, []);
   const found = useMemo(() => {
@@ -101,6 +103,7 @@ export function Search({ close, open }) {
   const nothing = text && Object.values(found).every((rows) => !rows.length);
   return (
     <div
+      ref={box}
       className="ph-search"
       role="dialog"
       aria-label="Search"

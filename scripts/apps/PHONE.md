@@ -16,6 +16,7 @@ The icons of Camera, Photos, Clock, Notes, Controls and Settings follow the look
 | Close an app       | Throw its card up                              | Delete on its card                           |
 | Go to the last app | Swipe along the bottom                         | Through the open apps                        |
 | Search             | Pull the home screen down, or press **Search** | The same button                              |
+| Leave Search       | Swipe up from the bottom                       | **Escape**                                   |
 | Control Centre     | Pull down from the top right                   | **Control Centre** in the list of the viewer |
 | Your notices       | Pull down from the top left                    | **Notification Centre** in the same list     |
 | The menu of an app | Hold its icon                                  | The menu key                                 |

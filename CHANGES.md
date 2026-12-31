@@ -1,5 +1,21 @@
 # Changes
 
+## A phone that is closer to an iPhone
+
+Added on December 31, 2026, after a comparison with another simulator. Tested in desktop Chromium on Linux, in light and dark, on six phone sizes. Not tested in Safari, Firefox or on a real phone, and not published yet.
+
+| Part         | What changed                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Search       | The keyboard comes with it, and stays when you tap the field. Swipe up from the bottom to leave                        |
+| World clock  | Each city says the day and the hours, such as **Tomorrow, +16HRS**. Tokyo was wrong before. The chosen tab is orange   |
+| Home screen  | Larger icons on wider iPhones, a clear dock, and a blur behind an app that opens                                       |
+| Open apps    | The top corners of a dark card are round again                                                                         |
+| Notes        | A long title stops before the buttons                                                                                  |
+| Controls     | Its title goes into the bar when you scroll, and the page fades under the status bar                                   |
+| The keyboard | It comes when the tap ends, also in TCGer and PGMaps, so that the end of a tap can no longer type a letter or close it |
+
+See [the phone](scripts/apps/PHONE.md).
+
 ## Icons closer to an iPhone's
 
 Added on December 31, 2026. The phone's own apps have [new icons](scripts/apps/PHONE.md), drawn for AppPath after the look of the ones on an iPhone. The clock's icon shows the time. Tested in desktop Chromium on Linux, in light and dark, on an iPhone Air and an iPhone SE. Not tested in Safari, Firefox or on a real phone, and not published yet.

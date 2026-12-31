@@ -1,6 +1,7 @@
 // The whole phone: a home screen whose apps are the real ones, each in a frame.
 import { letGo } from './gesture.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { galleryPrograms } from '../views/programs.js';
 import { askPermission } from '../system/permissions.js';
@@ -133,6 +134,10 @@ function Phone() {
   const rest = (except) => {
     for (const [id, node] of nodes) if (id !== except) node.style.visibility = 'hidden';
   };
+  const settle = (id) => {
+    rest(id);
+    windows.covered();
+  };
   phone.open = (id, asked, from) => {
     turn.current++;
     setPanel(null);
@@ -153,7 +158,7 @@ function Phone() {
     const { id, from, quick } = starting.current;
     starting.current = null;
     const mine = turn.current;
-    windows.open(id, { from: from || undefined, quick }).then(() => mine === turn.current && rest(id));
+    windows.open(id, { from: from || undefined, quick }).then(() => mine === turn.current && settle(id));
   }, [front, open]);
   useEffect(() => {
     fronted = front && nodes.get(front)?.querySelector('iframe');
@@ -319,15 +324,19 @@ function Phone() {
             });
       if (what === 'home') return goHome(velocity);
       if (what === 'switcher') return phone.switcher();
-      if (what === 'back') return void windows.glide(front, whole());
+      if (what === 'back') return stay();
       beside(what);
     },
     onPointerCancel: (event) => strip.onPointerUp(event),
   };
+  const stay = () => {
+    const mine = turn.current;
+    windows.glide(front, whole()).then((how) => how !== 'stopped' && mine === turn.current && settle(front));
+  };
   function beside(way) {
     const list = open.map(({ id }) => id);
     const next = way === 'before' ? list.at(-2) : list[0];
-    if (!next || next === front) return void windows.glide(front, whole());
+    if (!next || next === front) return stay();
     const mine = ++turn.current;
     const [width] = size();
     const side = way === 'before' ? -1 : 1;
@@ -336,7 +345,7 @@ function Phone() {
     nodes.get(next).querySelector('.ph-cover').style.opacity = 0;
     windows.place(next, aside(side * width));
     windows.glide(next, whole());
-    windows.glide(front, aside(-side * width)).then(() => mine === turn.current && rest(next));
+    windows.glide(front, aside(-side * width)).then(() => mine === turn.current && settle(next));
     setFront(next);
     // The one that you left stays next to it, so the same swipe goes back.
     setOpen((before) => [
@@ -353,6 +362,51 @@ function Phone() {
       // Another site's page takes no taps from here.
     }
   }
+
+  // The same strip leaves the search. It lies over the keyboard, as on an iPhone.
+  const found = useRef(null);
+  const leaving = useRef(null);
+  const show = (up) => {
+    const { style } = found.current || {};
+    if (style)
+      Object.assign(style, { opacity: 1 - Math.min(0.8, up / 320), scale: 1 - Math.min(0.08, up / 4000) });
+  };
+  const onSearch = {
+    onPointerDown(event) {
+      if (!event.isPrimary || event.button) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      leaving.current = {
+        id: event.pointerId,
+        from: event.clientY,
+        lastY: event.clientY,
+        lastTime: event.timeStamp,
+        velocity: 0,
+      };
+    },
+    onPointerMove(event) {
+      const drag = leaving.current;
+      if (event.pointerId !== drag?.id || !gestures) return;
+      sampleDrag(drag, event.clientY, event.timeStamp);
+      drag.on ||= drag.from - event.clientY > 7;
+      if (drag.on) show(Math.max(0, drag.from - event.clientY));
+    },
+    onPointerUp(event) {
+      const drag = leaving.current;
+      leaving.current = null;
+      if (event.pointerId !== drag?.id) return;
+      const up = drag.from - event.clientY;
+      const velocity = event.timeStamp - drag.lastTime > 90 ? 0 : drag.velocity;
+      const what = letGo({ up, across: 0, velocity, height: innerHeight, apps: 1 });
+      if (gestures ? drag.on && what !== 'back' : event.type === 'pointerup') return setPanel(null);
+      show(0);
+    },
+    onPointerCancel() {
+      leaving.current = null;
+      show(0);
+    },
+    // The field keeps its focus, and with it the keyboard.
+    onMouseDown: (event) => event.preventDefault(),
+  };
 
   // Cards follow the finger, and one that is thrown up closes.
   const cards = useRef(null);
@@ -541,7 +595,18 @@ function Phone() {
           );
         })}
       </div>
-      {panel === 'search' && <Search close={shut} />}
+      {panel === 'search' && <Search close={shut} box={found} />}
+      {panel === 'search' &&
+        createPortal(
+          <button
+            type="button"
+            className="ph-strip-home ph-strip-search"
+            aria-label="Home Screen"
+            {...onSearch}
+            onClick={(event) => !event.detail && shut()}
+          />,
+          document.body,
+        )}
       {panel === 'notices' && <NoticeCentre gone={shut} wallpaper={paper} />}
       {panel === 'lock' && <Lock gone={shut} wallpaper={paper} light={light} setLight={setLight} />}
       {panel === 'centre' && (
