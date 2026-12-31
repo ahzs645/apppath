@@ -29,7 +29,10 @@ export const isOurs = (path) =>
 const insets = /env\(\s*safe-area-inset-(top|right|bottom|left)/g;
 /** The safe area of the phone in the place of the browser's, which is none. */
 export const withInsets = (text) => text.replace(insets, 'var(--safe-area-inset-$1');
-const start = '<script src="/lab/mobile/device.js"></script><script src="/lab/expo/join.js"></script>';
+const start =
+  // The look of the phone's keyboard, questions and photo list. The app's own styles come later and win.
+  '<link rel="stylesheet" href="/lab/mobile/device.css">' +
+  '<script src="/lab/mobile/device.js"></script><script src="/lab/expo/join.js"></script>';
 /** The page of the app, with the phone's parts before the app's own code. */
 export function joined(html) {
   const page = withInsets(html);

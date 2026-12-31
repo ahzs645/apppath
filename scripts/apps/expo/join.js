@@ -18,6 +18,9 @@
   document.head.append(style);
   phone.system.fileFields();
   phone.initialize('expo', {});
+  // In a native app the keyboard also comes when the app itself chooses a field, such
+  // as the first one of a sign-in page. A browser leaves it out.
+  addEventListener('focusin', ({ target }) => window.appPathKeyboard?.show(target));
   // react-native-safe-area-context reads the safe area from a box of its own, whose
   // padding the browser fills in. It looks again when that changes.
   const sides = ['Top', 'Right', 'Bottom', 'Left'];

@@ -48,6 +48,18 @@ try {
   await app.locator('.ap-camera').getByRole('button', { name: /^Take/ }).last().click();
   await app.getByRole('button', { name: 'Use Photo' }).click();
   await app.locator('.ap-camera').waitFor({ state: 'detached' });
+  // The app chooses the field itself, and the keyboard comes, at the bottom of the phone.
+  await app.getByRole('button', { name: 'Name' }).click();
+  const keyboard = app.getByRole('group', { name: 'Onscreen keyboard' });
+  await keyboard.getByRole('button', { name: /^q$/i }).waitFor();
+  await page.waitForTimeout(600);
+  const { y, height } = await keyboard.boundingBox();
+  assert.deepEqual([y > 450, Math.round(y + height)], [true, 874]);
+  await keyboard.getByRole('button', { name: /^j$/i }).tap();
+  assert.match(await app.getByLabel('Your name').inputValue(), /^j$/i);
+  await page.screenshot({ path: out + '/keyboard.png' });
+  await app.getByLabel('Your name').press('Escape');
+  await keyboard.waitFor({ state: 'hidden' });
   // A saved file is on the phone without a new start: what was picked stays.
   writeFileSync(file, code.replace('Hello Expo', 'Hello again'));
   await app.getByText('Hello again').waitFor();

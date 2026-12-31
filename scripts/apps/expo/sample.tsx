@@ -1,6 +1,6 @@
 // The app that scripts/apps/test-expo.js opens. Put it in a new Expo project as App.tsx.
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View, useColorScheme } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ function Screen() {
   const dark = useColorScheme() === 'dark';
   const [said, say] = useState('');
   const [uri, setUri] = useState('');
+  const [asks, setAsks] = useState(false);
   const Row = ({ title, act }: { title: string; act: () => Promise<void> }) => (
     <Pressable
       accessibilityRole="button"
@@ -50,6 +51,14 @@ function Screen() {
           if (!r.canceled) setUri(r.assets[0].uri);
         }}
       />
+      <Row title="Name" act={async () => setAsks(true)} />
+      {asks && (
+        <TextInput
+          accessibilityLabel="Your name"
+          autoFocus
+          style={{ padding: 14, marginTop: 12, backgroundColor: '#8883', borderRadius: 14 }}
+        />
+      )}
       <Text style={{ color: '#888', marginTop: 12 }}>{said}</Text>
       {uri ? (
         <Image accessibilityLabel="picked" source={{ uri }} style={{ height: 200, marginTop: 12 }} />

@@ -43,7 +43,7 @@ To check the compiled result, use `npm run hot -- --app tcger --android --wasmdr
 | A Kotlin screen, with `--android`                  | Gradle rebuilds Preview. AppPath can replay taps after the preview restarts. A build error leaves the last working screen open. |
 | Android app source, with **Run and watch**        | Gradle builds a debug APK. WasmDroid installs changed builds in the same phone. The process restarts and saved app data can survive. |
 
-In the test, a saved TCGer component reached the phone in 0.1 seconds. A PGMaps component took 0.5 to 0.8 seconds, and a shared PGMaps list took about 1 second. A changed Swift file took 0.2 seconds on the instant preview. Compiling TCGer's Swift dashboard took 16 seconds. These times come from one Linux machine.
+In the test, a saved TCGer component reached the phone in 0.1 seconds. A PGMaps component took 0.5 to 0.8 seconds, and a shared PGMaps list took about 1 second. A changed Swift file took 0.2 seconds on the instant preview. A compiled Swift edit was on the screen in 2.5 seconds, and in 5 seconds the first time. It took 16 before AppPath compiled only TCGer's own files. These times come from Linux machines with four cores.
 
 ## How it works
 
@@ -55,7 +55,7 @@ All phones and tabs [share their connection](hot/events.js) for live changes. A 
 
 [code.js](workspace/code.js) reads from Git what is not committed. For [the last commit](LOCAL.md#your-files-and-the-last-commit) it makes a temporary folder with the old text of the changed files and links to all others. The app is built from there when somebody first asks for it, which took 1 to 2 seconds for TCGer and 4 to 7 for PGMaps.
 
-With `--swift`, the server compiles once when it starts, and each compiled edit replaces the TCGer app in `dist/pages`. Run `npm run build:uikitweb -- ios` on a clean checkout before you publish that folder.
+With `--swift`, the server builds everything once when it starts. After that [quick.py](ios/quick.py) compiles only TCGer's files that changed, with the settings of that first build but without optimisation, and links them to the finished libraries. A file that the preview leaves out starts nothing. If another set of files belongs to the app, the server builds everything again. Each compiled edit replaces the TCGer app in `dist/pages` with a larger, slower one. Run `npm run build:uikitweb -- ios` on a clean checkout before you publish that folder.
 
 ## Limits
 
@@ -68,7 +68,7 @@ With `--swift`, the server compiles once when it starts, and each compiled edit 
 npm run test:hot
 ```
 
-The test edits real files in the checkouts and puts them back. `npm run test:code` commits, changes branch and removes files, on copies in a temporary folder.
+`npm run test:hot-swift` does the same for `--swift` and needs the Swift toolchain. The tests edit real files in the checkouts and put them back. `npm run test:code` commits, changes branch and removes files, on copies in a temporary folder.
 
 ## When a change of AppPath no longer fits
 

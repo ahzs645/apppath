@@ -1,5 +1,12 @@
 # Changes
 
+## Faster Swift edits, and a keyboard for Expo apps
+
+Added on December 31, 2026. Tested in desktop Chromium on Linux. Not published yet.
+
+- With [`npm run hot -- --swift`](scripts/apps/HOT-RELOAD.md), a saved Swift file is on the screen in about 2.5 seconds instead of 16. Only TCGer's own files are compiled again. The app still starts again and loses its state.
+- The phone's keyboard was missing in [your Expo app](scripts/apps/EXPO.md), because its look was never loaded. It is there now, also when the app chooses the field itself. Tried with a small app and with Bluesky.
+
 ## A phone that is closer to an iPhone
 
 Added on December 31, 2026, after a comparison with another simulator. Tested in desktop Chromium on Linux, in light and dark, on six phone sizes. Not tested in Safari, Firefox or on a real phone, and not published yet.

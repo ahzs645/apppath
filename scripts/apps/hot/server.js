@@ -494,8 +494,10 @@ for (const name of agentFolders) {
   });
 }
 
-// A change is compiled and the app starts again. Swift can also add code to a running
-// WebAssembly app, which would keep its state. See Tether in IDEAS.md.
+// A change is compiled and the app starts again. The first build makes everything. After
+// that ios/quick.py compiles only TCGer's own files, unless it says that it cannot.
+// Swift can also add code to a running WebAssembly app, which would keep its state. See
+// Tether in IDEAS.md.
 function swift() {
   const sources = join(checkout('tcger'), 'mobile-apps/ios/TCGer/TCGer');
   const list = (folder) =>
@@ -503,7 +505,8 @@ function swift() {
       .filter((entry) => entry.isFile() && entry.name.endsWith('.swift'))
       .map((entry) => join(entry.parentPath, entry.name));
   let running = false,
-    again = false;
+    again = false,
+    whole = true;
   const compile = (path) => {
     if (running) return (again = true);
     running = true;
@@ -511,21 +514,35 @@ function swift() {
     say('Swift', relative('.', path), 'compiling…');
     tell({ type: 'working', app: 'swift', message: 'Compiling Swift…' });
     let output = '';
-    const child = spawn('bash', ['scripts/apps/build-uikit.sh', 'ios'], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const quick = !whole;
+    const child = spawn(
+      ...(quick
+        ? ['python3', ['scripts/apps/ios/quick.py']]
+        : ['bash', ['scripts/apps/build-uikit.sh', 'ios']]),
+      { stdio: ['ignore', 'pipe', 'pipe'] },
+    );
     for (const stream of [child.stdout, child.stderr])
       stream.on('data', (text) => (output = (output + text).slice(-20000)));
     child.on('close', (code) => {
       running = false;
+      // Another file or another toolchain. The whole build knows what to do.
+      if (quick && code === 3) {
+        whole = true;
+        again = false;
+        return compile(path);
+      }
+      if (!code) whole = false;
       if (code) {
         const errors = output.split('\n').filter((line) => /error:/.test(line));
         const message = (errors.length ? errors : output.trim().split('\n').slice(-8)).join('\n');
         say('Swift did not compile\n' + message);
         tell({ type: 'error', app: 'swift', message });
+      } else if (/does not use this change/.test(output)) {
+        say('Swift', relative('.', path), 'is not in the preview');
+        tell({ type: 'done', app: 'swift', message: 'The Swift preview does not use this change.' });
       } else {
         version++;
-        say('Swift', Math.round((Date.now() - began) / 1000) + ' s');
+        say('Swift', ((Date.now() - began) / 1000).toFixed(1) + ' s');
         tell({ type: 'reload', app: 'swift', version, names: [relative('.', path)] });
       }
       if (again) {

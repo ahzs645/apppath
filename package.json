@@ -99,6 +99,7 @@
     "test:compare": "node scripts/apps/test-compare.js",
     "mcp": "node scripts/apps/agent/server.js",
     "test:hot": "node scripts/apps/test-hot.js",
+    "test:hot-swift": "node scripts/apps/test-hot-swift.js",
     "test:tools": "node scripts/apps/test-tools.js",
     "test:shelf": "node scripts/apps/test-shelf.js",
     "build:instant": "bash scripts/apps/instant/build.sh && node scripts/apps/instant/pack.js",
