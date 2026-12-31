@@ -1,5 +1,4 @@
 import { isVisible } from './ready.js';
-import { createMapCredits } from './credits.js';
 import { galleryPrograms, programOf } from './programs.js';
 import { galleryRide } from './ride.js';
 import { createFeedback } from './feedback.js';
@@ -57,7 +56,6 @@ const shelf = createShelf({
   sizeOf: () => phoneSize(settings),
   room: () => roomFor({ memory: navigator.deviceMemory, phone: small.matches }),
 });
-const setCreditFrame = createMapCredits($('stage'));
 const rideDialog = $('ride-dialog');
 const prepareRide = galleryRide({
   button: $('prefer-smartimposter'),
@@ -146,8 +144,6 @@ function arrange() {
     steppers.append($('next'));
   }
   $('stage').toggleAttribute('data-docked', docked());
-  // Beside a phone and its buttons, the map's credit needs a corner of its own.
-  document.querySelector('main').toggleAttribute('data-corner', docked() || beside() > 760);
   if (docked()) $('details-phone').after($('phone-bar'));
   else $('live-bar').before($('phone-bar'));
 }
@@ -969,8 +965,6 @@ function pause() {
   button.querySelector('use').setAttribute('href', '#play-icon');
   button.querySelector('span').textContent = 'Play';
 }
-$('map-credit').addEventListener('focusin', pause);
-$('map-credit').addEventListener('pointerdown', pause);
 
 function schedule() {
   clearTimeout(advance);
@@ -1021,7 +1015,6 @@ function open(row, preference, fresh = true) {
   if (!shelf.from(iframe)) iframe.src = phoneAddress(row, settings, renderer);
   iframe.title = row.app + ' · ' + row.title;
   $('open-app').href = iframe.src;
-  setCreditFrame(row.app === 'PGMaps' ? iframe : null);
   // The fold keeps its shades in here too.
   shelf.leave(phone.querySelector('iframe'), row);
   shelf.show(iframe);
