@@ -12,6 +12,7 @@ import {
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkout } from '../checkout.js';
+import { isPicture, wanted } from './page/source.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 export const swiftSource = join(checkout('tcger'), 'mobile-apps/ios/TCGer/TCGer');
@@ -20,10 +21,9 @@ const samples = join(here, 'previews/TCGer.swift');
 // What the page calls a file, or nothing for a file it does not use.
 export function pageName(path) {
   if (resolve(path) === samples) return 'TCGer/AppPathPreviews.swift';
-  const name = relative(swiftSource, path);
-  if (name.startsWith('..') || !/\.(?:swift|svg)$|(?:set|xcassets)\/Contents\.json$/.test(name))
-    return undefined;
-  return 'TCGer/' + name.replaceAll('\\', '/');
+  const name = relative(swiftSource, path).replaceAll('\\', '/');
+  if (name.startsWith('..') || !(wanted(name) || isPicture(name))) return undefined;
+  return 'TCGer/' + name;
 }
 export const swiftFiles = () => [
   samples,
@@ -33,19 +33,31 @@ export const swiftFiles = () => [
     .filter(pageName)
     .sort(),
 ];
-const texts = (paths) =>
-  Object.fromEntries(paths.map((path) => [pageName(path), readFileSync(path, 'utf8')]));
+// A file as the page takes it. A picture is not text, so it is a data address.
+export const pageText = (path) =>
+  isPicture(pageName(path)) ? 'data:;base64,' + readFileSync(path, 'base64') : readFileSync(path, 'utf8');
+const texts = (paths) => Object.fromEntries(paths.map((path) => [pageName(path), pageText(path)]));
 // For the hot reload server: the files as they are on this computer.
 // `committed` has the files that the last commit has otherwise. See workspace/code.js.
 export function localSource(committed) {
-  const sources = texts(swiftFiles());
+  const all = swiftFiles();
+  const sources = texts(all.filter((path) => !isPicture(pageName(path))));
+  // The page reads a picture when a screen wants it.
+  const pictures = new Set(all.map((path) => pageName(path).slice('TCGer/'.length)).filter(isPicture));
   for (const [path, file] of committed || []) {
     const name = pageName(join(checkout('tcger'), path));
     if (!name) continue;
-    if (file) sources[name] = file.content.toString('utf8');
+    const picture = name.slice('TCGer/'.length);
+    if (isPicture(picture)) pictures[file ? 'add' : 'delete'](picture);
+    else if (file) sources[name] = file.content.toString('utf8');
     else delete sources[name];
   }
-  return JSON.stringify({ sources, ...(committed && { committed: true }) });
+  return JSON.stringify({
+    sources,
+    path: 'mobile-apps/ios/TCGer/TCGer/',
+    pictures: [...pictures],
+    ...(committed && { committed: true }),
+  });
 }
 // For the site: where to read TCGer, and AppPath's own samples. TCGer has no
 // licence for others to publish it, so none of its source is on the site.
@@ -53,13 +65,16 @@ export function sourceList() {
   const git = (...args) => execFileSync('git', ['-C', swiftSource, ...args], { encoding: 'utf8' }).trim();
   const commit = git('rev-parse', 'HEAD');
   const path = git('rev-parse', '--show-prefix').replace(/\/$/, '');
+  const tracked = git('-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', 'HEAD', '.').split('\n');
   return JSON.stringify({
     repo: 'ahzs645/TCGer',
     path,
     commit,
     files: swiftFiles()
       .filter((file) => file !== samples)
-      .map((file) => pageName(file).slice('TCGer/'.length)),
+      .map((file) => pageName(file).slice('TCGer/'.length))
+      .filter(wanted),
+    pictures: tracked.filter(isPicture),
     own: texts([samples]),
   });
 }

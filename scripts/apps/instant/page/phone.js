@@ -1,6 +1,7 @@
 // A phone that draws SwiftUI from source, for a quick look at an edit. It is an
 // estimate. The compiled app on the other TCGer screens is the closer match.
 import { createEngine } from './engine.js';
+import { createPictures, readWeb } from './pictures.js';
 import { versions } from './source.js';
 import { applyVersion, savedVersions } from '../../board/versions.js';
 import { createSettings } from '../../controls/settings.js';
@@ -104,9 +105,32 @@ function refresh() {
     sharp = setTimeout(() => {
       if (best > 1.5) draw(best);
       describe();
+      bringPictures();
     }, 90);
   });
 }
+
+// Two versions that are compared have placeholders on both sides, so that a
+// slow connection is not a difference.
+function* missingPictures() {
+  if (version.given) return;
+  for (const { code, message } of problems({ category: 'asset', severity: 'info' })) {
+    if (code === 'view.web-picture') {
+      const [name, url] = message.split(' ');
+      if (url.startsWith('https://'))
+        yield [name, async () => ({ ['TCGer/AppPathWeb/' + name + '.png']: await readWeb(url) })];
+    } else if (code === 'asset.missing' || code === 'asset.unsupported') {
+      const name = message.match(/^Image asset `([^`]+)`/)?.[1];
+      const read = name && version.picture?.(name);
+      if (read) yield ['asset ' + name, read];
+    }
+  }
+}
+const bringPictures = createPictures(missingPictures, (files) => {
+  if (touch) return false;
+  engine.update(files);
+  refresh();
+});
 
 // The controls. An element stays while its control does, so that a field keeps
 // its focus.

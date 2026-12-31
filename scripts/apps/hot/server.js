@@ -25,7 +25,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { checkout } from '../checkout.js';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
-import { localSource, pageName, swiftFiles } from '../instant/pack.js';
+import { localSource, pageName, pageText, swiftFiles } from '../instant/pack.js';
 import { runFiles } from '../run/files.js';
 import { committedFiles, followCode, moveTo } from '../workspace/code.js';
 import { workspaceAt } from '../workspace/workspace.js';
@@ -405,7 +405,7 @@ function instantChanged(path) {
   setTimeout(async () => {
     await codes.get('tcger')?.quiet();
     const files = {};
-    for (const file of redrawn) files[pageName(file)] = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    for (const file of redrawn) files[pageName(file)] = existsSync(file) ? pageText(file) : null;
     redrawn.clear();
     building--;
     version++;

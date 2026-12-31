@@ -6,11 +6,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { get } from 'node:http';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
+import { card } from './instant/test-github.js';
 
 const port = Number(process.env.HOT_PORT || 4691);
 const base = `http://127.0.0.1:${port}/`;
 const sources = resolve(process.env.MOBILE_SOURCES || '.sources/mobile');
 const originals = new Map();
+const catalog = 'tcger/mobile-apps/ios/TCGer/TCGer/Assets.xcassets/';
 function edit(path, from, to) {
   const file = resolve(sources, path);
   const text = readFileSync(file, 'utf8');
@@ -162,6 +164,28 @@ async function instantSwift() {
   const { page: other } = await open('lab/instant/?view=Collections');
   await other.locator('html[data-instant=ready]').waitFor();
   assert.equal(await other.evaluate(() => document.documentElement.dataset.screenTitle), 'My shelves');
+  // The card backs come from this computer, and a new one shows at once.
+  await other.waitForFunction(
+    () =>
+      !document.documentElement.dataset.pictures &&
+      !window.appPathInstant.missing().some((text) => text.startsWith('Image asset')),
+  );
+  const greens = () =>
+    other.evaluate(() => {
+      const canvas = document.querySelector('canvas');
+      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === 0 && data[i + 1] === 170 && data[i + 2] === 85) count++;
+      return count;
+    });
+  assert.equal(await greens(), 0);
+  const back = resolve(sources, catalog + 'CardBacks/PokemonCardBack.imageset/pokemon_card_back.png');
+  originals.set(back, readFileSync(back));
+  writeFileSync(back, card);
+  await other.waitForFunction(() => document.documentElement.dataset.hotResult);
+  await other.waitForTimeout(400);
+  assert((await greens()) > 1000, 'The new picture is not on the phone');
   return first.ms;
 }
 
