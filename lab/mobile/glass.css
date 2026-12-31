@@ -49,6 +49,22 @@ body:has(#mobile) {
     500 14px/1.5 system-ui,
     sans-serif;
   text-align: center;
+  place-content: center;
+  gap: 14px;
+}
+[data-appearance='dark'] #status {
+  background: #000;
+  color: #d5dbe3;
+}
+#status button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: #0a66d6;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
 }
 
 /* A full-height RNHostView inside the SwiftUI story stack must measure
@@ -117,6 +133,8 @@ body:has(#mobile) {
   background: var(--indicator);
   pointer-events: none;
 }
+/* In the dark, iOS sinks the selected tab into the bar instead of lighting it. */
+[data-appearance=dark] .pg-selector { --ios-selection: rgb(0 0 0 / 62%); }
 @media (prefers-reduced-motion: no-preference) {
   .pg-tabs button { transition: color 140ms; }
   .pg-selector { transition: transform 260ms cubic-bezier(.2,.87,.34,1.16), scale 185ms; }
@@ -248,7 +266,12 @@ body:has(#mobile) {
   display:flex;
   flex-direction:column;
 }
-.pg-page-under { transform:translate3d(calc((var(--progress) - 1) * 22%),0,0);pointer-events:none }
+/* iOS moves the page below by 30 percent of the width and darkens it by a tenth.
+   The page above has the corners of the phone until it has arrived. */
+.pg-page-under { transform:translate3d(calc((var(--progress) - 1) * 30%),0,0);pointer-events:none }
+.pg-page-under::after {content:"";position:absolute;inset:0;background:#000;opacity:calc((1 - var(--progress)) * .1)}
+.pg-page:is([data-sliding=true],[data-enter=true]) > .pg-page-front {border-radius:var(--ap-corner,0);overflow:hidden}
+.pg-back-still {position:absolute !important;margin:0 !important;pointer-events:none;z-index:2}
 .pg-page[data-sliding="true"] > .pg-page-front {
   transform:translate3d(calc(var(--progress) * 100%),0,0);
   box-shadow:-6px 0 22px rgb(0 0 0 / 14%);
@@ -260,6 +283,10 @@ body:has(#mobile) {
   .pg-page[data-enter=true] > .pg-page-front:not(.pg-page-under *) {
     animation: pg-forward var(--ap-push-time,330ms) var(--ap-push-spring,cubic-bezier(.2,.75,.25,1));
   }
+  .pg-page-under[data-picture] {animation:pg-below var(--ap-push-time,330ms) var(--ap-push-spring,cubic-bezier(.2,.75,.25,1))}
+  .pg-page-under[data-picture]::after {animation:pg-shade var(--ap-push-time,330ms) var(--ap-push-spring,cubic-bezier(.2,.75,.25,1))}
+  @keyframes pg-below { from { transform:translate3d(0,0,0) } to { transform:translate3d(-30%,0,0) } }
+  @keyframes pg-shade { from { opacity:0 } to { opacity:.1 } }
   @keyframes pg-forward { from { transform:translate3d(100%,0,0) } to { transform:translate3d(0,0,0) } }
 }
 
@@ -282,7 +309,8 @@ body:has(#mobile) {
   appearance:none;-webkit-appearance:none;
   touch-action:pan-y;
 }
-.pg-toggle:disabled,.pg-segments[aria-disabled=true],.pg-range[aria-disabled=true]{opacity:.45;cursor:default}
+.pg-toggle:disabled {opacity:.5;cursor:default}
+.pg-segments[aria-disabled=true],.pg-range[aria-disabled=true]{opacity:.45;cursor:default}
 .pg-toggle:focus-visible,.pg-segments button:focus-visible,.pg-range:has(:focus-visible) .pg-form-thumb {
   outline:2px solid var(--ap-tint,#0088ff);outline-offset:2px;
 }
@@ -305,7 +333,7 @@ body:has(#mobile) {
 }
 .pg-toggle {
   width:63px;height:28px;
-  background:rgb(118 118 128 / 24%);
+  background:rgb(60 60 67 / 30%);
 }
 .pg-toggle::before {content:"";position:absolute;inset:-7px 0;border-radius:32px}
 .pg-toggle[data-on=true] {background:#34c759}
@@ -346,7 +374,7 @@ body:has(#mobile) {
   left:calc((100% - 37px) * var(--fraction));
 }
 [data-appearance=dark] :is(.pg-toggle,.pg-segments,.pg-range) {--control-track:rgb(118 118 128 / 32%)}
-[data-appearance=dark] .pg-toggle {background:rgb(118 118 128 / 45%)}
+[data-appearance=dark] .pg-toggle {background:rgb(235 235 245 / 30%)}
 [data-appearance=dark] .pg-toggle[data-on=true] {background:#30d158}
 [data-appearance=dark] .pg-segments {--control-thumb:#636366}
 [data-appearance=dark] .pg-segments .pg-form-thumb[data-held=true] {--ios-tint:rgb(118 118 128 / 55%)}
@@ -362,43 +390,60 @@ body:has(#mobile) {
   .pg-toggle,.pg-segments,.pg-range-track {outline:1px solid CanvasText}
   .pg-toggle .pg-form-thumb,.pg-segments .pg-form-thumb,.pg-range .pg-form-thumb{outline:2px solid Highlight}
 }
+[data-ap-empty]::before {content:'\200b'}
+/* React Native's spinner. See native/ActivityIndicator.jsx. */
+.ap-spinner {display:block;overflow:visible;stroke-width:2.7;stroke-linecap:round}
+.ap-spinner line {opacity:.27;animation:ap-spoke .8s infinite}
+.ap-spinner[data-still] line {animation:none}
+@keyframes ap-spoke {
+  0% {opacity:.85;animation-timing-function:steps(8,end)}
+  50%,100% {opacity:.27}
+}
 #mobile .maplibregl-ctrl-attrib {translate:0 var(--credit-shift,0px)}
 #mobile .maplibregl-ctrl-attrib[hidden] {display:none !important}
+/* Measured on iOS 27.2: 239 points wide, pills of 48 with 8 between them, and
+   a pointer of 13 at the side of the button. The map behind it is not dimmed. */
 dialog.pg-credits {
-  --credit-ink:#151518;
-  --credit-label:#5a5a61;
-  --credit-divider:rgb(60 60 67 / 17%);
+  --credit-ink:#000;
+  --credit-pill:rgb(70 70 76 / 13%);
+  --credit-press:rgb(70 70 76 / 24%);
+  --credit-point:rgb(250 250 251 / 92%);
   box-sizing:border-box;
   position:fixed;
-  inset:auto 0 max(14px,env(safe-area-inset-bottom));
-  width:min(460px,calc(100% - 28px));
+  inset:auto;
+  width:min(239px,calc(100% - 24px));
+  height:fit-content;
   max-width:none;
-  max-height:calc(100dvh - var(--ap-top,55px) - 40px);
   padding:0;
-  margin:0 auto;
-  overflow:auto;
-  overscroll-behavior:contain;
+  margin:0;
+  overflow:visible;
   border:0;
-  border-radius:32px;
+  border-radius:34px;
   background:transparent;
   color:var(--credit-ink);
   font:17px/22px var(--app-font,system-ui);
   text-align:center;
   overflow-wrap:anywhere;
+  outline:none;
   -webkit-tap-highlight-color:transparent;
 }
 [data-appearance=dark] dialog.pg-credits {
-  --credit-ink:#f7f7fa;
-  --credit-label:#c0c0c6;
-  --credit-divider:rgb(235 235 245 / 18%);
+  --credit-ink:#fff;
+  --credit-pill:rgb(255 255 255 / 12%);
+  --credit-press:rgb(255 255 255 / 22%);
+  --credit-point:rgb(50 50 53 / 94%);
 }
-.pg-credits::backdrop {background:rgb(0 0 0 / 31%)}
+.pg-credits::backdrop {background:transparent}
 .pg-credits > [data-ios-material] {
-  --ios-tint:color-mix(in srgb,var(--ios-solid,#f6f6f8) 81%,transparent);
-  --ios-frost:26px;
+  --ios-tint:color-mix(in srgb,var(--ios-solid,#f6f6f8) 70%,transparent);
+  --ios-frost:22px;
   position:relative;
-  border-radius:32px;
-  overflow:hidden;
+  box-sizing:border-box;
+  max-height:inherit;
+  padding:21px 15.667px 15.333px;
+  border-radius:34px;
+  overflow:auto;
+  overscroll-behavior:contain;
 }
 /* WebKit paints the sampled map in front of the panel's background.
    Restore the same tint above that sample, leaving the text untouched. */
@@ -408,47 +453,57 @@ dialog.pg-credits {
   inset:0;
   background-color:var(--ios-tint);
 }
+.pg-credits[data-pointer]::after {
+  content:'';
+  position:absolute;
+  left:calc(100% - .5px);
+  top:calc(var(--credit-tip) - 14.5px);
+  width:14px;
+  height:29px;
+  background:var(--credit-point);
+  clip-path:path('M0 0 C0 4 3 7 11.5 13 Q14 14.5 11.5 16 C3 22 0 25 0 29 Z');
+  pointer-events:none;
+}
 .pg-credits h2,.pg-credits p {
-  color:var(--credit-label);
   margin:0;
-  padding:17px 20px 15px;
-  font-size:13px;
-  line-height:18px;
-  letter-spacing:-.08px;
-  font-weight:600;
+  padding:0 4px 17px;
+  font-size:17px;
+  line-height:22px;
+  letter-spacing:-.43px;
+  font-weight:400;
 }
 .pg-credits :is(a,button) {
   box-sizing:border-box;
   display:block;
   width:100%;
-  min-height:55px;
+  min-height:48px;
   margin:0;
-  padding:16px;
+  padding:13px 16px;
   border:0;
-  background:transparent;
+  border-radius:24px;
+  background:var(--credit-pill);
   color:inherit;
-  font:inherit;
+  font:500 17px/22px var(--app-font,system-ui);
   letter-spacing:-.43px;
   text-decoration:none;
   cursor:pointer;
   touch-action:manipulation;
-  outline-offset:-4px;
 }
-.pg-credits > div > :is(a,button) {border-top:0.5px solid var(--credit-divider)}
-.pg-credits > button {font-weight:600;margin-top:9px}
-.pg-credits :is(a,button):active {background-color:var(--credit-divider)!important}
-.pg-credits :is(a,button):focus-visible {outline:3px solid #007aff;outline-offset:-5px;border-radius:19px}
-/* WebKit can give the first link a keyboard ring on showModal after a tap.
-   Preserve focus and the ring whenever input comes from a keyboard. */
+.pg-credits :is(a,button) + :is(a,button) {margin-top:8px}
+.pg-credits :is(a,button):active {background-color:var(--credit-press)}
+.pg-credits :is(a,button):focus-visible {outline:3px solid var(--ap-tint,#007aff);outline-offset:-3px}
+/* The first link takes the focus. Show a ring only when a keyboard is in use. */
 html[data-input=pointer] .pg-credits :is(a,button):focus {outline:none}
 @media (prefers-reduced-motion:no-preference) {
-  dialog.pg-credits[open][data-entering] {animation:pg-credit-rise var(--ap-panel-time,.28s) var(--ap-panel-spring,cubic-bezier(.18,.8,.24,1))}
-  @keyframes pg-credit-rise {from {transform:translateY(105%)} to {transform:translateY(0)}}
-}
-@media (min-width:700px) and (min-height:600px) {
-  dialog.pg-credits {inset:calc(var(--ap-top,24px) + 62px) 16px auto auto;width:340px;max-height:calc(100dvh - var(--ap-top,24px) - 92px)}
+  dialog.pg-credits[open][data-entering] {animation:pg-credit-in var(--ap-popover-time,235ms) var(--ap-popover-spring,cubic-bezier(.22,1.15,.33,1))}
+  @keyframes pg-credit-in {from {opacity:0;scale:.6} to {opacity:1;scale:1}}
 }
 
 .pg-sheet-layer[data-floating=true] .pg-sheet { border-radius:43px; }
 .pg-sheet-layer[data-floating=true] .pg-handle { flex-basis:18.667px; position:relative; }
 .pg-sheet-layer[data-floating=true] .pg-handle span { width:58px; height:4px;position:absolute;top:6px;left:calc(50% - 29px); }
+
+/* The page of a side panel ends with the panel, and its list scrolls. */
+[data-testid=map-side-panel] div:has([data-ios-toolbar]) {flex:1 1 0;min-height:0}
+[data-testid=map-side-panel] [data-ios-toolbar] {background-color:transparent !important}
+[data-testid=map-side-panel] [data-ios-toolbar] > canvas[data-uikit=UIView] {visibility:hidden}

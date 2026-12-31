@@ -725,6 +725,8 @@ html[data-device=tcger][data-appearance=dark] body:has(> .ap-tabs:not([hidden]))
  /* The buttons of a bar keep clear of the rounded ends. */
  #mobile [data-ios-toolbar=true]{padding-inline:var(--ap-side)}
  #mobile .pg-sheet [data-ios-toolbar=true]{padding-inline:0}
+ /* The side panel has already left the space beside the camera. */
+ #mobile [data-testid=map-side-panel] [data-ios-toolbar=true]{padding-inline:0}
  /* On its side the bar is 44 pt high, with each symbol beside its title. */
  .ap-tabs{bottom:20px;height:44px;padding:0;width:min(var(--ap-tab-count) * 112px + 8px,100vw - 140px)}
  .ap-tab-small{bottom:20px;width:44px;height:44px}
@@ -757,10 +759,23 @@ html[data-rail] #mobile .pg-sheet [data-ios-toolbar=true]{padding-right:0}
 html[data-borders=true] body :not(.ap-status,.ap-status *,.ap-notice *,script,style){outline:.75px solid rgb(255 0 80/.6);outline-offset:-.75px}
 /* Swift paints one canvas. Its controls are elements that nobody sees. */
 html[data-borders=true] #app > div > *{opacity:1!important;color:transparent!important;background:none!important}
-[data-ios-toolbar=true] {padding-top:calc(var(--ap-nav) + 5px)}
+[data-ios-toolbar=true] {padding-top:var(--ap-nav)}
+[data-ios-toolbar=true]:not(.pg-sheet *) > [data-ios-navigation] {margin-bottom:7px !important}
+@media (max-height:570px) and (orientation:landscape) {
+  [data-ios-toolbar=true] {padding-top:calc(var(--ap-nav) + 5px)}
+}
 .pg-sheet [data-ios-toolbar=true] {padding-top:0}
 [data-external-credits=true] [data-testid=street-credits]{display:none !important}
 [data-ios-search=true] input {outline:none}
+/* A search in use takes the place of the bar, on the bar's own light surface. */
+[data-ios-search][data-active] > [data-ios-search-field] {
+  background: #f7f7fa;
+  box-shadow: 0 0 0 .5px rgb(9 13 25 / 20%), 0 1px 5px rgb(0 0 0 / 5%);
+}
+[data-appearance=dark] [data-ios-search][data-active] > [data-ios-search-field] {
+  background: #3b3b3d;
+  box-shadow: 0 0 0 .5px rgb(255 255 255 / 22%);
+}
 [data-ios-group=true] [data-ios-row=true]:not(:last-child)::after {
   content:"";
   background:rgb(60 60 67 / 24%);
@@ -786,7 +801,7 @@ html[data-borders=true] #app > div > *{opacity:1!important;color:transparent!imp
    column count, card widths and list layout at compact or large text sizes.
    Only restore the native section metrics and BareRow listRowInsets here. */
 html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
-  --catalogue-margin: 20px;
+  --catalogue-margin: 16px;
   --catalogue-heading: #808086;
   --catalogue-detail: #848489;
 }
@@ -794,17 +809,19 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
   --catalogue-heading: #aeaeb2;
   --catalogue-detail: #aeaeb2;
 }
-@media (max-width:349px) {
-  html[data-device=pgmaps] [data-ios-catalogue=true]:not(.pg-sheet *) {
-    --catalogue-margin: 16px;
-  }
-}
 [data-ios-catalogue=true]:not(.pg-sheet *) > :is([data-ios-navigation],[data-ios-search]) {
   margin-inline: var(--catalogue-margin) !important;
+}
+[data-ios-catalogue=true][data-ios-toolbar]:not(.pg-sheet *) > [data-ios-navigation] {
+  margin-bottom: 0 !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol] {
   width: 24px !important;
   height: 24px !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol=plus] {
+  width: 21px !important;
+  height: 21px !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-navigation] [data-symbol=ellipsis] {
   width: 22px !important;
@@ -812,7 +829,7 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) > [data-ios-list] > :first-child {
   padding-inline: var(--catalogue-margin) !important;
-  padding-top: 1px !important;
+  padding-top: 0 !important;
 }
 /* Sheet.tsx puts FilterSearch above the Form. In the shared scroll host
    it needs to cancel the Form inset and keep its own 16pt side padding. */
@@ -833,16 +850,20 @@ html[data-device=pgmaps][data-appearance=dark] [data-ios-catalogue=true]:not(.pg
   outline-offset: 2px;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-section] {
-  margin-block: 17px 0 !important;
-  gap: 10px !important;
+  margin-block: 10px 0 !important;
+  gap: 0 !important;
+}
+[data-ios-catalogue=true]:not(.pg-sheet *) div:has(> [data-ios-section]) {
+  gap: 0 !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-heading] {
   margin: 0 20px !important;
+  padding-block: 9.167px;
   color: var(--catalogue-heading) !important;
   font-size: calc(17px * var(--ap-text, 1)) !important;
-  font-weight: 500 !important;
-  letter-spacing: -.23px !important;
-  line-height: calc(61px / 3 * var(--ap-text, 1)) !important;
+  font-weight: 600 !important;
+  letter-spacing: var(--app-text-spacing, normal) !important;
+  line-height: calc(22px * var(--ap-text, 1)) !important;
 }
 [data-ios-catalogue=true]:not(.pg-sheet *) [data-ios-group] {
   gap: 0 !important;
@@ -870,8 +891,7 @@ button[data-ride-thumb] > img + span {translate:0 -2px}
 button[data-ride-thumb] > img[data-symbol="arrow.triangle.2.circlepath"] {scale:calc(28 / 22)}
 button[data-ride-thumb] > img[data-symbol="bolt.fill"] {scale:1.05 1.1}
 
-/* Keep RN's progressbar semantics, accent colour and live state. Use the
-   20 pt iPhone activity indicator inside the real RideScreen only. */
+/* The words beside the spinner of the real RideScreen. */
 html[data-device=pgmaps] [data-testid=ride-progress] + [dir] {
   font-size:15.5px !important;line-height:19px !important;letter-spacing:-.26px !important;
 }
@@ -880,17 +900,6 @@ html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role
 }
 html[data-app-font=inter] [data-testid=ride-progress] + [dir] + :is(button,[role=button]) [data-testid=glass] > [dir] {
   letter-spacing:-.13px !important;
-}
-@supports (mask-image:linear-gradient(#000,#000)) {
-  [data-testid=ride-progress] > div {animation-timing-function:steps(8,end);animation-duration:.84s}
-  [data-testid=ride-progress] > div > svg {visibility:hidden}
-  [data-testid=ride-progress] > div::before {
-    content:'';position:absolute;inset:0;background:currentColor;
-    mask:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' stroke='black' stroke-width='2.45' stroke-linecap='round'%3E%3Cpath transform='rotate(0 10 10)' d='M10 1.225V5.44' opacity='0.72'/%3E%3Cpath transform='rotate(45 10 10)' d='M10 1.225V5.44' opacity='0.86'/%3E%3Cpath transform='rotate(90 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(135 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(180 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(225 10 10)' d='M10 1.225V5.44' opacity='0.28'/%3E%3Cpath transform='rotate(270 10 10)' d='M10 1.225V5.44' opacity='0.42'/%3E%3Cpath transform='rotate(315 10 10)' d='M10 1.225V5.44' opacity='0.57'/%3E%3C/svg%3E");
-  }
-}
-@media (prefers-reduced-motion:reduce) {
-  [data-testid=ride-progress] > div {animation-play-state:paused}
 }
 
 /* Canvas mode paints the phone with Skia. The page under it keeps its layout,
@@ -926,6 +935,8 @@ html[data-renderer=skia] ::backdrop { opacity: 0 }
   --kb-face:#000;
   --kb-extra:#c6c9cd;
   --kb-pop:#fff;
+  --kb-off:#bfbfc5;
+  --kb-off-ink:#a4a5aa;
   --kb-size:min(1px,calc(100vw / 402));
   font-size:var(--kb-size);
   position:fixed;
@@ -951,6 +962,8 @@ html[data-appearance=dark] .ap-keyboard {
   --kb-suggestion:#e7e8ed;
   --kb-face:#fff;
   --kb-pop:#76777e;
+  --kb-off:#7a7a7b;
+  --kb-off-ink:#5c5c5e;
 }
 .ap-keyboard[hidden]{display:none!important}
 .ap-keyboard:has(> .ap-frost) {
@@ -1054,6 +1067,9 @@ html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{paddin
  flex:0 0 23.9%;font-size:calc(17.5 * var(--kb-size));letter-spacing:-.35px;padding-bottom:calc(1 * var(--kb-size))
 }
 .ap-key-row3 [data-key=Return] svg{width:calc(25 * var(--kb-size))}
+.ap-key-row3 [data-search] svg{width:calc(23 * var(--kb-size))}
+.ap-keyboard .ap-key-row3 [data-search]:not(:disabled){background:#007aff;color:#fff}
+.ap-keyboard .ap-key-row3 [data-search]:disabled{background:var(--kb-off);color:var(--kb-off-ink);cursor:default}
 .ap-keyboard .ap-key-row2 [data-key="Change layout"]{font-size:calc(14 * var(--kb-size))}
 .ap-keyboard .ap-key-foot{display:flex;justify-content:space-between;align-items:center;height:61em;padding:0 24em}
 .ap-keyboard .ap-key-foot button{background:none;width:calc(36 * var(--kb-size));height:calc(40 * var(--kb-size))}
@@ -1063,6 +1079,9 @@ html[data-app-font='sf-pro'] .ap-keyboard .ap-key-row3 button:first-child{paddin
 .ap-keyboard .ap-key-foot [aria-pressed=true] svg{color:var(--ap-tint);fill:none}
 .ap-keyboard[data-mode=emoji] .ap-key-row div button{font-size:calc(20 * var(--kb-size))}
 html[data-typing=true] .pg-sheet-layer{bottom:var(--ap-keyboard,0px)}
+/* A sheet at full height stays where it is, and the keyboard slides over it. */
+html[data-typing=true] .pg-sheet-layer:has(> .pg-sheet[data-ios-full]) {bottom:0;transition:none}
+html[data-typing=true] .pg-sheet[data-ios-full] {box-sizing:border-box;padding-bottom:var(--ap-keyboard,0px)}
 /* Let the animated layer define the available height at each instant.
    Using the keyboard's final height here makes the form shrink in one frame. */
 html[data-device] .pg-sheet-layer > .pg-sheet {
@@ -1079,7 +1098,7 @@ html[data-typing=true] .ap-tabs{visibility:hidden}
     animation-duration:var(--ap-key-return);
   }
   @keyframes ap-key-return {from{transform:translateY(var(--ap-key-offset))}to{transform:translateY(0)}}
-  html[data-device] .pg-sheet-layer {
+  html[data-device] .pg-sheet-layer:not(:has(> .pg-sheet[data-ios-full])) {
     transition: bottom var(--ap-keyboard-time,383.3ms) var(--ap-keyboard-spring,cubic-bezier(.24,.74,.26,1));
   }
 }
@@ -1103,9 +1122,20 @@ html[data-typing=true] .ap-tabs{visibility:hidden}
   --panel-group:rgb(216 216 222 / 10%);
   --panel-heading:#aeaeaf;
 }
+.pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet]:not([data-ios-ride]) .pg-toggle[data-on=false] {background:rgb(60 60 67 / 46%)}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet]:not([data-ios-ride]) .pg-toggle[data-on=false] {background:rgb(235 235 245 / 30%)}
+/* A project asks for the thick material. iOS 27.2 draws it as a solid page. */
+.pg-sheet[data-ios-paper] {
+  --panel-heading:rgb(60 60 67 / 60%);
+  background:#f2f2f7;
+}
+[data-appearance=dark] .pg-sheet[data-ios-paper] {
+  --panel-heading:#aeaeb2;
+  background:#1c1c1e;
+}
 .pg-sheet[data-ios-material=sheet] [data-ios-group]:not(:has(> [data-ios-bare])) {
   background:var(--panel-group) !important;
-  border-radius:23px !important;
+  border-radius:25px !important;
 }
 .pg-sheet[data-ios-material=sheet] [data-ios-group] > canvas[data-uikit=UIView] {visibility:hidden}
 .pg-sheet[data-ios-material=sheet] [data-ios-footer] {margin-block:0 6px}
@@ -1124,8 +1154,9 @@ html[data-typing=true] .ap-tabs{visibility:hidden}
 .pg-sheet[data-ios-material=sheet] [data-bar-item=cancellationAction] > svg {width:26px;height:26px}
 .pg-sheet[data-ios-material=sheet] [data-bar-item] > svg {pointer-events:none}
 
-/* The floating form has a small gap above its first control, followed by
-   a larger margin for a section. The title bar stays above the scroll view. */
+/* iOS lays a floating form out as it does at full height and scales the whole
+   to the narrower sheet, 386 of 402 points. So these are the numbers of
+   pg-lists.css times .96: 52 for a row, 10 between sections, 40.33 for a heading. */
 .pg-sheet-layer[data-floating=true] .pg-sheet[data-ios-material=sheet] {
   --ios-frost:12px;
   --ios-saturation:158%;
@@ -1133,7 +1164,15 @@ html[data-typing=true] .ap-tabs{visibility:hidden}
 .pg-sheet-layer[data-floating=true] [data-ios-navigation] {
   display:grid !important;
   grid-template-columns:1fr minmax(0,auto) 1fr;
-  margin-inline:18px !important;
+  margin-inline:15.36px !important;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride],[data-ios-table]) .pg-handle {flex-basis:15.36px}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride],[data-ios-table]) {
+  [data-ios-navigation] {min-height:42.24px !important;margin-bottom:0 !important}
+  [data-ios-navigation] [data-bar-item] {min-height:42.24px !important;min-width:42.24px !important}
+  [data-ios-search] {min-height:40.32px !important;margin:9.6px 15.36px 0 !important}
+  [data-ios-search] input {min-height:40.32px !important}
+  [data-ios-search] ~ [data-ios-list] [data-ios-section]:first-child {margin-top:9.6px !important}
 }
 .pg-sheet-layer[data-floating=true] [data-ios-navigation] > :nth-child(2) {
   max-width:54vw;
@@ -1144,23 +1183,22 @@ html[data-typing=true] .ap-tabs{visibility:hidden}
   height:22px;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-list] > :first-child {
-  padding-inline:19px !important;
-  padding-block-start:26px !important;
+  padding-inline:15.36px !important;
 }
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-list] div:has(> [data-ios-section]) {gap:0 !important}
 .pg-sheet-layer[data-floating=true] [data-ios-section] {
-  margin-block:15px 0 !important;
-  gap:9px !important;
+  margin-block:9.6px 0 !important;
+  gap:0 !important;
 }
-.pg-sheet-layer[data-floating=true] [data-ios-section] + [data-ios-section] {
-  margin-top:6.5px !important;
+.pg-sheet-layer[data-floating=true] [data-ios-section]:first-child:not(:has(> [data-ios-heading])) {
+  margin-top:18.24px !important;
 }
-/* Allow a little extra space between the last control group and the first list row. */
-.pg-sheet-layer[data-floating=true] [data-ios-section]:has(.pg-segments) + [data-ios-section]:not(:has(.pg-segments,> [data-ios-heading])) {margin-top:7.5px !important}
-.pg-sheet-layer[data-floating=true] [data-ios-section]:has(> [data-ios-heading]) {margin-top:16.5px !important}
 .pg-sheet-layer[data-floating=true] [data-ios-heading] {
-  margin:0 20px !important;
+  margin:0 19.2px !important;
+  padding-block:8.8px;
   color:var(--panel-heading) !important;
-  line-height:20.33px !important;
+  font-weight:600 !important;
+  line-height:21.12px !important;
 }
 /* Use a common grade for secondary headings above grouped lists. At this
    size the SF Pro web face needs slightly more ink than its 500 instance. */
@@ -1169,26 +1207,68 @@ html[data-app-font=sf-pro] :is(.pg-sheet-layer[data-floating=true], [data-ios-ca
   letter-spacing:-.32px !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-group]:not(:has(> [data-ios-bare])) {
-  padding:5px 19.333px !important;
+  padding:5px 19.2px !important;
   gap:0 !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-group]:has(> [data-ios-row]) {
   padding-block:0 !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-row] {
-  min-height:50px !important;
-  gap:11.667px !important;
+  min-height:49.92px !important;
+  gap:11.52px !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] {
-  min-height:66.667px !important;
+  padding-block:13.51px !important;
 }
 .pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] > div {gap:0 !important}
+.pg-sheet-layer[data-floating=true] [data-ios-row][data-ios-subtitle] > div > [dir]:not(:first-child) {line-height:20.48px !important;margin-block:-1.12px !important}
 .pg-sheet-layer[data-floating=true] [data-ios-row] [data-symbol] {width:19px;height:19px}
-.pg-sheet-layer[data-floating=true] [data-ios-footer] {margin-top:0;padding:0}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .ap-picker {
+  position:relative;
+  min-height:62.08px;
+  padding-inline:11.2px;
+  justify-content:flex-start;
+  gap:6px;
+  color:var(--app-tint,#1f5fbf);
+  font-size:calc(16.32px * var(--ap-text,1));
+  line-height:calc(21.12px * var(--ap-text,1));
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .ap-picker {color:var(--app-tint,#8fb4ff)}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .ap-picker > svg {opacity:1}
+.pg-sheet-layer[data-floating=true] [data-ios-footer] {margin-top:7.68px;padding:0}
 .pg-sheet-layer[data-floating=true] [data-ios-footer] > [dir] {line-height:17px !important}
 
 .pg-sheet-layer[data-floating=true] [data-ios-group]:has(.pg-segments) {padding-block:15px 13.667px !important}
 .pg-sheet-layer[data-floating=true] [data-ios-group] > :has(> .pg-segments) {gap:6.5px !important}
+/* A row that holds nothing but the choice is as tall as any other. */
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(> canvas + div:last-child > .pg-segments:only-child) {
+  padding-block:9.46px !important;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > .pg-toggle-row {
+  position:relative;
+  min-height:49.92px;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > [dir] {
+  padding-block:13.12px;
+  line-height:21.12px !important;
+}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > :is(.pg-toggle-row,.ap-picker,[dir]):not(:last-child)::after {
+  content:'';
+  position:absolute;
+  inset:auto 0 0;
+  height:1px;
+  background:rgb(60 60 67 / 12%);
+  pointer-events:none;
+}
+[data-appearance=dark] .pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group] > :is(.pg-toggle-row,.ap-picker,[dir]):not(:last-child)::after {
+  background:rgb(235 235 245 / 16%);
+}
+.pg-sheet-layer[data-floating=true] [data-ios-group]:has(> .pg-toggle-row,> .ap-picker) {padding-block:0 !important}
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) .pg-toggle-row > .pg-toggle {scale:.96;transform-origin:100% 50%}
+/* Anything else that an app puts into a row keeps the space of a row around it. */
+.pg-sheet-layer[data-floating=true] .pg-sheet:not([data-ios-ride]) [data-ios-group]:not(:has(.pg-segments)) > :is(div,button):not([data-ios-row],[data-ios-bare],[dir],.pg-toggle-row,.ap-picker,.pg-range) {
+  padding-block:13.12px !important;
+}
 .pg-sheet-layer[data-floating=true] .pg-segments {min-height:31px;padding:2px}
 .pg-sheet-layer[data-floating=true] [data-ios-list] .pg-segments:not([data-ios-group] .pg-segments) {top:-.333px}
 .pg-sheet-layer[data-floating=true] .pg-segments .pg-form-thumb {
@@ -1299,6 +1379,7 @@ html[data-device=pgmaps] .pg-tabs:has([data-testid=current-explore]) .pg-platter
 .pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section] {margin:15px 0 0 !important;gap:13px !important}
 .pg-sheet[data-ios-ride] [data-ios-list] [data-ios-section]:first-child {margin-top:16px !important}
 .pg-sheet[data-ios-ride] [data-ios-heading] {
+  padding-block:0;
   margin:0 20px !important;top:2px;color:var(--ride-secondary) !important;
   font-size:19px !important;line-height:24px !important;font-weight:600 !important;letter-spacing:-.53px !important;
 }
@@ -1353,9 +1434,9 @@ html[data-device=pgmaps][data-appearance=light] [data-testid=glass]:has(> div > 
 .pg-sheet[data-ios-table] [data-bar-item] img[data-symbol=ellipsis] {width:25px;height:25px}
 .pg-sheet[data-ios-table] .pg-segments {flex-shrink:0}
 .pg-sheet[data-ios-table] [data-symbol=magnifyingglass] + input {
-  outline:none;font-size:calc(19px * var(--ap-text,1)) !important;letter-spacing:-.4px !important;
+  outline:none;font-size:calc(17px * var(--ap-text,1)) !important;letter-spacing:var(--app-text-spacing,normal) !important;
 }
-.pg-sheet[data-ios-table] img[data-symbol=magnifyingglass] {width:21px;height:21px;opacity:.75}
+.pg-sheet[data-ios-table] img[data-symbol=magnifyingglass] {width:19px;height:19px;opacity:.75}
 [data-appearance=light] .pg-sheet[data-ios-table] {
   background-color:rgb(255 255 255 / 97%) !important;
   .pg-segments {--control-track:rgb(60 60 67 / 17%)}
@@ -1460,7 +1541,23 @@ dialog.ap-choice-host{
   padding:10px 20px 10px 10px;overflow-wrap:anywhere;text-wrap:pretty;
 }
 .ap-choice-list button svg{flex:none}
-.ap-action-list button{justify-content:space-between;padding-inline:16px;gap:24px}
+/* Measured on a menu of iOS 27.2: 250 points wide, rows of 42 and 10 around them. */
+.ap-action-list{min-width:min(250px,100vw - 24px);padding:10px;border-radius:34px}
+.ap-choice-list.ap-action-list button{min-height:42px}
+:is(.ap-action-list,.ap-menu-drop) button{justify-content:space-between;padding-inline:18px;gap:24px}
+.ap-choice-host:has(> .ap-action-list)::backdrop{background:transparent}
+/* The glass on its way from a button to its menu, or back. See morph.js. */
+.ap-menu-drop{
+  position:fixed;inset:auto;margin:0;border:0;padding:0;box-sizing:border-box;overflow:hidden;pointer-events:none;
+  color:var(--ap-foreground);background:color-mix(in srgb,var(--ios-solid) 77%,transparent);
+  -webkit-backdrop-filter:blur(20px) saturate(165%);backdrop-filter:blur(20px) saturate(165%);
+  box-shadow:0 9px 33px rgb(0 0 0 / 16%),0 1px 5px rgb(0 0 0 / 6%),inset 0 0 0 .5px var(--ios-ring,rgb(0 0 0 / 12%));
+}
+.ap-menu-drop > div{position:absolute;left:50%;top:50%;translate:-50% -50%;padding:10px;box-sizing:border-box}
+.ap-menu-drop button{appearance:none;font:400 17px/22px var(--app-font);letter-spacing:-.43px;border:0;margin:0;background:none;
+  display:flex;align-items:center;width:100%;min-height:42px;padding-block:10px;color:inherit;text-align:left;box-sizing:border-box}
+.ap-menu-drop button.destructive{color:var(--ios-red,#ff3b30)}
+@media (prefers-reduced-transparency:reduce){.ap-menu-drop{background:var(--ios-solid)}}
 .ap-action-list button.destructive{color:var(--ios-red,#ff3b30)}
 .ap-action-list button span{min-width:0}
 .ap-action-list button img{flex:none;max-width:24px;max-height:24px}
@@ -1487,20 +1584,15 @@ dialog.ap-choice-host{
 }
 .ap-popover[data-side=bottom]::before{bottom:calc(100% - 1px)}
 .ap-popover[data-side=top]::before{top:calc(100% - 1px);transform:rotate(180deg)}
-/* The outdoors trigger includes the map symbol. Keep its icon and
-   chevrons inset by the app's padding as the system font changes. */
-[data-testid=indoor-floor] [data-testid=glass]:has(> [data-symbol=map]){
-  min-width:157px;justify-content:space-between;
-}
-/* UIKit dims the selected tab behind the floor popover. Retain the
+/* UIKit dims the selected tab behind the floor and credits popovers. Retain the
    app's accent on the active map and restore it on dismissal. */
 @media (forced-colors:none) and (prefers-contrast:no-preference){
-  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
+  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor],dialog.pg-credits[open])
     .pg-tabs[data-control=UITabBar][data-appearance=light]{
       --ink:rgb(0 0 0 / 77%);
       --dimmed-tab:rgb(0 0 0 / 45%);
     }
-  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor])
+  html[data-device=pgmaps]:has(dialog.ap-choice-host[open] [data-ios-surface=floor],dialog.pg-credits[open])
     .pg-tabs[data-control=UITabBar] button[aria-selected=true]{color:var(--dimmed-tab,#8e8e93)}
 }
 dialog.ap-choice-host:has([data-ios-surface=floor])::backdrop{background:transparent}
@@ -1553,74 +1645,88 @@ dialog.ap-choice-host:has([data-ios-surface=floor])::backdrop{background:transpa
   }
 }
 
-/* The Saved page and the expanded Explorer form use the same iPhone list
-   metrics. Keep the catalogue grid, pushed pages and floating panels separate.
+/* Every page of a tab and every form pulled up to full height use the same iPhone
+   list metrics, measured at the usual text size (L). A floating form is this
+   layout at 96%, in inset.css. Only the catalogue grid has its own.
    These are minimums so translated labels and multi-line results can grow. */
-html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
+html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-page], .pg-sheet[data-ios-full]) {
   --list-paper: #f2f2f7;
   --panel-group: #fff;
   --list-secondary: rgb(60 60 67 / 60%);
   --list-divider: rgb(60 60 67 / 12%);
-  --list-accent: #1f5fbf;
+  --list-accent: var(--app-tint, #1f5fbf);
   --list-field: #e3e3e8;
   --list-prompt: #b1b1b7;
-  --list-spacing: -.49px;
-  --list-heading-spacing: -.53px;
+  /* Apple's own font brings its tracking along: 0 there, and the usual table
+     for the other faces. A number written here would be added to it. */
+  --list-spacing: var(--app-text-spacing, normal);
+  --list-heading-spacing: var(--app-text-spacing, normal);
 
-  & [data-ios-navigation] [dir] {
-    font-size: 19px !important;
-    line-height: 24px !important;
+  /* A title of two lines, 15 points, keeps its own size. */
+  & [data-ios-navigation] [dir][style*="line-clamp: 2"] {line-height: 18px !important}
+  & [data-ios-navigation] [dir]:not([style*="line-clamp: 2"]) {
+    font-size: 17px !important;
+    line-height: 22px !important;
     letter-spacing: var(--list-spacing) !important;
   }
+  & [data-ios-list] div:has(> [data-ios-section]) {gap: 0 !important}
   & [data-ios-section] {
-    margin: 0 !important;
-    gap: 13px !important;
-  }
-  & :is([data-ios-section], [data-ios-bare]) + [data-ios-section] {
-    margin-top: 13px !important;
-  }
-  & [data-ios-section]:has(> [data-ios-heading]) {
-    margin-top: 15.333px !important;
+    margin: 10px 0 0 !important;
+    gap: 0 !important;
   }
   & [data-ios-heading] {
     margin: 0 20px !important;
-    top: 2px;
+    padding-block: 9.167px;
     color: var(--list-secondary) !important;
-    font-size: calc(19px * var(--ap-text, 1)) !important;
+    font-size: calc(17px * var(--ap-text, 1)) !important;
     font-weight: 600 !important;
-    line-height: calc(24px * var(--ap-text, 1)) !important;
+    line-height: calc(22px * var(--ap-text, 1)) !important;
     letter-spacing: var(--list-heading-spacing) !important;
   }
   & [data-ios-group]:not(:has(> [data-ios-bare])) {
     padding: 0 20px !important;
-    border-radius: 25px !important;
+    border-radius: 26px !important;
     gap: 0 !important;
   }
   & [data-ios-row] {
     gap: 12px !important;
-    min-height: 56.333px !important;
+    min-height: max(52px, 29.333px + 22px * var(--ap-text, 1)) !important;
   }
-  & [data-ios-row][data-ios-subtitle] {min-height: 74px !important}
-  & [data-ios-row][data-ios-subtitle] > div {gap: 2px !important}
+  /* Space above and below instead of a height, so a subtitle of two lines makes the row taller. */
+  & [data-ios-row][data-ios-subtitle] {padding-block: 14.167px !important}
+  & [data-ios-row][data-ios-subtitle] > div {gap: 0 !important}
+  /* A second line of the small text stands 21.33 below the first. */
+  & [data-ios-row][data-ios-subtitle] > div > [dir]:not(:first-child) {
+    line-height: calc(21.333px * var(--ap-text, 1)) !important;
+    margin-block: -1.167px !important;
+  }
+  & [data-ios-row] > div > [dir]:first-child {
+    font-size: calc(17px * var(--ap-text, 1)) !important;
+  }
   & [data-ios-row] > div > [dir]:first-child,
   & [data-ios-group] > [dir] {
-    font-size: calc(19px * var(--ap-text, 1)) !important;
-    line-height: calc(24px * var(--ap-text, 1)) !important;
+    line-height: calc(22px * var(--ap-text, 1)) !important;
     letter-spacing: var(--list-spacing) !important;
   }
   & [data-ios-group] > [dir] {
-    padding-block: 14.5px;
-    line-height: calc(26px * var(--ap-text, 1)) !important;
+    padding-block: 13.667px;
     text-wrap: pretty;
   }
-  & [data-ios-footer] {margin-top: -4px}
+  & [data-ios-footer] {margin-top: 8px}
   & [data-ios-footer] > [dir] {
     color: var(--list-secondary) !important;
-    font-size: calc(15px * var(--ap-text, 1)) !important;
-    line-height: calc(22px * var(--ap-text, 1)) !important;
-    letter-spacing: -.18px !important;
+    font-size: calc(13px * var(--ap-text, 1)) !important;
+    line-height: calc(18px * var(--ap-text, 1)) !important;
   }
-  & [data-ios-group] > :is([data-ios-row], .ap-picker):not(:last-child)::after {
+  & [data-ios-group] > .pg-toggle-row {
+    position: relative;
+    min-height: max(52px, 29.333px + 22px * var(--ap-text, 1));
+  }
+  & [data-ios-group] > [data-ios-bare]:has(.pg-segments) {
+    min-height: 52px;
+    justify-content: center;
+  }
+  & [data-ios-group] > :is([data-ios-row], .pg-toggle-row, .ap-picker, [dir]):not(:last-child)::after {
     content: '';
     position: absolute;
     inset: auto 0 0;
@@ -1629,13 +1735,25 @@ html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[
     pointer-events: none;
   }
   & [data-ios-group] > [data-ios-row][data-ios-leading]:not(:last-child)::after {left: 32px}
+  & .ap-picker {
+    position: relative;
+    min-height: 64.667px;
+    padding-inline: 11.667px;
+    justify-content: flex-start;
+    gap: 6px;
+    color: var(--list-accent);
+    font-size: calc(17px * var(--ap-text, 1));
+    line-height: calc(22px * var(--ap-text, 1));
+    letter-spacing: var(--list-spacing);
+  }
+  & .ap-picker > svg {opacity: 1}
   & [data-ios-row] > [data-symbol] {transform: scale(.9)}
   & [data-ios-row] > [data-symbol="checkmark"] {transform: scale(.92, 1.17)}
   & [data-ios-row] > [data-symbol="chevron.forward"] {transform: scale(1.18);opacity: .8}
 
   /* Saved places its search control in the first scrollable row. Explorer
      uses the navigation drawer above its list and keeps the field pinned. */
-  & :is([data-ios-search], [data-ios-bare] > div:has(> [data-symbol=magnifyingglass] + input)) {
+  & :is([data-ios-search]:not([data-active]) [data-ios-search-field], [data-ios-bare] > div:has(> [data-symbol=magnifyingglass] + input)) {
     background: var(--list-field) !important;
     min-width: 0;
   }
@@ -1643,45 +1761,53 @@ html[data-device=pgmaps]:not([data-store-view]) :is([data-ios-saved], .pg-sheet[
     visibility: hidden;
   }
   & [data-symbol=magnifyingglass] + input {
-    font-size: var(--list-search-size, 19px) !important;
+    font-size: 17px !important;
     letter-spacing: var(--list-spacing) !important;
     caret-color: var(--list-accent);
     outline: none;
   }
+  & [data-ios-bare]:has([data-symbol=magnifyingglass] + input) {padding-block: 4px}
+  & [data-ios-group] > [data-ios-bare]:has(> [data-expo-host-size]) {padding-block: 3px}
   & [data-symbol=magnifyingglass] + input::placeholder {color: var(--list-prompt)}
   @media (prefers-contrast: more) {
     & [data-symbol=magnifyingglass] + input::placeholder {color: var(--ap-foreground)}
   }
-  & div:has(> [data-symbol=magnifyingglass] + input:focus-visible) {
+  /* As on iOS, the caret says that a field is in use. With a keyboard there is a ring too. */
+  html:not([data-input=pointer]) & div:not([data-active] > *):has(> [data-symbol=magnifyingglass] + input:focus-visible) {
     outline: 2px solid var(--list-accent);
     outline-offset: 2px;
   }
 }
-html[data-device=pgmaps][data-app-font=inter] :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
-  --list-spacing: -.44px;
+html[data-device=pgmaps][data-app-font=inter] :is([data-ios-page], .pg-sheet[data-ios-full]) {
   --list-heading-spacing: -.17px;
 }
-html[data-device=pgmaps][data-appearance=dark] :is([data-ios-saved], .pg-sheet[aria-label="Explorer"][data-detent=large]) {
-  --list-paper: #151517;
+html[data-device=pgmaps][data-appearance=dark] :is([data-ios-page], .pg-sheet[data-ios-full]) {
+  /* A sheet lies above the page, so iOS lights both of its greys one step. */
+  --list-paper: #1c1c1e;
   --panel-group: #2c2c2e;
   --list-secondary: #aeaeb2;
   --list-divider: rgb(235 235 245 / 16%);
-  --list-accent: #75baff;
+  --list-accent: var(--app-tint, #8fb4ff);
   --list-field: #333336;
   --list-prompt: #aaaab0;
 }
+html[data-device=pgmaps][data-appearance=dark] [data-ios-toolbar][data-ios-page] {
+  --list-paper: #000;
+  --panel-group: #1c1c1e;
+  --list-field: #1c1c1f;
+}
 
-html[data-device=pgmaps]:not([data-store-view]) [data-ios-saved] {
+html[data-device=pgmaps]:not([data-store-view]) [data-ios-page] {
   padding-top: var(--ap-top);
-  & [data-ios-navigation] {margin-bottom: 15.333px !important}
-  & [data-ios-bare] [data-symbol=magnifyingglass] {width: 20px;height: 20px}
-  /* Leave room for the longer search prompt on small phones. */
-  & input:placeholder-shown {--list-search-size: clamp(16px, 6.5vw - 4.8px, 19px)}
+  & [data-ios-navigation] {margin-bottom: 0 !important}
+  & [data-ios-navigation]:has(+ [data-ios-search]) {margin-bottom: 9px !important}
+  & [data-ios-list] [data-ios-bare]:first-child:has(> div > [data-symbol=magnifyingglass] + input) {margin-top: 9px !important}
+  & [data-ios-bare] [data-symbol=magnifyingglass] {width: 18px;height: 18px}
 }
 
 /* At full height the background is opaque. Leave the map visible above
    the detent and retain the glass on its two navigation buttons. */
-html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"][data-detent=large] {
+html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[data-ios-full] {
   background: var(--list-paper) !important;
   box-shadow: none !important;
   border-radius: 37px 37px 0 0;
@@ -1694,6 +1820,8 @@ html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"]
     display: grid !important;
     grid-template-columns: 1fr minmax(0, auto) 1fr;
   }
+  & [data-ios-navigation] {margin-bottom: 0 !important}
+  & [data-ios-navigation] > :nth-child(2) {max-width: 54vw}
   & .pg-handle {position: relative;flex-basis: 16px}
   & .pg-handle span {
     position: absolute;
@@ -1702,24 +1830,37 @@ html[data-device=pgmaps]:not([data-store-view]) .pg-sheet[aria-label="Explorer"]
     height: 4px;
     left: calc(50% - 30px);
   }
-  & [data-bar-item=cancellationAction] img {width: 27px;height: 27px}
+  & [data-ios-list] [data-ios-section]:first-child:not(:has(> [data-ios-heading])) {margin-top: 19px !important}
+  & [data-ios-search] ~ [data-ios-list] [data-ios-section]:first-child {margin-top: 10px !important}
+  & [data-bar-item=cancellationAction] img {width: 25px;height: 25px}
   & [data-bar-item=confirmationAction] [dir] {color: var(--list-accent) !important}
-  & [data-ios-search] {margin-block: 7px 9px !important}
-  & [data-ios-search] input::placeholder {font-weight: 500}
+  & [data-ios-search] {margin-block: 10px 0 !important}
+  /* Searching: the field stands where the title was. */
+  & [data-ios-search][data-active] {margin-top: 0 !important}
   & [data-ios-search] [data-symbol=magnifyingglass] {width: 21px;height: 21px;opacity: .72}
-  & .ap-picker {
-    position: relative;
-    min-height: 71.667px;
-    padding-inline: 12px;
-    justify-content: flex-start;
-    gap: 6px;
-    color: var(--list-accent);
-    font-size: calc(19px * var(--ap-text, 1));
-    line-height: calc(24px * var(--ap-text, 1));
-    letter-spacing: var(--list-spacing);
-  }
-  & .ap-picker > svg {opacity: 1}
 }
+
+/* The search of a project floats over the end of its list. In use it stands
+   on the keyboard and is wider. The floating sheet is this at 96%. */
+[data-ios-search-low] {
+  --low: 1;
+  position: absolute;
+  z-index: 2;
+  inset-inline: calc(28px * var(--low));
+  bottom: calc(28px * var(--low));
+  & > [data-ios-search-field] {min-height: calc(50px * var(--low))}
+  & input {
+    min-height: calc(50px * var(--low)) !important;
+    font-size: calc(17px * var(--low) * var(--ap-text, 1)) !important;
+    outline: none;
+  }
+  &[data-active] {
+    inset-inline: 8px;
+    bottom: max(8px, 28px - var(--ap-keyboard, 0px));
+  }
+  html:not([data-input=pointer]) & > :has(input:focus-visible) {outline: 2px solid var(--ap-tint, #1f5fbf);outline-offset: 2px}
+}
+.pg-sheet-layer[data-floating=true] [data-ios-search-low] {--low: .96}
 
 /* The iPhone's inner lip is brightest along the upper and lower arcs.
    Reuse the masked edge on browsers without SVG backdrop sampling too.
