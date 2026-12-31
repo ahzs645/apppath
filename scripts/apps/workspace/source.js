@@ -50,7 +50,7 @@ export function sourceOf(folder) {
   const remote = [own, 'origin', ...remotes].find((name) => name && remotes.includes(name));
   const repo = remote && repoName(git(root, 'remote', 'get-url', remote));
   const changes = (
-    git(root, 'status', '--porcelain', '--ignore-submodules=dirty', '--', '.', ':(exclude).apppath') || ''
+    git(root, 'status', '--porcelain', '--ignore-submodules=none', '--', '.', ':(exclude).apppath') || ''
   )
     .split('\n')
     .filter(Boolean).length;
@@ -70,11 +70,13 @@ export function sourceOf(folder) {
 }
 
 // What an item in a workspace remembers. It has no place on this computer.
-export const stampOf = ({ repo, branch, commit, changes }) => ({
+export const stampOf = ({ repo, branch, commit, changes, state }) => ({
   ...(repo && { repo }),
   ...(branch && { branch }),
   ...(commit && { commit }),
   ...(changes && { changed: true }),
+  // The same commit with other changes is other code.
+  ...(changes && state && { state }),
 });
 
 export const sayStamp = ({ repo, branch, commit, changed, changes } = {}) =>

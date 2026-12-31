@@ -97,11 +97,14 @@ export async function* versions() {
   // The page around this phone can have read a version already, to compare two.
   const given = window.frameElement?.appPathSource;
   if (given) return yield given;
-  const response = await fetch('./source.json');
+  // Hot reload has the last commit beside the files.
+  const committed = new URLSearchParams(location.search).get('ap-code') === 'commit';
+  const response = await fetch('./source.json' + (committed ? '?ap-code=commit' : ''));
   if (!response.ok) throw Error('Could not load source.json');
   const list = await response.json();
   // The hot reload server gives the files on this computer.
-  if (list.sources) return yield { name: 'these files', files: list.sources };
+  if (list.sources)
+    return yield { name: list.committed ? 'the last commit' : 'these files', files: list.sources };
   const tag = await newestRelease(list).catch(() => null);
   const page = `https://github.com/${list.repo}/`;
   if (tag)

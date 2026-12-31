@@ -17,10 +17,12 @@ import { existsSync, readFileSync as read } from 'node:fs';
 import { checkout } from './checkout.js';
 const host = resolve('scripts/apps');
 
-export function appBundle(id, { snapshot = false } = {}) {
+// `at` is another folder with the same app, such as its last commit.
+export function appBundle(id, { snapshot = false, at } = {}) {
   const [app] = id.split('-'),
     pg = app === 'pgmaps';
-  const repo = snapshot ? resolve(process.env.PGMAPS_RELEASE || '.sources/store/pgmaps') : checkout(app),
+  const repo =
+      at || (snapshot ? resolve(process.env.PGMAPS_RELEASE || '.sources/store/pgmaps') : checkout(app)),
     root = join(repo, 'apps/mobile');
   const packages = resolve(repo, 'packages');
   const paths = pg ? JSON.parse(read(root + '/tsconfig.json')).compilerOptions.paths : {};

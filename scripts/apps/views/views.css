@@ -683,6 +683,7 @@ header > .search {
   display: none;
 }
 #stage:not([data-board]) {
+  padding-top: var(--over, 0px);
   padding-bottom: calc(var(--below, 58px) + var(--under, 0px));
 }
 #stage:not([data-board]) #live-bar {

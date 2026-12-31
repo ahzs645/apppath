@@ -52,6 +52,40 @@ The viewer does the same. Press the workspace under the app's name, then **Expor
 - `--into` needs the workspace to be closed. While it is open, import in the viewer.
 - TCGer and PGMaps have [workspaces in this repository](../../workspaces/README.md), which you can open and add to.
 
+## Your files and the last commit
+
+With `apppath open`, the workspace under the app's name says the branch, the commit and how many files are not committed. As soon as one of those files is in the app, a switch comes below it:
+
+| Choice          | What the phone shows                                                         |
+| --------------- | ---------------------------------------------------------------------------- |
+| **Your files**  | The files as they are now, committed or not. A save shows at once            |
+| **Last commit** | The same screen without what is not committed. A bar above the phone says so |
+
+Press `C` to change between them. The app starts again and repeats your taps, so you come back to the same screen. For both at once, press the workspace, then **See this screen before and after**.
+
+Press the workspace for the list of files that are not committed. Each one says two things:
+
+- **What Git knows:** new, changed, deleted, renamed or in conflict, and whether it is staged. **Partly staged** means that you edited it again after `git add`.
+- **What the phone does with it:** **In this app**, **Did not compile**, **Needs a new start** for packages and settings, or **Not in this app**.
+
+### When something changes
+
+| You                                  | AppPath                                                             |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| Save while the last commit is shown  | Leaves the phone as it is, says so, and offers your files           |
+| Commit everything                    | Goes back to your files, because both are the same now              |
+| Commit a part                        | Builds the new commit and stays on it                               |
+| Choose another branch, pull or stash | Waits until Git is done, then shows all files as one update         |
+| Are in a merge or a rebase           | Says so in the workspace                                            |
+| Edit a file in a submodule           | Counts it and names it. The commit is the one that the app asks for |
+| Have no Git, or no commit yet        | Shows your files, and has no last commit to offer                   |
+
+- Git is only read. The last commit is laid out in a temporary folder, which goes away when AppPath stops. Your files, the index and the branches are not touched.
+- Staged and not staged files run together. AppPath does not show what is staged on its own.
+- The last commit uses the packages that are installed now. If the packages changed too, it can differ from what it was.
+- Compiled Swift, Android and older builds have no last commit to show. For any two versions of TCGer's screens, use [Compare](COMPARE.md).
+- Notes and runs that you make while the last commit is shown are kept with that commit. Those of your files say that something was not committed, with a short code that tells two states of the same commit apart.
+
 ## Your coding agent
 
 Add AppPath once for all your repositories:
@@ -62,7 +96,8 @@ claude mcp add --scope user apppath -- apppath mcp
 
 It takes the workspace of the folder that the agent works in, or the one that is open. `apppath open --connect` writes the same to the repository's `.mcp.json` instead, for everyone who uses it.
 
-- `status` says which repository, branch and commit this is, and which screens run from your files.
+- `status` says which repository, branch and commit this is, which files are not committed, and which screens run from your files.
+- `open_view` with `code: commit` opens a screen as the last commit has it, to compare before and after. `code: files` goes back.
 - `wait_for_change` waits until a saved edit is on the phone, or answers with the error.
 - The [other tools](AGENT.md) open, press, read and check screens.
 
@@ -70,7 +105,7 @@ The agent has its own phone. Your viewer follows it when you turn on [watching](
 
 ## Which screens are yours
 
-**Runs from** in the details says **Your files** or **An older build**.
+**Runs from** in the details says **Your files**, **Last commit** or **An older build**.
 
 | Screens                                 | From your files              |
 | --------------------------------------- | ---------------------------- |

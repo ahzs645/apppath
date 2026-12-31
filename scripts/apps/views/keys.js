@@ -18,6 +18,12 @@ export const keys = [
   { group: 'Phone', keys: ['t'], words: 'Turn the phone', bar: 'rotate' },
   { group: 'Phone', keys: ['d'], words: 'Dark appearance', bar: 'scheme' },
   { group: 'Phone', keys: ['h'], words: 'First screen of the app', bar: 'home' },
+  {
+    group: 'Phone',
+    keys: ['c'],
+    words: 'Your files or the last commit, with `apppath open`',
+    act: 'code',
+  },
   { group: 'AppPath', keys: ['i'], words: 'Show or hide the panel', button: 'open-details' },
   { group: 'AppPath', keys: ['1–8'], words: 'A tab of the panel', act: 'tab' },
   { group: 'AppPath', keys: [','], words: 'Settings', button: 'open-settings' },

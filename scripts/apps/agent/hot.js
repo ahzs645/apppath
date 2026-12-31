@@ -1,6 +1,31 @@
 // What the hot reload server knows of your edits, for the agent's tools.
 const say = (names) => names.map((name) => name.split('/').at(-1)).join(', ');
 
+const phoneWords = {
+  yes: 'in this app',
+  behind: 'did not compile, so the phone has the one before',
+  start: 'needs a new apppath open',
+  no: 'not part of this app',
+};
+// What is not committed, and what of it the phone shows. File names are data.
+export function sayCode(code, source, most = 40) {
+  if (!code?.git) return source?.changes ? [`${source.changes} files are not committed.`] : [];
+  const { title, doing, files, count, unknown = [] } = code;
+  return [
+    title && `The last commit says ${JSON.stringify(title)}.`,
+    doing && `Git is in the middle of ${doing}.`,
+    count
+      ? `${count === 1 ? '1 file is' : count + ' files are'} not committed:`
+      : 'Everything is committed, so the files and the last commit are the same.',
+    ...files.slice(0, most).map(({ path, state, staged, unstaged, phone }) => {
+      const stage = staged && unstaged ? ', partly staged' : staged ? ', staged' : '';
+      return `- ${JSON.stringify(path)}: ${state}${stage}, ${phoneWords[phone]}`;
+    }),
+    count > most && `and ${count - most} more.`,
+    ...unknown.map((path) => `${path} is at a commit that was not fetched, so its edits are not listed.`),
+  ].filter(Boolean);
+}
+
 export async function hotState(base, get = fetch) {
   try {
     const response = await get(new URL('lab/hot/state', base));

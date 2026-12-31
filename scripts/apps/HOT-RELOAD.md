@@ -25,6 +25,8 @@ TCGer's Swift files need no option. The [instant preview](INSTANT.md) draws them
 | A component's hooks, or the first value of a state | That component starts again                                                                         |
 | A file of constants or helpers                     | It runs again with every file that uses it, up to the nearest components                            |
 | A mistake                                          | The message shows on the phone. The last version that worked keeps running.                         |
+| A file that is removed                             | What imported it is built again, and says what is missing                                           |
+| Another branch, a pull or a stash                  | All files come as one update, after Git is done                                                     |
 | AppPath's own files in `scripts/apps`              | The app starts again. In the view browser, the phone then repeats your taps to return to the screen |
 | A Swift file, on an instant screen                 | The screen is drawn again from the source and keeps its state. It is an estimate.                   |
 | A Swift file, with `--swift`                       | The app is compiled and starts again the same way. State is not kept.                               |
@@ -36,6 +38,8 @@ In the test, a saved TCGer component reached the phone in 0.1 seconds. A PGMaps 
 [modules.js](hot/modules.js) builds every file of the app on its own, with the same esbuild settings as the published bundle. [runtime.js](hot/runtime.js) runs those files in the phone and replaces the ones that change. [React Refresh](https://www.npmjs.com/package/react-refresh) then redraws the components. The [server](hot/server.js) lays the live apps over `dist/pages` and does not change that folder, except for the Swift build.
 
 The server accepts requests from this computer only.
+
+[code.js](workspace/code.js) reads from Git what is not committed. For [the last commit](LOCAL.md#your-files-and-the-last-commit) it makes a temporary folder with the old text of the changed files and links to all others. The app is built from there when somebody first asks for it, which took 1 to 2 seconds for TCGer and 4 to 7 for PGMaps.
 
 With `--swift`, the server compiles once when it starts, and each compiled edit replaces the TCGer app in `dist/pages`. Run `npm run build:uikitweb -- ios` on a clean checkout before you publish that folder.
 
@@ -49,7 +53,7 @@ With `--swift`, the server compiles once when it starts, and each compiled edit 
 npm run test:hot
 ```
 
-The test edits real files in the checkouts and puts them back.
+The test edits real files in the checkouts and puts them back. `npm run test:code` commits, changes branch and removes files, on copies in a temporary folder.
 
 ## When a change of AppPath no longer fits
 

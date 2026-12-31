@@ -34,9 +34,11 @@ export async function loadOrLeave(load, args, unfitted) {
   }
 }
 
-export function createModules(id) {
+// `at` is the last commit, laid out in a folder of its own. `home` gives the name
+// in there of a file that a link led back to the checkout.
+export function createModules(id, { at, home = (path) => path } = {}) {
   const unfitted = new Map();
-  const bundle = appBundle(id);
+  const bundle = appBundle(id, { at });
   const lines = traceSources(bundle);
   const { options, repo, root } = bundle;
   // Known modules by id. `path` is what to rebuild when the file changes.
@@ -76,6 +78,7 @@ export function createModules(id) {
         });
         if (found.errors.length) return { errors: found.errors };
         if (found.external) return { path: found.path, external: true };
+        if (['', 'file'].includes(found.namespace)) found.path = home(found.path);
         // A package can turn a Node module off for browsers.
         const off = ['', 'file'].includes(found.namespace) && !isAbsolute(found.path);
         return { path: remember(off ? { ...found, namespace: 'off', suffix: '' } : found), external: true };
@@ -168,6 +171,14 @@ export function createModules(id) {
     unfitted,
     // The modules made from a file on disk.
     from: (path) => [...known.values()].filter((module) => module.path === path).map(({ name }) => name),
+    // A file that was removed, once nothing imports it any more.
+    forget(path) {
+      for (const [key, name] of names)
+        if (known.get(name).path === path) {
+          names.delete(key);
+          known.delete(name);
+        }
+    },
     paths: () => [...new Set([...known.values()].filter((m) => m.namespace === 'file').map((m) => m.path))],
     describe: (name) => lines.locate(known.get(name).path, 1).replace(/:1$/, ''),
     locate: lines.locate,

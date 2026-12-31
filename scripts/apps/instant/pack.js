@@ -36,7 +36,17 @@ export const swiftFiles = () => [
 const texts = (paths) =>
   Object.fromEntries(paths.map((path) => [pageName(path), readFileSync(path, 'utf8')]));
 // For the hot reload server: the files as they are on this computer.
-export const localSource = () => JSON.stringify({ sources: texts(swiftFiles()) });
+// `committed` has the files that the last commit has otherwise. See workspace/code.js.
+export function localSource(committed) {
+  const sources = texts(swiftFiles());
+  for (const [path, file] of committed || []) {
+    const name = pageName(join(checkout('tcger'), path));
+    if (!name) continue;
+    if (file) sources[name] = file.content.toString('utf8');
+    else delete sources[name];
+  }
+  return JSON.stringify({ sources, ...(committed && { committed: true }) });
+}
 // For the site: where to read TCGer, and AppPath's own samples. TCGer has no
 // licence for others to publish it, so none of its source is on the site.
 export function sourceList() {

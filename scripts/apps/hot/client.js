@@ -21,6 +21,7 @@
     clearTimeout(hide);
     if (state === 'done') hide = setTimeout(() => (panel.style.opacity = 0), 1800);
   }
+  window.appPathHotSay = show;
   const short = (names) => names.map((name) => name.split('/').at(-1)).join(', ');
   function reload(names) {
     show('Restarting for ' + short(names), 'working');

@@ -78,7 +78,7 @@ try {
   const panel = page.locator('#workspace-facts');
   assert.match(await panel.innerText(), /1 note/);
   assert.match(
-    await panel.locator('a', { hasText: commit.slice(0, 12) }).getAttribute('href'),
+    await panel.locator('a', { hasText: commit.slice(0, 7) }).getAttribute('href'),
     /^https:\/\/github\.com\/ahzs645\/TCGer\/commit\/[0-9a-f]{40}$/,
   );
   const [download] = await Promise.all([

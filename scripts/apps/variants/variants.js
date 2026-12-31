@@ -43,6 +43,12 @@ const options = {
 // Versions of the screen's code that the viewer keeps in this browser.
 options.now = ['Now', {}];
 for (const { key, name } of savedVersions()) options['v-' + key] = [name, {}, key];
+// On your own computer: your files beside the last commit.
+const code = globalThis.appPathCode;
+if (code) {
+  options.files = ['Your files', {}];
+  options.commit = ['Last commit', {}, undefined, 'commit'];
+}
 const prepare = galleryPrograms();
 const query = new URLSearchParams(location.search);
 const base = readSettings(query);
@@ -136,9 +142,9 @@ function createPhone(key) {
       state.textContent = 'Opening…';
       prepare(frame, programOf(row));
       const { url } = row;
-      const version = options[key][2];
+      const [, , version, code] = options[key];
       frame.src = phoneAddress(
-        { url: version ? url + '&version=' + version : url },
+        { url: version ? url + '&version=' + version : url, code },
         settings,
         query.get('renderer'),
         new URL('../../', location.href),

@@ -119,6 +119,10 @@ export function workspaceAt(folder) {
       write(path('local.json'), say({ folder: now.folder, source }));
       saveAbout();
     },
+    // The same commit with other changes. It is not worth a write.
+    saw(now) {
+      if (about.tied !== false) source = now;
+    },
     tie(tied) {
       about.tied = tied;
       if (!tied) {
@@ -142,15 +146,16 @@ export function workspaceAt(folder) {
       return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
     },
     // A list as the browser has it. What is new gets today's branch and commit.
-    keep(name, text) {
+    // `committed` is for what was made while the phone had the last commit.
+    keep(name, text, { committed = false } = {}) {
       if (!lists.includes(name)) throw Error('No such list: ' + name);
       if (text.length > mostText) throw Error('That is too much for one list.');
       if (name !== 'links') JSON.parse(text);
       write(path(fileOf(name)), text);
-      workspace.stamp(name, itemsOf(name, text));
+      workspace.stamp(name, itemsOf(name, text), committed);
     },
-    stamp(kind, items) {
-      const now = stampOf(source);
+    stamp(kind, items, committed = false) {
+      const now = stampOf(committed ? { ...source, changes: 0 } : source);
       const keys = new Set(items.map((item) => kind + '/' + digest(item)));
       let changed = false;
       for (const key of Object.keys(stamps))

@@ -32,7 +32,7 @@ import { follow, linked, mapRows, screenCalled, shortest } from '../run/map.js';
 import { closing, sayFacts, tellRun, tellStep } from '../run/words.js';
 import { sayStamp, sourceOf as sourceIn, stampOf } from '../workspace/source.js';
 import { workspaceAt } from '../workspace/workspace.js';
-import { hotState, waitForChange } from './hot.js';
+import { hotState, sayCode, waitForChange } from './hot.js';
 import { createLine, titleOf, unknown } from './line.js';
 import { createCallLog } from './say.js';
 import { maskUrl } from '../run/mask.js';
@@ -52,7 +52,9 @@ const workspace = process.env.APPPATH_WORKSPACE && workspaceAt(process.env.APPPA
 const place = (name) => (workspace ? workspace.place(name) : join(root, '.' + name));
 // The code as it is now, which can be another commit than at the start.
 const code = () =>
-  workspace && workspace.about.tied !== false ? sourceIn(workspace.local.folder) : undefined;
+  workspace && workspace.about.tied !== false && existsSync(workspace.local.folder)
+    ? sourceIn(workspace.local.folder)
+    : undefined;
 const runs = runFiles(process.env.APPPATH_RUNS || place('runs'));
 // The built site and the runs, for this computer only.
 function serve(site) {
@@ -193,11 +195,13 @@ async function picture() {
   }, png.toString('base64'));
   return Buffer.from(data, 'base64');
 }
+// Whether the phone has the last commit instead of the files.
+let fromCommit = false;
 const sourceOf = (row, pins) => {
   const { app } = row;
   // A screen that runs from the person's files. The others are older builds.
   const now = fromFiles?.some((folder) => row.url?.startsWith(folder)) && code();
-  if (now) return stampOf(now);
+  if (now) return stampOf(fromCommit ? { ...now, changes: 0 } : now);
   const pin = pins?.[{ PGMaps: 'pgmaps', TCGer: 'tcger', Android: 'android' }[app]];
   return pin && { repo: pin.repo, commit: pin.sha };
 };
@@ -297,11 +301,22 @@ const onPhone = async (work, value) => {
 const settle = (ms = 650) => new Promise((done) => setTimeout(done, ms));
 const round = (box) => box.map((n) => Math.round(n)).join(',');
 
-async function openView(id) {
+async function openView(id, from) {
   const { page, base, views, errors } = await start();
   const row = views.find((item) => item.id === id);
   if (!row) throw Error(`There is no view called “${id}”. list_views has the names.`);
+  if (from) {
+    const state = await hotState(base);
+    const can = state?.commits?.some((folder) => row.url?.startsWith(folder));
+    if (from === 'commit' && !can)
+      throw Error(
+        'This view cannot show the last commit. It is a build of an older one. status says which views run from the files.',
+      );
+    if ((from === 'commit') !== fromCommit && run) await endRun();
+    fromCommit = from === 'commit';
+  }
   const url = new URL('AppPath-Views.html', base);
+  if (fromCommit) url.searchParams.set('code', 'commit');
   for (const [key, value] of Object.entries(settings))
     if (value !== usual[key]) url.searchParams.set(key, value === true ? '1' : value);
   url.hash = id;
@@ -328,7 +343,8 @@ async function openView(id) {
   Object.assign(live, { id: Date.now().toString(36), view: id, steps: [] });
   tellViewer();
   const state = await page.locator('#state').innerText();
-  return `${row.app}, ${row.title} (${state})\n` + (await describe());
+  const which = fromCommit ? 'This is the last commit, without what is not committed. ' : '';
+  return `${row.app}, ${row.title} (${state})\n${which && which + '\n'}` + (await describe());
 }
 async function describe() {
   const rows = await onPhone(async () => {
@@ -491,7 +507,8 @@ const tools = {
           ? `Workspace “${workspace.about.name}” in ${workspace.folder}`
           : 'No workspace. What you make is kept in AppPath’s own folder.',
         source && `Code: ${sayStamp(source)}, in ${source.folder}`,
-        source?.changes && `${source.changes} files are not committed.`,
+        ...sayCode(Object.values(state?.code || {})[0], source),
+        fromCommit && 'The phone has the last commit, not the files. open_view with code: files goes back.',
         workspace?.about.tied === false && 'It is not tied to a repository.',
         counts &&
           'It has ' +
@@ -525,6 +542,10 @@ const tools = {
     waits: true,
     async run({ seconds = 20 }) {
       const { base, page } = await phone();
+      if (fromCommit)
+        throw Error(
+          'The phone has the last commit, where an edit does not show. Use open_view with code: files.',
+        );
       const app = phoneApp(opened);
       const found = await waitForChange({
         base,
@@ -580,11 +601,20 @@ const tools = {
   open_view: {
     description:
       'Open a screen from its start on a fresh phone and say what is on it. Ids that start with “instant-” draw TCGer from its Swift source without compiling: quick, but an estimate.',
-    input: { id: text('An id from list_views'), ...phoneSettings },
+    input: {
+      id: text('An id from list_views'),
+      code: {
+        type: 'string',
+        enum: ['files', 'commit'],
+        description:
+          'For a person’s own checkout: commit shows the app without what is not committed, to compare before and after. It stays until you choose files again.',
+      },
+      ...phoneSettings,
+    },
     need: ['id'],
-    run(args) {
+    run({ code: from, ...args }) {
       change(args);
-      return openView(args.id);
+      return openView(args.id, from);
     },
   },
   set_phone: {
