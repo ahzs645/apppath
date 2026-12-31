@@ -16,6 +16,7 @@ const device = process.env.DEVICE_PATH
       write: false,
       format: 'iife',
       globalName: 'AppPathDevice',
+      loader: { '.css': 'text' },
     }).outputFiles[0].text;
 const face = readFileSync(
   root + 'node_modules/@fontsource-variable/inter/files/inter-latin-standard-normal.woff2',
