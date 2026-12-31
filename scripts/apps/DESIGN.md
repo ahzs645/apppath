@@ -18,7 +18,7 @@ For people and coding agents. It covers two different things:
 5. **Record it again and compare.** Then check the [list](#before-you-finish).
 6. **Write it down:** the number and its source in [Motion](MOTION.md), a row [below](#what-was-improved-so-far), and what you could not test.
 
-Recordings and screenshots that somebody gave you stay out of Git and the site. Write down what you measured in them. Proprietary apps such as Reference are for ideas only: do not copy, decompile or trace their code.
+Recordings and screenshots that somebody gave you stay out of Git and the site. Write down what you measured in them. Proprietary apps are for ideas only: do not copy, decompile or trace their code.
 
 ## See an animation
 

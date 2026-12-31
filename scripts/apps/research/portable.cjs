@@ -154,7 +154,7 @@ let template=read(__dirname+'/comparison.html')
   .replaceAll('TCGer-local.html',name);
 template=require('./private-files.cjs').reviewType(template);
 if(localReference)template=template.replace('<!-- glass -->',
-  '<p class="note"><a target="_blank" rel="noopener" href="AppPath-Glass.html">Compare with the two Reference samples</a> or read the <a href="AppPath-results.html">renderer checks</a>.</p>');
+  '<p class="note"><a target="_blank" rel="noopener" href="AppPath-Glass.html">Compare with the two samples</a> or read the <a href="AppPath-results.html">renderer checks</a>.</p>');
 const html=template.replace('/*__LAB__*/',()=>logic).replace('/*__PLAYER__*/',()=>JSON.stringify(boot).replaceAll('<','\\u003c')).replace('/*__RESOURCES__*/',()=>JSON.stringify(pack));
 require('./private-files.cjs').write(target,html);
 console.log('Wrote',target,'('+Math.round(fs.statSync(target).size/1024/1024*10)/10+' MB)');

@@ -24,7 +24,7 @@ test('The full release checks submodules separately from the top-level module', 
 
 test('Every UIKit comparison identifies the evidence and links to the project', () => {
   assert.equal(byID.size, projects.length);
-  assert.equal(projects.length, 28);
+  assert.equal(projects.length, 27);
   for (const project of projects) {
     assert.match(project.repo, /^https:\/\//);
     assert.ok(['tested', 'review'].includes(project.evidence));

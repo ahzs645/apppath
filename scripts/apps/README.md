@@ -1,6 +1,6 @@
 # Mobile renderer comparison
 
-See [scrolling in a web phone](SCROLLING.md) for the differences between Reference's Graphite renderer and this project's UIKitWeb lists, the private iPhone reference measurements and a desktop scrollbar regression test.
+See [scrolling in a web phone](SCROLLING.md) for the differences between the Graphite renderer and this project's UIKitWeb lists, the private iPhone reference measurements and a desktop scrollbar regression test.
 
 [Browse the live catalogue](https://projects.ahmadjalil.com/apppath/AppPath-Views.html) or use the [view browser guide](../../VIEWS.md) for filters, direct links, JSON output and deployment. The [public build](views/build.js) opens a fresh app frame for each destination.
 

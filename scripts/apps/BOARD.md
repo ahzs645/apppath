@@ -215,4 +215,4 @@ The pictures are in `.sources/pictures`, which is not in the source branch. The 
 | [notes.js](board/notes.js)                                                                                               | Notes and pins                                |
 | [shoot.js](board/shoot.js), [pack.js](board/pack.js)                                                                     | The site's own pictures                       |
 
-The ideas come from the public pages of [Dessn](https://dessn.ai) and [Reference](https://example.com/docs/peach/guides/canvas). The code is AppPath's own.
+The ideas come from the public pages of [Dessn](https://dessn.ai). The code is AppPath's own.

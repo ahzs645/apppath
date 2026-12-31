@@ -8,7 +8,7 @@ The iPhone and desktop browser reserve different amounts of space for scroll ind
 
 The supplied iPhone captures are 1206 × 2622 pixels, or 402 × 874 points at 3×. In the stills, Explorer and Saved use the full width with no permanent track. The expanded Explorer sheet starts 62 points below the screen edge. Its three groups begin around y = 184, 535 and 719. Saved starts its two groups around y = 182 and 480. A plain action occupies about 56 points and a two-line action about 74. The [list styles](controls/pg-lists.css) retain flexible heights for wrapping and leave the floating medium sheet alone.
 
-Two supplied Reference network recordings show another implementation of the same interaction. Both contain a CanvasKit Graphite WebAssembly renderer with JavaScript bindings for scroll-indicator geometry and events. One also exposes a compatibility layer for horizontal and vertical visibility, insets, style and flashing an indicator. The assets support drawing a temporary thumb over content. A recording of resource requests cannot establish the exact duration, spring curve or rendering path of a particular drag.
+Two supplied network recordings show another implementation of the same interaction. Both contain a CanvasKit Graphite WebAssembly renderer with JavaScript bindings for scroll-indicator geometry and events. One also exposes a compatibility layer for horizontal and vertical visibility, insets, style and flashing an indicator. The assets support drawing a temporary thumb over content. A recording of resource requests cannot establish the exact duration, spring curve or rendering path of a particular drag.
 
 | Static evidence | First recording | Second recording |
 | --- | ---: | ---: |

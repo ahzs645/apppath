@@ -39,4 +39,4 @@ Map data and tiles have credits of their own. The app shows them, and the [MapLi
 
 ## Ideas only
 
-[Ideas and gaps](IDEAS.md) lists every project that was studied, what came from it and what was left. No code was taken from the proprietary ones (Reference, Vibeview, Dessn and Revyl) or from GPL projects such as Darwin Maps.
+[Ideas and gaps](IDEAS.md) lists every project that was studied, what came from it and what was left. No code was taken from the proprietary ones (Vibeview, Dessn and Revyl) or from GPL projects such as Darwin Maps.

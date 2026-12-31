@@ -2,7 +2,7 @@
 
 An iPhone in the browser with PGMaps and TCGer on its home screen, and seven apps of its own. Press the app's name in the [view browser](../../VIEWS.md) and choose **iPhone**, or open `lab/phone/` on its own.
 
-It is AppPath's own code and drawings. The idea of a whole phone came from Reference ([what was used and what was not](../../IDEAS.md#reference)). **It was not compared with a real iPhone.** Its springs are the ones that [the motion guide](MOTION.md) has for pages and panels, and its sizes are estimates.
+It is AppPath's own code and drawings. **It was not compared with a real iPhone.** Its springs are the ones that [the motion guide](MOTION.md) has for pages and panels, and its sizes are estimates.
 
 ## What you can do
 

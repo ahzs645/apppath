@@ -32,7 +32,6 @@ const more={
   websim:['Earlier AppPath testing ran a compiled ARM64 sample with Objective-C actions.','','Earlier test'],
   wasmany:['Earlier AppPath testing ran the compiled Records sample. The project also documents storyboard metadata.','','Earlier test'],
   dom:['Earlier AppPath testing ran an Embedded Swift demo with browser elements.','','Earlier test'],
-  peach:['The vendor describes a UIKit runtime for existing iOS projects. I did not test its proprietary SDK.','','Review only'],
   crossswift:['The Linux and Windows toolkit has desktop controls. Its browser build exposes SwiftUI.','','Review only'],
   openswiftui:['The project implements SwiftUI and can integrate with UIKit where Apple provides it.','','Review only'],
 };
