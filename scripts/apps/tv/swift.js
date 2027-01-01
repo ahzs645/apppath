@@ -76,17 +76,13 @@ export async function openSwift({
   // First of all: it decides which parts of a file are read.
   if (engine.call('system', { name: system[on], arguments: words }).error)
     throw Error('The Swift engine is older than this page. Build it again.');
+  const mirrored = !!locale && rightToLeft(locale);
   const opened = engine.call('open_preview', {
     path: '/project/' + open,
     root: '/project',
     ...(view && { view }),
   });
   if (opened.error) throw Error(opened.summary);
-  const mirrored = !!locale && rightToLeft(locale);
-  const first = () =>
-    firstFocus(
-      mirrored ? parts.map(({ box: [x, ...rest] }) => [-x - rest[1], ...rest]) : parts.map(({ box }) => box),
-    );
   const set = engine.call('set_environment', {
     device: id,
     appearance: scheme,
@@ -97,7 +93,13 @@ export async function openSwift({
     }),
   });
   if (set.error) throw Error(set.summary);
+  // It opened as large as a phone. What it does first, such as a scroll, is for this screen.
+  engine.call('reset_state');
 
+  const first = () =>
+    firstFocus(
+      mirrored ? parts.map(({ box: [x, ...rest] }) => [-x - rest[1], ...rest]) : parts.map(({ box }) => box),
+    );
   let parts = [];
   let focus = -1;
   let title;

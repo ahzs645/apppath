@@ -1,0 +1,1736 @@
+diff --git a/crates/devices/src/lib.rs b/crates/devices/src/lib.rs
+index 47f7158..ccc2c46 100644
+--- a/crates/devices/src/lib.rs
++++ b/crates/devices/src/lib.rs
+@@ -739,7 +739,11 @@ const fn other(
+     }
+ }
+ 
+-const WATCH_SAFE: Insets = Insets::new(28.0, 2.0, 8.0, 2.0);
++/// The safe area of a watch, as the watchOS 27.3 Simulator has it: room for the time and a
++/// round button above, and for the round corners below.
++const fn watch_safe(top: f32, bottom: f32) -> Insets {
++    Insets::new(top, 2.0, bottom, 2.0)
++}
+ /// Apple TV, as an app sees it on an HD and a 4K TV.
+ pub const APPLE_TV: DeviceProfile = other(
+     "apple-tv",
+@@ -752,28 +756,28 @@ pub const APPLE_TV: DeviceProfile = other(
+ );
+ /// Apple Watch Series 10 and 11, large.
+ pub const WATCH_46: DeviceProfile =
+-    other("watch-46", "Apple Watch 46mm", (208.0, 248.0), 2, (416, 496), WATCH_SAFE, 52.0);
++    other("watch-46", "Apple Watch 46mm", (208.0, 248.0), 2, (416, 496), watch_safe(53.0, 36.0), 52.0);
+ /// Apple Watch Series 10 and 11, small.
+ pub const WATCH_42: DeviceProfile =
+-    other("watch-42", "Apple Watch 42mm", (187.0, 223.0), 2, (374, 446), WATCH_SAFE, 47.0);
++    other("watch-42", "Apple Watch 42mm", (187.0, 223.0), 2, (374, 446), watch_safe(48.0, 31.0), 47.0);
+ /// Apple Watch Ultra 3.
+ pub const WATCH_49: DeviceProfile =
+-    other("watch-49", "Apple Watch Ultra 49mm", (211.0, 257.0), 2, (422, 514), WATCH_SAFE, 54.0);
++    other("watch-49", "Apple Watch Ultra 49mm", (211.0, 257.0), 2, (422, 514), watch_safe(56.5, 40.0), 54.0);
+ /// Apple Watch SE 3, large.
+ pub const WATCH_44: DeviceProfile =
+-    other("watch-44", "Apple Watch 44mm", (184.0, 224.0), 2, (368, 448), WATCH_SAFE, 32.0);
++    other("watch-44", "Apple Watch 44mm", (184.0, 224.0), 2, (368, 448), watch_safe(46.5, 22.0), 32.0);
+ /// Apple Watch Series 9, large.
+ pub const WATCH_45: DeviceProfile =
+-    other("watch-45", "Apple Watch 45mm", (198.0, 242.0), 2, (396, 484), WATCH_SAFE, 46.0);
++    other("watch-45", "Apple Watch 45mm", (198.0, 242.0), 2, (396, 484), watch_safe(51.0, 27.0), 46.0);
+ /// Apple Watch Series 9, small.
+ pub const WATCH_41: DeviceProfile =
+-    other("watch-41", "Apple Watch 41mm", (176.0, 215.0), 2, (352, 430), WATCH_SAFE, 41.0);
++    other("watch-41", "Apple Watch 41mm", (176.0, 215.0), 2, (352, 430), watch_safe(46.0, 26.0), 41.0);
+ /// Apple Watch Ultra 2.
+ pub const WATCH_ULTRA_2: DeviceProfile =
+-    other("watch-ultra-2", "Apple Watch Ultra 2", (205.0, 251.0), 2, (410, 502), WATCH_SAFE, 52.0);
++    other("watch-ultra-2", "Apple Watch Ultra 2", (205.0, 251.0), 2, (410, 502), watch_safe(55.0, 39.0), 52.0);
+ /// Apple Watch SE, small.
+ pub const WATCH_40: DeviceProfile =
+-    other("watch-40", "Apple Watch 40mm", (162.0, 197.0), 2, (324, 394), WATCH_SAFE, 28.0);
++    other("watch-40", "Apple Watch 40mm", (162.0, 197.0), 2, (324, 394), watch_safe(40.0, 19.0), 28.0);
+ 
+ const ALL_PORTRAIT: [DeviceProfile; 19] = [
+     IPHONE_16_PRO,
+diff --git a/crates/interp/src/prelude/pickers.swift b/crates/interp/src/prelude/pickers.swift
+index 643b98c..daa7db0 100644
+--- a/crates/interp/src/prelude/pickers.swift
++++ b/crates/interp/src/prelude/pickers.swift
+@@ -576,6 +576,58 @@ struct _ChoiceWheel: View {
+     }
+ }
+ 
++// The wheel of a watch: a box with a green edge that fills its place. The crown turns it too.
++struct _WatchWheel: View {
++    var _items: [String]
++    var _tags: [Any]
++    var _chosen: Int
++    @Binding var _selection: Any
++    @GestureState private var _pull: CGFloat = 0
++
++    var body: some View {
++        let place = Double(_chosen) - Double(_pull) / 30
++        let middle = Int(place.rounded())
++        ZStack {
++            LinearGradient(
++                colors: [.black, Color(red: 0.11, green: 0.11, blue: 0.122), .black],
++                startPoint: .top, endPoint: .bottom
++            )
++            ForEach(-3...3, id: \.self) { step in
++                let row = middle + step
++                if row >= 0 && row < _items.count {
++                    Text(_items[row])
++                        .font(.system(size: 17))
++                        .lineLimit(1)
++                        .foregroundStyle(Color.primary.opacity(step == 0 ? 1 : 0.7))
++                        .frame(maxWidth: .infinity)
++                        .frame(height: 30)
++                        .contentShape(Rectangle())
++                        .onTapGesture { _turn(step) }
++                        .offset(y: 30 * (Double(row) - place))
++                }
++            }
++        }
++        .frame(minHeight: 60, maxHeight: .infinity)
++        .clipShape(RoundedRectangle(cornerRadius: 12))
++        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.green, lineWidth: 1.5))
++        .contentShape(Rectangle())
++        .highPriorityGesture(
++            DragGesture(minimumDistance: 4)
++                .updating($_pull) { value, state, _ in state = value.translation.height }
++                .onEnded { value in _turn(-Int((value.translation.height / 30).rounded())) }
++        )
++        .digitalCrownRotation(
++            Binding(get: { Double(_chosen) }, set: { _turn(Int($0) - _chosen) }),
++            from: 0, through: Double(_items.count - 1), by: 1
++        )
++    }
++
++    func _turn(_ steps: Int) {
++        let row = min(max(_chosen + steps, 0), _items.count - 1)
++        if row != _chosen { _selection = _tags[row] }
++    }
++}
++
+ // Gauges, as iOS 26 and later draw them. The value is a fraction of the bounds.
+ 
+ struct _GaugeView: View {
+diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
+index bdb5a03..e8949eb 100644
+--- a/crates/layout/src/lib.rs
++++ b/crates/layout/src/lib.rs
+@@ -34,6 +34,22 @@ pub type NodeId = usize;
+ /// Default spacing between the children of a stack and default `Spacer` minimum length.
+ pub const DEFAULT_SPACING: f32 = 8.0;
+ 
++/// The same between the children of a stack on a watch (measured in the watchOS 27.3
++/// Simulator; AppPath).
++pub const WATCH_SPACING: f32 = 5.0;
++
++static ON_WATCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Chooses the space between the children of a stack for a watch, or for the other systems.
++pub fn set_watch(on: bool) {
++    ON_WATCH.store(on, std::sync::atomic::Ordering::Relaxed);
++}
++
++/// The space between the children of a stack that has no `spacing`.
++fn usual_spacing() -> f32 {
++    if ON_WATCH.load(std::sync::atomic::Ordering::Relaxed) { WATCH_SPACING } else { DEFAULT_SPACING }
++}
++
+ /// Default spacing between two texts that follow each other in a `VStack` (measured in the
+ /// iOS 18 Simulator: body text over body text, Stage 11b). SwiftUI derives it from the texts'
+ /// spacing preferences; other pairs keep [`DEFAULT_SPACING`].
+@@ -78,7 +94,7 @@ fn look_spacing(above: EdgeLook, below: EdgeLook) -> f32 {
+         (Text(_), Symbol) | (Symbol, Text(_)) => 0.0,
+         (Text(size), Other) => UNDER_TEXT_SPACING * size,
+         (Other, Text(size)) => ABOVE_TEXT_SPACING.0 + ABOVE_TEXT_SPACING.1 * size,
+-        _ => DEFAULT_SPACING,
++        _ => usual_spacing(),
+     }
+ }
+ 
+@@ -2104,7 +2120,7 @@ impl<'a> Engine<'a> {
+                     let pair = children.get(i).zip(children.get(i + 1));
+                     match pair {
+                         Some((&a, &b)) if axis == Axis::Vertical => self.default_spacing(a, b),
+-                        _ => DEFAULT_SPACING,
++                        _ => usual_spacing(),
+                     }
+                 })
+                 .collect(),
+diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
+index 8e86f7a..b3b1bc0 100644
+--- a/crates/runtime/src/bars.rs
++++ b/crates/runtime/src/bars.rs
+@@ -257,7 +257,7 @@ impl Builder<'_> {
+         let subtitle = top.subtitle;
+         // No large titles in a compact vertical size class (landscape iPhone).
+         let system = swiftpeek_syntax::ifconfig::system();
+-        // AppPath draws a small title on a TV and a watch. A large one would fill a watch.
++        // AppPath draws a small title on a TV.
+         let inline = top.inline || self.compact_height || system != "iOS";
+         // The remote has the back button of a TV.
+         let back = back.filter(|_| system != "tvOS");
+@@ -277,14 +277,19 @@ impl Builder<'_> {
+             || (title.is_none() && top_items.is_empty() && back.is_none() && top.search.is_none());
+         let mut column = Vec::new();
+         if !bar_hidden {
+-            column.push(self.nav_bar(
+-                (title.as_deref(), subtitle.as_deref()),
+-                inline,
+-                &top_items,
+-                back.as_deref(),
+-                &nav_env,
+-                p,
+-            ));
++            column.push(if system == "watchOS" {
++                let back = back.is_some();
++                self.watch_nav_bar(title.as_deref(), top.inline, &top_items, back, (&nav_env, p), filled)
++            } else {
++                self.nav_bar(
++                    (title.as_deref(), subtitle.as_deref()),
++                    inline,
++                    &top_items,
++                    back.as_deref(),
++                    &nav_env,
++                    p,
++                )
++            });
+         }
+         let b = self.bar();
+         if let Some(t) = title.as_deref().filter(|_| !inline && !bar_hidden) {
+@@ -361,7 +366,9 @@ impl Builder<'_> {
+             column.push(self.floating_search(&search, &nav_env, p));
+             below = true;
+         }
+-        if toolbar {
++        if toolbar && system == "watchOS" {
++            column.push(self.watch_bottom_bar(&bottom, env, p));
++        } else if toolbar {
+             column.push(self.bottom_bar(&bottom, among.as_ref(), env, p));
+             below = true;
+         }
+@@ -388,8 +395,14 @@ impl Builder<'_> {
+             self.prop(stack, "depth", depth.to_string());
+         }
+         // iOS 26 starts the navigation bar at the top safe-area inset.
+-        let lift = if b.glass.is_some() || bar_hidden {
++        let lift = if bar_hidden && system == "watchOS" && is_list {
++            // Without a title the first row is beside the time.
++            8.5
++        } else if b.glass.is_some() || bar_hidden {
+             0.0
++        } else if system == "watchOS" {
++            // Its content starts where it does without a bar.
++            self.watch().item
+         } else {
+             self.screen.safe_area.y - self.nav_bar_top
+         };
+@@ -453,7 +466,9 @@ impl Builder<'_> {
+             appear_mark,
+             disappear_mark,
+         };
+-        if parts.title.is_some() && !parts.inline && !self.compact_height {
++        if parts.title.is_some()
++            && (!parts.inline && !self.compact_height || crate::watch::on_watch())
++        {
+             self.lists_under_large_title(lists);
+         }
+         self.scope = outer_scope;
+@@ -693,21 +708,6 @@ impl Builder<'_> {
+             }
+         }
+         leading.extend(leading_title);
+-        // A watch has its title at the start, across from the time.
+-        let on_watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
+-        let title = if let (true, true, Some(t)) = (on_watch, principal.is_empty(), title) {
+-            let mut te = env.clone();
+-            te.foreground = None;
+-            te.line_limit = Some(1);
+-            te.font = FontDesc {
+-                base: Some(FontBase::Style(TextStyle::Headline)),
+-                ..FontDesc::default()
+-            };
+-            leading.push(self.text_node(t, &te, &format!("{p}/inlineTitle")));
+-            None
+-        } else {
+-            title
+-        };
+         let leading = self.hstack(
+             &format!("{p}/bar/leading"),
+             leading,
+@@ -727,11 +727,7 @@ impl Builder<'_> {
+             Some(0.0),
+             VAlign::Center,
+         );
+-        let row = self.padded(
+-            row,
+-            // The time of a watch stays free (estimated).
+-            Insets::new(0.0, b.bar_item_margin, 0.0, if on_watch { 64.0 } else { b.bar_item_margin }),
+-        );
++        let row = self.padded(row, Insets::new(0.0, b.bar_item_margin, 0.0, b.bar_item_margin));
+         // iOS 26: a 44 pt item row with space below it (and above it in landscape, where
+         // the bar starts below the screen top although the safe area does not).
+         let (row_height, above, below) = match b.glass {
+@@ -801,9 +797,6 @@ impl Builder<'_> {
+     /// The back button: a chevron and the previous screen's title, in the tint color.
+     fn back_button(&mut self, title: &str, env: &Env, p: &str) -> NodeId {
+         let glass = self.bar().glass;
+-        // The title of the screen before is too long for a watch.
+-        let on_watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
+-        let title = if on_watch { "" } else { title };
+         let tint = Fill::Color(match (glass, env.tint) {
+             (Some(_), None) => env.color("label"),
+             _ => env.accent(),
+@@ -1428,11 +1421,11 @@ impl Builder<'_> {
+         let filled = self.screen_area(content, "TabContent");
+         let id = if env.page_tabs && env.page_dots_hidden {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
++        } else if env.page_tabs && crate::watch::on_watch() {
++            self.watch_dots(filled, items.len(), index, env.page_down, p)
+         } else if env.page_tabs {
+             let dots = self.page_dots(items.len(), index, env, p);
+-            let side = if env.page_down { HAlign::Trailing } else { HAlign::Center };
+-            let edge = if env.page_down { VAlign::Center } else { VAlign::Bottom };
+-            self.overlaid(filled, dots, Alignment::new(side, edge))
++            self.overlaid(filled, dots, Alignment::new(HAlign::Center, VAlign::Bottom))
+         } else if shown_bars.tab.hidden == Some(true) {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
+         } else {
+@@ -1789,10 +1782,6 @@ impl Builder<'_> {
+             dots.push(self.sized(dot, Some(d), Some(d)));
+         }
+         let gap = if new { 9.7 } else { d };
+-        if env.page_down {
+-            let column = self.vstack(&format!("{p}/dots"), dots, Some(4.0), HAlign::Center);
+-            return self.padded(column, Insets::new(0.0, 0.0, 0.0, 2.0));
+-        }
+         let row = self.hstack(&format!("{p}/dots"), dots, Some(gap), VAlign::Center);
+         let row = if env.page_dots_background {
+             let (inset, fill) = match (new, light) {
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index 1899b93..79d10d9 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -278,6 +278,8 @@ pub(crate) struct Env {
+     pub(crate) prominent_headers: bool,
+     /// Which end of a bar the buttons are at.
+     pub(crate) bar_side: BarSide,
++    /// In the bar at the bottom of a watch (AppPath).
++    pub(crate) bar_low: bool,
+     /// Inside the content of a `.background(.bar)` or another material: disabled controls are
+     /// fainter there.
+     pub(crate) on_material: bool,
+@@ -290,6 +292,8 @@ pub(crate) struct Env {
+     /// The accent of the app inside a bar, whose own tint is the label color.
+     pub(crate) bar_accent: Option<Color>,
+     pub(crate) in_list: bool,
++    /// Beside other views in an `HStack`.
++    pub(crate) in_row: bool,
+     /// The list is a `Form`.
+     pub(crate) in_form: bool,
+     /// The place of the section a list is building through other views.
+@@ -416,12 +420,14 @@ impl Env {
+             line_patterns: [LinePattern::Solid; 2],
+             prominent_headers: false,
+             bar_side: BarSide::Middle,
++            bar_low: false,
+             on_material: false,
+             button_style: ButtonStyle::Automatic,
+             button_border: ButtonBorder::Automatic,
+             image_scale: 1.0,
+             bar_accent: None,
+             in_list: false,
++            in_row: false,
+             in_form: false,
+             section: None,
+             list_style: ListStyle::InsetGrouped,
+@@ -1564,12 +1570,12 @@ impl<'a> Builder<'a> {
+                     _ => env.foreground_fill(),
+                 }),
+                 // The open marks are thinner than Apple's at the same weight.
+-                weight: if env.bar_accent.is_some()
++                weight: if (env.bar_accent.is_some() || env.in_bar && crate::watch::on_watch())
+                     && ["plus", "minus", "xmark", "checkmark", "ellipsis", "chevron"]
+                         .contains(&name.split('.').next().unwrap_or(name))
+                     && !name.contains("circle")
+                 {
+-                    spec.weight.max(600.0)
++                    spec.weight.max(if crate::watch::on_watch() { 800.0 } else { 600.0 })
+                 } else {
+                     spec.weight
+                 },
+diff --git a/crates/runtime/src/chrome.rs b/crates/runtime/src/chrome.rs
+index c5bbf27..11b2376 100644
+--- a/crates/runtime/src/chrome.rs
++++ b/crates/runtime/src/chrome.rs
+@@ -18,6 +18,10 @@ pub(crate) struct Hidden {
+     pub(crate) status: bool,
+     /// The home indicator.
+     pub(crate) home: bool,
++    /// The time of a watch is at the start: a button is in its place.
++    pub(crate) time_at_start: bool,
++    /// The sheet of a watch has its own button where the one that closes it would be.
++    pub(crate) no_close: bool,
+ }
+ 
+ /// Appends the chrome of `device` to `items`.
+@@ -32,7 +36,7 @@ pub(crate) fn draw(
+         status_bar(device, time, text, items);
+     }
+     if swiftpeek_syntax::ifconfig::system() == "watchOS" && !hidden.status {
+-        watch_time(device, time, right_to_left, text, items);
++        watch_time(device, time, (right_to_left, hidden.time_at_start), text, items);
+     }
+     items.extend(cutout(device));
+     if let HomeAffordance::HomeIndicator { frame, .. } = device.home
+@@ -90,23 +94,23 @@ const INDICATOR: Color = Color::rgba(0.3, 0.3, 0.3, 1.0);
+ /// Corner radius of the lower corners of a notch. **Estimated**.
+ const NOTCH_RADIUS: f32 = 20.0;
+ 
+-/// The time of a watch, at the top right, as far from the side as the round corner asks.
+-/// **Estimated** (AppPath).
+-fn watch_time(device: &DeviceProfile, time: &str, right_to_left: bool, text: &mut TextSystem, items: &mut Vec<Item>) {
++/// The time of a watch at the end of the top, or at the start before a button (AppPath).
++fn watch_time(device: &DeviceProfile, time: &str, (right_to_left, at_start): (bool, bool), text: &mut TextSystem, items: &mut Vec<Item>) {
++    let w = crate::watch::of(device.screen.width);
++    let (size, centre) = w.clock;
+     let spec = FontSpec {
+-        size: 16.0,
++        size,
+         weight: 500.0,
+         line_height: None,
+         ..FontSpec::default()
+     };
+     let l = text.layout(time, &spec, TextOptions::default());
+-    let edge = device.display_corner_radius * 0.42;
+-    let ox = if right_to_left {
+-        edge
++    let ox = if right_to_left != at_start {
++        w.side
+     } else {
+-        device.screen.width - edge - l.width
++        device.screen.width - w.side - l.width
+     };
+-    let oy = 16.0 - l.height / 2.0;
++    let oy = centre - l.height / 2.0;
+     for run in &l.runs {
+         items.push(Item::Glyphs {
+             run: GlyphRun {
+diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
+index 3d527cf..b1d04b1 100644
+--- a/crates/runtime/src/controls.rs
++++ b/crates/runtime/src/controls.rs
+@@ -101,7 +101,7 @@ impl Builder<'_> {
+             let mut bar_env = env.clone();
+             // Beside its title an icon keeps the size of the text.
+             if env.in_bar {
+-                bar_env.image_scale = if icon_only { 1.3 } else { 1.0 };
++                bar_env.image_scale = if icon_only { crate::watch::bar_icon(1.3) } else { 1.0 };
+             }
+             let icon_node = self.symbol_node(&icon, &bar_env, &format!("{p}/icon"), None);
+             if icon_only {
+@@ -203,7 +203,12 @@ impl Builder<'_> {
+             _ if fills => Color::WHITE,
+             ButtonStyle::Prominent | ButtonStyle::GlassProminent => Color::WHITE,
+             ButtonStyle::Glass => env.color("label"),
++            ButtonStyle::Bordered if system == "watchOS" && env.tint.is_some() => tint,
+             ButtonStyle::Bordered if elsewhere && !destructive => env.color("label"),
++            // A row of a watch's list is as white as its card is dark.
++            ButtonStyle::Plain if system == "watchOS" && env.tint.is_none() && !destructive => {
++                env.color("label")
++            }
+             _ => tint,
+         }));
+         // `Button(…).foregroundStyle(.red)`: the label takes it, whatever the button's style.
+@@ -230,10 +235,18 @@ impl Builder<'_> {
+                 | ButtonStyle::Glass
+                 | ButtonStyle::GlassProminent
+         ) && env.control_size == 1
++            && system != "watchOS"
+             && label_env.font.base.is_none()
+         {
+             label_env.font.base = Some(FontBase::Style(TextStyle::Subheadline));
+         }
++        if system == "watchOS"
++            && matches!(style, ButtonStyle::Bordered | ButtonStyle::Prominent)
++            && label_env.font.base.is_none()
++        {
++            label_env.font.base = Some(FontBase::Style(TextStyle::Body));
++            label_env.font.weight = Some(500.0);
++        }
+         let label = self.control_label(n, &label_env, p);
+         let label = self.vstack_or_single(&format!("{p}/content"), label);
+         let mut root = match label.first() {
+@@ -259,7 +272,18 @@ impl Builder<'_> {
+                     }))
+                 }
+                 _ if env.disabled => Fill::Color(env.color(m.bordered_fill)),
++                ButtonStyle::Prominent if system == "watchOS" && env.tint.is_none() && !destructive => {
++                    Fill::Color(env.app_accent.unwrap_or(crate::watch::PROMINENT))
++                }
+                 ButtonStyle::Prominent => Fill::Color(tint),
++                _ if system == "watchOS" && destructive => {
++                    Fill::Color(tint.with_opacity(crate::watch::DELETES))
++                }
++                _ if system == "watchOS" && env.tint.is_none() => Fill::Color(if env.in_sheet {
++                    crate::watch::PLATE
++                } else {
++                    crate::watch::BUTTON
++                }),
+                 _ => Fill::Color(match env.tint {
+                     Some(tint) => tint.with_opacity(m.bordered_tint_opacity),
+                     None => env.color(m.bordered_fill),
+@@ -268,7 +292,29 @@ impl Builder<'_> {
+             let mut insets = m.insets.get(size).copied().unwrap_or_default();
+             // A watch's button is as wide as its place.
+             if system == "watchOS" && !env.in_bar {
+-                root = self.full_width(root, HAlign::Center);
++                let insets = std::mem::take(&mut insets);
++                root = self.padded(root, insets);
++                root = self.watch_wide(root, self.watch().control);
++            } else if system == "watchOS" && env.bar_low {
++                // At the bottom of the screen it is as wide as the screen.
++                let insets = std::mem::take(&mut insets);
++                root = self.padded(root, swiftpeek_layout::Insets::new(0.0, insets.leading, 0.0, insets.trailing));
++                root = self.watch_wide(root, self.watch().control);
++            } else if system == "watchOS" {
++                let side = self.watch().item;
++                let insets = std::mem::take(&mut insets);
++                root = self.padded(root, insets);
++                root = self.wrap(
++                    root,
++                    ".frame",
++                    Kind::FlexFrame(FlexFrame {
++                        min_width: Some(side),
++                        min_height: Some(side),
++                        alignment: Alignment::CENTER,
++                        ..FlexFrame::default()
++                    }),
++                    Draw::None,
++                );
+             }
+             let shape = match env.button_border {
+                 ButtonBorder::Circle => {
+@@ -286,6 +332,11 @@ impl Builder<'_> {
+             };
+             let padded = self.padded(root, insets);
+             root = self.behind(padded, shape, fill, "ButtonBackground");
++            if system == "watchOS" && !env.in_bar && !env.in_row {
++                // Away from the round corners.
++                let side = self.watch().side - self.screen.safe_area.x;
++                root = self.padded(root, swiftpeek_layout::Insets::new(0.0, side, 0.0, side));
++            }
+         } else if style == ButtonStyle::Card {
+             let shape = ShapeKind::RoundedRect { radius: 20.0, continuous: true };
+             let plate = Fill::Color(env.color(self.theme.button.bordered_fill));
+@@ -346,7 +397,7 @@ impl Builder<'_> {
+                 // A bar button's frame is 4 pt larger than its label on every side (iOS 18
+                 // Simulator: "Cancel" is 28.33 pt high at body size), but its label touches the
+                 // edge of the frame on the outer side of the bar.
+-                let (l, t) = env.bar_side.insets();
++                let (l, t) = if system == "watchOS" { (0.0, 0.0) } else { env.bar_side.insets() };
+                 root = self.padded(root, swiftpeek_layout::Insets::new(4.0, l, 4.0, t));
+             }
+         }
+@@ -465,7 +516,19 @@ impl Builder<'_> {
+             .as_ref()
+             .map(|b| self.interp.read_binding(b))
+             .is_some_and(|v| matches!(v, Value::Bool(true)));
+-        let content = if env.toggle_style == ToggleStyle::Button {
++        let content = if env.toggle_style == ToggleStyle::Button && crate::watch::on_watch() && !env.in_bar {
++            // As wide as any button, and filled when it is on.
++            let mut le = env.clone();
++            le.font.weight = le.font.weight.or(Some(500.0));
++            let label = self.control_label(n, &le, p);
++            let label = self.hstack(&format!("{p}/content"), label, None, VAlign::Center);
++            let fill = match (on, env.tint.or(env.app_accent)) {
++                (true, Some(tint)) => tint,
++                (true, None) => crate::watch::PROMINENT,
++                _ => crate::watch::BUTTON,
++            };
++            self.watch_plate(label, fill, env)
++        } else if env.toggle_style == ToggleStyle::Button {
+             let tint = env.accent();
+             // Tinted like a bordered button; in a bar, a full square.
+             let full = on && env.in_bar;
+@@ -505,7 +568,11 @@ impl Builder<'_> {
+                 row.push(self.spacer(p));
+             }
+             let tint = env.tint.unwrap_or_else(|| env.color("green"));
+-            let off = env.color(self.theme.control.switch_off);
++            let off = if crate::watch::on_watch() {
++                crate::watch::OFF
++            } else {
++                env.color(self.theme.control.switch_off)
++            };
+             let switch = self.fixed_leaf(
+                 &format!("{p}/switch"),
+                 "Switch",
+@@ -586,10 +653,11 @@ impl Builder<'_> {
+         // a font of its own too (iOS 18.5: `ProbeRows`).
+         let row_label = env.in_list;
+         let icon_fill =
+-            (env.in_list && env.foreground.is_none()).then(|| Fill::Color(env.accent()));
++            (env.in_list && env.foreground.is_none() && !crate::watch::on_watch())
++                .then(|| Fill::Color(env.accent()));
+         let mut icon_env = env.clone();
+         if env.in_bar {
+-            icon_env.image_scale = if env.icon_only() { 1.3 } else { 1.0 };
++            icon_env.image_scale = if env.icon_only() { crate::watch::bar_icon(1.3) } else { 1.0 };
+         } else if row_label {
+             // A list row's label icon is drawn at the large scale (rows of a `Label` are
+             // 27 pt high in the iOS 18 Simulator).
+@@ -865,7 +933,9 @@ impl Builder<'_> {
+             }),
+             Draw::None,
+         );
+-        if rounded {
++        if crate::watch::on_watch() {
++            w = self.watch_field(w, env);
++        } else if rounded {
+             let c = self.theme.control;
+             let padded = self.padded(w, c.rounded_field_insets);
+             let shape = ShapeKind::RoundedRect {
+@@ -997,6 +1067,10 @@ impl Builder<'_> {
+                 break;
+             }
+         }
++        if crate::watch::on_watch() && !env.in_list && env.picker_style == PickerStyle::Menu {
++            // A watch has a wheel, with its name over it.
++            return vec![self.wheel(&options, selected_index, binding.as_ref(), n, env, p)];
++        }
+         let value_text = selected_index
+             .and_then(|i| options.get(i))
+             .map(|o| o.label.clone())
+@@ -1040,7 +1114,7 @@ impl Builder<'_> {
+                 }
+             }
+             PickerStyle::Wheel => {
+-                vec![self.wheel(&options, selected_index, binding.as_ref(), env, p)]
++                vec![self.wheel(&options, selected_index, binding.as_ref(), n, env, p)]
+             }
+             PickerStyle::Menu | PickerStyle::Navigation => {
+                 let nav = env.picker_style == PickerStyle::Navigation;
+@@ -1073,7 +1147,18 @@ impl Builder<'_> {
+                     Some(4.0),
+                     VAlign::Center,
+                 );
+-                let node = if env.in_list {
++                let node = if env.in_list && crate::watch::on_watch() {
++                    // The option is under the name.
++                    let mut row = self.field_label(n, env, p);
++                    let mut e = env.clone();
++                    e.font = FontDesc {
++                        base: Some(FontBase::Style(TextStyle::Footnote)),
++                        ..FontDesc::default()
++                    };
++                    e.foreground = Some(secondary.clone());
++                    row.push(self.text_node(&value_text, &e, &format!("{p}/option")));
++                    self.vstack(&format!("{p}/row"), row, Some(1.0), HAlign::Leading)
++                } else if env.in_list {
+                     let mut row = self.field_label(n, env, p);
+                     row.push(self.spacer(p));
+                     row.push(menu);
+@@ -1267,9 +1352,11 @@ impl Builder<'_> {
+         options: &[PickerOption],
+         selected: Option<usize>,
+         binding: Option<&Value>,
++        n: &NativeValue,
+         env: &Env,
+         p: &str,
+     ) -> NodeId {
++        let on_watch = crate::watch::on_watch();
+         let items = options.iter().map(|o| Value::str(&self.option_text(&o.label)));
+         let items: Vec<Value> = items.collect();
+         let tags = options.iter().map(|o| o.tag.clone().unwrap_or(Value::Nil));
+@@ -1280,10 +1367,16 @@ impl Builder<'_> {
+             ("_chosen", Value::Int(selected.unwrap_or(0).try_into().unwrap_or(0))),
+             ("_selection", binding.cloned().unwrap_or(Value::Nil)),
+         ];
+-        let wheel = match self.interp.construct_named("_ChoiceWheel", fields) {
++        let wheel = match self.interp.construct_named(if on_watch { "_WatchWheel" } else { "_ChoiceWheel" }, fields) {
+             Some(v) => self.build(&v, env, &format!("{p}/wheel")),
+             None => Vec::new(),
+         };
++        let wheel = if on_watch {
++            let label = self.field_label(n, &Self::watch_caption(env), p);
++            label.into_iter().chain(wheel).collect()
++        } else {
++            wheel
++        };
+         let w = self.vstack(&format!("{p}/column"), wheel, Some(0.0), HAlign::Center);
+         let mut node = ViewNode::new(p.to_owned(), "Picker", Kind::Passthrough, Draw::None);
+         node.children.push(w);
+@@ -1300,6 +1393,13 @@ impl Builder<'_> {
+             .unwrap_or(0.0);
+         let (lo, hi) = bounds(n.arg("bounds"));
+         let f = fraction(value, lo, hi);
++        if crate::watch::on_watch() {
++            let content = self.watch_slider(n, env, p, f, (lo, hi));
++            let mut node = ViewNode::new(p.to_owned(), "Slider", Kind::Passthrough, Draw::None);
++            node.children.push(content);
++            node.props.push(("value".to_owned(), num(value as f32)));
++            return self.push(node);
++        }
+         let c = self.theme.control;
+         // iOS 26: 22 pt high in a list row (the knob overflows it).
+         let height = if env.in_list && !env.in_form && c.list_row_compact {
+@@ -1388,6 +1488,15 @@ impl Builder<'_> {
+         };
+         let at_min = matches!((value, lo), (Some(v), Some(l)) if v <= l);
+         let at_max = matches!((value, hi), (Some(v), Some(h)) if v >= h);
++        if crate::watch::on_watch() {
++            let content = self.watch_stepper(n, env, p, (lo, hi), (at_min, at_max));
++            let mut node = ViewNode::new(p.to_owned(), "Stepper", Kind::Passthrough, Draw::None);
++            node.children.push(content);
++            if let Some(v) = value {
++                node.props.push(("value".to_owned(), num(v as f32)));
++            }
++            return self.push(node);
++        }
+         let c = self.theme.control;
+         let half = c.stepper_size.width / 2.0;
+         let mut parts = Vec::new();
+@@ -1540,10 +1649,15 @@ impl Builder<'_> {
+                 &format!("{p}/bar"),
+                 "ProgressBar",
+                 c.progress_track,
+-                Draw::Progress {
+-                    fraction: f,
+-                    tint: env.accent(),
+-                    track: env.color("systemFill"),
++                if crate::watch::on_watch() {
++                    let tint = env.tint.or(env.app_accent).unwrap_or_else(|| env.color("label"));
++                    Draw::Progress { fraction: f, tint, track: tint.with_opacity(crate::watch::TRACK) }
++                } else {
++                    Draw::Progress {
++                        fraction: f,
++                        tint: env.accent(),
++                        track: env.color("systemFill"),
++                    }
+                 },
+             );
+             let mut kids = label;
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index a2ac668..cee58d9 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -50,6 +50,7 @@ mod theme;
+ mod tree;
+ mod turning;
+ mod views;
++mod watch;
+ pub mod visible;
+ mod widget;
+ 
+@@ -815,6 +816,9 @@ impl Session {
+         builder.home_button =
+             matches!(self.options.device.home, swiftpeek_devices::HomeAffordance::HomeButton);
+         builder.theme = theme::for_ios(self.options.ios_major());
++        if watch::on_watch() {
++            builder.theme = theme::for_watch(builder.screen.size.width);
++        }
+         let mut env = build::Env::new(scheme);
+         env.dynamic_type = self.options.dynamic_type;
+         env.rtl = self.options.right_to_left;
+@@ -2171,6 +2175,7 @@ pub fn set_system(name: &str) -> bool {
+     let known = swiftpeek_syntax::ifconfig::set_system(name);
+     if known {
+         swiftpeek_text::set_text_system(name);
++        swiftpeek_layout::set_watch(name == "watchOS");
+     }
+     known
+ }
+diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
+index 2c182bc..d40b9a6 100644
+--- a/crates/runtime/src/list.rs
++++ b/crates/runtime/src/list.rs
+@@ -107,6 +107,7 @@ impl Builder<'_> {
+         let mut e = env.clone();
+         e.in_list = true;
+         e.in_form = ty == "Form";
++        e.in_row = false;
+         e.content_margins = Insets::default();
+         e.scroll = None;
+         let style = env.list_style;
+@@ -417,7 +418,11 @@ impl Builder<'_> {
+                 });
+             }
+         }
+-        let card_fill = Fill::Color(env.color("secondarySystemGroupedBackground"));
++        let card_fill = Fill::Color(if crate::watch::on_watch() {
++            crate::watch::CARD
++        } else {
++            env.color("secondarySystemGroupedBackground")
++        });
+         // On a watch and a TV every row is a card of its own.
+         let apart = !plain && swiftpeek_syntax::ifconfig::system() != "iOS";
+         if apart {
+@@ -429,7 +434,8 @@ impl Builder<'_> {
+                 if !own {
+                     *cell = self.behind(*cell, shape, card_fill.clone(), "RowBackground");
+                 }
+-                *cell = self.wrap(*cell, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++                let name = if crate::watch::on_watch() { crate::watch::ROW } else { ".clipShape" };
++                *cell = self.wrap(*cell, name, Kind::Passthrough, Draw::Clip(shape));
+             }
+         } else {
+             self.row_lines(&mut cells, &lines, env, style, (first && !has_header, inside));
+@@ -447,7 +453,11 @@ impl Builder<'_> {
+             Kind::Stack {
+                 axis: Axis::Vertical,
+                 alignment: Alignment::new(HAlign::Leading, VAlign::Center),
+-                spacing: Some(if apart { 4.0 } else { 0.0 }),
++                spacing: Some(match apart {
++                    true if crate::watch::on_watch() => self.watch().gap,
++                    true => 4.0,
++                    false => 0.0,
++                }),
+             },
+             cells,
+         );
+@@ -500,6 +510,9 @@ impl Builder<'_> {
+                         ..FontDesc::default()
+                     };
+                     he.foreground = Some(Fill::Color(env.color("label")));
++                } else if crate::watch::on_watch() {
++                    he.font.weight = Some(600.0);
++                    he.foreground = Some(Fill::Color(env.color("label")));
+                 } else if m.header_uppercase {
+                     he.uppercase = Some(true);
+                 }
+diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
+index 1e8932c..9975bb1 100644
+--- a/crates/runtime/src/paint.rs
++++ b/crates/runtime/src/paint.rs
+@@ -469,6 +469,8 @@ pub(crate) struct Painter<'a> {
+     /// vertical scroll view that reaches it shows its content: to the screen edge, under the
+     /// home indicator and under the views of `.safeAreaInset(edge: .bottom)`.
+     pub(crate) bottoms: Vec<(f32, f32)>,
++    /// The top of a watch's safe area, and the size of its screen.
++    pub(crate) watch: Option<(f32, Size)>,
+     /// Text nodes drawn truncated (a line limit or a frame too short for the paragraph).
+     pub(crate) truncated: Vec<NodeId>,
+     /// The node being painted is laid out right to left (switches, sliders and progress
+@@ -826,6 +828,7 @@ impl<'a> Painter<'a> {
+             unmapped_symbols: Vec::new(),
+             approximated_symbols: Vec::new(),
+             bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
++            watch: crate::watch::on_watch().then_some((screen.safe_area.y, screen.size)),
+             truncated: Vec::new(),
+             rtl: false,
+             redacted: false,
+@@ -922,6 +925,13 @@ impl Painter<'_> {
+         let mut pops = 0;
+         let start = self.items.len();
+         let mut scale = None;
++        if n.name == crate::watch::ROW
++            && let Some((small, bright)) = self.leaving(f)
++        {
++            scale = Some(ScaleAbout { x: small, y: small, a: Point::new(f.x + f.width / 2.0, f.y) });
++            self.items.push(Item::PushOpacity(bright));
++            pops += 1;
++        }
+         match &n.draw {
+             Draw::Hidden => return,
+             Draw::Scale { x, y, anchor } => {
+@@ -947,6 +957,12 @@ impl Painter<'_> {
+                 {
+                     clip.height = (bottom - f.y).max(f.height);
+                 }
++                if let (swiftpeek_layout::Kind::Scroll { vertical: true, .. }, Some(_)) =
++                    (&n.layout, self.under_time(f))
++                {
++                    clip.height += clip.y;
++                    clip.y = 0.0;
++                }
+                 let clip = self.shape(*shape, clip);
+                 self.items.push(Item::PushClip(clip));
+                 pops += 1;
+@@ -1193,6 +1209,47 @@ impl Painter<'_> {
+         for _ in 0..pops {
+             self.items.push(Item::Pop);
+         }
++        if let swiftpeek_layout::Kind::Scroll { vertical: true, offset, .. } = n.layout
++            && offset.1 > 0.0
++            && let Some((top, size)) = self.under_time(f)
++        {
++            self.fade_under_time(top, size);
++        }
++    }
++
++    /// The watch whose time is over what scrolls in `f`.
++    fn under_time(&self, f: Rect) -> Option<(f32, Size)> {
++        self.watch.filter(|(top, _)| f.y > 0.0 && f.y <= top + 0.5)
++    }
++
++    /// What scrolls under the time of a watch is blurred and dark there.
++    fn fade_under_time(&mut self, top: f32, size: Size) {
++        let blurred = Rect::new(0.0, 0.0, size.width, top - 8.0);
++        self.items.push(Item::Fill {
++            shape: Shape::Rect(blurred),
++            paint: Paint::Backdrop { blur: 2.5, saturation: 1.0, dim: 0.0, lens: 0.0, tint: Color::CLEAR, opacity: 1.0 },
++        });
++        let end = top + 26.0;
++        let stop = |y: f32, dark: f32| Stop { offset: y / end, color: Color::BLACK.with_opacity(dark) };
++        self.items.push(Item::Fill {
++            shape: Shape::Rect(Rect::new(0.0, 0.0, size.width, end)),
++            paint: Paint::Linear {
++                start: Point::new(0.0, 0.0),
++                end: Point::new(0.0, end),
++                stops: vec![stop(0.0, 0.6), stop(top - 10.0, 0.68), stop(top, 0.42), stop(end, 0.0)],
++            },
++        });
++    }
++
++    /// How large and how bright a watch draws a row that is partly under the screen: smaller
++    /// and darker the less of it shows.
++    fn leaving(&self, f: Rect) -> Option<(f32, f32)> {
++        let (_, size) = self.watch?;
++        // Points that show, less those at the edge.
++        let high = (size.height - 4.0 - f.y).max(0.0);
++        let shown = high / f.height.max(1.0);
++        (f.y > size.height / 2.0 && shown < 1.0)
++            .then(|| (1.0 - 0.36 * (-high / 18.0).exp(), (0.38 + 0.74 * shown).min(1.0)))
+     }
+ 
+     /// Right to left: mirrors the commands drawn since `start` about the centre of `f` (a
+@@ -1502,14 +1559,15 @@ impl Painter<'_> {
+             },
+             paint: Paint::Solid(if on { tint } else { off }),
+         });
+-        let d = (track.height - 4.0).max(0.0);
+-        let kw = knob_w.max(d).min((track.width - 4.0).max(0.0));
++        let edge = if crate::watch::on_watch() { 1.25 } else { 2.0 };
++        let d = (track.height - 2.0 * edge).max(0.0);
++        let kw = knob_w.max(d).min((track.width - 2.0 * edge).max(0.0));
+         let x = if on {
+-            track.max_x() - 2.0 - kw
++            track.max_x() - edge - kw
+         } else {
+-            track.x + 2.0
++            track.x + edge
+         };
+-        let knob = Rect::new(x, track.y + 2.0, kw, d);
++        let knob = Rect::new(x, track.y + edge, kw, d);
+         self.knob(knob, 3.0, 8.0, 0.15);
+     }
+ 
+diff --git a/crates/runtime/src/present.rs b/crates/runtime/src/present.rs
+index a88991f..04dc165 100644
+--- a/crates/runtime/src/present.rs
++++ b/crates/runtime/src/present.rs
+@@ -459,7 +459,9 @@ impl Builder<'_> {
+     fn sheet_layer(&mut self, pres: &Presentation) -> Vec<NodeId> {
+         let key = &pres.key;
+         let mut env = Self::presented_env(&pres.env);
+-        env.in_sheet = pres.kind == PresentKind::Sheet;
++        env.in_sheet = pres.kind == PresentKind::Sheet || crate::watch::on_watch();
++        self.chrome.no_close = false;
++        self.chrome.time_at_start = false;
+         let content = match (&pres.content, &pres.item) {
+             (Some(c), Some(item)) => self.interp.call_closure(c, vec![item.clone()]),
+             (Some(c), None) => self.content_value(c),
+@@ -490,7 +492,13 @@ impl Builder<'_> {
+         if look.popover && key.contains("popover") || key.contains("|_popover") {
+             return self.popover_layer(content, pres, &env);
+         }
+-        let cover = pres.kind == PresentKind::Cover;
++        // A sheet covers a watch too, and has a button that closes it.
++        let on_watch = crate::watch::on_watch();
++        let filled = if on_watch { {
++            let close = Action::Run { closure: None, close: Some(key.to_owned()) };
++            self.watch_close(filled, key, &env, close)
++        } } else { filled };
++        let cover = pres.kind == PresentKind::Cover || on_watch;
+         let edges = if cover { Edges::ALL } else { Edges::BOTTOM };
+         let e = self.presentation_progress(key);
+         // Measured in the iOS 27.2 Simulator: a sheet that is not at its full height floats on
+@@ -831,8 +839,11 @@ impl Builder<'_> {
+         height: f32,
+         bold: bool,
+     ) -> NodeId {
++        let on_watch = crate::watch::on_watch();
+         let color = if b.role.as_deref() == Some("destructive") {
+             env.color("red")
++        } else if on_watch {
++            env.color("label")
+         } else {
+             env.accent()
+         };
+@@ -846,18 +857,22 @@ impl Builder<'_> {
+         e.line_limit = Some(1);
+         e.text_align = TextAlign::Center;
+         let t = self.text_node(&b.title, &e, &b.path);
+-        let cell = self.wrap(
+-            t,
+-            ".frame",
+-            Kind::FlexFrame(FlexFrame {
+-                max_width: Some(f32::INFINITY),
+-                min_height: Some(height),
+-                max_height: Some(height),
+-                alignment: Alignment::CENTER,
+-                ..FlexFrame::default()
+-            }),
+-            Draw::None,
+-        );
++        let cell = if on_watch {
++            self.watch_alert_button(t, b.role.as_deref() == Some("destructive"), env)
++        } else {
++            self.wrap(
++                t,
++                ".frame",
++                Kind::FlexFrame(FlexFrame {
++                    max_width: Some(f32::INFINITY),
++                    min_height: Some(height),
++                    max_height: Some(height),
++                    alignment: Alignment::CENTER,
++                    ..FlexFrame::default()
++                }),
++                Draw::None,
++            )
++        };
+         let mut node = ViewNode::new(b.path.clone(), "Button", Kind::Passthrough, Draw::None);
+         node.children.push(cell);
+         if let Some(r) = &b.role {
+@@ -922,12 +937,25 @@ impl Builder<'_> {
+         }
+         let mut me = te.clone();
+         me.font = FontDesc {
+-            base: Some(FontBase::Style(TextStyle::Footnote)),
++            base: Some(FontBase::Style(if crate::watch::on_watch() {
++                TextStyle::Body
++            } else {
++                TextStyle::Footnote
++            })),
+             ..FontDesc::default()
+         };
+         me.foreground = Some(Fill::Color(env.color("label")));
+         me.quiet_foreground = true;
+         header.extend(self.message_nodes(pres, &me));
++        if crate::watch::on_watch() {
++            header.extend(fields);
++            buttons.sort_by_key(|b| b.role.as_deref() == Some("cancel"));
++            let mut rows = Vec::new();
++            for b in &buttons {
++                rows.push(self.dialog_button(b, &key, &env, 17.0, 0.0, false));
++            }
++            return vec![self.watch_alert(header, rows, 0.0, &key)];
++        }
+         let mut column = Vec::new();
+         if !header.is_empty() {
+             let h = self.vstack(&format!("{key}/header"), header, Some(2.0), HAlign::Center);
+@@ -1012,6 +1040,26 @@ impl Builder<'_> {
+                 path: format!("{key}/cancel"),
+             },
+         };
++        if crate::watch::on_watch() {
++            // As an alert, with a round button that cancels.
++            let mut te = env.clone();
++            te.text_align = TextAlign::Center;
++            let mut header = Vec::new();
++            if let Some(t) = pres.title.as_deref().filter(|t| pres.show_title && !t.is_empty()) {
++                let style = Some(TextStyle::Headline);
++                let fill = Some(Fill::Color(env.color("label")));
++                header.push(self.styled_text(t, &te, &format!("{key}/title"), style, None, fill));
++            }
++            header.extend(self.message_nodes(pres, &te));
++            let mut rows = Vec::new();
++            for b in &buttons {
++                rows.push(self.dialog_button(b, &key, &env, 17.0, 0.0, false));
++            }
++            let panel = self.watch_alert(header, rows, 14.0, &key);
++            self.chrome.no_close = false;
++            let close = Action::Run { closure: cancel.closure, close: Some(key.clone()) };
++            return vec![self.watch_close(panel, &key, &env, close)];
++        }
+         let mut te = env.clone();
+         te.text_align = TextAlign::Center;
+         te.font = FontDesc {
+diff --git a/crates/runtime/src/theme.rs b/crates/runtime/src/theme.rs
+index 213a182..3d92949 100644
+--- a/crates/runtime/src/theme.rs
++++ b/crates/runtime/src/theme.rs
+@@ -582,38 +582,67 @@ pub(crate) const TV: Theme = Theme {
+     ..IOS18
+ };
+ 
+-/// A watch (AppPath): **estimates**. Each row of a list is a card of its own, and the title is
+-/// in one line with the time.
++/// A watch (AppPath), as the watchOS 27.3 Simulator has it. Each row of a list is a card of its
++/// own. [`for_watch`] adds the sizes that are not the same on every watch.
+ pub(crate) const WATCH: Theme = Theme {
+     list: ListMetrics {
+-        content_inset: 12.0,
+-        first_section: (4.0, 4.0),
+-        empty_header_footer: 6.0,
+-        margin_wide: 4.0,
+-        margin_compact: 4.0,
+-        card_radius: 14.0,
+-        card_inset: Some(12.0),
+-        row_min_height: 44.0,
+-        header_padding: (8.0, 4.0),
++        content_inset: 0.0,
++        empty_header_footer: 11.0,
++        margin_wide: 0.0,
++        margin_compact: 0.0,
++        card_radius: 13.0,
++        row_vertical: 4.0,
++        header_style: TextStyle::Footnote,
+         header_uppercase: false,
+         icon_spacing: 8.0,
+-        icon_width: 24.0,
++        icon_width: 18.0,
+         ..IOS18.list
+     },
+     button: ButtonMetrics {
+-        insets: [Insets::new(11.0, 12.0, 11.0, 12.0); 5],
++        insets: [Insets::new(4.0, 12.0, 4.0, 12.0); 5],
++        bordered_tint_opacity: crate::watch::TINTED,
+         capsule: true,
+         ..IOS18.button
+     },
+     bar: BarMetrics {
+-        nav_bar_height: 24.0,
+-        bar_item_margin: 18.0,
+         bar_item_spacing: 4.0,
+         ..IOS18.bar
+     },
++    control: ControlMetrics {
++        switch_size: Size::new(36.0, 22.0),
++        switch_knob_width: 19.5,
++        progress_track: 13.5,
++        ..IOS18.control
++    },
+     ..IOS18
+ };
+ 
++/// The theme of the watch whose screen is `width` points wide.
++pub(crate) fn for_watch(width: f32) -> &'static Theme {
++    static THEMES: std::sync::LazyLock<[Theme; crate::watch::WATCHES.len()]> =
++        std::sync::LazyLock::new(|| crate::watch::WATCHES.map(|w| of_watch(&w)));
++    let i = crate::watch::place(width);
++    THEMES.get(i).unwrap_or(&WATCH)
++}
++
++fn of_watch(w: &crate::watch::Watch) -> Theme {
++    Theme {
++        list: ListMetrics {
++            row_min_height: w.row,
++            first_section: (0.0, w.list_top),
++            header_padding: (w.list_top, 2.0),
++            card_inset: Some(w.side - 2.0),
++            card_radius: w.side - 1.5,
++            ..WATCH.list
++        },
++        control: ControlMetrics {
++            progress_track: ((w.control / 2.0).round() / 2.0).min(13.5),
++            ..WATCH.control
++        },
++        ..WATCH
++    }
++}
++
+ pub(crate) const IOS26: Theme = Theme {
+     // Rows of 52 pt (text 15.83 pt from the edges, a `Color` 22 pt high, a `Label` as high as
+     // its title) in cards of radius 26 (screenshot); the layout margin is 16 pt up to the
+diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
+index d047a6b..fde57cd 100644
+--- a/crates/runtime/src/views.rs
++++ b/crates/runtime/src/views.rs
+@@ -589,8 +589,13 @@ impl Builder<'_> {
+     fn stack(&mut self, n: &NativeValue, axis: Axis, env: &Env, p: &str, ty: &str) -> NodeId {
+         let alignment = stack_alignment(n, axis);
+         let spacing = n.arg("spacing").and_then(number);
++        let beside = (axis == Axis::Horizontal && !env.in_row).then(|| {
++            let mut e = env.clone();
++            e.in_row = true;
++            e
++        });
+         let kids = match n.arg("content").cloned() {
+-            Some(c) => self.build_arg(&c, env, p),
++            Some(c) => self.build_arg(&c, beside.as_ref().unwrap_or(env), p),
+             None => Vec::new(),
+         };
+         let name = if ty.starts_with("Lazy") {
+diff --git a/crates/runtime/src/watch.rs b/crates/runtime/src/watch.rs
+new file mode 100644
+index 0000000..3b9e2c0
+--- /dev/null
++++ b/crates/runtime/src/watch.rs
+@@ -0,0 +1,572 @@
++//! What a watch has of its own (AppPath): the place of the time and the title, round buttons in
++//! the bars, and its slider, stepper, picker and alert. Measured in the watchOS 27.3 Simulator
++//! with `scripts/apps/tv/compare.js`. What was not measured says so.
++
++use swiftpeek_interp::Value;
++use swiftpeek_interp::value::NativeValue;
++use swiftpeek_layout::{Alignment, Axis, FlexFrame, HAlign, Insets, Kind, VAlign};
++use swiftpeek_render::Color;
++use swiftpeek_text::{Design, DynamicTypeSize, TextStyle};
++
++use crate::build::{BarSide, Builder, Env, ToolbarEntry};
++use crate::interact::Action;
++use crate::style::{FontBase, FontDesc};
++use crate::tree::{Draw, Fill, NodeId, ShapeKind, ViewNode};
++
++/// `true` on a watch.
++pub(crate) fn on_watch() -> bool {
++    swiftpeek_syntax::ifconfig::system() == "watchOS"
++}
++
++/// The sizes of one watch, in points. Its safe area is in `swiftpeek_devices`.
++#[derive(Debug, Clone, Copy)]
++pub(crate) struct Watch {
++    /// Width of its screen, which tells it from the others.
++    width: f32,
++    /// From the side of the screen to a round button, a label and the time.
++    pub(crate) side: f32,
++    /// From the top to a round button, and its size. The content starts right below it.
++    pub(crate) top: f32,
++    pub(crate) item: f32,
++    /// Height of a row of a list, and the gap to the next.
++    pub(crate) row: f32,
++    pub(crate) gap: f32,
++    /// From the content's top to the first row.
++    pub(crate) list_top: f32,
++    /// Height of a button and a slider.
++    pub(crate) control: f32,
++    /// Size of the time, and its middle from the top.
++    pub(crate) clock: (f32, f32),
++    /// The first dot of pages below each other, from the top.
++    pub(crate) dots: f32,
++}
++
++const fn watch(
++    width: f32,
++    (side, top, item): (f32, f32, f32),
++    (row, gap, list_top): (f32, f32, f32),
++    control: f32,
++    clock: (f32, f32),
++    dots: f32,
++) -> Watch {
++    Watch { width, side, top, item, row, gap, list_top, control, clock, dots }
++}
++
++pub(crate) const WATCHES: [Watch; 8] = [
++    watch(208.0, (15.0, 18.0, 35.0), (56.0, 5.0, 9.0), 52.5, (16.0, 25.75), 57.0),
++    watch(187.0, (13.0, 16.0, 32.0), (51.0, 5.0, 8.0), 48.0, (15.0, 22.5), 49.5),
++    watch(211.0, (16.5, 19.5, 37.0), (59.0, 5.0, 9.5), 55.5, (16.0, 28.25), 74.5),
++    watch(184.0, (10.5, 12.5, 34.0), (47.0, 5.0, 8.5), 51.0, (16.0, 19.25), 42.5),
++    watch(162.0, (9.5, 10.0, 30.0), (44.0, 4.0, 7.5), 45.0, (15.0, 15.75), 38.5),
++    watch(198.0, (12.5, 15.0, 36.0), (51.0, 5.0, 9.0), 54.0, (16.0, 23.25), 55.0),
++    watch(176.0, (11.5, 14.0, 32.0), (48.0, 5.0, 8.0), 48.0, (15.0, 20.5), 46.0),
++    watch(205.0, (15.5, 19.0, 36.0), (57.0, 5.0, 9.0), 54.0, (16.0, 27.25), 74.5),
++];
++
++/// The watch whose screen is `width` points wide, else the one nearest to it.
++pub(crate) fn of(width: f32) -> Watch {
++    WATCHES.get(place(width)).copied().unwrap_or(WATCHES[0])
++}
++
++/// Where it is in [`WATCHES`].
++pub(crate) fn place(width: f32) -> usize {
++    let off = |i: &usize| WATCHES.get(*i).map_or(f32::MAX, |w| (w.width - width).abs());
++    (0..WATCHES.len()).min_by(|a, b| off(a).total_cmp(&off(b))).unwrap_or(0)
++}
++
++const fn grey(level: f32) -> Color {
++    Color::rgba(level / 255.0, level / 255.0, level / 255.0, 1.0)
++}
++/// The card of a row, and of a button in an alert.
++pub(crate) const CARD: Color = Color::rgba(34.0 / 255.0, 34.0 / 255.0, 35.0 / 255.0, 1.0);
++/// A button, and the same in a sheet.
++pub(crate) const BUTTON: Color = Color::rgba(70.0 / 255.0, 70.0 / 255.0, 73.0 / 255.0, 1.0);
++pub(crate) const PLATE: Color = grey(31.0);
++/// A prominent button without a tint, and a title.
++pub(crate) const PROMINENT: Color = grey(128.0);
++/// How much of the tint is behind a tinted button, a button that deletes and a bar's track.
++pub(crate) const TINTED: f32 = 0.23;
++pub(crate) const DELETES: f32 = 0.26;
++pub(crate) const TRACK: f32 = 0.35;
++/// A switch that is off.
++pub(crate) const OFF: Color = Color::rgba(155.0 / 255.0, 160.0 / 255.0, 170.0 / 255.0, 1.0);
++/// The name of the node around a row of a list.
++pub(crate) const ROW: &str = "RowCard";
++/// A field and a slider in a list, over the card of their row.
++const FIELD: Color = Color::rgba(65.0 / 255.0, 65.0 / 255.0, 66.0 / 255.0, 1.0);
++const ON_CARD: Color = grey(61.0);
++/// The size of an icon in a bar, which is `usual` on a phone.
++pub(crate) fn bar_icon(usual: f32) -> f32 {
++    if on_watch() { 0.98 } else { usual }
++}
++/// How much higher a line is than its text.
++const LINE: f32 = 1.19;
++
++fn sized_font(size: f32, weight: f32) -> FontDesc {
++    FontDesc {
++        base: Some(FontBase::Size(size)),
++        weight: Some(weight),
++        ..FontDesc::default()
++    }
++}
++
++impl Builder<'_> {
++    /// The watch that the screen belongs to.
++    pub(crate) fn watch(&self) -> Watch {
++        of(self.screen.size.width)
++    }
++
++    /// How far the first list or scroll view of `content` is scrolled.
++    fn scrolled(&self, content: NodeId) -> f32 {
++        let mut todo = vec![content];
++        while let Some(id) = todo.pop() {
++            let Some(n) = self.tree.get(id) else { continue };
++            if let Kind::Scroll { vertical: true, offset, .. } = n.layout {
++                return offset.1;
++            }
++            todo.extend(n.children.iter().rev().copied());
++        }
++        0.0
++    }
++
++    /// `true` if a button under `id` has a plate of its own.
++    fn has_plate(&self, id: NodeId, depth: usize) -> bool {
++        self.tree.get(id).is_some_and(|n| {
++            n.name == "ButtonBackground"
++                || depth < 8 && n.children.iter().any(|&c| self.has_plate(c, depth + 1))
++        })
++    }
++
++    /// A round button of a bar, or a capsule around a word.
++    fn watch_bar_item(&mut self, kid: NodeId) -> NodeId {
++        let w = self.watch();
++        if self.has_plate(kid, 0) {
++            return kid;
++        }
++        let side = if self.is_symbol_only(kid) { 0.0 } else { 6.5 };
++        let round = side == 0.0;
++        let kid = self.padded(kid, Insets::new(0.0, side, 0.0, side));
++        let framed = self.wrap(
++            kid,
++            ".frame",
++            Kind::FlexFrame(FlexFrame {
++                min_width: Some(w.item),
++                max_width: round.then_some(w.item),
++                min_height: Some(w.item),
++                max_height: Some(w.item),
++                alignment: Alignment::CENTER,
++                ..FlexFrame::default()
++            }),
++            Draw::None,
++        );
++        self.behind(framed, ShapeKind::Capsule, Fill::Color(PLATE), "BarItemBackground")
++    }
++
++    fn watch_bar_env(env: &Env) -> Env {
++        let mut e = env.clone();
++        e.in_bar = true;
++        // Bars keep their size at every text size.
++        e.dynamic_type = DynamicTypeSize::Large;
++        e.in_list = false;
++        e.foreground = None;
++        e.font = sized_font(17.0, 600.0);
++        e.tint = e.tint.or(Some(env.color("label")));
++        e
++    }
++
++    /// Round buttons beside the time. A large title is under the time at the start, a small one
++    /// at the end: below a button, when the app asks for it, and once the content is scrolled.
++    pub(crate) fn watch_nav_bar(
++        &mut self,
++        title: Option<&str>,
++        inline: bool,
++        items: &[ToolbarEntry],
++        back: bool,
++        (env, p): (&Env, &str),
++        content: NodeId,
++    ) -> NodeId {
++        let w = self.watch();
++        let side = w.side - self.screen.safe_area.x;
++        let mut leading = Vec::new();
++        let mut trailing = Vec::new();
++        if back {
++            let action = Action::Pop { stack: p.to_owned() };
++            leading.push(self.watch_round("chevron.backward", "BackButton", &format!("{p}/back"), env, action));
++        }
++        for it in items {
++            let mut e = Self::watch_bar_env(env);
++            e.bar_side = BarSide::Middle;
++            (e.objects, e.values) = it.around.clone();
++            for kid in self.build_arg(&it.content, &e, &it.path) {
++                let kid = self.watch_bar_item(kid);
++                match it.placement.as_str() {
++                    "topBarTrailing" | "navigationBarTrailing" | "primaryAction" | "confirmationAction" => {
++                        trailing.push(kid);
++                    }
++                    _ => leading.push(kid),
++                }
++            }
++        }
++        // These take the place of the button that closes a sheet.
++        self.chrome.no_close |= !leading.is_empty();
++        // A button at the end moves the time and the title to the start.
++        let swapped = !trailing.is_empty();
++        self.chrome.time_at_start = swapped;
++        // A large title moves up with the content.
++        let scrolled = self.scrolled(content);
++        let small =
++            inline || env.in_sheet || !leading.is_empty() || !trailing.is_empty() || scrolled > w.item / 2.0;
++        let mut row = leading;
++        row.push(self.spacer(&format!("{p}/bar")));
++        row.extend(trailing);
++        let row = self.hstack(&format!("{p}/bar/row"), row, Some(6.0), VAlign::Center);
++        let row = self.padded(row, Insets::new(0.0, side, 0.0, side));
++        let row = self.wrap(
++            row,
++            "NavigationBar",
++            Kind::FlexFrame(FlexFrame {
++                max_width: Some(f32::INFINITY),
++                min_height: Some(w.item),
++                max_height: Some(w.item),
++                ..FlexFrame::default()
++            }),
++            Draw::None,
++        );
++        let Some(title) = title else { return row };
++        let mut te = env.clone();
++        te.foreground = Some(Fill::Color(PROMINENT));
++        te.line_limit = Some(1);
++        let (size, h, up) = if small {
++            // Its middle is 20 points under the middle of the time.
++            let size = w.clock.0;
++            let at = if swapped && !back { HAlign::Leading } else { HAlign::Trailing };
++            (size, at, w.top + w.item - w.clock.1 - 20.75 - size * LINE / 2.0)
++        } else {
++            let size = w.clock.0 * 1.6;
++            (size, HAlign::Leading, w.list_top - 7.5 - size * 0.24)
++        };
++        te.font = sized_font(size, if small { 500.0 } else { 400.0 });
++        let text = self.text_node(title, &te, &format!("{p}/title"));
++        // It ends before the button, or before the time.
++        let (from, to) = match (small, h) {
++            (true, HAlign::Leading) => (side, side + w.item + 4.0),
++            (true, _) => (side + w.item + 4.0, side),
++            _ => (side, side + 40.0),
++        };
++        let text = self.padded(text, Insets::new(0.0, from, up, to));
++        let text = if small || scrolled == 0.0 {
++            text
++        } else {
++            self.wrap(text, ".offset", Kind::Offset { x: 0.0, y: -scrolled }, Draw::None)
++        };
++        self.overlaid(row, text, Alignment::new(h, VAlign::Bottom))
++    }
++
++    /// A round button with a symbol, as in a bar.
++    fn watch_round(&mut self, symbol: &str, name: &str, path: &str, env: &Env, action: Action) -> NodeId {
++        let mut e = Self::watch_bar_env(env);
++        e.font.base = Some(FontBase::Size(19.5));
++        let symbol = if symbol == "chevron.backward" { env.chevron(false) } else { symbol };
++        let s = self.symbol_node(symbol, &e, &format!("{path}/symbol"), Some(Fill::Color(env.color("label"))));
++        let plate = self.watch_bar_item(s);
++        let mut node = ViewNode::new(path.to_owned(), name, Kind::Passthrough, Draw::None);
++        node.children.push(plate);
++        let id = self.push(node);
++        self.make_tappable(id, action);
++        id
++    }
++
++    /// The round buttons at the bottom, spread from side to side. They reach into the round
++    /// corners, and leave the content seven points less.
++    pub(crate) fn watch_bottom_bar(&mut self, items: &[ToolbarEntry], env: &Env, p: &str) -> NodeId {
++        const TAKES: f32 = 7.0;
++        let w = self.watch();
++        let side = w.side - self.screen.safe_area.x;
++        let mut kids = Vec::new();
++        // A filled button is as high as any other, and lower.
++        let mut filled = false;
++        for it in items.iter().filter(|it| !it.placement.starts_with('_')) {
++            let mut e = Self::watch_bar_env(env);
++            e.bar_low = true;
++            (e.objects, e.values) = it.around.clone();
++            for kid in self.build_arg(&it.content, &e, &it.path) {
++                if (self.tree.get(kid)).is_some_and(|n| matches!(n.layout, Kind::Spacer { .. })) {
++                    continue;
++                }
++                filled |= self.has_plate(kid, 0);
++                if !kids.is_empty() {
++                    kids.push(self.spacer(&format!("{}/gap{}", it.path, kids.len())));
++                }
++                kids.push(self.watch_bar_item(kid));
++            }
++        }
++        let row = self.hstack(&format!("{p}/bottom"), kids, Some(0.0), VAlign::Center);
++        let below = self.screen.size.height - self.screen.safe_area.max_y();
++        let (over, high) = if filled { (w.top / 2.0, w.control) } else { (w.top, w.item) };
++        let up = below + TAKES - over - high;
++        let row = self.padded(row, Insets::new(up, side, 0.0, side));
++        self.wrap(
++            row,
++            "BottomBar",
++            Kind::FlexFrame(FlexFrame {
++                max_width: Some(f32::INFINITY),
++                min_height: Some(TAKES),
++                max_height: Some(TAKES),
++                alignment: Alignment::new(HAlign::Center, VAlign::Top),
++                ..FlexFrame::default()
++            }),
++            Draw::None,
++        )
++    }
++
++    /// One end of a slider or a stepper, which adds `delta`.
++    fn watch_step(&mut self, id: NodeId, n: &NativeValue, env: &Env, delta: f64, (lo, hi): (Option<f64>, Option<f64>)) {
++        let binding = n.arg("value").filter(|b| matches!(b, Value::Binding(_))).cloned();
++        let name = if delta > 0.0 { "onIncrement" } else { "onDecrement" };
++        let closure = n.arg(name).filter(|a| crate::build::is_function(a)).cloned();
++        if !env.disabled && (binding.is_some() || closure.is_some()) {
++            self.make_tappable(id, Action::Step { binding, delta, lo, hi, closure });
++        }
++    }
++
++    /// `Slider`: a card with a minus, one piece for each step, and a plus.
++    pub(crate) fn watch_slider(
++        &mut self,
++        n: &NativeValue,
++        env: &Env,
++        p: &str,
++        fraction: f32,
++        (lo, hi): (f64, f64),
++    ) -> NodeId {
++        let w = self.watch();
++        let step = n.arg("step").and_then(crate::controls::f64_of).filter(|s| *s > 0.0);
++        let steps = step.map_or(0.0, |s| ((hi - lo) / s).round());
++        // Without a step, a tap is a tenth of the way (estimated).
++        let delta = step.unwrap_or((hi - lo) / 10.0);
++        let tint = env.accent();
++        // The room of the minus. A smaller watch has less.
++        let end = (w.width - 162.0).mul_add(0.163, 37.5);
++        let rest = Color::rgba(tint.r * 0.2, tint.g * 0.2, tint.b * 0.2, tint.a);
++        let mut kids = Vec::new();
++        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
++        let pieces = if (2.0..=24.0).contains(&steps) { steps as u16 } else { 0 };
++        let mut bars = Vec::new();
++        for i in 0..pieces {
++            let on = f32::from(i) + 0.5 < fraction * f32::from(pieces);
++            let fill = Fill::Color(if on { tint } else { rest });
++            bars.push(self.shape_node(ShapeKind::Rect, Some(fill), &format!("{p}/piece{i}"), "SliderPiece"));
++        }
++        if bars.is_empty() {
++            let draw = Draw::Progress { fraction, tint, track: rest };
++            bars.push(self.bar_leaf(&format!("{p}/track"), "SliderTrack", 3.0, draw));
++        }
++        let bar = self.hstack(&format!("{p}/pieces"), bars, Some(0.5), VAlign::Center);
++        let bar = self.sized(bar, None, Some(3.0));
++        for (symbol, delta, width) in [("minus", -delta, end), ("plus", delta, end + 3.5)] {
++            let s = self.watch_sign(delta > 0.0, (17.0, 2.5), env.color("label"), &format!("{p}/{symbol}"));
++            let s = self.sized(s, Some(width), Some(w.control));
++            self.watch_step(s, n, env, delta, (Some(lo), Some(hi)));
++            kids.push(s);
++        }
++        kids.insert(1, bar);
++        let row = self.hstack(&format!("{p}/row"), kids, Some(0.0), VAlign::Center);
++        let fill = if env.in_list {
++            let over = (w.row - w.control).max(0.0) / 2.0;
++            self.row.insets = Some(Insets::new(over, w.side - 2.0, over, w.side - 2.0));
++            ON_CARD
++        } else {
++            PLATE
++        };
++        let shape = ShapeKind::RoundedRect { radius: w.side - 2.0, continuous: true };
++        self.behind(row, shape, Fill::Color(fill), "SliderBackground")
++    }
++
++    /// A minus or a plus, `size` long and thick.
++    fn watch_sign(&mut self, plus: bool, (long, thick): (f32, f32), color: Color, path: &str) -> NodeId {
++        let mut lines = Vec::new();
++        for i in 0..=usize::from(plus) {
++            let fill = Some(Fill::Color(color));
++            let line = self.shape_node(ShapeKind::Capsule, fill, &format!("{path}/line{i}"), "Sign");
++            let (w, h) = if i == 0 { (long, thick) } else { (thick, long) };
++            lines.push(self.sized(line, Some(w), Some(h)));
++        }
++        let name = if plus { "plus" } else { "minus" };
++        let id = self.container(path, "Image", Kind::ZStack { alignment: Alignment::CENTER }, lines);
++        self.prop(id, "systemName", crate::build::quote(name));
++        id
++    }
++
++    /// The plate of a text field: all of its row in a list.
++    pub(crate) fn watch_field(&mut self, field: NodeId, env: &Env) -> NodeId {
++        let w = self.watch();
++        // A row adds four points above and below.
++        let height = if env.in_list { w.control - 8.0 } else { w.control };
++        let side = if env.in_list { 0.0 } else { w.side - self.screen.safe_area.x };
++        let field = self.padded(field, Insets::new(0.0, side, 0.0, side));
++        let field = self.wrap(
++            field,
++            ".frame",
++            Kind::FlexFrame(FlexFrame {
++                min_height: Some(height),
++                alignment: Alignment::CENTER,
++                ..FlexFrame::default()
++            }),
++            Draw::None,
++        );
++        if env.in_list {
++            self.row.background.get_or_insert(Fill::Color(FIELD));
++            return field;
++        }
++        let shape = ShapeKind::RoundedRect { radius: side, continuous: true };
++        self.behind(field, shape, Fill::Color(PLATE), "FieldBackground")
++    }
++
++    /// `Stepper`: a large value between two round buttons.
++    pub(crate) fn watch_stepper(
++        &mut self,
++        n: &NativeValue,
++        env: &Env,
++        p: &str,
++        limits: (Option<f64>, Option<f64>),
++        (at_min, at_max): (bool, bool),
++    ) -> NodeId {
++        let step = n.arg("step").and_then(crate::controls::f64_of).unwrap_or(1.0);
++        // An Ultra has smaller signs and a larger value.
++        let ultra = self.watch().dots > 70.0;
++        let (sign, value) = if ultra { ((15.0, 3.0), 57.0) } else { ((23.0, 4.0), 50.0) };
++        let mut ends = Vec::new();
++        for (symbol, off, delta) in [("minus", at_min, -step), ("plus", at_max, step)] {
++            let s = self.watch_sign(delta > 0.0, sign, Color::BLACK, &format!("{p}/{symbol}"));
++            let s = self.sized(s, Some(32.0), Some(32.0));
++            let s = self.behind(s, ShapeKind::Circle, Fill::Color(grey(96.0)), "StepperButton");
++            let s = if off || env.disabled {
++                self.wrap(s, ".opacity", Kind::Passthrough, Draw::Opacity(0.5))
++            } else {
++                self.watch_step(s, n, env, delta, limits);
++                s
++            };
++            ends.push(s);
++        }
++        let mut le = env.clone();
++        if le.font.base.is_none() {
++            le.font = sized_font(value, 600.0);
++            le.font.design = Some(Design::Rounded);
++        }
++        let label = if env.labels_hidden { Vec::new() } else { self.control_label(n, &le, p) };
++        let label = self.hstack(&format!("{p}/label"), label, None, VAlign::Center);
++        let label = self.full_width(label, HAlign::Center);
++        ends.insert(1, label);
++        let row = self.hstack(&format!("{p}/row"), ends, Some(4.0), VAlign::Center);
++        let side = if env.in_list { 0.0 } else { self.watch().side - self.screen.safe_area.x };
++        self.padded(row, Insets::new(0.0, side, 0.0, side))
++    }
++
++    /// An alert: the whole screen, its text `top` points lower than usual and its buttons below each other.
++    pub(crate) fn watch_alert(
++        &mut self,
++        header: Vec<NodeId>,
++        buttons: Vec<NodeId>,
++        top: f32,
++        key: &str,
++    ) -> NodeId {
++        let w = self.watch();
++        let top = w.top.mul_add(0.72, top + 5.5);
++        let side = w.side - self.screen.safe_area.x;
++        let text = self.vstack(&format!("{key}/header"), header, Some(0.0), HAlign::Center);
++        let text = self.full_width(text, HAlign::Center);
++        let text = self.padded(text, Insets::new(top, side, 19.5, side));
++        let rows = self.vstack(&format!("{key}/buttons"), buttons, Some(4.0), HAlign::Center);
++        let rows = self.padded(rows, Insets::new(0.0, side, 0.0, side));
++        let column = self.vstack(&format!("{key}/panel"), vec![text, rows], Some(0.0), HAlign::Center);
++        let offset = self.ui.scroll_offsets.get(key).copied().unwrap_or((0.0, 0.0));
++        let layout = Kind::Scroll { horizontal: false, vertical: true, offset, anchor: (0.0, 0.0) };
++        let scroll = self.container(key, "ScrollView", layout, vec![column]);
++        self.register_scroll(scroll, crate::scrolling::ScrollEnv::default(), Insets::default());
++        let panel = self.wrap(scroll, "Alert", Kind::Passthrough, Draw::None);
++        self.behind_extended(panel, Fill::Color(Color::BLACK), swiftpeek_layout::Edges::ALL, "AlertBackground")
++    }
++
++    /// The button of an alert.
++    pub(crate) fn watch_alert_button(&mut self, text: NodeId, deletes: bool, env: &Env) -> NodeId {
++        // A little lower than elsewhere.
++        let control = self.watch().control * 0.89;
++        let fill = if deletes { env.color("red").with_opacity(DELETES) } else { CARD };
++        let cell = self.watch_wide(text, control);
++        self.behind(cell, ShapeKind::Capsule, Fill::Color(fill), "ButtonBackground")
++    }
++
++    /// `label` in the middle of a place that is as wide as it can be, and `height` or higher.
++    pub(crate) fn watch_wide(&mut self, label: NodeId, height: f32) -> NodeId {
++        self.wrap(
++            label,
++            ".frame",
++            Kind::FlexFrame(FlexFrame {
++                max_width: Some(f32::INFINITY),
++                min_height: Some(height),
++                alignment: Alignment::CENTER,
++                ..FlexFrame::default()
++            }),
++            Draw::None,
++        )
++    }
++
++    /// `label` on the plate of a button, away from the round corners.
++    pub(crate) fn watch_plate(&mut self, label: NodeId, fill: Color, env: &Env) -> NodeId {
++        let w = self.watch();
++        let label = self.watch_wide(label, w.control);
++        let plate = self.behind(label, ShapeKind::Capsule, Fill::Color(fill), "ButtonBackground");
++        let side = if env.in_row || env.in_list { 0.0 } else { w.side - self.screen.safe_area.x };
++        self.padded(plate, Insets::new(0.0, side, 0.0, side))
++    }
++
++    /// The round button that closes a sheet, over its content.
++    pub(crate) fn watch_close(&mut self, content: NodeId, key: &str, env: &Env, close: Action) -> NodeId {
++        if std::mem::take(&mut self.chrome.no_close) {
++            return self.behind_extended(content, Fill::Color(Color::BLACK), swiftpeek_layout::Edges::ALL, "SheetBackground");
++        }
++        let w = self.watch();
++        let safe = self.screen.safe_area;
++        let x = self.watch_round("xmark", "CloseButton", &format!("{key}/close"), env, close);
++        let x = self.padded(x, Insets::new(w.top - safe.y, w.side - safe.x, 0.0, 0.0));
++        let all = self.overlaid(content, x, Alignment::new(HAlign::Leading, VAlign::Top));
++        self.behind_extended(all, Fill::Color(Color::BLACK), swiftpeek_layout::Edges::ALL, "SheetBackground")
++    }
++
++    /// The dots of pages, on the edge of the screen: below each other under the time, or in a
++    /// row at the bottom.
++    pub(crate) fn watch_dots(&mut self, pages: NodeId, count: usize, at: usize, down: bool, p: &str) -> NodeId {
++        let safe = self.screen.safe_area;
++        // The watches with square corners have small ones at the bottom.
++        let size = if !down && self.watch().side < 11.0 { 3.0 } else { 6.0 };
++        let mut dots = Vec::new();
++        for i in 0..count.min(32) {
++            let color = if i == at { Color::WHITE } else { grey(if down { 96.0 } else { 60.0 }) };
++            let dot = self.shape_node(ShapeKind::Circle, Some(Fill::Color(color)), &format!("{p}/dot{i}"), "PageDot");
++            dots.push(self.sized(dot, Some(size), Some(size)));
++        }
++        let (axis, gap) = if down { (Axis::Vertical, 2.0) } else { (Axis::Horizontal, 5.0) };
++        let layout = Kind::Stack { axis, alignment: Alignment::CENTER, spacing: Some(gap) };
++        let dots = self.container(&format!("{p}/dots"), "PageDots", layout, dots);
++        let (x, y, alignment) = if down {
++            let y = self.watch().dots - safe.y;
++            (safe.x - 2.0, y, Alignment::new(HAlign::Trailing, VAlign::Top))
++        } else {
++            let below = self.screen.size.height - safe.max_y();
++            (0.0, below - 2.0, Alignment::new(HAlign::Center, VAlign::Bottom))
++        };
++        let dots = self.wrap(dots, ".offset", Kind::Offset { x, y }, Draw::None);
++        self.overlaid(pages, dots, alignment)
++    }
++
++    /// The words over a wheel.
++    pub(crate) fn watch_caption(env: &Env) -> Env {
++        let mut e = env.clone();
++        e.font = FontDesc {
++            base: Some(FontBase::Style(TextStyle::Footnote)),
++            weight: Some(600.0),
++            ..FontDesc::default()
++        };
++        e.foreground = Some(Fill::Color(env.color("label")));
++        e
++    }
++}

@@ -2,7 +2,7 @@
 
 See a Swift file or a React Native TV app on a TV with a remote, and a Swift file on a watch with a crown. Open [the page](https://projects.ahmadjalil.com/apppath/lab/tv/), or `lab/tv/` of a site that you built.
 
-**It is an estimate.** Nothing here was compared with a real Apple TV or Apple Watch. Check there before you trust a detail.
+**The watch is measured, the TV is an estimate.** The parts of a watch app were [compared with Apple's simulator](#compared-with-apples-watch). Nothing was compared with a real Apple Watch or with any Apple TV. Check there before you trust a detail.
 
 ## Apps to try
 
@@ -56,19 +56,46 @@ The crown changes a number with `digitalCrownRotation`, else it scrolls, else it
 
 ## What is right, and what is a guess
 
-| Part                                                                                               | From                                                                                                                                                                                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Size of the TV and its safe area, text sizes on both                                               | Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/typography)                                                                                                                                                                                                                                        |
-| Which parts of a file are read                                                                     | `#if os(tvOS)`, `os(watchOS)`, `canImport` and `targetEnvironment`, as in Swift. The list of modules that a system lacks is short                                                                                                                                                                                                                     |
-| Where the focus goes                                                                               | A guess. First the nearest thing straight ahead, then what is beside it. Going back finds what had it                                                                                                                                                                                                                                                 |
-| Right to left                                                                                      | Apple's [guide for a TV in Hebrew](https://support.apple.com/he-il/guide/tv/atvbe55a4b4e/tvos) starts its rows at the right. Apple says nothing of the time on a watch. Pictures of a [chat app in Hebrew](https://apps.apple.com/il/app/id310633997?l=he&platform=watch) have it at the left. That a swipe for the next page turns around is a guess |
-| Watch sizes                                                                                        | Eight, from Apple's [comparison of watches](https://www.apple.com/watch/compare/): every watch that watchOS 27 runs on. Half of its pixels is its size in points                                                                                                                                                                                      |
-| The watch in 3D                                                                                    | The case has Apple's sizes in millimetres. Its shape, strap and crown are adapted from [threejs-iphone-18](https://github.com/zhuba-Ahhh/threejs-iphone-18) (MIT), which builds them in code. No model file of Apple's is in it                                                                                                                       |
-| The TV in 3D                                                                                       | AppPath's own shape of a plain TV                                                                                                                                                                                                                                                                                                                     |
-| Buttons, lists and bars on both, corners and safe area of a watch, the larger thing with the focus | Estimates                                                                                                                                                                                                                                                                                                                                             |
+| Part                                                                    | From                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size of the TV and its safe area, text sizes on both                    | Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/typography)                                                                                                                                                                                                                                        |
+| Which parts of a file are read                                          | `#if os(tvOS)`, `os(watchOS)`, `canImport` and `targetEnvironment`, as in Swift. The list of modules that a system lacks is short                                                                                                                                                                                                                     |
+| Where the focus goes                                                    | A guess. First the nearest thing straight ahead, then what is beside it. Going back finds what had it                                                                                                                                                                                                                                                 |
+| Right to left                                                           | Apple's [guide for a TV in Hebrew](https://support.apple.com/he-il/guide/tv/atvbe55a4b4e/tvos) starts its rows at the right. Apple says nothing of the time on a watch. Pictures of a [chat app in Hebrew](https://apps.apple.com/il/app/id310633997?l=he&platform=watch) have it at the left. That a swipe for the next page turns around is a guess |
+| Watch sizes                                                             | Eight, from Apple's [comparison of watches](https://www.apple.com/watch/compare/): every watch that watchOS 27 runs on. Half of its pixels is its size in points                                                                                                                                                                                      |
+| The watch in 3D                                                         | The case has Apple's sizes in millimetres. Its shape, strap and crown are adapted from [threejs-iphone-18](https://github.com/zhuba-Ahhh/threejs-iphone-18) (MIT), which builds them in code. No model file of Apple's is in it                                                                                                                       |
+| The TV in 3D                                                            | AppPath's own shape of a plain TV                                                                                                                                                                                                                                                                                                                     |
+| Bars, lists, buttons, controls and alerts of a watch, and its safe area | Measured in [Apple's simulator](#compared-with-apples-watch)                                                                                                                                                                                                                                                                                          |
+| Corners of a watch                                                      | Estimates. The one of 46 mm fits the simulator's                                                                                                                                                                                                                                                                                                      |
+| Buttons, lists and bars of a TV, the larger thing with the focus        | Estimates                                                                                                                                                                                                                                                                                                                                             |
 
-- **Swift:** the engine ignores `@FocusState`, `.focusable`, `onMoveCommand` and `onPlayPauseCommand`. Play or pause does nothing. Pickers, sliders, steppers and sheets look like an iPhone's, and so do the tabs of a TV. Timers go on once a second. `npm run tv` doesn't load the pictures of a project. There are no animations.
+- **Swift:** the engine ignores `@FocusState`, `.focusable`, `onMoveCommand` and `onPlayPauseCommand`. Play or pause does nothing. On a TV, pickers, sliders, steppers, sheets and tabs look like an iPhone's. Timers go on once a second. `npm run tv` doesn't load the pictures of a project. There are no animations.
 - **React Native:** it is [React Native for Web](https://github.com/necolas/react-native-web) with the TV's events, focus and `Platform.isTV`. `TVFocusGuideView` doesn't guide the focus yet. AppPath has its own stand-in for NetInfo, WebView and TCP sockets. A browser can't be a server, so a phone can't reach one that the app starts. Another package with native code may stop the build, which then shows on the TV.
+
+## Compared with Apple's watch
+
+On January 1, 2027, [24 small screens](tv/Watch.swift) were put next to Apple's watchOS 27.3 simulator, and AppPath's were changed until they fit. The time, titles, rows, buttons and controls are within about two points of Apple's.
+
+All 24 were compared on each size: Series 12 (46 and 42 mm), Ultra 4 (49 mm), SE 3 (44 and 40 mm), Series 9 (45 and 41 mm) and Ultra 2 (49 mm).
+
+What still differs:
+
+- Apple's letters are SF Compact. AppPath may not include them, so its own are a little narrower.
+- Symbols are drawn by others. The drop and the star have another shape.
+- The ring that turns while something loads has lines. Apple's has dots.
+- Apple opens a picker in a list on a screen of its own. Here it is a small menu.
+- There are no animations, and nothing was compared while it moves.
+- Large text, right to left and the double tap were not compared.
+
+With a Mac, Xcode and `xcodebuild -downloadPlatform watchOS`, do it again:
+
+```sh
+npm run compare:watch
+npm run compare:watch -- List Form
+npm run compare:watch -- watch-42
+```
+
+It opens each screen in Apple's simulator, draws the same code here, and puts both on one sheet in `dist/watch`. The sheet has Apple's picture above AppPath's. A watch that is already on is used as it is. For another size it makes one named "AppPath watch" and deletes it at the end. The pictures of Apple's simulator stay on your computer: never commit them.
 
 ## Campus Hub TV
 
@@ -93,4 +120,4 @@ npm run test:tv -- watch
 TV_PROJECT=../campus-hub/tv-app npm run test:tv -- yours
 ```
 
-The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `sampleApps`, `solid`, `reactNative`, `yourSwift` and `yours`.
+The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `controls`, `choices`, `sampleApps`, `solid`, `reactNative`, `yourSwift` and `yours`.

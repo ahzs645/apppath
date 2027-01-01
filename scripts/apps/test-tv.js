@@ -45,12 +45,15 @@ async function fromGitHub(route) {
   }
   await route.fulfill({ body: await readFile(file), headers: { 'Access-Control-Allow-Origin': '*' } });
 }
+// The Swift file of the page in `controls`.
+const controlsSource = { files: {}, open: 'Main.swift' };
 
 async function open(address, size = { width: 1280, height: 760 }, colorScheme = 'light') {
   const page = await browser.newPage({ viewport: size, colorScheme });
   page.setDefaultTimeout(15000);
   page.on('pageerror', (error) => errors.push(address + ' ' + error.message));
   await page.route('https://raw.githubusercontent.com/**', fromGitHub);
+  await page.route('**/controls.json', (route) => route.fulfill({ json: controlsSource }));
   await page.goto(address);
   await page.locator('html[data-screen=ready]').waitFor({ timeout: 40000 });
   return page;
@@ -140,7 +143,7 @@ const inked = (page, box) =>
       .getContext('2d')
       .getImageData(x * scale, y * scale, width * scale, height * scale);
     let ink = 0;
-    for (let i = 0; i < data.length; i += 4) ink += data[i] > 128;
+    for (let i = 0; i < data.length; i += 4) ink += data[i] > 100;
     return ink / (data.length / 4);
   }, box);
 
@@ -154,8 +157,8 @@ async function choices() {
       .evaluate(({ style }) => [style.left, style.top, style.width, style.height].map(parseFloat));
   const page = await open(base + 'lab/tv/?on=watch', small);
   assert.equal(await page.locator('#text option').count(), 10, "The usual size and Apple's nine");
-  // Between the title and the time.
-  const gap = [94, 20, 18, 16];
+  // Between the time and the title under it.
+  const gap = [80, 18, 50, 16];
   assert.equal(await inked(page, gap), 0);
   const usual = await box(page);
   const larger = [];
@@ -172,8 +175,8 @@ async function choices() {
   assert.match(page.url(), /text=accessibility3/);
   assert.equal(await inked(page, gap), 0, 'The time and the title overlap');
   for (const side of [
-    [20, 18, 60, 20],
-    [130, 18, 60, 20],
+    [15, 18, 50, 16],
+    [130, 32, 62, 22],
   ])
     assert((await inked(page, side)) > 0.02, 'Nothing at ' + side);
   await page.screenshot({ path: out + '/watch-arabic.png' });
@@ -429,6 +432,118 @@ async function reactNative() {
 }
 
 // A Swift file of a project, with a part of its own in another file.
+// A watch has controls of its own. Each view here says what its control changed.
+async function controls() {
+  controlsSource.files['Main.swift'] = `import SwiftUI
+struct Count: View {
+    @State private var count = 3
+    var body: some View {
+        VStack { Stepper("\\(count)", value: $count, in: 0...4); Button("Count \\(count)") {} }
+    }
+}
+struct Level: View {
+    @State private var level = 2.0
+    var body: some View {
+        VStack { Slider(value: $level, in: 0...5, step: 1); Button("Level \\(Int(level))") {} }
+    }
+}
+struct Choice: View {
+    @State private var choice = 0
+    var body: some View {
+        VStack {
+            Picker("Trail", selection: $choice) { ForEach(0..<4, id: \\.self) { Text("Trail \\($0)").tag($0) } }
+            Button("Choice \\(choice)") {}
+        }
+    }
+}
+struct Over: View {
+    @State private var sheet = false
+    @State private var alert = false
+    @State private var said = "nothing"
+    var body: some View {
+        VStack {
+            Button("Sheet") { sheet = true }
+            Button("Alert \\(said)") { alert = true }
+        }
+        .sheet(isPresented: $sheet) { Button("Inside") {} }
+        .alert("Stop?", isPresented: $alert) {
+            Button("Cancel", role: .cancel) { said = "no" }
+            Button("Stop", role: .destructive) { said = "yes" }
+        }
+    }
+}
+struct Lower: View {
+    var body: some View {
+        ScrollViewReader { list in
+            List(1..<30) { row in Button("Row \\(row)") {} }.onAppear { list.scrollTo(15, anchor: .center) }
+        }
+    }
+}
+`;
+  const show = async (view, device = 'watch-46') => {
+    const address = base + `lab/tv/?on=watch&device=${device}&source=/controls.json&view=${view}`;
+    const page = await open(address, { width: 620, height: 760 });
+    const glass = await page.locator('#glass').boundingBox();
+    const scale = glass.width / 208;
+    return {
+      page,
+      has: (part) =>
+        page.waitForFunction(
+          (part) => window.appPathTV.state().parts.some((one) => one.includes(part)),
+          part,
+        ),
+      lacks: (part) =>
+        page.waitForFunction(
+          (part) => !window.appPathTV.state().parts.some((one) => one.includes(part)),
+          part,
+        ),
+      tap: (x, y) => page.mouse.click(glass.x + x * scale, glass.y + y * scale),
+      parts: async () => (await state(page)).parts,
+    };
+  };
+  const count = await show('Count');
+  const row =
+    (await count.page
+      .locator('.controls > *')
+      .first()
+      .evaluate(({ style }) => parseFloat(style.top))) + 16;
+  await count.tap(177, row);
+  await count.has('Count 4');
+  // It is at its end.
+  await count.tap(177, row);
+  await count.has('Count 4');
+  await count.tap(31, row);
+  await count.tap(31, row);
+  await count.has('Count 2');
+  await count.page.screenshot({ path: out + '/watch-stepper.png' });
+  const level = await show('Level');
+  await level.tap(181, 105);
+  await level.has('Level 3');
+  await level.tap(26, 105);
+  await level.tap(26, 105);
+  await level.has('Level 1');
+  const choice = await show('Choice');
+  await press(choice.page, 'ArrowDown');
+  await choice.has('Choice 1');
+  await press(choice.page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown');
+  await choice.has('Choice 3');
+  await choice.page.screenshot({ path: out + '/watch-picker.png' });
+  const over = await show('Over');
+  await over.tap(104, 100);
+  await over.has('Inside');
+  await over.tap(32, 35);
+  await over.lacks('Inside');
+  await over.tap(104, 158);
+  await over.has('Stop');
+  await over.page.screenshot({ path: out + '/watch-alert.png' });
+  // The one that cancels is the last.
+  assert.match((await over.parts()).join(), /Stop.*Cancel/);
+  await over.tap(104, 140);
+  await over.has('Alert yes');
+  const lower = await show('Lower');
+  assert.match((await lower.parts()).join(), /Row 15/, 'It scrolled for another screen');
+}
+
 async function yourSwift() {
   const project = join(folder, 'swift');
   mkdirSync(join(project, 'Shared'), { recursive: true });
@@ -481,6 +596,7 @@ const only = process.argv[2];
 const all = {
   swiftTv,
   watch,
+  controls,
   choices,
   sampleApps,
   solid,

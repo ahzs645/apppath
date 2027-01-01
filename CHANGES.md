@@ -1,5 +1,16 @@
 # Changes
 
+## A watch that looks like Apple's
+
+Added on January 1, 2027. [Compared with Apple's watchOS 27.3 simulator](scripts/apps/TV.md#compared-with-apples-watch) on a Mac, on eight sizes. Not compared with a real Apple Watch, and not while something moves.
+
+- [The watch](https://projects.ahmadjalil.com/apppath/lab/tv/?on=watch) has Apple's places for the time, titles and round buttons, and its sizes for rows, buttons, switches and bars. They were estimates before.
+- Sliders, steppers, pickers, alerts, sheets and questions are a watch's. They looked like an iPhone's.
+- What scrolls goes under the time and gets dark there, and a row gets smaller at the bottom.
+- The crown turns a picker.
+- An app that scrolls when it opens now stops at the right place, on the TV too.
+- [`npm run compare:watch`](scripts/apps/TV.md#compared-with-apples-watch) puts a screen next to Apple's simulator.
+
 ## Settings that work everywhere
 
 Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark. How strong solid and tinted glass are is an estimate.

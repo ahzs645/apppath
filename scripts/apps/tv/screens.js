@@ -1,6 +1,6 @@
 // The screens of an Apple TV and an Apple Watch, in points. The TV's numbers are Apple's.
 // A watch's size is its pixels, from Apple's comparison of watches, by two. Its corners are
-// estimates. `case` is the width, height and thickness in millimetres, from Apple's specifications.
+// estimates; the one of 46 mm fits Apple's simulator. `case` is the width, height and thickness in millimetres, from Apple's specifications.
 const watch = (name, size, corner, text, body, ultra = false) => ({
   name,
   size,
