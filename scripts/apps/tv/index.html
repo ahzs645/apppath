@@ -17,6 +17,13 @@
       <select id="device" aria-label="Size"></select>
       <button id="light" type="button"></button>
       <button id="safe" class="tv" type="button" aria-pressed="false">Safe area</button>
+      <button id="solid" type="button" aria-pressed="false">3D</button>
+      <span id="looks" role="group" aria-label="Seen from" hidden>
+        <button data-look="front" type="button">Front</button>
+        <button data-look="angle" type="button">Angle</button>
+        <button data-look="side" type="button">Side</button>
+        <button data-look="back" type="button">Back</button>
+      </span>
       <span id="status" role="status">Loading…</span>
     </header>
     <main id="stage">

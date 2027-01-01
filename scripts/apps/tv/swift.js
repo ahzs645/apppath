@@ -36,7 +36,19 @@ async function source({ address, sample, on, told }) {
   return response.json();
 }
 
-export async function openSwift({ glass, on, id, device, scheme, crown, address, sample, view, told }) {
+export async function openSwift({
+  placed,
+  glass,
+  on,
+  id,
+  device,
+  scheme,
+  crown,
+  address,
+  sample,
+  view,
+  told,
+}) {
   const canvas = glass.appendChild(document.createElement('canvas'));
   const layer = glass.appendChild(document.createElement('div'));
   layer.className = 'controls';
@@ -223,12 +235,17 @@ export async function openSwift({ glass, on, id, device, scheme, crown, address,
     if (!by) return;
     input('crown', [0, 0], { by });
     crown.style.setProperty('--turned', (turned += by) + 'px');
+    spin?.(turned);
     refresh();
   }
   let turned = 0;
+  let spin;
   if (on === 'watch') {
     let from;
     const place = ({ clientX, clientY }) => {
+      // In 3D the glass is not upright.
+      const solid = placed?.(clientX, clientY);
+      if (solid) return solid;
       const box = glass.getBoundingClientRect();
       const scale = box.width / device.size[0];
       return [(clientX - box.left) / scale, (clientY - box.top) / scale];
@@ -296,6 +313,10 @@ export async function openSwift({ glass, on, id, device, scheme, crown, address,
   return {
     warning: wrong && `${wrong.file?.split('/').at(-1) ?? open}: ${wrong.message}`,
     press,
+    turn,
+    set spin(next) {
+      spin = next;
+    },
     state: () => ({
       title,
       focus: parts[focus]?.label,

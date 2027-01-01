@@ -42,6 +42,18 @@ The engine cannot load anything. It names each picture that it lacks, and [the p
 - It covers TCGer only. PGMaps is a React Native app, whose hot reload is exact already.
 - A Swift error that only the compiler can find is not reported. Syntax errors are, with the line, and the last good screen stays.
 
+## Another iOS
+
+The preview draws iOS 27. **Device**, then **iOS of the instant preview**, has iOS 26 and 18 as well, or write `&ios=18` in the address. The app starts again.
+
+| Choice | Look                                                                     | `#available` and `UIDevice` say |
+| ------ | ------------------------------------------------------------------------ | ------------------------------- |
+| iOS 27 | Glass bars, rounder lists                                                | 27.2                            |
+| iOS 26 | The same as iOS 27. What differs between the two is not drawn            | 26.5                            |
+| iOS 18 | A flat tab bar, plain buttons in the bars, headings of lists in capitals | 18.7                            |
+
+`@available` in front of a type or a function is not checked. Only iOS 27.2 was compared with a Simulator here. On an iPhone SE, the bar's place follows [a measurement by a developer](https://developer.apple.com/forums/thread/796986), not ours.
+
 ## Compared with iOS
 
 On December 31, 2026 three open-source apps ran in the iOS 27.2 Simulator and in this preview, with the same sample data: [Landscapes](https://github.com/matteom/Landscapes) and [Podcast](https://github.com/matteom/Podcast) (both MIT), and [Tesla Clone](https://github.com/RathaKrishna/Tesla_Clone_Swiftui) (MIT). Nothing of them is in AppPath. Two of SwiftPeek's own screens checked the result.

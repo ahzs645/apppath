@@ -122,6 +122,43 @@ header button {
 [data-on='watch'] :is(#remote, .tv) {
   display: none;
 }
+/* In 3D the body is a picture over the app, and the app lies behind its opening. */
+#stage[data-solid] {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+#stage[data-solid] #case {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+}
+#stage[data-solid] #case::before,
+#stage[data-solid] #crown {
+  display: none;
+}
+#stage[data-solid] #glass {
+  top: 0;
+  left: 0;
+}
+.solid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#solid[aria-pressed='true'] {
+  background: light-dark(#1c1c1e, #f2f2f7);
+  color: light-dark(#fff, #000);
+}
+#looks {
+  display: flex;
+  gap: 4px;
+}
+#looks[hidden] {
+  display: none;
+}
 #edge {
   position: absolute;
   z-index: 2;

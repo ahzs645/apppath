@@ -5,8 +5,11 @@
 Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark, with sample apps and with Campus Hub TV. Not compared with a real Apple TV or Apple Watch, and not tested with a game controller.
 
 - [The TV](scripts/apps/TV.md) has a remote, and the focus moves with the arrows. `npm run tv -- <folder>` opens a React Native TV project, live.
-- [The watch](scripts/apps/TV.md) has four sizes and a crown. `npm run tv -- <file.swift> --watch` opens a Swift file on it.
+- [The watch](scripts/apps/TV.md) has eight sizes and a crown. `npm run tv -- <file.swift> --watch` opens a Swift file on it.
 - [Real apps to try on both](scripts/apps/TV.md#apps-to-try): a workout timer, film shelves, hikes, watch controls and complications, read from GitHub.
+- [The TV and the watch in 3D](scripts/apps/TV.md#the-buttons), with the live app on them.
+- [iOS 27, 26 or 18](scripts/apps/INSTANT.md#another-ios) for the instant preview, with the code that `#available` picks.
+- On an iPhone SE, the tab bar of the instant preview was cut off at the bottom with the look of iOS 26 and 27. It floats above the edge now.
 - The [instant Swift preview](scripts/apps/INSTANT.md) read every file as if it were for an iPhone. It now also reads the parts for tvOS and watchOS.
 - In the instant preview, a swipe up on a row that moves sideways now moves the page.
 

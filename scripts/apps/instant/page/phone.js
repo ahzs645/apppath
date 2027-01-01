@@ -60,8 +60,10 @@ function drawRail(rail, camera) {
   document.body.append(side);
 }
 const dark = matchMedia('(prefers-color-scheme: dark)');
+// The newest release of each that the values are for.
+const releases = { 27: '27.2', 26: '26.5', 18: '18.7' };
 function applySettings() {
-  const { device, text, locale } = settings.get();
+  const { device, text, locale, ios } = settings.get();
   const phone = deviceOf(device);
   const landscape = innerWidth > innerHeight;
   const { rail, turned } = screenOf(phone, innerWidth, innerHeight);
@@ -76,6 +78,7 @@ function applySettings() {
     appearance: dark.matches ? 'dark' : 'light',
     dynamic_type: textSizes[text],
     locale: languageOf(locale === 'auto' ? 'en-US' : locale).replace('-', '_'),
+    theme: ios === '18' ? 'ios18' : 'ios26',
     layout_direction: rightToLeft(locale) ? 'rightToLeft' : 'leftToRight',
   });
   page.style.background = dark.matches ? '#000' : '#fff';
@@ -488,6 +491,8 @@ try {
       const changes = laid && applyVersion(plain, laid);
       if (laid) sources = { ...plain, ...changes };
       engine = await createEngine((await program) || (await compile()), sources);
+      // First of all: it decides which parts of a file are read.
+      engine.call('system', { name: 'iOS', version: releases[settings.get().ios] });
       const answer = engine.call(
         'open_preview',
         file

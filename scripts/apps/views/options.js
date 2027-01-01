@@ -8,6 +8,15 @@
 //   android whether an Android phone has it too
 const onOff = { usual: 'on', values: ['on', 'off'], labels: { on: 'On', off: 'Off' } };
 export const options = {
+  ios: {
+    group: 'Look and feel',
+    title: 'iOS of the instant preview',
+    usual: '27',
+    values: ['27', '26', '18'],
+    labels: { 27: 'iOS 27', 26: 'iOS 26', 18: 'iOS 18' },
+    words:
+      'The iOS that the instant Swift preview draws and that `#available` is true for. 26 has the look of 27. Other apps stay as they are',
+  },
   camera: {
     group: 'Camera and Face ID',
     title: 'Camera sees',

@@ -166,13 +166,17 @@ pub unsafe extern "C" fn call(ptr: *mut u8, len: usize) -> usize {
     with(|host| {
         let mut answer = match request.get("name").and_then(Json::as_str).unwrap_or_default() {
             "input" => input(&mut host.engine, &args),
-            // Which `#if os(…)` parts are read, and the launch arguments. The page calls it before it opens a file.
+            // Which `#if os(…)` and `#available` parts are read, and the launch arguments. The page calls it
+            // before it opens a file.
             "system" => {
                 let name = args.get("name").and_then(Json::as_str).unwrap_or_default();
                 let words = args.get("arguments").and_then(Json::as_array).into_iter().flatten();
                 let words = words.filter_map(Json::as_str).map(str::to_owned);
                 swiftpeek_runtime::set_arguments(words.collect());
-                if swiftpeek_runtime::set_system(name) {
+                let version = args.get("version").and_then(Json::as_str);
+                if version.is_some_and(|version| !swiftpeek_runtime::set_version(version)) {
+                    failed("Unknown version")
+                } else if swiftpeek_runtime::set_system(name) {
                     json!({ "summary": name, "data": {}, "error": false })
                 } else {
                     failed("Unknown system")

@@ -46,17 +46,21 @@ On a watch, tap or swipe the screen. Scroll, drag the crown or press the up and 
 
 The crown changes a number with `digitalCrownRotation`, else it scrolls, else it goes to the next page. A swipe goes to the next page too.
 
+**3D** shows the TV or the watch as a solid. Drag it to turn it, or press **Front**, **Angle**, **Side** or **Back**. The app on it is the live one, so you can still tap, swipe and drag the crown. `&look=3d` in the address opens it that way. It needs WebGL.
+
 **Safe area** draws the line that a TV always shows: 60 points from the top and bottom, and 80 from the sides.
 
 ## What is right, and what is a guess
 
-| Part                                                                                               | From                                                                                                                                     |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Size of the TV and its safe area, text sizes on both                                               | Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/typography)                           |
-| Which parts of a file are read                                                                     | `#if os(tvOS)`, `os(watchOS)`, `canImport` and `targetEnvironment`, as in Swift. The list of modules that a system lacks is short        |
-| Where the focus goes                                                                               | A guess. First the nearest thing straight ahead, then what is beside it. Going back finds what had it                                    |
-| Watch sizes                                                                                        | 46 and 42 mm are from Apple's [specifications](https://www.apple.com/apple-watch-series-11/specs/). The Ultra and the SE are not checked |
-| Buttons, lists and bars on both, corners and safe area of a watch, the larger thing with the focus | Estimates                                                                                                                                |
+| Part                                                                                               | From                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size of the TV and its safe area, text sizes on both                                               | Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/typography)                                                                                                                  |
+| Which parts of a file are read                                                                     | `#if os(tvOS)`, `os(watchOS)`, `canImport` and `targetEnvironment`, as in Swift. The list of modules that a system lacks is short                                                                                               |
+| Where the focus goes                                                                               | A guess. First the nearest thing straight ahead, then what is beside it. Going back finds what had it                                                                                                                           |
+| Watch sizes                                                                                        | Eight, from Apple's [comparison of watches](https://www.apple.com/watch/compare/): every watch that watchOS 27 runs on. Half of its pixels is its size in points                                                                |
+| The watch in 3D                                                                                    | The case has Apple's sizes in millimetres. Its shape, strap and crown are adapted from [threejs-iphone-18](https://github.com/zhuba-Ahhh/threejs-iphone-18) (MIT), which builds them in code. No model file of Apple's is in it |
+| The TV in 3D                                                                                       | AppPath's own shape of a plain TV                                                                                                                                                                                               |
+| Buttons, lists and bars on both, corners and safe area of a watch, the larger thing with the focus | Estimates                                                                                                                                                                                                                       |
 
 - **Swift:** the engine ignores `@FocusState`, `.focusable`, `onMoveCommand` and `onPlayPauseCommand`. Play or pause does nothing. Pickers, sliders, steppers and sheets look like an iPhone's, and so do the tabs of a TV. Timers go on once a second. `npm run tv` doesn't load the pictures of a project. There are no animations.
 - **React Native:** it is [React Native for Web](https://github.com/necolas/react-native-web) with the TV's events, focus and `Platform.isTV`. `TVFocusGuideView` doesn't guide the focus yet. AppPath has its own stand-in for NetInfo, WebView and TCP sockets. A browser can't be a server, so a phone can't reach one that the app starts. Another package with native code may stop the build, which then shows on the TV.
@@ -84,4 +88,4 @@ npm run test:tv -- watch
 TV_PROJECT=../campus-hub/tv-app npm run test:tv -- yours
 ```
 
-The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `sampleApps`, `reactNative`, `yourSwift` and `yours`.
+The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `sampleApps`, `solid`, `reactNative`, `yourSwift` and `yours`.

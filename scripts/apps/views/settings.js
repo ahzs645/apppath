@@ -147,7 +147,8 @@ export const usualFor = ({ app }) => (app === 'Android' ? usualAndroid : usualDe
 export function startsAgain(before, after) {
   const knows = ({ location }) => (['browser', 'off'].includes(location) ? location : 'a place');
   return (
-    ['locale', 'clock', 'zone'].some((key) => before[key] !== after[key]) || knows(before) !== knows(after)
+    ['locale', 'clock', 'zone', 'ios'].some((key) => before[key] !== after[key]) ||
+    knows(before) !== knows(after)
   );
 }
 
@@ -200,7 +201,8 @@ export const describeSettings = (settings) =>
       settings.location !== 'browser' &&
       (places[settings.location]?.[0] || settings.location),
     ...Object.entries(options).map(
-      ([key, option]) => settings[key] !== option.usual && `${option.title}: ${sayOption(option, settings[key])}`,
+      ([key, option]) =>
+        settings[key] !== option.usual && `${option.title}: ${sayOption(option, settings[key])}`,
     ),
     settings.slow && 'Slow connection',
     settings.slowmo && 'Slow Animations',

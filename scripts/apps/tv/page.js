@@ -1,6 +1,6 @@
 // A TV with its remote, or a watch with its crown, and an app on it.
 //   ?on=tv | watch   ?device=watch-46   ?scheme=dark | light   ?app=/address of a project
-//   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
+//   ?look=3d   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
 import { createRemote } from './remote.js';
 import { samples } from './samples.js';
 import { screens } from './screens.js';
@@ -77,7 +77,7 @@ async function openProject() {
   return { press: (name) => frame.contentWindow.appPathTV?.press(name) };
 }
 
-let shown;
+let shown, solid;
 const presses = [];
 const remote = createRemote((name) => {
   presses.push(name);
@@ -88,6 +88,7 @@ window.appPathTV = {
   presses,
   press: (name) => (remote.down(name), remote.up(name)),
   state: () => shown?.state?.(),
+  view: () => solid?.view,
 };
 remote.listen(window);
 for (const button of document.querySelectorAll('[data-press]')) {
@@ -169,6 +170,46 @@ $('#safe').addEventListener('click', ({ currentTarget: button }) => {
   $('#edge').hidden = !shows;
 });
 
+// The TV or the watch as a solid. Its drawing code loads when it is first asked for.
+const button = $('#solid');
+async function showSolid(shows, sudden) {
+  button.setAttribute('aria-pressed', shows);
+  $('#looks').hidden = !shows;
+  $('#safe').hidden = shows;
+  query[shows ? 'set' : 'delete']('look', '3d');
+  history.replaceState(null, '', '?' + query);
+  if (!shows) {
+    solid?.remove();
+    solid = undefined;
+    return;
+  }
+  try {
+    const { createSolid } = await import('./solid.js');
+    // It was turned off while the code loaded, or asked for twice.
+    if (button.getAttribute('aria-pressed') !== 'true' || solid) return;
+    $('#edge').hidden = true;
+    $('#safe').setAttribute('aria-pressed', false);
+    solid = createSolid({
+      stage,
+      glass,
+      device,
+      reduced: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+      turn: (by) => shown?.turn?.(by),
+    });
+    if (shown && 'spin' in shown) shown.spin = solid.spin;
+    solid.look('front', true);
+    solid.look('angle', sudden);
+    page.dataset.solid = 'ready';
+  } catch (error) {
+    console.error(error);
+    await showSolid(false);
+    say('3D needs WebGL, which this browser does not have', true);
+  }
+}
+button.addEventListener('click', () => showSolid(button.getAttribute('aria-pressed') !== 'true'));
+for (const one of document.querySelectorAll('[data-look]'))
+  one.addEventListener('click', () => solid?.look(one.dataset.look));
+
 // `npm run tv` says when a Swift file changed.
 if (query.has('source')) new EventSource('/swift/changes').onmessage = () => location.reload();
 
@@ -177,6 +218,7 @@ try {
     ? openProject()
     : openSwift({
         glass,
+        placed: (x, y) => solid?.place(x, y),
         on,
         id,
         device,
@@ -188,6 +230,7 @@ try {
         view: query.get('view'),
       }));
   say(shown.warning ?? '', shown.warning);
+  if (query.get('look') === '3d') await showSolid(true, true);
   page.dataset.screen = 'ready';
 } catch (error) {
   say(error.message, true);

@@ -56,10 +56,10 @@ index 109ef67..19460b2 100644
      func focusSection() -> some View {}
      func focusScope(_ namespace: Any) -> some View {}
 diff --git a/crates/devices/src/lib.rs b/crates/devices/src/lib.rs
-index 9ff4050..786d64c 100644
+index 9ff4050..47f7158 100644
 --- a/crates/devices/src/lib.rs
 +++ b/crates/devices/src/lib.rs
-@@ -708,7 +708,62 @@ pub const IPHONE_DUO_INNER: DeviceProfile = duo(
+@@ -708,7 +708,74 @@ pub const IPHONE_DUO_INNER: DeviceProfile = duo(
      Insets::new(20.0, 0.0, 34.0, 77.0),
  );
  
@@ -115,15 +115,27 @@ index 9ff4050..786d64c 100644
 +/// Apple Watch Ultra 3.
 +pub const WATCH_49: DeviceProfile =
 +    other("watch-49", "Apple Watch Ultra 49mm", (211.0, 257.0), 2, (422, 514), WATCH_SAFE, 54.0);
++/// Apple Watch SE 3, large.
++pub const WATCH_44: DeviceProfile =
++    other("watch-44", "Apple Watch 44mm", (184.0, 224.0), 2, (368, 448), WATCH_SAFE, 32.0);
++/// Apple Watch Series 9, large.
++pub const WATCH_45: DeviceProfile =
++    other("watch-45", "Apple Watch 45mm", (198.0, 242.0), 2, (396, 484), WATCH_SAFE, 46.0);
++/// Apple Watch Series 9, small.
++pub const WATCH_41: DeviceProfile =
++    other("watch-41", "Apple Watch 41mm", (176.0, 215.0), 2, (352, 430), WATCH_SAFE, 41.0);
++/// Apple Watch Ultra 2.
++pub const WATCH_ULTRA_2: DeviceProfile =
++    other("watch-ultra-2", "Apple Watch Ultra 2", (205.0, 251.0), 2, (410, 502), WATCH_SAFE, 52.0);
 +/// Apple Watch SE, small.
 +pub const WATCH_40: DeviceProfile =
 +    other("watch-40", "Apple Watch 40mm", (162.0, 197.0), 2, (324, 394), WATCH_SAFE, 28.0);
 +
-+const ALL_PORTRAIT: [DeviceProfile; 15] = [
++const ALL_PORTRAIT: [DeviceProfile; 19] = [
      IPHONE_16_PRO,
      IPHONE_SE_3,
      IPHONE_16E,
-@@ -719,6 +774,11 @@ const ALL_PORTRAIT: [DeviceProfile; 10] = [
+@@ -719,6 +786,15 @@ const ALL_PORTRAIT: [DeviceProfile; 10] = [
      IPHONE_15_PLUS,
      IPHONE_DUO_COVER,
      IPHONE_DUO_INNER,
@@ -132,10 +144,14 @@ index 9ff4050..786d64c 100644
 +    WATCH_42,
 +    WATCH_49,
 +    WATCH_40,
++    WATCH_44,
++    WATCH_45,
++    WATCH_41,
++    WATCH_ULTRA_2,
  ];
  
  /// All built-in profiles, portrait; the first one is the default.
-@@ -839,7 +899,9 @@ mod tests {
+@@ -839,7 +915,9 @@ mod tests {
  
      #[test]
      fn landscape_profiles_turn_the_portrait_ones() {
@@ -146,7 +162,7 @@ index 9ff4050..786d64c 100644
          for (p, l) in ALL.iter().zip(ALL_LANDSCAPE) {
              assert_eq!((p.id, p.orientation), (l.id, Orientation::Portrait));
              assert_eq!(l.orientation, Orientation::Landscape);
-@@ -908,7 +970,7 @@ mod tests {
+@@ -908,7 +986,7 @@ mod tests {
      #[test]
      fn home_button_devices_have_no_bottom_inset() {
          for d in every_profile() {
@@ -324,6 +340,110 @@ index 0000000..041c0f4
 +    assert!(says(&mut engine, r#""enabled":false"#));
 +    std::fs::remove_dir_all(folder).unwrap();
 +}
+diff --git a/crates/engine/tests/versions.rs b/crates/engine/tests/versions.rs
+new file mode 100644
+index 0000000..ff27dee
+--- /dev/null
++++ b/crates/engine/tests/versions.rs
+@@ -0,0 +1,83 @@
++//! `#available`, `UIDevice` and `ProcessInfo` follow the chosen version (AppPath). One test,
++//! as the version is for the whole program.
++#![allow(clippy::unwrap_used)]
++use swiftpeek_engine::Engine;
++use swiftpeek_protocol::parse_request;
++
++const SOURCE: &str = r#"import SwiftUI
++import UIKit
++struct Top: View {
++    var name: String {
++        if #available(iOS 27, tvOS 99, *) { return "new" }
++        guard #available(iOS 26.0, *) else { return "old" }
++        if #unavailable(iOS 26.1) { return "first" }
++        return "glass"
++    }
++    var body: some View {
++        VStack {
++            Text("is \(name) \(UIDevice.current.systemVersion) \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)")
++            if #available(iOS 26, *) { Text("branch glass") } else { Text("branch plain") }
++            if #available(tvOS 99, *) { Text("other systems") }
++        }
++    }
++}
++#Preview { Top() }
++"#;
++
++fn shown(version: &str) -> String {
++    let dir = std::env::temp_dir().join(format!("apppath-versions-{}-{version}", std::process::id()));
++    std::fs::create_dir_all(&dir).unwrap();
++    std::fs::write(dir.join("Top.swift"), SOURCE).unwrap();
++    assert!(swiftpeek_runtime::set_version(version));
++    let mut engine = Engine::new(dir.clone());
++    let mut ask = |tool: &str, args| engine.execute(parse_request(tool, &args).unwrap());
++    let opened = ask("open_preview", serde_json::json!({ "path": dir.join("Top.swift") }));
++    assert!(!opened.is_error, "{}", opened.summary);
++    let tree = ask("get_ui_tree", serde_json::json!({})).data.to_string();
++    std::fs::remove_dir_all(&dir).unwrap();
++    tree
++}
++
++#[test]
++fn source_is_read_for_one_version() {
++    assert!(!swiftpeek_runtime::set_version("new"));
++    for (version, name, branch) in [
++        ("27.2", "is new 27.2 27", "branch glass"),
++        ("26.5", "is glass ", "branch glass"),
++        ("26.0", "is first ", "branch glass"),
++        ("18.7", "is old ", "branch plain"),
++    ] {
++        let tree = shown(version);
++        assert!(tree.contains(name) && tree.contains(branch), "{version}: {tree}");
++        assert!(tree.contains("other systems"), "{version}: {tree}");
++    }
++}
++
++/// The lowest edge of the tabs of an iPhone SE, which has a Home button and no safe area there.
++#[test]
++fn a_floating_tab_bar_is_all_on_the_screen() {
++    let dir = std::env::temp_dir().join(format!("apppath-tabs-{}", std::process::id()));
++    std::fs::create_dir_all(&dir).unwrap();
++    let source = "import SwiftUI\nstruct Tabs: View { var body: some View { TabView { Text(\"One\").tabItem { Text(\"First\") }\nText(\"Two\").tabItem { Text(\"Second\") } } } }";
++    std::fs::write(dir.join("Tabs.swift"), source).unwrap();
++    let mut engine = Engine::new(dir.clone());
++    let mut ask = |tool: &str, args| engine.execute(parse_request(tool, &args).unwrap());
++    assert!(!ask("open_preview", serde_json::json!({ "path": dir.join("Tabs.swift") })).is_error);
++    for (device, height) in [("iphone-se-3", 667.0), ("iphone-17-pro", 874.0)] {
++        assert!(!ask("set_environment", serde_json::json!({ "device": device, "theme": "ios26" })).is_error);
++        let tree = ask("get_ui_tree", serde_json::json!({ "include": ["frames"] })).data;
++        let mut low = 0.0_f64;
++        let mut all = vec![&tree["elements"]];
++        while let Some(node) = all.pop() {
++            all.extend(node.as_array().into_iter().flatten());
++            if let Some(children) = node.get("children") {
++                all.push(children);
++            }
++            if node["role"] == "tab" {
++                low = low.max(node["frame"][1].as_f64().unwrap() + node["frame"][3].as_f64().unwrap());
++            }
++        }
++        assert!(low > height - 60.0 && low <= height - 21.0, "{device}: {low}");
++    }
++    std::fs::remove_dir_all(&dir).unwrap();
++}
+diff --git a/crates/index/src/file.rs b/crates/index/src/file.rs
+index 4788b73..f629fc2 100644
+--- a/crates/index/src/file.rs
++++ b/crates/index/src/file.rs
+@@ -560,7 +560,9 @@ fn available_branch(i: &IfStmt) -> Option<&[Stmt]> {
+     let mut holds = true;
+     for c in &i.conditions {
+         match &c.kind {
+-            ConditionKind::Availability { unavailable, .. } => holds &= !unavailable,
++            ConditionKind::Availability { unavailable, specs } => {
++                holds &= *unavailable != swiftpeek_syntax::ifconfig::is_available(specs);
++            }
+             _ => return None,
+         }
+     }
 diff --git a/crates/interp/src/interp.rs b/crates/interp/src/interp.rs
 index d7f8af4..825b423 100644
 --- a/crates/interp/src/interp.rs
@@ -423,8 +543,23 @@ index 732ef0d..0a8b38b 100644
              })
              .collect()
      })
+diff --git a/crates/interp/src/stmt.rs b/crates/interp/src/stmt.rs
+index da9a76a..c1426cb 100644
+--- a/crates/interp/src/stmt.rs
++++ b/crates/interp/src/stmt.rs
+@@ -474,8 +474,8 @@ impl Interp {
+                         return Ok(false);
+                     }
+                 }
+-                ConditionKind::Availability { unavailable, .. } => {
+-                    if *unavailable {
++                ConditionKind::Availability { unavailable, specs } => {
++                    if *unavailable == swiftpeek_syntax::ifconfig::is_available(specs) {
+                         return Ok(false);
+                     }
+                 }
 diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
-index 6b00603..a159b53 100644
+index 6b00603..469c41a 100644
 --- a/crates/runtime/src/bars.rs
 +++ b/crates/runtime/src/bars.rs
 @@ -256,7 +256,11 @@ impl Builder<'_> {
@@ -494,6 +629,17 @@ index 6b00603..a159b53 100644
          let tint = Fill::Color(match (glass, env.tint) {
              (Some(_), None) => env.color("label"),
              _ => env.accent(),
+@@ -853,8 +879,8 @@ impl Builder<'_> {
+             "SearchBar",
+             Kind::FlexFrame(FlexFrame {
+                 max_width: Some(f32::INFINITY),
+-                min_height: Some(49.0),
+-                max_height: Some(49.0),
++                min_height: Some(if self.home_button { 83.0 } else { 49.0 }),
++                max_height: Some(if self.home_button { 83.0 } else { 49.0 }),
+                 alignment: Alignment::new(HAlign::Center, VAlign::Top),
+                 ..FlexFrame::default()
+             }),
 @@ -1028,7 +1054,7 @@ impl Builder<'_> {
              }),
              Draw::None,
@@ -551,7 +697,7 @@ index 6b00603..a159b53 100644
          let row = if env.page_dots_background {
              let (inset, fill) = match (new, light) {
 diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
-index 59b5050..e1dcca9 100644
+index 59b5050..1899b93 100644
 --- a/crates/runtime/src/build.rs
 +++ b/crates/runtime/src/build.rs
 @@ -100,6 +100,8 @@ pub(crate) enum ButtonStyle {
@@ -591,7 +737,29 @@ index 59b5050..e1dcca9 100644
      /// Drag sources and drop targets, by node identity.
      pub(crate) drags: crate::drag::Drags,
      /// Scroll views, the views that have an identity, and container-relative frames.
-@@ -794,6 +801,7 @@ impl<'a> Builder<'a> {
+@@ -712,6 +719,8 @@ pub(crate) struct Builder<'a> {
+     pub(crate) nav_bar_top: f32,
+     /// A compact vertical size class (landscape iPhone): compact bars, no large titles.
+     pub(crate) compact_height: bool,
++    /// An iPhone with a Home button, which has no safe area at the bottom.
++    pub(crate) home_button: bool,
+     /// The screen (presentations are placed in screen coordinates).
+     pub(crate) screen: swiftpeek_layout::Screen,
+     /// Where `dismiss()` applies for the actions registered now.
+@@ -774,6 +783,12 @@ impl<'a> Builder<'a> {
+             b.large_title_margin = margin;
+             b.search.insets.leading = margin;
+             b.search.insets.trailing = margin;
++            // Without a safe area at the bottom a floating bar keeps its 21 pt by itself. A
++            // developer measured 62 pt in 83 on an iPhone SE.
++            if self.home_button && !self.compact_height {
++                b.tab_bar_height += 34.0;
++                b.bottom_bar_height += 34.0;
++            }
+         }
+         b
+     }
+@@ -794,6 +809,7 @@ impl<'a> Builder<'a> {
              actions: BTreeMap::new(),
              gestures: BTreeMap::new(),
              refreshables: BTreeMap::new(),
@@ -599,7 +767,15 @@ index 59b5050..e1dcca9 100644
              drags: crate::drag::Drags::default(),
              scrolling: crate::scrolling::Scrolling::default(),
              matched: Vec::new(),
-@@ -1869,6 +1877,8 @@ impl<'a> Builder<'a> {
+@@ -827,6 +843,7 @@ impl<'a> Builder<'a> {
+             scale: screen.scale,
+             nav_bar_top: screen.safe_area.y,
+             compact_height: false,
++            home_button: false,
+             screen,
+             scope: Scope::Root,
+             nav_ctx: Vec::new(),
+@@ -1869,6 +1886,8 @@ impl<'a> Builder<'a> {
                      Some("glass") => ButtonStyle::Glass,
                      Some("glassProminent") => ButtonStyle::GlassProminent,
                      Some("plain") => ButtonStyle::Plain,
@@ -608,7 +784,7 @@ index 59b5050..e1dcca9 100644
                      Some("borderless") => ButtonStyle::Borderless,
                      Some(_) => ButtonStyle::Automatic,
                      None => {
-@@ -1961,7 +1971,11 @@ impl<'a> Builder<'a> {
+@@ -1961,7 +1980,11 @@ impl<'a> Builder<'a> {
                  true
              }
              "tabViewStyle" => {
@@ -777,7 +953,7 @@ index 669a2da..a1ca536 100644
                  let kids = self.build(base, env, path);
                  let Some(action) = closure("action") else {
 diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
-index 0bf2a20..9c81fd1 100644
+index 0bf2a20..6643bcf 100644
 --- a/crates/runtime/src/lib.rs
 +++ b/crates/runtime/src/lib.rs
 @@ -48,6 +48,7 @@ mod styles;
@@ -823,7 +999,16 @@ index 0bf2a20..9c81fd1 100644
          if let Some(root) = self.interp.refresh_preview() {
              self.root = root;
          }
-@@ -900,6 +908,7 @@ impl Session {
+@@ -802,6 +810,8 @@ impl Session {
+         builder.transition = transition;
+         builder.nav_bar_top = self.options.device.navigation_bar_top;
+         builder.compact_height = self.options.device.is_landscape();
++        builder.home_button =
++            matches!(self.options.device.home, swiftpeek_devices::HomeAffordance::HomeButton);
+         builder.theme = theme::for_ios(self.options.ios_major());
+         let mut env = build::Env::new(scheme);
+         env.dynamic_type = self.options.dynamic_type;
+@@ -900,6 +910,7 @@ impl Session {
          self.actions = std::mem::take(&mut builder.actions);
          self.gestures = std::mem::take(&mut builder.gestures);
          self.refreshables = std::mem::take(&mut builder.refreshables);
@@ -831,7 +1016,7 @@ index 0bf2a20..9c81fd1 100644
          self.drags = std::mem::take(&mut builder.drags);
          self.fields = std::mem::take(&mut builder.fields);
          self.presented = builder
-@@ -1332,11 +1341,36 @@ impl Session {
+@@ -1332,11 +1343,36 @@ impl Session {
              .and_then(|i| tree.get(i).map(|n| n.id.clone()))
      }
  
@@ -869,7 +1054,7 @@ index 0bf2a20..9c81fd1 100644
              self.ui.momentum.remove(&id);
              return self.scroll(&id, from.x - to.x, from.y - to.y);
          }
-@@ -1388,6 +1422,53 @@ impl Session {
+@@ -1388,6 +1424,53 @@ impl Session {
          }
      }
  
@@ -923,7 +1108,7 @@ index 0bf2a20..9c81fd1 100644
      /// Moves the virtual clock forward by `ms` milliseconds: deferred work that falls due
      /// runs, flung scroll views decelerate, transitions progress.
      pub fn advance(&mut self, ms: f64) {
-@@ -1657,8 +1738,11 @@ impl Session {
+@@ -1657,8 +1740,11 @@ impl Session {
          let Some(reg) = self.actions.get(id).cloned() else {
              return false;
          };
@@ -937,7 +1122,7 @@ index 0bf2a20..9c81fd1 100644
              Action::Run { closure, close } => {
                  if let Some(c) = &close {
                      self.close_presentation(c);
-@@ -2063,3 +2147,18 @@ pub fn render_preview(
+@@ -2063,3 +2149,24 @@ pub fn render_preview(
  ) -> Option<Rendered> {
      Session::open(index, key, n, options, assets).map(|mut s| s.render())
  }
@@ -945,6 +1130,12 @@ index 0bf2a20..9c81fd1 100644
 +/// The launch arguments of the app (AppPath). They are set before any file is read.
 +pub fn set_arguments(arguments: Vec<String>) {
 +    swiftpeek_syntax::ifconfig::set_arguments(arguments);
++}
++
++/// Chooses the version of the system that `#available` is read for, such as `27.2` (AppPath).
++/// It is called before any file is read. `false` for a text that is not a version.
++pub fn set_version(version: &str) -> bool {
++    swiftpeek_syntax::ifconfig::set_version(version)
 +}
 +
 +/// Chooses the system that the source is read and drawn for, by its name in `os()`: `iOS`,
@@ -1247,10 +1438,10 @@ index bb56705..d047a6b 100644
              p,
              "NavigationLink",
 diff --git a/crates/syntax/src/ifconfig.rs b/crates/syntax/src/ifconfig.rs
-index d021361..ace486d 100644
+index d021361..2e0c384 100644
 --- a/crates/syntax/src/ifconfig.rs
 +++ b/crates/syntax/src/ifconfig.rs
-@@ -4,8 +4,69 @@
+@@ -4,8 +4,116 @@
  //! Apple modules, `swift(>=X)` / `compiler(>=X)` up to 6.2, `true`. Anything else is false;
  //! a condition that cannot be parsed is false.
  
@@ -1282,9 +1473,56 @@ index d021361..ace486d 100644
 +    }
 +}
 +
-+/// The source of `ProcessInfo` with them.
++/// The version of the system, major and minor. 0.0 is a system that has everything.
++static VERSION: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++
++fn system_version(text: &str) -> Option<(u32, u32)> {
++    let mut parts = text.trim().split('.');
++    let major = parts.next()?.parse().ok()?;
++    Some((major, parts.next().map_or(Some(0), |m| m.parse().ok())?))
++}
++
++/// Chooses the version that `#available`, `UIDevice` and `ProcessInfo` follow, such as
++/// `27.2` (AppPath). It is called before the first file is read. `false` for another text.
++pub fn set_version(text: &str) -> bool {
++    let Some((major, minor)) = system_version(text).filter(|v| v.0 < 1000 && v.1 < 1000) else {
++        return false;
++    };
++    VERSION.store(major * 1000 + minor, Ordering::Relaxed);
++    true
++}
++
++/// Whether the chosen system meets `#available` with these platforms, such as `iOS 26`.
++#[must_use]
++pub fn is_available(specs: &[String]) -> bool {
++    let now = VERSION.load(Ordering::Relaxed);
++    if now == 0 {
++        return true;
++    }
++    specs
++        .iter()
++        .filter_map(|spec| spec.split_once(' '))
++        .find(|(name, _)| *name == system())
++        .and_then(|(_, version)| system_version(version))
++        .is_none_or(|(major, minor)| now >= major * 1000 + minor)
++}
++
++/// The source of `ProcessInfo` and `UIDevice` with the arguments and the version.
 +#[must_use]
 +pub fn with_arguments(source: &str) -> String {
++    let now = VERSION.load(Ordering::Relaxed);
++    let (major, minor) = (now / 1000, now % 1000);
++    let changed;
++    let source = if now == 0 {
++        source
++    } else {
++        changed = source
++            .replace("majorVersion: 18, minorVersion: 0", &format!("majorVersion: {major}, minorVersion: {minor}"))
++            .replace("\"Version 18.0\"", &format!("\"Version {major}.{minor}\""))
++            .replace("version.majorVersion <= 18", &format!("version.majorVersion < {major} || (version.majorVersion == {major} && version.minorVersion <= {minor})"))
++            .replace("systemVersion = \"18.0\"", &format!("systemVersion = \"{major}.{minor}\""));
++        &changed
++    };
 +    let all = ARGUMENTS.lock().map(|a| a.clone()).unwrap_or_default();
 +    let list = all.iter().filter(|a| !a.contains(['"', '\\', '\n']));
 +    let list: String = list.map(|a| format!(", \"{a}\"")).collect();
@@ -1320,7 +1558,7 @@ index d021361..ace486d 100644
  /// The Swift language version SwiftPeek pretends to be.
  const SWIFT_VERSION: [u32; 3] = [6, 2, 0];
  
-@@ -201,16 +262,18 @@ impl Parser {
+@@ -201,16 +309,18 @@ impl Parser {
  fn platform(name: &str, args: &[String], ge: Option<bool>) -> bool {
      let first = args.first().map_or("", String::as_str);
      match name {

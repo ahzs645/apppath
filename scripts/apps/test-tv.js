@@ -234,6 +234,101 @@ async function sampleApps() {
   }
 }
 
+// The TV and the watch as a solid, with the app on it in use.
+async function solid() {
+  const at = (query, size) => open(base + 'lab/tv/?' + query, size);
+  const small = { width: 620, height: 760 };
+  const view = (page) => page.evaluate(() => window.appPathTV.view());
+  const settled = async (page, yaw) =>
+    page.waitForFunction((yaw) => window.appPathTV.view()?.[0] === yaw, yaw);
+  const parts = {
+    async watch() {
+      const page = await at('on=watch', small);
+      await page.locator('#solid').click();
+      await settled(page, -32);
+      assert.match(page.url(), /look=3d/);
+      const first = (await state(page)).parts[0];
+      // A tap goes through the turned glass to what is under the finger.
+      const spot = await page.evaluate(() => {
+        const row = document.querySelector('.controls > *').getBoundingClientRect();
+        return [row.x + row.width / 2, row.y + row.height / 2];
+      });
+      await page.screenshot({ path: out + '/watch-3d.png' });
+      await page.mouse.click(...spot);
+      await page.waitForFunction((first) => window.appPathTV.state().parts[0] !== first, first);
+      await press(page, 'Escape');
+      // From behind there is no screen, and a drag turns it back.
+      await page.locator('[data-look=back]').click();
+      await settled(page, -160);
+      assert.equal(await page.locator('#glass').evaluate((el) => el.style.visibility), 'hidden');
+      await page.screenshot({ path: out + '/watch-3d-back.png' });
+      const box = await page.locator('#stage').boundingBox();
+      await page.mouse.move(box.x + 20, box.y + 20);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 420, box.y + 20, { steps: 4 });
+      await page.mouse.up();
+      assert.deepEqual(await view(page), [0, 10]);
+      assert.equal(await page.locator('#glass').evaluate((el) => el.style.visibility), '');
+      // Flat again, and everything is where it was.
+      await page.locator('#solid').click();
+      assert.equal(await page.locator('.solid').count(), 0);
+      assert.equal(await page.locator('#glass').evaluate((el) => el.style.transform), '');
+      assert.ok(!page.url().includes('look='));
+    },
+    async crown() {
+      const page = await at('on=watch&sample=watchkit&look=3d', small);
+      await page.locator('[data-look=side]').click();
+      await settled(page, -72);
+      // The crown is where the pointer says that it can be turned.
+      const box = await page.locator('#stage').boundingBox();
+      let crown;
+      for (let y = 0.25; y < 0.6 && !crown; y += 0.03)
+        for (let x = 0.1; x < 0.7 && !crown; x += 0.02) {
+          const spot = [box.x + box.width * x, box.y + box.height * y];
+          await page.mouse.move(...spot);
+          if ((await page.locator('#stage').evaluate((el) => el.style.cursor)) === 'ns-resize') crown = spot;
+        }
+      assert.ok(crown, 'The crown can be found');
+      const look = () =>
+        page
+          .locator('canvas')
+          .first()
+          .evaluate((el) => el.toDataURL());
+      const before = await look();
+      await page.mouse.down();
+      await page.mouse.move(crown[0], crown[1] - 60, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForFunction((before) => document.querySelector('canvas').toDataURL() !== before, before);
+      assert.equal((await view(page))[0], -72, 'The crown turned, not the watch');
+    },
+    async tv() {
+      const page = await at('on=tv&look=3d');
+      const first = (await state(page)).focus;
+      await press(page, 'ArrowRight');
+      await page.waitForFunction((first) => window.appPathTV.state().focus !== first, first);
+      await page.screenshot({ path: out + '/tv-3d.png' });
+    },
+    async sizes() {
+      // All of them are known to the engine, and each has the shape of its glass.
+      const ids = await (
+        await at('on=watch', small)
+      )
+        .locator('#device option')
+        .evaluateAll((all) => all.map(({ value }) => value));
+      assert.equal(ids.length, 8);
+      const shapes = new Set();
+      for (const id of ids) {
+        const page = await at(`on=watch&look=3d&device=${id}`, small);
+        assert.equal(await page.locator('#device').inputValue(), id);
+        shapes.add(await page.locator('#glass').evaluate((el) => el.style.width + el.style.height));
+        await page.close();
+      }
+      assert.equal(shapes.size, 8);
+    },
+  };
+  await Promise.all(Object.values(parts).map((part) => part()));
+}
+
 async function reactNative() {
   const page = await open(base);
   const app = page.frameLocator('iframe');
@@ -315,7 +410,15 @@ async function yours() {
 }
 
 const only = process.argv[2];
-const all = { swiftTv, watch, sampleApps, reactNative, yourSwift, ...(process.env.TV_PROJECT && { yours }) };
+const all = {
+  swiftTv,
+  watch,
+  sampleApps,
+  solid,
+  reactNative,
+  yourSwift,
+  ...(process.env.TV_PROJECT && { yours }),
+};
 try {
   for (const [name, run] of Object.entries(all)) {
     if (only && only !== name) continue;

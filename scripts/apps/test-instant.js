@@ -35,15 +35,15 @@ const drawn = (page) =>
     return colours.size;
   });
 // A screen of our own instead of TCGer, with the boxes of its words.
-async function probe(body, files = {}) {
+async function probe(body, files = {}, more = '', [width, height] = [402, 874]) {
   const page = await shared.newPage();
-  await page.setViewportSize({ width: 402, height: 874 });
+  await page.setViewportSize({ width, height });
   page.on('pageerror', (error) => errors.push('probe ' + error.message));
   const sources = { 'TCGer/Probe.swift': 'import SwiftUI\n' + body, ...files };
   await page.route('**/lab/instant/source.json*', (route) =>
     route.fulfill({ json: { sources, path: '', pictures: [] } }),
   );
-  await page.goto(new URL('lab/instant/?file=Probe.swift&view=Probe', base).href);
+  await page.goto(new URL('lab/instant/?file=Probe.swift&view=Probe' + more, base).href);
   await page.locator('html[data-instant=ready]').waitFor({ timeout: 40000 });
   await page.waitForFunction(() => !document.documentElement.dataset.pictures);
   const boxes = await page.evaluate(() => {
@@ -519,6 +519,27 @@ struct Probe: View {
     await page.locator('#status[data-error]').waitFor();
     assert.match(await page.locator('#status').textContent(), /Could not load TCGer's source from GitHub/);
     await page.close();
+  },
+  // iOS 27, 26 and 18: what `#available` is true for, and how the bars look.
+  async systems() {
+    const words = `struct Probe: View {
+      var name: String { if #available(iOS 27, *) { "new" } else if #available(iOS 26, *) { "glass" } else { "flat" } }
+      var body: some View { TabView { Text(name + " " + UIDevice.current.systemVersion).tabItem { Text("First") }
+        Text("Two").tabItem { Text("Second") } } } }`;
+    for (const [ios, text, device, size] of [
+      ['27', 'new 27.2', '17-pro', [402, 874]],
+      ['26', 'glass 26.5', '17-pro', [402, 874]],
+      ['18', 'flat 18.7', '17-pro', [402, 874]],
+      ['27', 'new 27.2', 'se', [375, 667]],
+    ]) {
+      const { page, boxes } = await probe(words, {}, `&ap-ios=${ios}&ap-device=${device}`, size);
+      assert(boxes[text], `${ios}: ${Object.keys(boxes)}`);
+      const [, top, , height] = boxes.First;
+      const below = size[1] - top - height;
+      // The glass bar floats 21 points over the edge, also on a phone with a Home button.
+      if (ios !== '18') assert(below >= 21 && below < 60, `${device} ${ios}: ${below}`);
+      await page.close();
+    }
   },
   async edits() {
     const page = await open('view=TCGer');
