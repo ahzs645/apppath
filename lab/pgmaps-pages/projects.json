@@ -77,7 +77,8 @@
     ["project-msp","MSP Facility Payments","British Columbia"],
     ["project-climate-vulnerability","Climate Vulnerability","British Columbia"],
     ["project-wait-times","Wait Times","Canada and British Columbia"],
-    ["project-iea-data-centres","IEA Data Centre Map","Global"]
+    ["project-iea-data-centres","IEA Data Centre Map","Global"],
+    ["project-bc-power","BC Power","British Columbia"]
   ],
   "Index Lab presets": [
     ["project-heat-shade-priority","Heat + Shade Relief Priority","Prince George DA"],

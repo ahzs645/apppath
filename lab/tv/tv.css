@@ -174,18 +174,6 @@ header button {
   position: absolute;
   pointer-events: none;
 }
-.controls [data-focused] {
-  z-index: 1;
-  transform: scale(1.07);
-  box-shadow:
-    0 0 0 4px #fff,
-    0 30px 50px #000a;
-  transition: transform 0.16s ease-out;
-}
-.controls canvas {
-  width: 100%;
-  height: 100%;
-}
 #remote {
   grid-area: remote;
   align-self: center;
@@ -278,10 +266,5 @@ footer a {
   }
   #remote {
     justify-self: center;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .controls [data-focused] {
-    transition: none;
   }
 }

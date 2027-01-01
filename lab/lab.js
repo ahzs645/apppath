@@ -29,7 +29,7 @@ const all = {
           'ahzs645/' +
             app +
             '/blob/' +
-            (tc ? '4a67a93699ebf881eafa8128bb114947e2b3d329' : '3e16038e0cd08efbf9a606e65b53349031cad7f9') +
+            (tc ? '4a67a93699ebf881eafa8128bb114947e2b3d329' : '1032b2d68546f44aa7ca6cf7eab6ef6da0658f36') +
             '/apps/mobile/src/App.tsx',
           './' + key + '/' + (peach ? '?embed' : ''),
         ],
