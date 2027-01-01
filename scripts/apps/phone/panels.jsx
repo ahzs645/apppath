@@ -6,10 +6,13 @@ import { textSizes } from '../views/settings.js';
 import { easingOf, stillness } from '../system/sheet.js';
 import { nameOf } from './apps.jsx';
 import { useSettings } from './apps/settings.jsx';
+import { useHold } from './hold.js';
+import { HoldMenu } from './menu.jsx';
 import { AppIcon, Symbol } from './icons.jsx';
 import { useNow } from './kit.jsx';
 import { get, set, useStore } from './state.js';
 import { change, device, phone } from './link.js';
+import { ControlFace, isKind, pressControl, useWidgets, Widget, widgetOf } from './widgets.jsx';
 
 /** A layer that a finger pushes back up. `gone` is called when it has left. */
 function useDrop(gone, { slides } = {}) {
@@ -143,10 +146,60 @@ function Tall({ label, icon, value, steps, put, words }) {
     </div>
   );
 }
+/** A control of an app. Holding it takes it away. */
+function Control({ kind, press, menu }) {
+  const widget = widgetOf(kind);
+  const hold = useHold((node) => menu(kind, node));
+  return (
+    <button
+      type="button"
+      className="ph-tile"
+      aria-label={widget?.name || 'A control of TCGer'}
+      {...hold}
+      onClick={(event) => !hold.held(event) && widget && press(widget)}
+    >
+      {widget ? <ControlFace widget={widget} /> : <AppIcon id="tcger" />}
+    </button>
+  );
+}
+function Controls({ close }) {
+  const { controls } = useStore();
+  const [menu, setMenu] = useState(null);
+  // Their names and symbols are in TCGer's source.
+  useWidgets();
+  return (
+    <>
+      {controls.map((kind) => (
+        <Control
+          key={kind}
+          kind={kind}
+          press={(widget) => {
+            close();
+            pressControl(widget);
+          }}
+          menu={(_, node) =>
+            setMenu({
+              node,
+              name: widgetOf(kind)?.name || 'Control',
+              items: [
+                [
+                  'Remove Control',
+                  () => set((state) => ({ controls: state.controls.filter((one) => one !== kind) })),
+                  { sign: 'remove', danger: true },
+                ],
+              ],
+            })
+          }
+        />
+      ))}
+      {menu && <HoldMenu {...menu} close={() => setMenu(null)} />}
+    </>
+  );
+}
 export function ControlCentre({ gone, light, setLight, lock }) {
   const { box, close, events } = useDrop(gone);
   const settings = useSettings();
-  const { quiet } = useStore();
+  const { quiet, controls } = useStore();
   const dark =
     settings.scheme === 'dark' ||
     (settings.scheme === 'auto' && document.documentElement.dataset.appearance === 'dark');
@@ -174,6 +227,14 @@ export function ControlCentre({ gone, light, setLight, lock }) {
       <div className="ph-centre-top">
         <button type="button" className="ph-round" aria-label="Close Control Centre" onClick={close}>
           <Symbol name="close" />
+        </button>
+        <button
+          type="button"
+          className="ph-round"
+          aria-label="Add a control"
+          onClick={() => phone.gallery({ place: 'Control Centre' })}
+        >
+          <Symbol name="add" />
         </button>
         <button
           type="button"
@@ -263,6 +324,7 @@ export function ControlCentre({ gone, light, setLight, lock }) {
           icon="person"
           act={() => go('settings', { page: 'accessibility' })}
         />
+        {!!controls.length && <Controls close={close} />}
       </div>
     </div>
   );
@@ -316,6 +378,60 @@ function Notices({ open }) {
         </div>
       ))}
     </section>
+  );
+}
+/** The widgets under the time. Holding one, or the button, changes them. */
+function LockWidgets({ enter }) {
+  const { lockWidgets } = useStore();
+  const [menu, setMenu] = useState(null);
+  const shown = lockWidgets.filter(({ kind }) => isKind(kind));
+  return (
+    <div className="ph-lock-widgets" role="group" aria-label="Widgets">
+      {shown.map((item) => (
+        <LockWidget
+          key={item.id}
+          item={item}
+          enter={enter}
+          menu={(node) =>
+            setMenu({
+              node,
+              name: widgetOf(item.kind)?.name || 'Widget',
+              items: [
+                ...(widgetOf(item.kind)?.parameters?.length
+                  ? [['Edit Widget', () => phone.adjust(item.id, node), { sign: 'info' }]]
+                  : []),
+                ['Add Widget', () => phone.gallery({ place: 'Lock Screen' }), { sign: 'addWidget' }],
+                [
+                  'Remove Widget',
+                  () =>
+                    set((state) => ({ lockWidgets: state.lockWidgets.filter(({ id }) => id !== item.id) })),
+                  { sign: 'remove', danger: true },
+                ],
+              ],
+            })
+          }
+        />
+      ))}
+      {!shown.length && (
+        <button type="button" className="ph-lock-add" onClick={() => phone.gallery({ place: 'Lock Screen' })}>
+          <Symbol name="add" size={16} width={2.4} />
+          Add Widgets
+        </button>
+      )}
+      {menu && <HoldMenu {...menu} close={() => setMenu(null)} />}
+    </div>
+  );
+}
+function LockWidget({ item, enter, menu }) {
+  const hold = useHold(menu);
+  return (
+    <Widget
+      kind={item.kind}
+      family={item.size}
+      chosen={item.chosen}
+      hold={hold}
+      press={(open) => enter(open)}
+    />
   );
 }
 function Cover({ children, foot, drop, label }) {
@@ -414,6 +530,7 @@ export function Lock({ gone, wallpaper, light, setLight }) {
       }
     >
       <div className="ph-lock-paper">{wallpaper}</div>
+      <LockWidgets enter={enter} />
       <Notices open={(notice) => enter(() => phone.follow(notice))} />
       <p className="ph-lock-note" role="status">
         {said}

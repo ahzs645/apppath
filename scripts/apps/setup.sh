@@ -14,7 +14,7 @@ checkout() {
   [[ "$(git -C "$directory" rev-parse HEAD)" == "$revision" ]] || { echo "Check revision in $directory" >&2; exit 1; }
 }
 checkout "$sources/tcger" ahzs645/TCGer 4a67a93699ebf881eafa8128bb114947e2b3d329 apps/mobile packages/client-runtime packages/client-ui packages/api-types
-git -C "$sources/tcger" sparse-checkout add mobile-apps/ios/TCGer/TCGer/Views mobile-apps/ios/TCGer/TCGer/Models mobile-apps/ios/TCGer/TCGer/Utils mobile-apps/ios/TCGer/TCGer/Services mobile-apps/ios/TCGer/TCGer/Generated mobile-apps/ios/TCGer/TCGer/Assets.xcassets/AccentColor.colorset mobile-apps/ios/TCGer/TCGer/Assets.xcassets/{CardBacks,{MTG,OnePiece,Pokemon,Yugioh}Icon.imageset}
+git -C "$sources/tcger" sparse-checkout add mobile-apps/ios/TCGer/TCGerWidgets mobile-apps/ios/TCGer/TCGer/Views mobile-apps/ios/TCGer/TCGer/Models mobile-apps/ios/TCGer/TCGer/Utils mobile-apps/ios/TCGer/TCGer/Services mobile-apps/ios/TCGer/TCGer/Generated mobile-apps/ios/TCGer/TCGer/Assets.xcassets/AccentColor.colorset mobile-apps/ios/TCGer/TCGer/Assets.xcassets/{CardBacks,{MTG,OnePiece,Pokemon,Yugioh}Icon.imageset}
 git -C "$sources/tcger" submodule update --init --depth=1 packages/pack-core
 checkout "$sources/pgmaps" ahzs645/PGMaps 3e16038e0cd08efbf9a606e65b53349031cad7f9 apps/mobile packages/legal-rules/spatial packages/map-apps public/media scripts/iea-data-centres scripts/indoor-maps src standalone/atlas/src
 git -C "$sources/pgmaps" sparse-checkout add public/field

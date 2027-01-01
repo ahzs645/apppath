@@ -11,7 +11,7 @@ import { phoneGroups, phoneOptions, usualPhone } from '../options.js';
 import { photoURL } from '../../system/photos.js';
 import { Choice, Group, Page, Row, Stack, Switch } from '../kit.jsx';
 import { AppIcon } from '../icons.jsx';
-import { allow, permissionOf, reset, set, useStore } from '../state.js';
+import { allow, permissionOf, reset, set, usualLook, usualWidgets, useStore } from '../state.js';
 import { change, device, phone } from '../link.js';
 import { apps, nameOf } from '../apps.jsx';
 import { usePhotos } from './photos.jsx';
@@ -120,6 +120,12 @@ function PhoneOptions() {
           label="Put these back to usual"
           more={false}
           onPress={() => set(usualPhone)}
+        />
+        <Row
+          title={<span className="ph-link">Put the icons and widgets back to usual</span>}
+          label="Put the icons and widgets back to usual"
+          more={false}
+          onPress={() => set({ ...usualWidgets(), look: usualLook, dim: false, large: false })}
         />
       </Group>
     </>

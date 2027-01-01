@@ -1,4 +1,4 @@
-.ap-sheet{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:none;overflow:hidden;color:var(--ap-foreground,#000);font:400 17px/22px var(--app-font,system-ui);--group:#fff;--page:#f2f2f7;--faint:rgb(60 60 67/.6);--rule:rgb(60 60 67/.2);--soft:rgb(118 118 128/.14);--blue:var(--ap-tint,#0088ff)}
+.ap-sheet{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:none;overflow:hidden;overflow:clip;color:var(--ap-foreground,#000);font:400 17px/22px var(--app-font,system-ui);--group:#fff;--page:#f2f2f7;--faint:rgb(60 60 67/.6);--rule:rgb(60 60 67/.2);--soft:rgb(118 118 128/.14);--blue:var(--ap-tint,#0088ff)}
 .ap-sheet::backdrop{background:rgb(0 0 0/.28);animation:ap-dim .25s}
 .ap-sheet[data-closing]::backdrop{opacity:0;transition:opacity .22s}
 @keyframes ap-dim{from{opacity:0}}
@@ -7,6 +7,7 @@
 .ap-sheet[data-size=small] .ap-sheet-panel{inset:auto 8px 8px;border-radius:38px;max-height:calc(100% - var(--ap-top,59px) - 18px)}
 .ap-sheet[data-size=full] .ap-sheet-panel{inset:0;border-radius:0}
 .ap-grabber{position:absolute;top:5px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--faint);opacity:.55}
+.ap-sheet-panel:focus{outline:none}
 .ap-sheet-head{display:grid;grid-template-columns:minmax(44px,1fr) auto minmax(44px,1fr);align-items:center;padding:16px 16px 10px;touch-action:none}
 .ap-sheet-head h2{font:600 17px/22px var(--app-font,system-ui);margin:0;text-align:center}
 .ap-sheet-end{justify-self:end}

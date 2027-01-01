@@ -1,4 +1,5 @@
-// Icons for the phone's own apps and controls. All of them were drawn for AppPath.
+// Icons for the phone's own apps and controls, drawn for AppPath. PGMaps and TCGer have
+// their own: build.js copies the files that the two apps give to iOS.
 import React from 'react';
 import { useNow } from './kit.jsx';
 
@@ -67,32 +68,6 @@ function ClockFace() {
   );
 }
 const faces = {
-  pgmaps: [
-    '#e9f3ec',
-    '#bfe0cf',
-    <>
-      <path d="M-2 45 18 31l16 9 32-19v45H-2Z" fill="#7fc4a4" />
-      <path d="M-2 21q22-2 28 14t40 13" fill="none" stroke="#5aa9e6" strokeWidth="7" />
-      <path
-        d="M32 13a11.500 11.500 0 0 1 11.500 11.500C43.500 34 32 46 32 46S20.500 34 20.500 24.500A11.500 11.500 0 0 1 32 13Z"
-        fill="#0d6b57"
-      />
-      <circle cx="32" cy="24.500" r="4.600" fill="#fff" />
-    </>,
-  ],
-  tcger: [
-    '#34257a',
-    '#7a4fd8',
-    <>
-      <rect x="15" y="17" width="24" height="33" rx="4" fill="#cfc1ff" transform="rotate(-13 27 33)" />
-      <rect x="26" y="15" width="24" height="33" rx="4" fill="#fff" transform="rotate(8 38 32)" />
-      <path
-        d="m39.500 22 2.700 6 6.300.700-4.700 4.200 1.300 6.300-5.600-3.200-5.600 3.200 1.300-6.300-4.700-4.200 6.300-.700Z"
-        fill="#7a4fd8"
-        transform="rotate(8 38 32) translate(-1.500 .500)"
-      />
-    </>,
-  ],
   camera: [
     '#ececf0',
     '#b4b5be',
@@ -191,7 +166,51 @@ const faces = {
     />,
   ],
 };
+// The apps with a file. iOS gives one without a dark version a dark ground, and the colour of
+// its ground goes to the picture on it. TCGer says that its white icon is the dark one too.
+const files = { pgmaps: { night: '#0ea5e9' }, tcger: {} };
+const inColour = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  // What is light in the file stays, as solid as it was light. The red of both grounds is dark.
+  return `0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 1.060 0 0 0 -.060`;
+};
+function FileIcon({ id }) {
+  const { night } = files[id];
+  const href = new URL(`./icons/${id}.png`, location.href).href;
+  const picture = <image href={href} width="64" height="64" />;
+  const filter = (name, hex) => (
+    <filter id={`file-${id}-${name}`} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+      <feColorMatrix values={inColour(hex)} />
+    </filter>
+  );
+  return (
+    <svg className="ap-icon" data-file={id} viewBox="0 0 64 64" aria-hidden="true">
+      <linearGradient id={`file-${id}-shade`} x2="0" y2="1">
+        <stop offset=".450" stopOpacity="0" />
+        <stop offset="1" stopOpacity=".060" />
+      </linearGradient>
+      <linearGradient id={`file-${id}-ground`} x2="0" y2="1">
+        <stop stopColor="#2b2b2d" />
+        <stop offset="1" stopColor="#111112" />
+      </linearGradient>
+      {filter('light', '#ffffff')}
+      <g className="ap-icon-day">{picture}</g>
+      {night && (
+        <g className="ap-icon-night">
+          {filter('night', night)}
+          <rect width="64" height="64" fill={`url(#file-${id}-ground)`} />
+          <g filter={`url(#file-${id}-night)`}>{picture}</g>
+        </g>
+      )}
+      <g className="ap-icon-glass" filter={`url(#file-${id}-light)`}>
+        {picture}
+      </g>
+      <rect width="64" height="64" fill={`url(#file-${id}-shade)`} />
+    </svg>
+  );
+}
 export const AppIcon = ({ id }) => {
+  if (files[id]) return <FileIcon id={id} />;
   const [from, to, face] = faces[id] || faces.site;
   return (
     <svg className="ap-icon" viewBox="0 0 64 64" aria-hidden="true">
@@ -199,7 +218,7 @@ export const AppIcon = ({ id }) => {
         <stop stopColor={from} />
         <stop offset="1" stopColor={to} />
       </linearGradient>
-      <rect width="64" height="64" fill={`url(#face-${id})`} />
+      <rect className="ap-icon-ground" width="64" height="64" fill={`url(#face-${id})`} />
       {face}
     </svg>
   );
@@ -242,6 +261,8 @@ const shapes = {
     'M7 3.500h10M7 20.500h10M8 3.500c0 5 8 5.500 8 8.500s-8 3.500-8 8.500m8-17c0 5-8 5.500-8 8.500s8 3.500 8 8.500',
   write:
     'M19 12.500V19q0 1.500-1.500 1.500H5q-1.500 0-1.500-1.500V6.500Q3.500 5 5 5h6.500M9 15l1-3.500L18.500 3l2.500 2.500L12.500 14Z',
+  pipette:
+    'm13 7.500 3.500 3.500M11.500 9l-6.300 6.300-.700 4.200 4.200-.700L15 12.500M12 6.500l5.500 5.500M14 8.500l2.700-2.700a1.800 1.800 0 0 1 2.600 2.600L16.500 11',
   apps: 'M4.500 4.500h5.500v5.500H4.500Zm9.500 0h5.500v5.500H14ZM4.500 14h5.500v5.500H4.500Zm9.500 0h5.500v5.500H14Z',
 };
 export const Symbol = ({ name, size = 22, width = 2 }) => (

@@ -1,6 +1,6 @@
 // What VoiceOver would say for each part of the screen, in the order of the
 // app's own elements. It is read from the names and roles that the app gives.
-import { inside } from '../atlas/screen.js';
+import { appOn, inside } from '../atlas/screen.js';
 
 const spoken = {
   button: 'button',
@@ -14,6 +14,7 @@ const spoken = {
   image: 'image',
   heading: 'heading',
   menuitem: 'button',
+  menuitemradio: 'button',
   radio: 'radio button',
   checkbox: 'tick box',
   combobox: 'pop-up button',
@@ -110,6 +111,15 @@ export function readAloud(view) {
     if (style.visibility === 'visible') {
       if (single.has(role)) {
         if (role !== 'img' || label) add(el, label || clean(el.innerText) || clean(el.placeholder), role);
+        return;
+      }
+      // The app that is open on the whole phone is read as a part of it.
+      if (el.localName === 'iframe' && el.contentDocument && el.contentDocument === appOn(view.document)) {
+        const { left, top } = el.getBoundingClientRect();
+        for (const item of readAloud(el.contentWindow)) {
+          const [x, y, ...size] = item.box;
+          items.push({ ...item, box: [x + left, y + top, ...size] });
+        }
         return;
       }
       if (el.localName === 'iframe') return add(el, clean(el.title) || 'Untitled', 'web view');

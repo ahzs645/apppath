@@ -87,6 +87,8 @@ export function materialTone(kind, dark, surface) {
     floating: dark ? [0.44,0.54] : [0.65,0.42],
     map: dark ? [0.65,0.87] : [0.89,0.49],
     clear: [0.08, 0.08],
+    // Only blurs and bends. The colour comes from the page, as `--ios-tint`.
+    bare: [0, 0],
     lens: dark ? [0.46, 0.67] : [0.53, 0.3],
   };
   const [intercept, white] = tones[surface] || tones[kind] || tones.regular;

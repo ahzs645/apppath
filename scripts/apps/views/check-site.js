@@ -1,6 +1,7 @@
 // Check the exact Pages directory before publishing. The private screen browser
 // has the same entry point as the public one and must never be copied here.
 import assert from 'node:assert/strict';
+import { plainFiles } from '../widgets/pack.js';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -50,6 +51,10 @@ for (const [file, code] of Object.entries(launchers()))
   assert(read('lab/views/' + file).equals(Buffer.from(code)), 'Rebuild the launch controls in ' + file);
 assert.deepEqual(load('lab/views/catalogue.json'), expected, 'Reassemble the public catalogue');
 assert.match(read('index.html').toString(), /href="\.\/AppPath-Views\.html"/);
+// The phone shows the icons that the two apps have themselves.
+if (hasPhone(site))
+  for (const file of ['icons/pgmaps.png', 'icons/tcger.png'])
+    assert.equal(read('lab/phone/' + file).toString('latin1', 1, 4), 'PNG', 'Build the phone again: ' + file);
 for (const [publicFile, original] of [
   ['AppPath-Views.html', 'index.html'],
   ...viewerFiles.map((file) => ['lab/views/' + file, file]),
@@ -68,6 +73,7 @@ for (const [publicFile, original] of [
     ? [
         ['lab/instant/index.html', '../instant/page/index.html'],
         ...githubFiles.map((file) => ['lab/github/' + file, '../github/' + file]),
+        ...plainFiles.map((file) => ['lab/widgets/' + file, '../widgets/' + file]),
       ]
     : []),
   ...(hasAndroid(site)

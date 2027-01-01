@@ -176,6 +176,7 @@
     "test:presentations": "node scripts/apps/test-presentations.js",
     "test:popovers": "node scripts/apps/test-popovers.js",
     "test:widget": "node scripts/apps/test-widget.js",
+    "test:widgets": "node scripts/apps/test-widgets.js",
     "test:walk": "node scripts/apps/research/walk/test.js",
     "test:walk-paths": "node scripts/apps/research/walk/test-paths.js",
     "test:walk-taps": "node scripts/apps/research/walk/test-taps.js",

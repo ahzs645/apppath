@@ -38,6 +38,14 @@
       const status = document.querySelector('#status');
       try {
         await AppPathDevice.initialize('tcger');
+        // The whole phone keeps the binders, and its widgets show them. See phone/main.jsx.
+        try {
+          const kept = window.frameElement?.appPathPhone?.collection?.();
+          const binder = new URL(location.href).searchParams.get('ap-binder') ?? undefined;
+          if (kept) window.appPathCollection = { ...kept, binder };
+        } catch {
+          // A page of another site holds this one.
+        }
         const { init } = await import('./index.js');
         await init(await AppPathDevice.swiftOptions?.('TCGer'));
         if (new URL(location.href).searchParams.has('ap-view')) {

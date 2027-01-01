@@ -97,6 +97,31 @@ try {
   assert.equal((await use('tap', { name: 'No such button' })).failed, true);
   assert.equal((await use('open_view', { id: 'nothing' })).failed, true);
   assert.equal((await use('scroll', { sideways: 1 })).failed, true);
+  // The widgets of the whole phone: found by their screen, tested, and used in their app.
+  assert.match(
+    (await use('list_widgets', { search: 'uikit-first' })).text,
+    /^Binder Snapshot .*BinderWidget/,
+  );
+  const tested = await use('test_widgets', { name: 'binder' });
+  assert.match(tested.text, /^1 widget, \d+ checks, all passed/);
+  assert.match(tested.text, /Trade binder: “Trade binder” \(uikit-trade\)/);
+  assert.equal(tested.parts[1].type, 'image');
+  assert.match((await use('test_widgets', { name: 'pears' })).text, /No widget is called “pears”/);
+  assert.match((await use('add_widget', { name: 'binder', size: 'Large' })).text, /has Small, Medium/);
+  screen = await use('add_widget', { name: 'binder', size: 'Medium' });
+  assert.match(screen.text, /TCGer widget\. First editions, 5, Unique/);
+  screen = await use('tap', { name: 'TCGer widget', hold: true });
+  assert.match(screen.text, /Medium widget, button, selected[\s\S]*Edit Widget[\s\S]*Remove Widget/);
+  await use('tap', { name: 'Edit Widget' });
+  await use('tap', { name: 'Binder' });
+  await use('tap', { name: 'Trade binder' });
+  await use('tap', { x: 200, y: 800 });
+  // The app on the phone is read and used like any other screen.
+  screen = await use('tap', { name: 'TCGer widget' });
+  assert.match(screen.text, /Trade binder[\s\S]*Twilight/);
+  screen = await use('tap', { name: 'Back' });
+  assert(!/Twilight/.test(screen.text), screen.text);
+
   // Two versions of a screen: one can be drawn, the other does not fit the code.
   const change = (name, from, to) =>
     `=== Version: ${name}\n--- File: TCGer/Views/DashboardView.swift\n<<<<<<< SEARCH\n${from}\n=======\n${to}\n>>>>>>> REPLACE\n`;

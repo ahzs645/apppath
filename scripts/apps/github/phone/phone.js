@@ -4,7 +4,7 @@
 //   ?repo=owner/name@commit&path=folder&app=file&view=screen
 import { readLink } from '../link.js';
 import { picturesOf, readRepo, resolve } from '../read.js';
-import { readProject, root, wholeApp, wrapper } from '../swift.js';
+import { filesOf, readProject, root, wholeApp } from '../swift.js';
 
 const query = new URLSearchParams(location.search);
 const say = (text, wrong) => {
@@ -49,18 +49,11 @@ async function start() {
     // The instant preview reads the name from the address.
     history.replaceState(null, '', url);
   }
-  const skipped = new Set(project.without);
-  const files = Object.fromEntries(
-    Object.entries(source.files)
-      .filter(([name]) => !skipped.has(name))
-      .map(([name, text]) => [root + name, text]),
-  );
-  files[wrapper] = project.text;
   frame.appPathSource = {
     name: source.repo + ' ' + source.sha.slice(0, 7),
     ref: source.sha,
     url: `https://github.com/${source.repo}/tree/${source.sha}`,
-    files,
+    files: filesOf(project, source.files, new URLSearchParams(location.search).get('view') || wholeApp),
     picture: picturesOf(source, root),
   };
   document.title = source.repo + ' · AppPath';

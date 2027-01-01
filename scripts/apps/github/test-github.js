@@ -74,6 +74,14 @@ const picture = (page, name) => pictures && page.screenshot({ path: join(picture
     'Nothing is read twice',
   );
 
+  // A widget is a screen too, with what its own preview gives it.
+  await page.click('#screens a:has-text("Fruit left, small")');
+  await ready(page);
+  await phone(page).getByText('Fruit left: 7').waitFor({ state: 'attached' });
+  await picture(page, 'widget');
+  await page.click('#screens a:has-text("Whole app")');
+  await ready(page);
+
   // Dark and another phone change the phone that is there.
   await page.click('#scheme [value=dark]');
   await page.waitForFunction(

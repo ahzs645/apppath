@@ -8,34 +8,37 @@ claude mcp add apppath -- node /path/to/apppath/scripts/apps/agent/server.js
 
 It opens the built site in `dist/pages`. To see edits as they are saved, run `npm run hot` and point the server at it with `APPPATH_URL=http://127.0.0.1:4690/`. Set `CHROME_PATH` if Chrome is not installed in its usual place, and `APPPATH_SHOW=1` to see that window.
 
-| Tool              | What it does                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `status`          | Says which repository, branch and commit this is, what is not committed, and which screens run from your files                  |
-| `wait_for_change` | Waits until a saved edit is on the phone, or gives the error                                                                    |
-| `list_views`      | Finds a screen by its words                                                                                                     |
-| `open_view`       | Opens a screen on a fresh phone, with any device setting, from your files or the last commit                                    |
-| `set_phone`       | Changes the iPhone, its hinge and any other device setting                                                                      |
-| `read_screen`     | Lists what is on the screen, as VoiceOver would say it, with its place                                                          |
-| `take_screenshot` | Returns a picture of the phone                                                                                                  |
-| `tap`             | Presses a control by name, or a place                                                                                           |
-| `type_text`       | Fills in a field                                                                                                                |
-| `scroll`, `drag`  | Moves a list, a sheet or a map                                                                                                  |
-| `wait_for`        | Waits until a text comes on the screen, or goes away                                                                            |
-| `check_text`      | Says whether a text is on the screen, and adds that to the recording                                                            |
-| `check_design`    | Runs the [design checks](TOOLS.md#checks)                                                                                       |
-| `check_voiceover` | Lists controls without a usable name                                                                                            |
-| `find_source`     | Names the lines of code behind a place                                                                                          |
-| `show_versions`   | Draws [versions of a screen](BOARD.md#versions-of-a-screen) from code that the agent wrote, with a picture of each              |
-| `mark_screen`     | Records a [workflow](BOARD.md#workflows): each call draws an arrow from the last marked screen, with the steps between          |
-| `add_link`        | Draws a [link](BOARD.md#your-own-links) between two views, after trying its steps                                               |
-| `read_network`    | Lists what the app asked of other servers, by words or only errors. With a number it gives the headers and texts of one request |
-| `read_review`     | Reads what you [drew on a screen](TOOLS.md#draw-on-a-screen), with the picture                                                  |
-| `ask_person`      | Asks you something in the **Agent** tab and waits for the answer                                                                |
-| `read_map`        | Lists the screens with a known way, the steps between them, and which this run has visited                                      |
-| `go_to`           | Goes to a screen by the shortest known way                                                                                      |
-| `finish_run`      | Ends the [run](#runs) and says what was checked, what failed, what is not covered and what to do next                           |
-| `list_runs`       | Lists the kept runs                                                                                                             |
-| `read_run`        | Reads a run, or one step of it with the pictures before and after                                                               |
+| Tool              | What it does                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`          | Says which repository, branch and commit this is, what is not committed, and which screens run from your files                               |
+| `wait_for_change` | Waits until a saved edit is on the phone, or gives the error                                                                                 |
+| `list_views`      | Finds a screen by its words                                                                                                                  |
+| `open_view`       | Opens a screen on a fresh phone, with any device setting, from your files or the last commit                                                 |
+| `set_phone`       | Changes the iPhone, its hinge and any other device setting                                                                                   |
+| `read_screen`     | Lists what is on the screen, as VoiceOver would say it, with its place                                                                       |
+| `take_screenshot` | Returns a picture of the phone                                                                                                               |
+| `tap`             | Presses a control by name, or a place                                                                                                        |
+| `type_text`       | Fills in a field                                                                                                                             |
+| `scroll`, `drag`  | Moves a list, a sheet or a map                                                                                                               |
+| `wait_for`        | Waits until a text comes on the screen, or goes away                                                                                         |
+| `check_text`      | Says whether a text is on the screen, and adds that to the recording                                                                         |
+| `check_design`    | Runs the [design checks](TOOLS.md#checks)                                                                                                    |
+| `check_voiceover` | Lists controls without a usable name                                                                                                         |
+| `find_source`     | Names the lines of code behind a place                                                                                                       |
+| `show_versions`   | Draws [versions of a screen](BOARD.md#versions-of-a-screen) from code that the agent wrote, with a picture of each                           |
+| `mark_screen`     | Records a [workflow](BOARD.md#workflows): each call draws an arrow from the last marked screen, with the steps between                       |
+| `add_link`        | Draws a [link](BOARD.md#your-own-links) between two views, after trying its steps                                                            |
+| `read_network`    | Lists what the app asked of other servers, by words or only errors. With a number it gives the headers and texts of one request              |
+| `read_review`     | Reads what you [drew on a screen](TOOLS.md#draw-on-a-screen), with the picture                                                               |
+| `ask_person`      | Asks you something in the **Agent** tab and waits for the answer                                                                             |
+| `read_map`        | Lists the screens with a known way, the steps between them, and which this run has visited                                                   |
+| `list_widgets`    | Lists the [widgets](WIDGETS.md) of the whole phone, with the app, the source file and the screen that a tap opens                            |
+| `test_widgets`    | [Tests widgets](WIDGETS.md#test-every-widget) in every size and look, with their choices and the app they open, and returns a picture of all |
+| `add_widget`      | Puts a widget on the home screen, to hold it, tap it and go on in its app                                                                    |
+| `go_to`           | Goes to a screen by the shortest known way                                                                                                   |
+| `finish_run`      | Ends the [run](#runs) and says what was checked, what failed, what is not covered and what to do next                                        |
+| `list_runs`       | Lists the kept runs                                                                                                                          |
+| `read_run`        | Reads a run, or one step of it with the pictures before and after                                                                            |
 
 ## Watch it
 

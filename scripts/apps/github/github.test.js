@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { choose, foldersOf, kindOf, licenceOf, limits } from './files.js';
 import { readLink, splitRest, writeLink } from './link.js';
-import { onlyCode, opensAlone, readProject, wordsOf } from './swift.js';
+import { filesOf, onlyCode, opensAlone, readProject, wordsOf } from './swift.js';
 import { commit, orchard } from './stand-in.js';
 
 const at = (repo, ref = '', path = '') => ({ repo, ref, path });
@@ -151,6 +151,8 @@ test('the app and its screens', () => {
       ['App', 'Whole app'],
       ['Previews in the code', '<img src=x onerror=window.hacked=1>'],
       ['Screens', 'Home view'],
+      ['Widgets', 'Fruit left, small'],
+      ['Widgets', 'Fruit left, medium'],
     ],
   );
   assert.equal(needs, 1);
@@ -159,6 +161,36 @@ test('the app and its screens', () => {
   assert.match(text, /AppPathInApp \{ NavigationStack \{ HomeView\(\) \} \}/);
   assert.match(text, /\.environment\(basket\)/);
   assert(!/WindowGroup|some Scene/.test(text));
+  // A widget has the files of its extension, where the app has a view of the same name.
+  assert(!/FruitWidget/.test(text));
+  const project = readProject(swift);
+  const inApp = filesOf(project, swift, 'Home view');
+  const widget = filesOf(project, swift, 'Fruit left, medium');
+  const own = 'TCGer/OrchardWidget/Widget.swift';
+  assert(!(own in inApp) && own in widget);
+  const home = Object.keys(inApp).find((name) => /struct HomeView/.test(inApp[name]));
+  assert(home && !(home in widget));
+  assert.match(
+    widget['TCGer/AppPathPreviews.swift'],
+    /#Preview\("Fruit left, medium", as: \.systemMedium\) \{ FruitWidget\(\) \} timeline: \{ FruitEntry\(left: 7\) \}/,
+  );
+});
+test('a widget beside a UIKit app has the files that they share', () => {
+  const files = {
+    'App/AppDelegate.swift': 'import UIKit\n@main class AppDelegate: UIResponder, UIApplicationDelegate {}',
+    'App/Shared/Model.swift': 'struct Model { var count = 3 }',
+    'Extension/Widget.swift': `import WidgetKit
+@main struct CountWidget: Widget {
+  var body: some WidgetConfiguration { StaticConfiguration(kind: "c", provider: P()) { _ in Text("\\(Model().count)") } }
+}`,
+  };
+  const project = readProject(files);
+  assert.deepEqual(
+    project.screens.map(({ name }) => name),
+    ['Count, small', 'Count, medium', 'Count, large'],
+  );
+  const own = filesOf(project, files, 'Count, small');
+  assert('TCGer/App/Shared/Model.swift' in own && !('TCGer/App/AppDelegate.swift' in own));
 });
 test('which views open alone', () => {
   const alone = (code) => opensAlone({ code });

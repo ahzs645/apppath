@@ -156,6 +156,7 @@ export function Photos({ asked }) {
   const at = photos.findIndex(({ id }) => id === shown);
   useEffect(() => {
     if (asked?.newest) listPhotos().then(([newest]) => show(newest?.id));
+    else if (asked?.photo) show(asked.photo);
   }, [asked]);
   const add = async () => {
     for (const file of await chooseFiles({ accept: 'image/*,video/*' }))

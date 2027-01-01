@@ -44,7 +44,7 @@ npm run build:mobile-lab
 npm run serve
 ```
 
-The pinned Pages tree includes compiled modules and screenshots. To rebuild the two mobile Swift modules, install Swift 6.4.4 and its matching WebAssembly SDK, then run `npm run build:uikitweb` followed by `npm run build:mobile-lab`. The optional arguments `-- ios` and `-- bridge` build a single product. The SDK and compiler must match.
+The pinned Pages tree includes compiled modules and screenshots. To rebuild the two mobile Swift modules, install Swift 6.4.4 and its matching WebAssembly SDK, then run `npm run build:uikitweb` followed by `npm run build:mobile-lab`. The optional arguments `-- ios` and `-- bridge` build a single product. The SDK and compiler must match. This also works on a Mac with Apple silicon, with the same Swift from [swift.org](https://www.swift.org/install/) in place of Xcode's.
 
 The Swift build applies [the AppPath patch](uikit/patches/ios-effects.patch) to a disposable UIKitWeb checkout in `.runtimes/mobile-uikit`. It adds the shrinking tab bar, scroll edge effects, edge bounce and haptics. To change them, edit a separate checkout at the pinned revision, export its diff over that file and rebuild. Nothing is sent to the upstream project. Until the Pages tree is published again, `npm run test:effects` needs these rebuilt modules.
 

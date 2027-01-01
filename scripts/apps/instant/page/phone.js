@@ -7,6 +7,7 @@ import { applyVersion, savedVersions } from '../../board/versions.js';
 import { createSettings } from '../../controls/settings.js';
 import { addRailStyle, ring } from '../../controls/rail.js';
 import { deviceOf, languageOf, rightToLeft, screenOf } from '../../views/devices.js';
+import { textSizes } from './sizes.js';
 
 const $ = (selector) => document.querySelector(selector);
 const page = document.documentElement;
@@ -31,20 +32,6 @@ const laid = savedVersions().find(({ key }) => key === query.get('version'));
 let plain;
 
 // Settings
-const textSizes = {
-  XS: 'xSmall',
-  S: 'small',
-  M: 'medium',
-  L: 'large',
-  XL: 'xLarge',
-  XXL: 'xxLarge',
-  XXXL: 'xxxLarge',
-  AXM: 'accessibility1',
-  AXL: 'accessibility2',
-  AXXL: 'accessibility3',
-  AXXXL: 'accessibility4',
-  AXXXXL: 'accessibility5',
-};
 // The engine has no phone with its status bar at the side, so the page adds it.
 let side;
 function drawRail(rail, camera) {

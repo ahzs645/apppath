@@ -1,15 +1,35 @@
-// What the phone remembers between visits: permissions, notes, alarms, the wallpaper
-// and the notices that nobody has read. It stays in this browser.
+// What the phone remembers between visits: permissions, notes, alarms, the wallpaper,
+// the widgets, TCGer's binders and the notices that nobody has read. It stays in this browser.
 import { useSyncExternalStore } from 'react';
 import { usualPhone } from './options.js';
 
+/** Icons and widgets as they are, dark, like clear glass, or in one colour. */
+// `from` is where the colour comes from: the case, the wallpaper, or your own choice.
+export const usualLook = { style: 'default', mode: 'auto', hue: 210, strength: 55, from: 'wallpaper' };
+
 const key = 'apppath-phone';
+// The widgets on the home screen, in order, and the apps between them. Apps that are
+// not in the list come after it.
+export const usualWidgets = () => ({
+  home: [
+    { id: 'clock', kind: 'clock', size: 'systemSmall', chosen: {} },
+    { id: 'photos', kind: 'photos', size: 'systemSmall', chosen: {} },
+  ],
+  // Apps without an icon. The App Library and Search still have them.
+  removed: [],
+  lockWidgets: [],
+  controls: [],
+});
 const fresh = () => ({
   ...usualPhone,
   wallpaper: 'dusk',
+  look: usualLook,
+  dim: false,
+  large: false,
   permissions: {},
   quiet: false,
   notices: [],
+  ...usualWidgets(),
   notes: [
     {
       id: 'welcome',
@@ -20,6 +40,9 @@ const fresh = () => ({
   cities: ['America/Vancouver', 'America/Toronto', 'Europe/London', 'Asia/Tokyo'],
   alarms: [{ id: 'morning', time: '07:30', label: 'Alarm', on: false }],
   expo: '',
+  // The binders of TCGer, once you changed them, and which app you used when.
+  tcger: undefined,
+  uses: [],
 });
 function read() {
   try {

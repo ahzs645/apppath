@@ -45,7 +45,8 @@ export function openSheet({ title, small, full, label, onClose } = {}) {
   const back = document.activeElement;
   const dialog = make('dialog', { class: 'ap-sheet', 'aria-label': label || title || 'Sheet' });
   dialog.dataset.size = full ? 'full' : small ? 'small' : 'large';
-  const panel = make('div', { class: 'ap-sheet-panel' });
+  // The panel takes the focus, so no button shows a ring before somebody uses the keyboard.
+  const panel = make('div', { class: 'ap-sheet-panel', tabindex: '-1', autofocus: true });
   const head = make('header', { class: 'ap-sheet-head' });
   const body = make('div', { class: 'ap-sheet-body' });
   const leave = make('button', {
@@ -99,7 +100,7 @@ export function openSheet({ title, small, full, label, onClose } = {}) {
   if (!full)
     panel.addEventListener('pointerdown', (event) => {
       const top = event.clientY - panel.getBoundingClientRect().top;
-      if (top > 64 || event.target.closest('button') || !event.isPrimary) return;
+      if (top > 64 || event.target.closest('button, label') || !event.isPrimary) return;
       panel.setPointerCapture(event.pointerId);
       drag = {
         id: event.pointerId,
