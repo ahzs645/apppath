@@ -32,7 +32,7 @@ Added on December 31, 2026. Tested in Chrome on a Mac, in light and dark, on six
 - [`npm run test:widgets`](scripts/apps/WIDGETS.md#test-every-widget) tests every widget in each size and look, and that a tap opens the right screen of its app. A coding agent can do the same with [`list_widgets`, `test_widgets` and `add_widget`](scripts/apps/AGENT.md).
 - An agent can read and use an app that is open on the whole phone, and a long press of an agent opens the menu there. Before, it opened the app.
 - TCGer's six widgets and its control are drawn from TCGer's own Swift code. A tap opens the screen that the widget's link names.
-- What you change in the compiled TCGer shows in its widgets and is still there on your next visit. This needs TCGer's Swift compiled again, so the site has to be published with the new build.
+- What you change in the compiled TCGer shows in its widgets and is still there on your next visit.
 - PGMaps and TCGer have their real icons on the phone. Before, they were drawings of AppPath that did not match the apps.
 - [The App Library](scripts/apps/WIDGETS.md#the-app-library) is after the last page, with every app by its kind and a list from A to Z.
 - **Customize** can tint the icons in the colour of the iPhone's case, which you choose in Settings.
