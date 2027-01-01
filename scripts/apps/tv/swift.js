@@ -1,5 +1,6 @@
 // Swift source on a TV or a watch, drawn by the engine of the instant preview.
 import { createEngine } from '../instant/page/engine.js';
+import { languageOf, rightToLeft } from '../views/devices.js';
 import { createMemory, firstFocus, nextFocus } from './focus.js';
 import { readSample } from './samples.js';
 import trails from './Trails.swift';
@@ -16,6 +17,18 @@ const presses = new Set([
   'slider',
   'textField',
 ]);
+/** The text sizes that Apple lists for a watch, by SwiftUI's names. */
+export const textSizes = {
+  xSmall: 'Extra small text',
+  small: 'Small text',
+  large: 'Large text',
+  xLarge: 'Extra large text',
+  xxLarge: 'XXL text',
+  xxxLarge: 'XXXL text',
+  accessibility1: 'Accessibility 1',
+  accessibility2: 'Accessibility 2',
+  accessibility3: 'Accessibility 3',
+};
 const engineAt = '../instant/engine.wasm.gz';
 
 async function program() {
@@ -43,6 +56,8 @@ export async function openSwift({
   id,
   device,
   scheme,
+  text,
+  locale,
   crown,
   address,
   sample,
@@ -67,10 +82,19 @@ export async function openSwift({
     ...(view && { view }),
   });
   if (opened.error) throw Error(opened.summary);
+  const mirrored = !!locale && rightToLeft(locale);
+  const first = () =>
+    firstFocus(
+      mirrored ? parts.map(({ box: [x, ...rest] }) => [-x - rest[1], ...rest]) : parts.map(({ box }) => box),
+    );
   const set = engine.call('set_environment', {
     device: id,
     appearance: scheme,
-    ...(device.text && { dynamic_type: device.text }),
+    ...((text || device.text) && { dynamic_type: text || device.text }),
+    ...(locale && {
+      locale: languageOf(locale).replace('-', '_'),
+      layout_direction: mirrored ? 'rightToLeft' : 'leftToRight',
+    }),
   });
   if (set.error) throw Error(set.summary);
 
@@ -123,12 +147,12 @@ export async function openSwift({
     parts = found;
     if (next !== title) {
       const known = memory.find(next, names());
-      focus = known >= 0 ? known : firstFocus(parts.map(({ box }) => box));
+      focus = known >= 0 ? known : first();
     } else {
       // The same thing, or what is in its place now.
       const same = names().indexOf(before);
       focus = same >= 0 ? same : Math.min(focus, parts.length - 1);
-      if (focus < 0) focus = firstFocus(parts.map(({ box }) => box));
+      if (focus < 0) focus = first();
     }
     title = next;
   }
@@ -222,7 +246,7 @@ export async function openSwift({
             parts.map(({ box }) => box),
             name,
           )
-        : firstFocus(parts.map(({ box }) => box));
+        : first();
       if (next < 0) return;
       focus = next;
       reveal();
@@ -274,7 +298,8 @@ export async function openSwift({
         const [dx, dy] = [from.last[0] - from.at[0], from.last[1] - from.at[1]];
         const vertical = Math.abs(dy) > Math.abs(dx);
         const far = vertical ? dy : dx;
-        if (!from.used && Math.abs(far) > 30) input('page', from.at, { vertical, forward: far < 0 });
+        if (!from.used && Math.abs(far) > 30)
+          input('page', from.at, { vertical, forward: mirrored && !vertical ? far > 0 : far < 0 });
       } else if (event.type === 'pointerup') input('tap', from.at);
       from = undefined;
       refresh();

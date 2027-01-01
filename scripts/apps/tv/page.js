@@ -1,10 +1,12 @@
 // A TV with its remote, or a watch with its crown, and an app on it.
 //   ?on=tv | watch   ?device=watch-46   ?scheme=dark | light   ?app=/address of a project
+//   ?text=xxLarge, for a watch   ?locale=ar | fr-FR | rtl
 //   ?look=3d   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
+import { locales } from '../views/devices.js';
 import { createRemote } from './remote.js';
 import { samples } from './samples.js';
 import { screens } from './screens.js';
-import { openSwift } from './swift.js';
+import { openSwift, textSizes } from './swift.js';
 
 const query = new URLSearchParams(location.search);
 const $ = (selector) => document.querySelector(selector);
@@ -133,7 +135,7 @@ async function fillApps() {
 }
 apps.addEventListener('change', () => {
   const next = new URLSearchParams(apps.value);
-  if (query.get('scheme')) next.set('scheme', query.get('scheme'));
+  for (const name of ['scheme', 'text', 'locale']) if (query.get(name)) next.set(name, query.get(name));
   location.search = next;
 });
 fillApps();
@@ -152,9 +154,25 @@ for (const [key, { name }] of Object.entries(screens))
 choose.value = id;
 choose.hidden = choose.options.length < 2;
 const go = (name, value) => {
-  query.set(name, value);
+  if (value) query.set(name, value);
+  else query.delete(name);
   location.search = query;
 };
+/** A list whose first row is the usual one. Gives the value that the address asks for. */
+function chooser(name, first, rows) {
+  const list = $('#' + name);
+  list.append(
+    new Option(first, ''),
+    ...Object.entries(rows).map(([value, label]) => new Option(label, value)),
+  );
+  list.value = Object.hasOwn(rows, query.get(name) ?? '') ? query.get(name) : '';
+  list.hidden = false;
+  list.addEventListener('change', () => go(name, list.value));
+  return list.value;
+}
+// tvOS 27 has text sizes, but Apple gives no numbers for them. A React Native project has its own language.
+const text = on === 'watch' ? chooser('text', 'Usual text', textSizes) : '';
+const locale = app ? '' : chooser('locale', 'English (US)', locales);
 choose.addEventListener('change', () => go('device', choose.value));
 const scheme = query.get('scheme') === 'light' ? 'light' : 'dark';
 const light = $('#light');
@@ -223,6 +241,8 @@ try {
         id,
         device,
         scheme: on === 'watch' ? 'dark' : scheme,
+        text,
+        locale,
         crown: $('#crown'),
         address: ours('source'),
         sample,

@@ -49,10 +49,40 @@ The preview draws iOS 27. **Device**, then **iOS of the instant preview**, has i
 | Choice | Look                                                                     | `#available` and `UIDevice` say |
 | ------ | ------------------------------------------------------------------------ | ------------------------------- |
 | iOS 27 | Glass bars, rounder lists                                                | 27.2                            |
-| iOS 26 | The same as iOS 27. What differs between the two is not drawn            | 26.5                            |
+| iOS 26 | As iOS 27, with [a few other measures](#ios-26-and-ios-27)               | 26.5                            |
 | iOS 18 | A flat tab bar, plain buttons in the bars, headings of lists in capitals | 18.7                            |
 
 `@available` in front of a type or a function is not checked. Only iOS 27.2 was compared with a Simulator here. On an iPhone SE, the bar's place follows [a measurement by a developer](https://developer.apple.com/forums/thread/796986), not ours.
+
+### iOS 26 and iOS 27
+
+SwiftPeek recorded 383 views on each of three phones in the iOS 26.2 Simulator, and we measured iOS 27.2. Where they differ, iOS 26 has its own value:
+
+| What                                        | iOS 26                       | iOS 27                       | From                                                                                                                                          |
+| ------------------------------------------- | ---------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is in a card of a list, on a 17 Pro    | 16 points inside it          | 20 points                    | Both recordings                                                                                                                               |
+| A search field under a small title          | 60 points of room            | 52 points                    | Both recordings                                                                                                                               |
+| The search field                            | A grey fill                  | Glass with an edge           | Both recordings                                                                                                                               |
+| The edge of glass, and a switch that is off | A faint edge, a lighter grey | A darker edge, a darker grey | SwiftPeek's pictures of 26.2, ours of 27.2. Apple says that iOS 27 [darkened the edge](https://developer.apple.com/videos/play/wwdc2026/102/) |
+| The battery                                 | Full inside an outline       | One solid shape              | Pictures of both                                                                                                                              |
+
+[A test](instant/patches/z-platforms.patch) checks that every view of iOS 26 is where the recording has it. Apple also changed how bars blur what scrolls under them, and the iOS 27 glass spreads more. Nobody published numbers for these, so both are drawn as in iOS 27.
+
+## The settings of the phone
+
+The settings under **Device** reach the app and the drawing:
+
+| Setting              | What the app reads                                                      | What is drawn                                                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reduce Motion        | `accessibilityReduceMotion`, `UIAccessibility.isReduceMotionEnabled`    | Nothing. The preview has no animations                                                                                                                                                         |
+| Increase Contrast    | `colorSchemeContrast`, `accessibilityContrast`                          | Apple's [colours for it](https://developer.apple.com/design/human-interface-guidelines/color). Labels, fills and lines are Flutter's numbers for older iOS. The border of glass is an estimate |
+| Reduce Transparency  | `accessibilityReduceTransparency`                                       | Glass and materials are one solid colour. Apple says so without naming it, so it is an estimate                                                                                                |
+| Liquid Glass, Tinted | Nothing. Apple has no way to ask                                        | More cover, by the percentage. An estimate                                                                                                                                                     |
+| Time zone            | `TimeZone.current`, `Calendar`, `DateFormatter` and the other formats   | The time in the status bar                                                                                                                                                                     |
+| Clean status bar     | `Date()` stands still at 9:41 on June 9, 2026. Else it is the real time | The same                                                                                                                                                                                       |
+| Show borders         | Nothing                                                                 | A line round each part that the engine knows                                                                                                                                                   |
+
+Where a setting says Automatic, the browser's own choice counts. The time zones, with their summer time, are the browser's, from 1990 to 2040.
 
 ## Compared with iOS
 

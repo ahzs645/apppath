@@ -1,5 +1,14 @@
 # Changes
 
+## Settings that work everywhere
+
+Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark. How strong solid and tinted glass are is an estimate.
+
+- The [instant preview](scripts/apps/INSTANT.md#the-settings-of-the-phone) follows Reduce Motion, Increase Contrast, Reduce Transparency, tinted glass, the borders, the clock and the time zone. Dates in an app were always in GMT before, and its clock stood still.
+- [iOS 26](scripts/apps/INSTANT.md#ios-26-and-ios-27) has its own measures, from SwiftPeek's recordings of iOS 26.2.
+- A [watch](scripts/apps/TV.md#the-buttons) has nine text sizes, and a watch and a TV have a language and right to left. The time of a watch was under its title there.
+- A setting that the app on the phone does not use is [grey, with the reason](scripts/apps/TOOLS.md#device).
+
 ## A TV and a watch
 
 Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark, with sample apps and with Campus Hub TV. Not compared with a real Apple TV or Apple Watch, and not tested with a game controller.

@@ -131,6 +131,74 @@ async function watch() {
   }
 }
 
+/** What is drawn where: how much of a box of the glass, in points, is not black. */
+const inked = (page, box) =>
+  page.evaluate(([x, y, width, height]) => {
+    const canvas = document.querySelector('#glass > canvas');
+    const scale = canvas.width / parseFloat(document.querySelector('#glass').style.width);
+    const { data } = canvas
+      .getContext('2d')
+      .getImageData(x * scale, y * scale, width * scale, height * scale);
+    let ink = 0;
+    for (let i = 0; i < data.length; i += 4) ink += data[i] > 128;
+    return ink / (data.length / 4);
+  }, box);
+
+// The text size of a watch, and both from right to left.
+async function choices() {
+  const small = { width: 620, height: 760 };
+  const box = (page) =>
+    page
+      .locator('.controls > *')
+      .first()
+      .evaluate(({ style }) => [style.left, style.top, style.width, style.height].map(parseFloat));
+  const page = await open(base + 'lab/tv/?on=watch', small);
+  assert.equal(await page.locator('#text option').count(), 10, "The usual size and Apple's nine");
+  // Between the title and the time.
+  const gap = [94, 20, 18, 16];
+  assert.equal(await inked(page, gap), 0);
+  const usual = await box(page);
+  const larger = [];
+  for (const size of ['xxxLarge', 'accessibility1', 'accessibility3']) {
+    await Promise.all([page.waitForURL('**text=' + size + '*'), page.selectOption('#text', size)]);
+    await page.locator('html[data-screen=ready]').waitFor();
+    larger.push((await box(page))[3]);
+    assert.equal(await inked(page, gap), 0, size + ': the title reaches the time');
+  }
+  assert(usual[3] < larger[0] && larger[0] < larger[1] && larger[1] < larger[2], `${usual[3]} ${larger}`);
+  // In Arabic the time and the title change sides, and neither covers the other.
+  await Promise.all([page.waitForURL('**locale=ar*'), page.selectOption('#locale', 'ar')]);
+  await page.locator('html[data-screen=ready]').waitFor();
+  assert.match(page.url(), /text=accessibility3/);
+  assert.equal(await inked(page, gap), 0, 'The time and the title overlap');
+  for (const side of [
+    [20, 18, 60, 20],
+    [130, 18, 60, 20],
+  ])
+    assert((await inked(page, side)) > 0.02, 'Nothing at ' + side);
+  await page.screenshot({ path: out + '/watch-arabic.png' });
+  // The choices stay with another app or watch.
+  await Promise.all([page.waitForURL('**device=watch-40*'), page.selectOption('#device', 'watch-40')]);
+  await page.locator('html[data-screen=ready]').waitFor();
+  assert.match(page.url(), /locale=ar/);
+
+  const tv = await open(base + 'lab/tv/?on=tv');
+  assert(await tv.locator('#text').isHidden(), 'Apple gives no numbers for the text sizes of a TV');
+  await Promise.all([tv.waitForURL('**locale=rtl*'), tv.selectOption('#locale', 'rtl')]);
+  await tv.locator('html[data-screen=ready]').waitFor();
+  // The first card is at the right, and the next one is to its left.
+  await focusIs(tv, 'River Loop 4.2 km');
+  const [left] = await tv.locator('[data-focused]').evaluate(({ style }) => [parseFloat(style.left)]);
+  assert(left > 1300, 'The first card is at ' + left);
+  await press(tv, 'ArrowLeft');
+  await focusIs(tv, 'Lookout 7.8 km');
+  await press(tv, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+  await focusIs(tv, 'Ridge 12.4 km');
+  const x = await tv.locator('[data-focused]').evaluate(({ style }) => parseFloat(style.left));
+  assert(x >= 79, 'The last card is inside the safe area: ' + x);
+  await tv.screenshot({ path: out + '/tv-right-to-left.png' });
+}
+
 // Real apps from GitHub, each with something that only it has.
 async function sampleApps() {
   const small = { width: 620, height: 760 };
@@ -413,6 +481,7 @@ const only = process.argv[2];
 const all = {
   swiftTv,
   watch,
+  choices,
   sampleApps,
   solid,
   reactNative,

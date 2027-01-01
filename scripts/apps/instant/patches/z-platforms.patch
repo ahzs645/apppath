@@ -1,8 +1,16 @@
 diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
-index 109ef67..19460b2 100644
+index 109ef67..30cc9f9 100644
 --- a/crates/api/src/swiftui.swiftinterface
 +++ b/crates/api/src/swiftui.swiftinterface
-@@ -1325,6 +1325,7 @@ struct BorderedButtonStyle: PrimitiveButtonStyle {}
+@@ -462,6 +462,7 @@ struct Visibility: Hashable {
+ }
+ 
+ enum ColorScheme: Hashable { case light, dark }
++enum ColorSchemeContrast: Hashable { case standard, increased }
+ enum UserInterfaceSizeClass: Hashable { case compact, regular }
+ enum DynamicTypeSize: Hashable { case xSmall, small, medium, large, xLarge, xxLarge, xxxLarge, accessibility1, accessibility2, accessibility3, accessibility4, accessibility5 }
+ enum ContentSizeCategory: Hashable { case extraSmall, small, medium, large, extraLarge, extraExtraLarge, extraExtraExtraLarge, accessibilityMedium, accessibilityLarge, accessibilityExtraLarge, accessibilityExtraExtraLarge, accessibilityExtraExtraExtraLarge }
+@@ -1325,6 +1326,7 @@ struct BorderedButtonStyle: PrimitiveButtonStyle {}
  struct BorderedProminentButtonStyle: PrimitiveButtonStyle {}
  struct BorderlessButtonStyle: PrimitiveButtonStyle {}
  struct PlainButtonStyle: ButtonStyle {}
@@ -10,7 +18,7 @@ index 109ef67..19460b2 100644
  struct DefaultButtonStyle: PrimitiveButtonStyle {}
  struct GlassButtonStyle: PrimitiveButtonStyle {}
  struct GlassProminentButtonStyle: PrimitiveButtonStyle {}
-@@ -1334,6 +1335,7 @@ extension PrimitiveButtonStyle {
+@@ -1334,6 +1336,7 @@ extension PrimitiveButtonStyle {
      static var borderedProminent: BorderedProminentButtonStyle
      static var borderless: BorderlessButtonStyle
      static var plain: PlainButtonStyle
@@ -18,7 +26,7 @@ index 109ef67..19460b2 100644
      static var glass: GlassButtonStyle
      static var glassProminent: GlassProminentButtonStyle
  }
-@@ -1495,11 +1497,13 @@ struct PageTabViewStyle: TabViewStyle {
+@@ -1495,11 +1498,13 @@ struct PageTabViewStyle: TabViewStyle {
  }
  struct DefaultTabViewStyle: TabViewStyle {}
  struct SidebarAdaptableTabViewStyle: TabViewStyle {}
@@ -32,7 +40,7 @@ index 109ef67..19460b2 100644
  }
  
  struct PageIndexViewStyle: IndexViewStyle {
-@@ -1758,7 +1762,9 @@ struct RelativeDateFormatStyle: FormatStyle {
+@@ -1758,7 +1763,9 @@ struct RelativeDateFormatStyle: FormatStyle {
  }
  struct ListFormatStyle: FormatStyle {}
  struct ByteCountFormatStyle: FormatStyle {}
@@ -43,7 +51,7 @@ index 109ef67..19460b2 100644
  
  extension FormatStyle {
      static var number: NumberFormatStyle
-@@ -2449,6 +2455,11 @@ extension View {
+@@ -2449,6 +2456,11 @@ extension View {
      func keyboardShortcut(_ key: KeyEquivalent, modifiers: EventModifiers = .command) -> some View {}
      func keyboardShortcut(_ shortcut: KeyboardShortcut?) -> some View {}
      func focusable(_ isFocusable: Bool = true) -> some View {}
@@ -55,6 +63,41 @@ index 109ef67..19460b2 100644
      func focusEffectDisabled(_ disabled: Bool = true) -> some View {}
      func focusSection() -> some View {}
      func focusScope(_ namespace: Any) -> some View {}
+diff --git a/crates/conformance/tests/ios26.rs b/crates/conformance/tests/ios26.rs
+new file mode 100644
+index 0000000..6b674e7
+--- /dev/null
++++ b/crates/conformance/tests/ios26.rs
+@@ -0,0 +1,29 @@
++//! With iOS 26 chosen (AppPath), every view is where the iOS 26.2 Simulator had it. Without a
++//! version the engine draws iOS 27, which has other margins. The version holds for the whole
++//! process, so this test is alone in its file.
++
++use std::path::Path;
++use swiftpeek_conformance::compare::{Accepted, Tolerance};
++use swiftpeek_conformance::reference::parse;
++use swiftpeek_conformance::report::{DeviceReport, markdown};
++
++#[test]
++fn ios_26_is_as_recorded() {
++    assert!(swiftpeek_runtime::set_version("26.2"));
++    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
++    let accepted = fixtures.join("conformance/accepted.txt");
++    let accepted = Accepted::parse(&std::fs::read_to_string(accepted).unwrap());
++    for device in ["iphone-17-pro", "iphone-17-pro-max", "iphone-air"] {
++        let file = fixtures.join("conformance").join(format!("{device}.json"));
++        let recorded = parse(&std::fs::read_to_string(file).unwrap()).unwrap();
++        let report =
++            DeviceReport::build(recorded, &fixtures, Tolerance::default()).accept(&accepted);
++        let report = markdown(&[report]);
++        let away: Vec<&str> = report
++            .lines()
++            .filter(|l| l.contains("| drift"))
++            .filter(|l| !l.starts_with("| device"))
++            .collect();
++        assert!(away.is_empty(), "{device}:\n{}", away.join("\n"));
++    }
++}
 diff --git a/crates/devices/src/lib.rs b/crates/devices/src/lib.rs
 index 9ff4050..47f7158 100644
 --- a/crates/devices/src/lib.rs
@@ -172,10 +215,45 @@ index 9ff4050..47f7158 100644
                  assert_eq!(d.top_cutout, TopCutout::None, "{}", d.id);
              }
 diff --git a/crates/engine/src/engine.rs b/crates/engine/src/engine.rs
-index 3b66ff1..5941d2e 100644
+index 3b66ff1..86aaeac 100644
 --- a/crates/engine/src/engine.rs
 +++ b/crates/engine/src/engine.rs
-@@ -2106,6 +2106,19 @@ pub enum Input {
+@@ -61,6 +61,8 @@ struct Active {
+     /// HIG findings of `rendered`, computed on demand: (generation, device, appearance) they
+     /// were computed for, and the findings.
+     hig: Option<(HigKey, Vec<swiftpeek_lint::Finding>)>,
++    /// The settings of the phone that `rendered` was drawn with (AppPath).
++    settings: u64,
+ }
+ 
+ /// One preview session: its open preview (if any), element refs, generation, environment
+@@ -1057,6 +1059,7 @@ impl Slot {
+         let adopted = session.adopted_state();
+         let snap = ui::snapshot(&rendered, &mut session, &mut self.refs);
+         self.active = Some(Active {
++            settings: swiftpeek_syntax::phone::changes(),
+             index,
+             path: file,
+             key: key.clone(),
+@@ -1711,13 +1714,16 @@ impl Slot {
+                 o.right_to_left,
+                 o.ios_major(),
+             );
++            let changes = swiftpeek_syntax::phone::changes();
++            let other = a.settings != changes;
++            a.settings = changes;
+             a.session.set_device(dev);
+             a.session.set_scheme(scheme);
+             a.session.set_dynamic_type(dynamic_type);
+             a.session.set_locale(locale, right_to_left);
+             a.session.set_ios(ios);
+             let major = a.session.options().ios_major();
+-            Ok(before
++            Ok(other || before
+                 != (
+                     dev.id,
+                     dev.orientation,
+@@ -2106,6 +2112,19 @@ pub enum Input {
          /// New position.
          to: Point,
      },
@@ -195,7 +273,7 @@ index 3b66ff1..5941d2e 100644
      /// The mouse wheel over `at`: positive `dy` reveals content below.
      Wheel {
          /// Pointer position.
-@@ -2159,6 +2172,8 @@ pub struct View {
+@@ -2159,6 +2178,8 @@ pub struct View {
      pub preview: Option<usize>,
      /// A text field has the focus (keys go to it).
      pub editing: bool,
@@ -204,7 +282,7 @@ index 3b66ff1..5941d2e 100644
      /// The caret of the focused field (screen points), to place the IME windows.
      pub caret: Option<Rect>,
  }
-@@ -2185,6 +2200,14 @@ impl Slot {
+@@ -2185,6 +2206,14 @@ impl Slot {
                      a.session.drag(from, to)
                  })
              }),
@@ -219,7 +297,7 @@ index 3b66ff1..5941d2e 100644
              Input::Wheel { at, dx, dy } => self.act(None, |a| {
                  let to = Point::new(at.x - dx, at.y - dy);
                  Ok(a.session.drag(at, to))
-@@ -2221,6 +2244,7 @@ impl Slot {
+@@ -2221,6 +2250,7 @@ impl Slot {
              previews: a.map(|a| a.previews.clone()).unwrap_or_default(),
              preview: a.and_then(|a| a.view.is_none().then_some(a.preview)),
              editing: a.is_some_and(|a| a.session.focused().is_some()),
@@ -227,6 +305,162 @@ index 3b66ff1..5941d2e 100644
              caret: a
                  .filter(|a| a.session.focused().is_some())
                  .and_then(|a| a.rendered.caret()),
+diff --git a/crates/engine/tests/phone.rs b/crates/engine/tests/phone.rs
+new file mode 100644
+index 0000000..830fa69
+--- /dev/null
++++ b/crates/engine/tests/phone.rs
+@@ -0,0 +1,150 @@
++//! The settings of the phone that AppPath adds: accessibility, the time zone and glass.
++//! They hold for the whole process, so all of it is one test.
++
++use swiftpeek_engine::Engine;
++use swiftpeek_protocol::parse_request;
++use swiftpeek_render::Color;
++use swiftpeek_syntax::phone::{self, Chosen};
++
++const SOURCE: &str = r#"import SwiftUI
++import UIKit
++struct Probe: View {
++    @Environment(\.accessibilityReduceMotion) var still
++    @Environment(\.accessibilityReduceTransparency) var solid
++    @Environment(\.colorSchemeContrast) var contrast
++    @Environment(\.timeZone) var zone
++    let summer = Date(timeIntervalSince1970: 1_749_462_060)
++    var gmt: String {
++        let f = DateFormatter()
++        f.timeZone = TimeZone(identifier: "UTC")
++        f.dateFormat = "HH:mm Z"
++        return f.string(from: summer)
++    }
++    var here: String {
++        let f = DateFormatter()
++        f.dateFormat = "yyyy-MM-dd HH:mm Z zzz"
++        return f.string(from: summer)
++    }
++    var back: String {
++        let f = DateFormatter()
++        f.dateFormat = "yyyy-MM-dd HH:mm"
++        return "\(Int(f.date(from: "2025-06-09 02:41")!.timeIntervalSince1970))"
++    }
++    var spring: String {
++        // The night in which the clocks go on.
++        let calendar = Calendar.current
++        let start = calendar.date(from: DateComponents(year: 2025, month: 3, day: 9))!
++        let next = calendar.date(byAdding: .day, value: 1, to: start)!
++        return "\(Int(next.timeIntervalSince(start) / 3600)) h, \(calendar.component(.hour, from: next)), \(calendar.dateComponents([.day], from: start, to: next).day!)"
++    }
++    var tokyo: String {
++        var calendar = Calendar.current
++        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
++        return "\(calendar.component(.hour, from: summer)) \(calendar.timeZone.secondsFromGMT())"
++    }
++    var body: some View {
++        VStack {
++            Text("settings \(still) \(solid) \(contrast == .increased) \(UIAccessibility.isReduceMotionEnabled)")
++            Text("zone \(zone.identifier) \(String(zone.secondsFromGMT(for: summer))) \(zone.isDaylightSavingTime(for: summer))")
++            Text("gmt \(gmt)")
++            Text("here \(here)")
++            Text("back \(back)")
++            Text("spring \(spring)")
++            Text("tokyo \(tokyo)")
++            Text("style \(summer.formatted(date: .omitted, time: .shortened))")
++            Text("iso \(summer.ISO8601Format())")
++            Text("now \(Int(Date().timeIntervalSince1970))")
++        }
++    }
++}"#;
++
++fn texts(engine: &mut Engine) -> Vec<String> {
++    let tree = engine
++        .execute(parse_request("get_ui_tree", &serde_json::json!({})).unwrap())
++        .data;
++    let mut all = vec![tree["elements"].clone()];
++    let mut out = Vec::new();
++    while let Some(node) = all.pop() {
++        all.extend(node.as_array().into_iter().flatten().cloned());
++        all.extend(node.get("children").cloned());
++        out.extend(node["label"].as_str().map(str::to_owned));
++    }
++    out
++}
++
++#[test]
++fn the_settings_of_the_phone_reach_the_app() {
++    let dir = std::env::temp_dir().join(format!("apppath-phone-{}", std::process::id()));
++    std::fs::create_dir_all(&dir).unwrap();
++    std::fs::write(dir.join("Probe.swift"), SOURCE).unwrap();
++    let mut engine = Engine::new(dir.clone());
++    let open = serde_json::json!({ "path": dir.join("Probe.swift") });
++    assert!(
++        !engine
++            .execute(parse_request("open_preview", &open).unwrap())
++            .is_error
++    );
++    let has =
++        |all: &[String], want: &str| assert!(all.iter().any(|t| t == want), "{want}: {all:#?}");
++
++    let usual = texts(&mut engine);
++    has(&usual, "settings false false false false");
++    has(&usual, "zone GMT 0 false");
++    has(&usual, "here 2025-06-09 09:41 +0000 GMT");
++    has(&usual, "now 1,749,462,060");
++
++    phone::choose(Chosen {
++        reduce_motion: true,
++        reduce_transparency: true,
++        increase_contrast: true,
++        tint: 0,
++    });
++    // Vancouver in 2025, and Tokyo.
++    phone::add_zone(
++        "America/Vancouver",
++        vec![
++            (0.0, -28_800),
++            (1_741_514_400.0, -25_200),
++            (1_762_074_000.0, -28_800),
++        ],
++    );
++    phone::add_zone("Asia/Tokyo", vec![(0.0, 32_400)]);
++    assert!(phone::set_zone("America/Vancouver"));
++    phone::stand_still_at(1_781_023_260.0);
++    assert!(!phone::set_zone("Nowhere/Here"));
++    let again = parse_request(
++        "set_environment",
++        &serde_json::json!({ "appearance": "light" }),
++    )
++    .unwrap();
++    assert!(!engine.execute(again).is_error);
++    let now = texts(&mut engine);
++    has(&now, "settings true true true true");
++    has(&now, "zone America/Vancouver -25200 true");
++    has(&now, "gmt 09:41 +0000");
++    has(&now, "now 1,781,023,260");
++    has(&now, "here 2025-06-09 02:41 -0700 PDT");
++    has(&now, "back 1749462060");
++    has(&now, "spring 23 h, 0, 1");
++    has(&now, "tokyo 18 32400");
++    has(&now, "style 2:41\u{202f}AM");
++    has(&now, "iso 2025-06-09T09:41:00Z");
++
++    // The clock of the computer.
++    phone::use_clock(true);
++    let real = std::time::SystemTime::now()
++        .duration_since(std::time::UNIX_EPOCH)
++        .unwrap()
++        .as_secs_f64();
++    assert!((phone::now().unwrap() - real).abs() < 5.0);
++
++    // Under Increase Contrast the colors are darker on light and lighter on dark.
++    let color = |ios| {
++        swiftpeek_runtime::system_color_for("blue", swiftpeek_runtime::Scheme::Light, ios).unwrap()
++    };
++    assert_eq!(color(27), Color::rgb8(30, 110, 244, 1.0));
++    assert_eq!(color(18), Color::rgb8(0, 64, 221, 1.0));
++    phone::choose(Chosen::default());
++    assert_eq!(color(27), Color::rgb8(0, 136, 255, 1.0));
++    std::fs::remove_dir_all(&dir).unwrap();
++}
 diff --git a/crates/engine/tests/turning.rs b/crates/engine/tests/turning.rs
 new file mode 100644
 index 0000000..041c0f4
@@ -444,8 +678,557 @@ index 4788b73..f629fc2 100644
              _ => return None,
          }
      }
+diff --git a/crates/interp/src/dates.rs b/crates/interp/src/dates.rs
+index f0651b4..0dcd9bb 100644
+--- a/crates/interp/src/dates.rs
++++ b/crates/interp/src/dates.rs
+@@ -133,14 +133,23 @@ fn write_field(locale: &Locale, t: f64, p: &Parts, c: char, n: usize) -> String
+                 .collect();
+             locale.digits(&digits)
+         }
+-        'Z' if n == 5 => "Z".to_owned(),
+-        'Z' if n == 4 => "GMT".to_owned(),
+-        'Z' => "+0000".to_owned(),
+-        'X' => "Z".to_owned(),
+-        'x' if n == 1 => "+00".to_owned(),
+-        'x' if n == 3 || n == 5 => "+00:00".to_owned(),
+-        'x' => "+0000".to_owned(),
+-        'z' | 'v' | 'V' | 'O' => if n >= 4 { "Greenwich Mean Time" } else { "GMT" }.to_owned(),
++        'Z' | 'X' | 'x' => {
++            let offset = swiftpeek_syntax::phone::offset_at(t);
++            let (sign, h, m) = (if offset < 0 { '-' } else { '+' }, offset.abs() / 3600, offset.abs() / 60 % 60);
++            match (c, n) {
++                ('X', _) | ('Z', 5) if offset == 0 => "Z".to_owned(),
++                ('Z', 4) if offset == 0 => "GMT".to_owned(),
++                ('Z', 4) => format!("GMT{sign}{h:02}:{m:02}"),
++                ('x' | 'X', 1) if m == 0 => format!("{sign}{h:02}"),
++                ('Z', 5) | ('x' | 'X', 3 | 5) => format!("{sign}{h:02}:{m:02}"),
++                _ => format!("{sign}{h:02}{m:02}"),
++            }
++        }
++        'V' if n == 2 => swiftpeek_syntax::phone::zone(),
++        'z' | 'v' | 'V' | 'O' => {
++            let short = crate::foundation::zone_abbreviation(t);
++            if n >= 4 && short == "GMT" { "Greenwich Mean Time".to_owned() } else { short }
++        }
+         'G' => if n == 4 { "Anno Domini" } else { "AD" }.to_owned(),
+         _ => String::new(),
+     }
+@@ -229,7 +238,8 @@ struct Fields {
+     second: i64,
+     fraction: f64,
+     pm: Option<bool>,
+-    offset: i64,
++    /// Seconds from UTC, if the text says it. Else the zone in use holds.
++    offset: Option<i64>,
+ }
+ 
+ impl Fields {
+@@ -243,7 +253,7 @@ impl Fields {
+             second: 0,
+             fraction: 0.0,
+             pm: None,
+-            offset: 0,
++            offset: None,
+         }
+     }
+ 
+@@ -262,8 +272,12 @@ impl Fields {
+             return None;
+         }
+         let days = days_from_civil(self.year, self.month, self.day);
+-        let secs = days * 86_400 + hour * 3600 + self.minute * 60 + self.second - self.offset;
+-        Some(to_f64(secs) + self.fraction)
++        let secs = days * 86_400 + hour * 3600 + self.minute * 60 + self.second;
++        let wall = to_f64(secs) + self.fraction;
++        Some(match self.offset {
++            Some(offset) => wall - to_f64(offset),
++            None => swiftpeek_syntax::phone::from_wall(wall),
++        })
+     }
+ }
+ 
+@@ -352,7 +366,7 @@ fn read_field(
+             r.name(locale.weekday_names(false))
+                 .or_else(|| r.name(locale.weekday_names(true)))?;
+         }
+-        'Z' | 'X' | 'x' | 'z' | 'v' | 'V' | 'O' => f.offset = r.offset()?,
++        'Z' | 'X' | 'x' | 'z' | 'v' | 'V' | 'O' => f.offset = Some(r.offset()?),
+         'G' => {
+             r.name(&["AD", "BC"])?;
+         }
+@@ -366,6 +380,7 @@ fn read_field(
+ pub(crate) fn parse_iso8601(text: &str, lenient: bool) -> Option<f64> {
+     let mut r = Reader { rest: text };
+     let mut f = Fields::new();
++    f.offset = Some(0);
+     f.year = r.int(4)?;
+     r.eat("-");
+     f.month = r.int(2)?;
+@@ -386,7 +401,7 @@ pub(crate) fn parse_iso8601(text: &str, lenient: bool) -> Option<f64> {
+         read_field(&crate::locale::EN_US, &mut r, &mut f, 'S', 1, 9)?;
+     }
+     if !(r.rest.is_empty() && lenient) {
+-        f.offset = r.offset()?;
++        f.offset = Some(r.offset()?);
+     }
+     r.rest.is_empty().then(|| f.date()).flatten()
+ }
+@@ -569,7 +584,7 @@ pub fn calendar_steps(lo: f64, hi: f64, unit: &str, count: i64, max: usize) -> V
+         let mut m = (p.year * 12 + p.month - 1).div_euclid(step) * step;
+         while out.len() < max {
+             let day = days_from_civil(m.div_euclid(12), m.rem_euclid(12) + 1, 1);
+-            let t = day as f64 * 86_400.0;
++            let t = swiftpeek_syntax::phone::from_wall(day as f64 * 86_400.0);
+             if t > hi {
+                 break;
+             }
+@@ -588,13 +603,21 @@ pub fn calendar_steps(lo: f64, hi: f64, unit: &str, count: i64, max: usize) -> V
+         _ => (86_400.0, false),
+     };
+     let step = one * count as f64;
++    // The marks fall on what a clock on the wall shows.
++    let (real, lo) = (lo, swiftpeek_syntax::phone::to_wall(lo));
+     // 1970-01-01 is a Thursday: weeks start on the Sunday before.
+     let origin = if one > 86_400.0 { -4.0 * 86_400.0 } else { 0.0 };
+     let grain = if multiples { step } else { one };
+     let first = ((lo - origin) / grain).ceil() * grain + origin;
+     let mut i = 0.0;
+-    while out.len() < max && first + i * step <= hi {
+-        out.push(first + i * step);
++    while out.len() < max {
++        let t = swiftpeek_syntax::phone::from_wall(first + i * step);
++        if t > hi {
++            break;
++        }
++        if t >= real {
++            out.push(t);
++        }
+         i += 1.0;
+     }
+     out
+diff --git a/crates/interp/src/environment.rs b/crates/interp/src/environment.rs
+index a11560b..423ed82 100644
+--- a/crates/interp/src/environment.rs
++++ b/crates/interp/src/environment.rs
+@@ -156,7 +156,16 @@ impl Interp {
+             "locale" => native("Locale", "current"),
+             "calendar" => native("Calendar", "current"),
+             "timeZone" => native("TimeZone", "current"),
+-            "colorSchemeContrast" => native("ColorSchemeContrast", "standard"),
++            "colorSchemeContrast" => {
++                let more = swiftpeek_syntax::phone::chosen().increase_contrast;
++                native("ColorSchemeContrast", if more { "increased" } else { "standard" })
++            }
++            "accessibilityReduceMotion" => {
++                Value::Bool(swiftpeek_syntax::phone::chosen().reduce_motion)
++            }
++            "accessibilityReduceTransparency" => {
++                Value::Bool(swiftpeek_syntax::phone::chosen().reduce_transparency)
++            }
+             "displayScale" => Value::Double(3.0),
+             "pixelLength" => Value::Double(1.0 / 3.0),
+             "isEnabled" | "supportsImagePlayground" => Value::Bool(name == "isEnabled"),
+@@ -168,8 +177,6 @@ impl Interp {
+             | "supportsMultipleWindows"
+             | "autocorrectionDisabled"
+             | "accessibilityEnabled"
+-            | "accessibilityReduceMotion"
+-            | "accessibilityReduceTransparency"
+             | "accessibilityDifferentiateWithoutColor"
+             | "accessibilityInvertColors"
+             | "accessibilityShowButtonShapes"
+diff --git a/crates/interp/src/formatters.rs b/crates/interp/src/formatters.rs
+index 4fc2342..0e48c66 100644
+--- a/crates/interp/src/formatters.rs
++++ b/crates/interp/src/formatters.rs
+@@ -36,6 +36,7 @@ pub(crate) const BUILTINS: &[&str] = &[
+     "_roundDecimal",
+     "_formatMeasurement",
+     "_formatStyled",
++    "_phoneSetting",
+ ];
+ 
+ fn text(v: Option<&Value>) -> &str {
+@@ -63,13 +64,25 @@ fn flag(v: Option<&Value>) -> bool {
+     matches!(v, Some(Value::Bool(true)))
+ }
+ 
+-/// Calls one of [`BUILTINS`]; a missing or wrong argument gives `nil`.
++/// Calls one of [`BUILTINS`]; a missing or wrong argument gives `nil`. The zone of a formatter
++/// or of its calendar is the last argument.
+ pub(crate) fn call(
+     interp: &mut Interp,
+     name: &str,
+     args: &Args,
+     span: Span,
+     ctx: &Ctx,
++) -> R<Value> {
++    let own = foundation::zone_of(args.last().map(|(_, v)| v));
++    swiftpeek_syntax::phone::in_zone(own.as_deref(), || call_here(interp, name, args, span, ctx))
++}
++
++fn call_here(
++    interp: &mut Interp,
++    name: &str,
++    args: &Args,
++    span: Span,
++    ctx: &Ctx,
+ ) -> R<Value> {
+     let a = |i: usize| args.get(i).map(|(_, v)| v);
+     let session = interp.config.locale;
+@@ -80,6 +93,15 @@ pub(crate) fn call(
+         id => crate::locale::by_id(id).unwrap_or(&crate::locale::EN_US),
+     };
+     let out = match name {
++        "_phoneSetting" => {
++            let chosen = swiftpeek_syntax::phone::chosen();
++            Some(Value::Bool(match text(a(0)) {
++                "motion" => chosen.reduce_motion,
++                "transparency" => chosen.reduce_transparency,
++                "contrast" => chosen.increase_contrast,
++                _ => false,
++            }))
++        }
+         "_formatDate" => {
+             date(a(0)).map(|t| Value::str(&crate::dates::format_pattern(locale(2), t, text(a(1)))))
+         }
+diff --git a/crates/interp/src/foundation.rs b/crates/interp/src/foundation.rs
+index b6cf541..b0beaa6 100644
+--- a/crates/interp/src/foundation.rs
++++ b/crates/interp/src/foundation.rs
+@@ -2,6 +2,7 @@
+ //! UUIDs, the UTC Gregorian calendar, and en_US formatting of numbers, currencies, percents
+ //! and dates (`formatted()`, `FormatStyle` chains, `String(format:)` lives in `format.rs`).
+ 
++use swiftpeek_syntax::phone::{from_wall, in_zone, to_wall};
+ use std::rc::Rc;
+ 
+ use swiftpeek_syntax::Span;
+@@ -431,7 +432,6 @@ pub(crate) fn construct(
+ }
+ 
+ /// Methods of `Date` and of Foundation natives (`Calendar`, `UserDefaults`, …).
+-#[allow(clippy::too_many_lines)]
+ pub(crate) fn call(
+     interp: &mut Interp,
+     kind: &str,
+@@ -440,6 +440,21 @@ pub(crate) fn call(
+     args: Args,
+     span: Span,
+     ctx: &Ctx,
++) -> R<Value> {
++    // A calendar with a `timeZone` of its own.
++    let own = (kind == "Calendar").then(|| zone_of(recv)).flatten();
++    in_zone(own.as_deref(), || call_here(interp, kind, method, recv, args, span, ctx))
++}
++
++#[allow(clippy::too_many_lines)]
++fn call_here(
++    interp: &mut Interp,
++    kind: &str,
++    method: &str,
++    recv: Option<&Value>,
++    args: Args,
++    span: Span,
++    ctx: &Ctx,
+ ) -> R<Value> {
+     let get = |label: &str| {
+         args.iter()
+@@ -517,12 +532,12 @@ pub(crate) fn call(
+                         Some(Value::Int(i)) => i,
+                         _ => 0,
+                     };
+-                    let day = (base / 86_400.0).floor() * 86_400.0;
+-                    Value::Date(
++                    let day = (to_wall(base) / 86_400.0).floor() * 86_400.0;
++                    Value::Date(from_wall(
+                         day + to_f64(
+                             num(Some(h)) * 3600 + num(get("minute")) * 60 + num(get("second")),
+                         ),
+-                    )
++                    ))
+                 } else if let Some(Value::Tuple(t)) = get("from") {
+                     let field = |n: &str| match t.element(n) {
+                         Some(Value::Int(i)) => Some(*i),
+@@ -536,7 +551,9 @@ pub(crate) fn call(
+                     let secs = field("hour").unwrap_or(0) * 3600
+                         + field("minute").unwrap_or(0) * 60
+                         + field("second").unwrap_or(0);
+-                    Value::Date(to_f64(days) * 86_400.0 + to_f64(secs))
++                    let wall = to_f64(days) * 86_400.0 + to_f64(secs);
++                    let own = t.element("timeZone").and_then(zone_name);
++                    Value::Date(in_zone(own.as_deref(), || from_wall(wall)))
+                 } else {
+                     Value::Nil
+                 }
+@@ -556,11 +573,11 @@ pub(crate) fn call(
+                     .as_ref()
+                     .and_then(date_arg)
+                     .unwrap_or(interp.now());
+-                Value::Date((d / 86_400.0).floor() * 86_400.0)
++                Value::Date(interval(d, "day").0)
+             }
+             "isDateInToday" | "isDateInYesterday" | "isDateInTomorrow" | "isDateInWeekend" => {
+                 let d = date_arg(&first).unwrap_or(0.0);
+-                let day = |x: f64| (x / 86_400.0).floor();
++                let day = |x: f64| (to_wall(x) / 86_400.0).floor();
+                 let today = day(interp.now());
+                 Value::Bool(match method {
+                     "isDateInToday" => day(d) == today,
+@@ -634,7 +651,7 @@ pub(crate) fn call(
+                     ("month", _) => 12,
+                     ("weekOfMonth", _) => {
+                         let last = days_from_civil(y, m, days_in_month(y, m));
+-                        component_of(to_f64(last) * 86_400.0, "weekOfMonth")
++                        component_at(to_f64(last) * 86_400.0, "weekOfMonth")
+                     }
+                     ("hour", _) => 24,
+                     _ => 60,
+@@ -701,16 +718,21 @@ pub(crate) fn call(
+             _ => Value::Void,
+         }),
+         ("TimeZone", recv) => Ok(match method {
+-            "identifier" => match recv {
+-                Some(Value::Native(n)) => n
+-                    .arg("identifier")
+-                    .or_else(|| n.arg("abbreviation"))
+-                    .cloned()
+-                    .unwrap_or_else(|| Value::str("GMT")),
+-                _ => Value::str("GMT"),
+-            },
+-            "abbreviation" => Value::str("GMT"),
+-            "secondsFromGMT" => Value::Int(0),
++            "identifier" => Value::str(
++                &recv
++                    .and_then(zone_name)
++                    .unwrap_or_else(swiftpeek_syntax::phone::zone),
++            ),
++            "abbreviation" | "secondsFromGMT" | "isDaylightSavingTime" => {
++                let own = recv.and_then(zone_name);
++                let t = date_arg(&first).or(get("for").as_ref().and_then(date_arg));
++                let t = t.unwrap_or(interp.now());
++                in_zone(own.as_deref(), || match method {
++                    "secondsFromGMT" => Value::Int(swiftpeek_syntax::phone::offset_at(t)),
++                    "abbreviation" => Value::str(&zone_abbreviation(t)),
++                    _ => Value::Bool(swiftpeek_syntax::phone::summer_time(t) > 0),
++                })
++            }
+             _ => Value::Bool(false),
+         }),
+         ("URL", Some(Value::Native(n))) => Ok(crate::url::call(n, method, &args)),
+@@ -868,22 +890,30 @@ fn component(v: &Value) -> Option<String> {
+ 
+ /// The start and the end of the year, month, week, hour… (a day by default) around `t`.
+ fn interval(t: f64, unit: &str) -> (f64, f64) {
++    let real = t;
++    let t = to_wall(t);
+     let day = (t / 86_400.0).floor() * 86_400.0;
+     let (start, unit) = match unit {
+         "second" => (t.floor(), unit),
+         "minute" => ((t / 60.0).floor() * 60.0, unit),
+         "hour" => ((t / 3600.0).floor() * 3600.0, unit),
+         "weekOfYear" | "weekOfMonth" => {
+-            let before = to_f64(component_of(t, "weekday") - 1);
++            let before = to_f64(component_at(t, "weekday") - 1);
+             (day - before * 86_400.0, unit)
+         }
+-        "month" => (day - to_f64(component_of(t, "day") - 1) * 86_400.0, unit),
++        "month" => (day - to_f64(component_at(t, "day") - 1) * 86_400.0, unit),
+         "year" => {
+-            let jan1 = days_from_civil(component_of(t, "year"), 1, 1);
++            let jan1 = days_from_civil(component_at(t, "year"), 1, 1);
+             (to_f64(jan1) * 86_400.0, unit)
+         }
+         _ => (day, "day"),
+     };
++    // An hour and less go on over a change of the clocks.
++    let start = if matches!(unit, "second" | "minute" | "hour") {
++        real - (t - start)
++    } else {
++        from_wall(start)
++    };
+     (start, add_component(start, unit, 1).unwrap_or(start))
+ }
+ 
+@@ -893,13 +923,21 @@ fn add_component(base: f64, comp: &str, n: i64) -> Option<f64> {
+         "nanosecond" => Some(1e-9),
+         "minute" => Some(60.0),
+         "hour" => Some(3600.0),
+-        "day" | "weekday" | "dayOfYear" => Some(86_400.0),
+-        "weekOfYear" | "weekOfMonth" => Some(604_800.0),
+         _ => None,
+     };
+     if let Some(unit) = secs {
+         return Some(base + to_f64(n) * unit);
+     }
++    // The same time of the day, also over a change of the clocks.
++    let base = to_wall(base);
++    let days = match comp {
++        "day" | "weekday" | "dayOfYear" => Some(86_400.0),
++        "weekOfYear" | "weekOfMonth" => Some(604_800.0),
++        _ => None,
++    };
++    if let Some(unit) = days {
++        return Some(from_wall(base + to_f64(n) * unit));
++    }
+     let months = match comp {
+         "month" => n,
+         "quarter" => n.checked_mul(3)?,
+@@ -914,7 +952,7 @@ fn add_component(base: f64, comp: &str, n: i64) -> Option<f64> {
+     let ny = total.div_euclid(12);
+     let nm = total.rem_euclid(12) + 1;
+     let nd = d.min(days_in_month(ny, nm));
+-    Some(to_f64(days_from_civil(ny, nm, nd)) * 86_400.0 + tod)
++    Some(from_wall(to_f64(days_from_civil(ny, nm, nd)) * 86_400.0 + tod))
+ }
+ 
+ pub(crate) fn difference(from: f64, to: f64, comp: &str) -> i64 {
+@@ -925,8 +963,12 @@ pub(crate) fn difference(from: f64, to: f64, comp: &str) -> i64 {
+         "second" => by(1.0),
+         "minute" => by(60.0),
+         "hour" => by(3600.0),
+-        "day" => by(86_400.0),
+-        "weekOfYear" => by(604_800.0),
++        "day" | "weekOfYear" => {
++            let days = (to_wall(to) - to_wall(from)) / 86_400.0;
++            #[allow(clippy::cast_possible_truncation)]
++            let whole = (days / if comp == "day" { 1.0 } else { 7.0 }).trunc() as i64;
++            whole
++        }
+         // Whole months: from June 30th to July 1st there is none.
+         "month" | "year" | "quarter" => {
+             let a = component_of(from, "year") * 12 + component_of(from, "month");
+@@ -949,8 +991,71 @@ pub(crate) fn difference(from: f64, to: f64, comp: &str) -> i64 {
+     }
+ }
+ 
+-/// A component of a date (UTC Gregorian calendar).
++/// The name of a `TimeZone` that is not the phone's own.
++fn zone_name(v: &Value) -> Option<String> {
++    let Value::Native(n) = v else { return None };
++    if &*n.ty != "TimeZone" {
++        return None;
++    }
++    if &*n.member == "gmt" {
++        return Some("GMT".to_owned());
++    }
++    // `TimeZone(secondsFromGMT: 0)`, the usual way to ask for UTC.
++    if let Some(Value::Int(0)) = n.arg("secondsFromGMT") {
++        return Some("GMT".to_owned());
++    }
++    match n.arg("identifier").or_else(|| n.arg("abbreviation")) {
++        Some(Value::Str(s)) => Some(s.to_string()),
++        _ => None,
++    }
++}
++
++/// The zone that a calendar or a formatter was given, for [`in_zone`].
++pub(crate) fn zone_of(v: Option<&Value>) -> Option<String> {
++    let Some(Value::Native(n)) = v else { return None };
++    if &*n.ty == "TimeZone" {
++        return v.and_then(zone_name);
++    }
++    n.arg("timeZone").and_then(zone_name)
++}
++
++/// `PST`, `GMT+9`: what the zone in use is called at `t`. The short names are those of North
++/// America, as on an iPhone with the language of the US.
++pub(crate) fn zone_abbreviation(t: f64) -> String {
++    let offset = swiftpeek_syntax::phone::offset_at(t);
++    let name = swiftpeek_syntax::phone::zone();
++    let summer = swiftpeek_syntax::phone::summer_time(t) > 0;
++    if name.starts_with("America/") || name.starts_with("US/") || name.starts_with("Canada/") {
++        let short = match (offset / 3600 - i64::from(summer), offset % 3600) {
++            (-8, 0) => "P",
++            (-7, 0) => "M",
++            (-6, 0) => "C",
++            (-5, 0) => "E",
++            (-4, 0) if name == "America/Halifax" => "A",
++            _ => "",
++        };
++        if !short.is_empty() {
++            return format!("{short}{}T", if summer { "D" } else { "S" });
++        }
++    }
++    if offset == 0 {
++        return "GMT".to_owned();
++    }
++    let (sign, n) = (if offset < 0 { '-' } else { '+' }, offset.abs() / 60);
++    if n % 60 == 0 {
++        format!("GMT{sign}{}", n / 60)
++    } else {
++        format!("GMT{sign}{}:{:02}", n / 60, n % 60)
++    }
++}
++
++/// A component of a date in the zone in use (Gregorian calendar).
+ pub(crate) fn component_of(t: f64, comp: &str) -> i64 {
++    component_at(to_wall(t), comp)
++}
++
++/// A component of what a clock on the wall shows.
++fn component_at(t: f64, comp: &str) -> i64 {
+     let days = (t / 86_400.0).floor();
+     #[allow(clippy::cast_possible_truncation)]
+     let secs = (t - days * 86_400.0) as i64;
+@@ -1053,7 +1158,7 @@ const WEEKDAYS: [&str; 7] = [
+     "Saturday",
+ ];
+ 
+-/// The fields of a date (UTC Gregorian calendar).
++/// The fields of a date (Gregorian calendar).
+ pub(crate) struct Parts {
+     pub(crate) year: i64,
+     pub(crate) month: i64,
+@@ -1116,7 +1221,7 @@ pub(crate) fn format_date(t: f64, date: Option<&str>, time: Option<&str>) -> Str
+     format_date_in(&crate::locale::EN_US, t, date, time)
+ }
+ 
+-/// `date.formatted(date:time:)` in `locale`, UTC.
++/// `date.formatted(date:time:)` in `locale`, in the zone in use.
+ pub(crate) fn format_date_in(
+     locale: &Locale,
+     t: f64,
+@@ -1138,7 +1243,7 @@ pub(crate) fn format_date_in(
+ 
+ /// `Date.description`: `2025-06-09 09:41:00 +0000`.
+ pub(crate) fn iso_date(t: f64) -> String {
+-    let p = parts(t);
++    let p = in_zone(Some("GMT"), || parts(t));
+     format!(
+         "{:04}-{:02}-{:02} {:02}:{:02}:{:02} +0000",
+         p.year, p.month, p.day, p.hour, p.minute, p.second
+@@ -1146,7 +1251,7 @@ pub(crate) fn iso_date(t: f64) -> String {
+ }
+ 
+ pub(crate) fn iso8601(t: f64) -> String {
+-    let p = parts(t);
++    let p = in_zone(Some("GMT"), || parts(t));
+     format!(
+         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
+         p.year, p.month, p.day, p.hour, p.minute, p.second
+@@ -1293,6 +1398,18 @@ impl Interp {
+     /// Formats `v` with a `FormatStyle` value (`.number.precision(.fractionLength(1))`,
+     /// `.currency(code: "EUR")`, `.percent`, `.dateTime.hour().minute()`).
+     pub(crate) fn format_with_style(&self, v: &Value, style: &Value) -> String {
++        // `.dateTime.timeZone(zone)`, `Date.FormatStyle(timeZone: zone)`: the last one set.
++        let mut own = None;
++        let mut at = Some(style);
++        while let (None, Some(Value::Native(n))) = (&own, at) {
++            let first = n.args.first().filter(|_| &*n.member == "timeZone");
++            own = zone_of(first.map(|(_, v)| v).or_else(|| n.arg("timeZone")));
++            at = n.recv.as_ref();
++        }
++        in_zone(own.as_deref(), || self.format_styled_here(v, style))
++    }
++
++    fn format_styled_here(&self, v: &Value, style: &Value) -> String {
+         let mut chain: Vec<(String, Vec<(String, Value)>)> = Vec::new();
+         let mut cur = Some(style.clone());
+         while let Some(Value::Native(n)) = cur {
 diff --git a/crates/interp/src/interp.rs b/crates/interp/src/interp.rs
-index d7f8af4..825b423 100644
+index d7f8af4..a1ec4b6 100644
 --- a/crates/interp/src/interp.rs
 +++ b/crates/interp/src/interp.rs
 @@ -178,6 +178,8 @@ pub struct Interp {
@@ -465,6 +1248,32 @@ index d7f8af4..825b423 100644
              published: BTreeMap::new(),
              received: Vec::new(),
              env_defaults: None,
+@@ -436,7 +439,24 @@ impl Interp {
+ 
+     /// The current date: the configured `now` plus the virtual time elapsed.
+     pub(crate) fn now(&self) -> f64 {
+-        self.config.now + self.clock
++        swiftpeek_syntax::phone::now().unwrap_or(self.config.now + self.clock)
++    }
++
++    /// What the status bar shows: the time of the phone, or 9:41 (on a
++    /// watch 10:09) where it stands still.
++    #[must_use]
++    pub fn status_time(&self) -> String {
++        let Some(now) = swiftpeek_syntax::phone::now() else {
++            let watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
++            return if watch { "10:09" } else { "9:41" }.to_owned();
++        };
++        let p = crate::foundation::parts(now);
++        let hour = match (self.config.locale.is_24_hour(), p.hour % 12) {
++            (true, _) => p.hour,
++            (false, 0) => 12,
++            (false, h) => h,
++        };
++        format!("{hour}:{:02}", p.minute)
+     }
+ 
+     /// Gives a new fuel budget (the runtime calls this before each body evaluation).
 diff --git a/crates/interp/src/observe.rs b/crates/interp/src/observe.rs
 index dd9733e..d82ffc2 100644
 --- a/crates/interp/src/observe.rs
@@ -491,6 +1300,81 @@ index dd9733e..d82ffc2 100644
      /// Lets `seconds` pass for the repeating timers: the closures to call, oldest timer first
      /// (a timer ticks once, however long the step is).
      pub fn step_ticks(&mut self, seconds: f64) -> Vec<Value> {
+diff --git a/crates/interp/src/prelude/formatting.swift b/crates/interp/src/prelude/formatting.swift
+index 31a05fb..0fa46a3 100644
+--- a/crates/interp/src/prelude/formatting.swift
++++ b/crates/interp/src/prelude/formatting.swift
+@@ -210,36 +210,39 @@ class DateFormatter: Formatter {
+     var amSymbol: String?
+     var pmSymbol: String?
+ 
++    private var _zone: TimeZone? { timeZone ?? calendar?.timeZone }
++
+     override init() { super.init() }
+ 
+     func string(from date: Date) -> String {
+         let id = _localeID(locale)
+         if let dateFormat, !dateFormat.isEmpty {
+-            var text = _formatDate(date, dateFormat, id)
++            var text = _formatDate(date, dateFormat, id, _zone)
+             if let amSymbol { text = text.replacingOccurrences(of: "AM", with: amSymbol) }
+             if let pmSymbol { text = text.replacingOccurrences(of: "PM", with: pmSymbol) }
+             return text
+         }
+         if doesRelativeDateFormatting {
+-            let calendar = Calendar.current
++            var calendar = Calendar.current
++            if let _zone { calendar.timeZone = _zone }
+             let day = calendar.isDateInToday(date) ? "Today"
+                 : calendar.isDateInYesterday(date) ? "Yesterday"
+                 : calendar.isDateInTomorrow(date) ? "Tomorrow" : ""
+             if !day.isEmpty && dateStyle != .none {
+                 if timeStyle == .none { return day }
+-                return day + " at " + _formatDateStyles(date, "none", "\(timeStyle)", id)
++                return day + " at " + _formatDateStyles(date, "none", "\(timeStyle)", id, _zone)
+             }
+         }
+-        return _formatDateStyles(date, "\(dateStyle)", "\(timeStyle)", id)
++        return _formatDateStyles(date, "\(dateStyle)", "\(timeStyle)", id, _zone)
+     }
+     override func string(for object: Any?) -> String? {
+         object == nil ? nil : string(from: object as! Date)
+     }
+     func date(from string: String) -> Date? {
+         let id = _localeID(locale)
+-        if let dateFormat, !dateFormat.isEmpty { return _parseDate(string, dateFormat, id) }
++        if let dateFormat, !dateFormat.isEmpty { return _parseDate(string, dateFormat, id, _zone) }
+         let pattern = dateStyle == .none ? "h:mm a" : "M/d/yy"
+-        return _parseDate(string, timeStyle == .none || dateStyle == .none ? pattern : pattern + ", h:mm a", id)
++        return _parseDate(string, timeStyle == .none || dateStyle == .none ? pattern : pattern + ", h:mm a", id, _zone)
+     }
+     func setLocalizedDateFormatFromTemplate(_ template: String) {
+         dateFormat = _dateTemplate(template, _localeID(locale))
+@@ -281,7 +284,7 @@ class ISO8601DateFormatter: Formatter {
+     override init() { super.init() }
+ 
+     func string(from date: Date) -> String {
+-        if !formatOptions.contains(.withTime) { return _formatDate(date, "yyyy-MM-dd", "en_US") }
++        if !formatOptions.contains(.withTime) { return _formatDate(date, "yyyy-MM-dd", "en_US", timeZone ?? TimeZone.gmt) }
+         return _isoDate(date, formatOptions.contains(.withFractionalSeconds))
+     }
+     func date(from string: String) -> Date? {
+@@ -462,10 +465,12 @@ class DateIntervalFormatter: Formatter {
+     override init() { super.init() }
+     func string(from start: Date, to end: Date) -> String {
+         let id = _localeID(locale)
+-        let sameDay = Calendar.current.isDate(start, inSameDayAs: end)
+-        let first = _formatDateStyles(start, "\(dateStyle)", "\(timeStyle)", id)
++        var here = calendar ?? Calendar.current
++        if let timeZone { here.timeZone = timeZone }
++        let sameDay = here.isDate(start, inSameDayAs: end)
++        let first = _formatDateStyles(start, "\(dateStyle)", "\(timeStyle)", id, timeZone ?? calendar?.timeZone)
+         if sameDay && timeStyle == .none { return first }
+-        return first + " – " + _formatDateStyles(end, sameDay ? "none" : "\(dateStyle)", "\(timeStyle)", id)
++        return first + " – " + _formatDateStyles(end, sameDay ? "none" : "\(dateStyle)", "\(timeStyle)", id, timeZone ?? calendar?.timeZone)
+     }
+ }
+ 
 diff --git a/crates/interp/src/prelude/location.swift b/crates/interp/src/prelude/location.swift
 index 2d19bcc..43f2a61 100644
 --- a/crates/interp/src/prelude/location.swift
@@ -521,6 +1405,46 @@ index 5f83ed2..e9cceee 100644
      enum Code { case fileNoSuchFile, fileReadNoSuchFile, fileReadUnknown, fileReadCorruptFile, fileWriteUnknown, userCancelled }
      var code: Code
      var _file: String = ""
+diff --git a/crates/interp/src/prelude/uikit.swift b/crates/interp/src/prelude/uikit.swift
+index a5308cb..a661869 100644
+--- a/crates/interp/src/prelude/uikit.swift
++++ b/crates/interp/src/prelude/uikit.swift
+@@ -89,6 +89,27 @@ enum UIContentSizeCategory: Int, Comparable {
+     static func < (lhs: UIContentSizeCategory, rhs: UIContentSizeCategory) -> Bool { lhs.rawValue < rhs.rawValue }
+ }
+ 
++enum UIAccessibilityContrast: Int { case unspecified = -1, normal, high }
++
++/// The settings of the phone, and what an app tells VoiceOver (AppPath).
++enum UIAccessibility {
++    static var isReduceMotionEnabled: Bool { _phoneSetting("motion") }
++    static var isReduceTransparencyEnabled: Bool { _phoneSetting("transparency") }
++    static var isDarkerSystemColorsEnabled: Bool { _phoneSetting("contrast") }
++    static let isVoiceOverRunning = false
++    static let isSwitchControlRunning = false
++    static let isBoldTextEnabled = false
++    static let isGrayscaleEnabled = false
++    static let isInvertColorsEnabled = false
++    static let isMonoAudioEnabled = false
++    static let isClosedCaptioningEnabled = false
++    static let isGuidedAccessEnabled = false
++    static let isVideoAutoplayEnabled = true
++    static let buttonShapesEnabled = false
++    static let shouldDifferentiateWithoutColor = false
++    static let prefersCrossFadeTransitions = false
++}
++
+ struct UITraitCollection {
+     var userInterfaceStyle: UIUserInterfaceStyle = UIUserInterfaceStyle.light
+     var userInterfaceIdiom: UIUserInterfaceIdiom = UIUserInterfaceIdiom.phone
+@@ -96,6 +117,7 @@ struct UITraitCollection {
+     var verticalSizeClass: UIUserInterfaceSizeClass = UIUserInterfaceSizeClass.regular
+     var preferredContentSizeCategory: UIContentSizeCategory = UIContentSizeCategory.large
+     var displayScale: CGFloat = 3
++    var accessibilityContrast: UIAccessibilityContrast { _phoneSetting("contrast") ? .high : .normal }
+     init() {}
+     init(userInterfaceStyle: UIUserInterfaceStyle) { self.userInterfaceStyle = userInterfaceStyle }
+     init(preferredContentSizeCategory: UIContentSizeCategory) {
 diff --git a/crates/interp/src/program.rs b/crates/interp/src/program.rs
 index 732ef0d..0a8b38b 100644
 --- a/crates/interp/src/program.rs
@@ -559,7 +1483,7 @@ index da9a76a..c1426cb 100644
                      }
                  }
 diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
-index 6b00603..469c41a 100644
+index 6b00603..8e86f7a 100644
 --- a/crates/runtime/src/bars.rs
 +++ b/crates/runtime/src/bars.rs
 @@ -256,7 +256,11 @@ impl Builder<'_> {
@@ -640,7 +1564,19 @@ index 6b00603..469c41a 100644
                  alignment: Alignment::new(HAlign::Center, VAlign::Top),
                  ..FlexFrame::default()
              }),
-@@ -1028,7 +1054,7 @@ impl Builder<'_> {
+@@ -929,8 +955,9 @@ impl Builder<'_> {
+             row
+         };
+         // In the drawer it is on glass too; elsewhere under a title it is a little lower.
+-        let drawer = !floats && b.glass.is_some() && search.on_top;
+-        let plain = !floats && b.glass.is_some() && !search.on_top;
++        let new = b.glass.is_some() && !b.search_recorded;
++        let drawer = !floats && new && search.on_top;
++        let plain = !floats && new && !search.on_top;
+         let row = if plain {
+             self.sized(row, None, Some(42.0))
+         } else {
+@@ -1028,7 +1055,7 @@ impl Builder<'_> {
              }),
              Draw::None,
          );
@@ -649,7 +1585,7 @@ index 6b00603..469c41a 100644
              // iOS 26 toolbars have no background: the items float on their glass.
              return row;
          }
-@@ -1403,7 +1429,9 @@ impl Builder<'_> {
+@@ -1403,7 +1430,9 @@ impl Builder<'_> {
              self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
          } else if env.page_tabs {
              let dots = self.page_dots(items.len(), index, env, p);
@@ -660,7 +1596,7 @@ index 6b00603..469c41a 100644
          } else if shown_bars.tab.hidden == Some(true) {
              self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
          } else {
-@@ -1431,6 +1459,24 @@ impl Builder<'_> {
+@@ -1431,6 +1460,24 @@ impl Builder<'_> {
              node.name = "TabView".to_owned();
          }
          self.prop(id, "selected", index.to_string());
@@ -685,7 +1621,7 @@ index 6b00603..469c41a 100644
          if env.embedded && !env.page_tabs && self.bar().glass.is_some() {
              let back = Fill::Color(env.color("systemBackground"));
              return self.behind(id, ShapeKind::Rect, back, "TabBackground");
-@@ -1742,6 +1788,10 @@ impl Builder<'_> {
+@@ -1742,6 +1789,10 @@ impl Builder<'_> {
              dots.push(self.sized(dot, Some(d), Some(d)));
          }
          let gap = if new { 9.7 } else { d };
@@ -798,34 +1734,46 @@ index 59b5050..1899b93 100644
                      .as_ref()
                      .and_then(native)
 diff --git a/crates/runtime/src/chrome.rs b/crates/runtime/src/chrome.rs
-index b366742..f8cc53f 100644
+index b366742..c5bbf27 100644
 --- a/crates/runtime/src/chrome.rs
 +++ b/crates/runtime/src/chrome.rs
-@@ -30,6 +30,9 @@ pub(crate) fn draw(
+@@ -24,11 +24,15 @@ pub(crate) struct Hidden {
+ pub(crate) fn draw(
+     device: &DeviceProfile,
+     hidden: Hidden,
++    (time, right_to_left): (&str, bool),
+     text: &mut TextSystem,
+     items: &mut Vec<Item>,
+ ) {
      if device.status_bar_height > 0.0 && !hidden.status {
-         status_bar(device, text, items);
-     }
-+    if swiftpeek_syntax::ifconfig::system() == "watchOS" && !hidden.status {
-+        watch_time(device, text, items);
+-        status_bar(device, text, items);
++        status_bar(device, time, text, items);
 +    }
++    if swiftpeek_syntax::ifconfig::system() == "watchOS" && !hidden.status {
++        watch_time(device, time, right_to_left, text, items);
+     }
      items.extend(cutout(device));
      if let HomeAffordance::HomeIndicator { frame, .. } = device.home
-         && !hidden.home
-@@ -86,6 +89,41 @@ const INDICATOR: Color = Color::rgba(0.3, 0.3, 0.3, 1.0);
+@@ -86,9 +90,49 @@ const INDICATOR: Color = Color::rgba(0.3, 0.3, 0.3, 1.0);
  /// Corner radius of the lower corners of a notch. **Estimated**.
  const NOTCH_RADIUS: f32 = 20.0;
  
 +/// The time of a watch, at the top right, as far from the side as the round corner asks.
 +/// **Estimated** (AppPath).
-+fn watch_time(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Item>) {
++fn watch_time(device: &DeviceProfile, time: &str, right_to_left: bool, text: &mut TextSystem, items: &mut Vec<Item>) {
 +    let spec = FontSpec {
 +        size: 16.0,
 +        weight: 500.0,
 +        line_height: None,
 +        ..FontSpec::default()
 +    };
-+    let l = text.layout("10:09", &spec, TextOptions::default());
-+    let ox = device.screen.width - device.display_corner_radius * 0.42 - l.width;
++    let l = text.layout(time, &spec, TextOptions::default());
++    let edge = device.display_corner_radius * 0.42;
++    let ox = if right_to_left {
++        edge
++    } else {
++        device.screen.width - edge - l.width
++    };
 +    let oy = 16.0 - l.height / 2.0;
 +    for run in &l.runs {
 +        items.push(Item::Glyphs {
@@ -852,7 +1800,56 @@ index b366742..f8cc53f 100644
 +
  /// The time, signal bars and battery, on both sides of the cutout. Each side is black or white
  /// after what is under it, whatever the appearance: `UIStatusBarStyle.default` since iOS 17.
- fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Item>) {
+-fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Item>) {
++fn status_bar(device: &DeviceProfile, time: &str, text: &mut TextSystem, items: &mut Vec<Item>) {
+     let fg = Color::BLACK;
+     let width = device.screen.width;
+     let bar = device.status_bar_height;
+@@ -114,7 +158,7 @@ fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Ite
+         line_spacing: 0.0,
+         ..FontSpec::default()
+     };
+-    let l = text.layout("9:41", &spec, TextOptions::default());
++    let l = text.layout(time, &spec, TextOptions::default());
+     let ox = left_x - l.width / 2.0;
+     let oy = center_y - l.height / 2.0;
+     let area = Rect::new(ox, oy, l.width, l.height);
+@@ -156,19 +200,24 @@ fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Ite
+         area,
+         light: Color::WHITE,
+     }));
+-    items.push(Item::Stroke {
+-        shape: Shape::RoundedRect {
+-            rect: Rect::new(bx, by, bw, bh),
+-            radius: 3.5 * k,
+-            continuous: true,
+-        },
+-        paint: Paint::Solid(fg.with_opacity(0.4)),
+-        width: 1.0,
+-    });
++    // The battery of iOS 27 is one solid shape, before it was full inside an outline (AppPath).
++    let solid = swiftpeek_syntax::ifconfig::at_least(27, 0);
++    if !solid {
++        items.push(Item::Stroke {
++            shape: Shape::RoundedRect {
++                rect: Rect::new(bx, by, bw, bh),
++                radius: 3.5 * k,
++                continuous: true,
++            },
++            paint: Paint::Solid(fg.with_opacity(0.4)),
++            width: 1.0,
++        });
++    }
++    let gap = if solid { 0.0 } else { 2.0 };
+     items.push(Item::Fill {
+         shape: Shape::RoundedRect {
+-            rect: Rect::new(bx + 2.0, by + 2.0, bw - 4.0, bh - 4.0),
+-            radius: 2.0 * k,
++            rect: Rect::new(bx + gap, by + gap, bw - 2.0 * gap, bh - 2.0 * gap),
++            radius: if solid { 3.5 } else { 2.0 } * k,
+             continuous: true,
+         },
+         paint: Paint::Solid(fg),
 diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
 index 189999a..3d527cf 100644
 --- a/crates/runtime/src/controls.rs
@@ -952,8 +1949,79 @@ index 669a2da..a1ca536 100644
              "refreshable" => {
                  let kids = self.build(base, env, path);
                  let Some(action) = closure("action") else {
+diff --git a/crates/runtime/src/glass.rs b/crates/runtime/src/glass.rs
+index f9ac84e..4940cd5 100644
+--- a/crates/runtime/src/glass.rs
++++ b/crates/runtime/src/glass.rs
+@@ -23,6 +23,34 @@ pub(crate) enum GlassKind {
+     Identity,
+ }
+ 
++/// Glass under Reduce Transparency (AppPath): the colour of a bar, and nothing shows through.
++pub(crate) fn solid_glass(env: &Env) -> Fill {
++    Fill::Color(match env.scheme {
++        Scheme::Light => Color::WHITE,
++        Scheme::Dark => env.color("secondarySystemBackground"),
++    })
++}
++
++/// How much glass covers under Increase Contrast, in percent, and how strong its border is.
++/// Apple says that it is then mostly black or white with a contrasting border (WWDC25, session
++/// 219), and gives no numbers: **estimates** (AppPath).
++const CONTRAST_GLASS: (u32, f32) = (85, 0.5);
++
++/// How much a person's choices make glass cover, in percent: 0 is the usual glass (AppPath).
++pub(crate) fn glass_cover() -> u32 {
++    let chosen = swiftpeek_syntax::phone::chosen();
++    if chosen.increase_contrast { chosen.tint.max(CONTRAST_GLASS.0) } else { chosen.tint }
++}
++
++/// The cover of glass that a person has made tinted: `percent` of white, or of black in the
++/// dark, over what is behind it. Apple says only that it is less transparent (AppPath).
++pub(crate) fn tinted_glass(base: Color, percent: u32, dark: bool) -> Color {
++    #[allow(clippy::cast_precision_loss)]
++    let a = (percent as f32 / 100.0).max(base.a);
++    let shade = if dark { 0.11 } else { 1.0 };
++    Color::rgba(shade, shade, shade, a)
++}
++
+ impl Builder<'_> {
+     /// A glass shape that fills its frame: `kind`, optionally tinted (a prominent glass
+     /// button, `Glass.tint(_:)`).
+@@ -50,8 +78,12 @@ impl Builder<'_> {
+                 Fill::Color(Color::rgba(t.r * k, t.g * k, t.b * k, t.a))
+             }
+             _ if kind == GlassKind::Identity => Fill::Color(base),
++            _ if swiftpeek_syntax::phone::chosen().reduce_transparency => solid_glass(env),
+             _ => Fill::Material {
+-                tint: base,
++                tint: match glass_cover() {
++                    0 => base,
++                    percent => tinted_glass(base, percent, dark),
++                },
+                 opacity: 1.0,
+                 blur: match kind {
+                     GlassKind::Clear => g.clear_blur,
+@@ -60,10 +92,15 @@ impl Builder<'_> {
+                 },
+             },
+         };
+-        let rim = if dark { g.rim_dark } else { g.rim_light };
++        let contrast = swiftpeek_syntax::phone::chosen().increase_contrast;
++        let rim = match dark {
++            _ if contrast => env.color("label").with_opacity(CONTRAST_GLASS.1),
++            true => g.rim_dark,
++            false => g.rim_light,
++        };
+         let stroke = (kind != GlassKind::Identity && g.rim_width > 0.0).then_some((
+             Fill::Color(rim),
+-            g.rim_width,
++            if contrast { 1.0 } else { g.rim_width },
+             true,
+         ));
+         let mut n = ViewNode::new(
 diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
-index 0bf2a20..6643bcf 100644
+index 0bf2a20..a2ac668 100644
 --- a/crates/runtime/src/lib.rs
 +++ b/crates/runtime/src/lib.rs
 @@ -48,6 +48,7 @@ mod styles;
@@ -964,7 +2032,16 @@ index 0bf2a20..6643bcf 100644
  mod views;
  pub mod visible;
  mod widget;
-@@ -383,6 +384,9 @@ pub struct Session {
+@@ -75,6 +76,8 @@ use std::sync::Arc;
+ use swiftpeek_devices::DeviceProfile;
+ use swiftpeek_index::{Diagnostic, PreviewSource, ProjectIndex};
+ pub use swiftpeek_interp::locale::{self, Locale};
++/// What a person chose on the phone (AppPath).
++pub use swiftpeek_syntax::phone;
+ use swiftpeek_interp::value::List;
+ use swiftpeek_interp::{Config, HostRequest, Interp, Program, Value};
+ use swiftpeek_layout::{Kind, Point, Rect, Screen, Size};
+@@ -383,6 +386,9 @@ pub struct Session {
      gestures: gesture::Gestures,
      /// `refreshable` actions of the last render by the identity of the node they wrap.
      refreshables: BTreeMap<String, (Value, Scope)>,
@@ -974,7 +2051,7 @@ index 0bf2a20..6643bcf 100644
      /// `preferredColorScheme` of the last render.
      preferred: Option<Scheme>,
      /// The system chrome the program hides.
-@@ -517,6 +521,8 @@ impl Session {
+@@ -517,6 +523,8 @@ impl Session {
              actions: BTreeMap::new(),
              gestures: BTreeMap::new(),
              refreshables: BTreeMap::new(),
@@ -983,7 +2060,7 @@ index 0bf2a20..6643bcf 100644
              preferred: None,
              hidden_chrome: chrome::Hidden::default(),
              touch: None,
-@@ -635,6 +641,7 @@ impl Session {
+@@ -635,6 +643,7 @@ impl Session {
          self.actions.clear();
          self.gestures.clear();
          self.refreshables.clear();
@@ -991,7 +2068,7 @@ index 0bf2a20..6643bcf 100644
          self.touch = None;
          self.drags = drag::Drags::default();
          self.dragging = None;
-@@ -789,6 +796,7 @@ impl Session {
+@@ -789,6 +798,7 @@ impl Session {
          if transition.is_none() {
              self.ui.transition = None;
          }
@@ -999,7 +2076,7 @@ index 0bf2a20..6643bcf 100644
          if let Some(root) = self.interp.refresh_preview() {
              self.root = root;
          }
-@@ -802,6 +810,8 @@ impl Session {
+@@ -802,6 +812,8 @@ impl Session {
          builder.transition = transition;
          builder.nav_bar_top = self.options.device.navigation_bar_top;
          builder.compact_height = self.options.device.is_landscape();
@@ -1008,7 +2085,7 @@ index 0bf2a20..6643bcf 100644
          builder.theme = theme::for_ios(self.options.ios_major());
          let mut env = build::Env::new(scheme);
          env.dynamic_type = self.options.dynamic_type;
-@@ -900,6 +910,7 @@ impl Session {
+@@ -900,6 +912,7 @@ impl Session {
          self.actions = std::mem::take(&mut builder.actions);
          self.gestures = std::mem::take(&mut builder.gestures);
          self.refreshables = std::mem::take(&mut builder.refreshables);
@@ -1016,7 +2093,19 @@ index 0bf2a20..6643bcf 100644
          self.drags = std::mem::take(&mut builder.drags);
          self.fields = std::mem::take(&mut builder.fields);
          self.presented = builder
-@@ -1332,11 +1343,36 @@ impl Session {
+@@ -1091,9 +1104,11 @@ impl Session {
+         }
+         let content_len = items.len();
+         if self.options.chrome {
++            let time = self.interp.status_time();
+             chrome::draw(
+                 self.options.device,
+                 self.hidden_chrome,
++                (&time, self.options.right_to_left),
+                 &mut self.text,
+                 &mut items,
+             );
+@@ -1332,11 +1347,36 @@ impl Session {
              .and_then(|i| tree.get(i).map(|n| n.id.clone()))
      }
  
@@ -1054,7 +2143,7 @@ index 0bf2a20..6643bcf 100644
              self.ui.momentum.remove(&id);
              return self.scroll(&id, from.x - to.x, from.y - to.y);
          }
-@@ -1388,6 +1424,53 @@ impl Session {
+@@ -1388,6 +1428,53 @@ impl Session {
          }
      }
  
@@ -1108,7 +2197,7 @@ index 0bf2a20..6643bcf 100644
      /// Moves the virtual clock forward by `ms` milliseconds: deferred work that falls due
      /// runs, flung scroll views decelerate, transitions progress.
      pub fn advance(&mut self, ms: f64) {
-@@ -1657,8 +1740,11 @@ impl Session {
+@@ -1657,8 +1744,11 @@ impl Session {
          let Some(reg) = self.actions.get(id).cloned() else {
              return false;
          };
@@ -1122,7 +2211,7 @@ index 0bf2a20..6643bcf 100644
              Action::Run { closure, close } => {
                  if let Some(c) = &close {
                      self.close_presentation(c);
-@@ -2063,3 +2149,24 @@ pub fn render_preview(
+@@ -2063,3 +2153,24 @@ pub fn render_preview(
  ) -> Option<Rendered> {
      Session::open(index, key, n, options, assets).map(|mut s| s.render())
  }
@@ -1192,11 +2281,157 @@ index 8d6662f..2c182bc 100644
              rows
          } else {
              let radius = if style == ListStyle::Grouped {
+diff --git a/crates/runtime/src/present.rs b/crates/runtime/src/present.rs
+index 8d03e06..a88991f 100644
+--- a/crates/runtime/src/present.rs
++++ b/crates/runtime/src/present.rs
+@@ -504,10 +504,17 @@ impl Builder<'_> {
+             None if floats => {
+                 self.clear_backgrounds(filled, &env);
+                 let g = self.theme.glass;
++                let dark = env.scheme == crate::style::Scheme::Dark;
++                let base = if dark { g.fill_dark } else { g.fill_light };
++                let cover = crate::glass::glass_cover();
++                if swiftpeek_syntax::phone::chosen().reduce_transparency {
++                    crate::glass::solid_glass(&env)
++                } else {
+                 Fill::Material {
+-                    tint: match env.scheme {
+-                        crate::style::Scheme::Dark => g.fill_dark,
+-                        crate::style::Scheme::Light => g.fill_light,
++                    tint: if cover == 0 {
++                        base
++                    } else {
++                        crate::glass::tinted_glass(base, cover, dark)
+                     },
+                     opacity: 1.0,
+                     blur: match env.scheme {
+@@ -515,6 +522,7 @@ impl Builder<'_> {
+                         crate::style::Scheme::Light => g.blur,
+                     },
+                 }
++                }
+             }
+             None => Fill::Color(env.color("systemBackground")),
+         };
+diff --git a/crates/runtime/src/style.rs b/crates/runtime/src/style.rs
+index 97158a2..d2d6a95 100644
+--- a/crates/runtime/src/style.rs
++++ b/crates/runtime/src/style.rs
+@@ -93,9 +93,70 @@ fn rgba(r: u8, g: u8, b: u8, a: f32) -> Color {
+     Color::rgb8(r, g, b, a)
+ }
+ 
++/// A color under Increase Contrast, where that is another one (AppPath). The vivid colors and
++/// grays of iOS 26 and 27 are in Apple's Human Interface Guidelines (Color, June 2025). Apple
++/// gives no numbers for the rest: labels, fills, separators, backgrounds and the vivid colors
++/// before iOS 26 are as Flutter has them (`cupertino/colors.dart`), which has no such teal.
++fn contrast_color(name: &str, scheme: Scheme, ios: u8) -> Option<Color> {
++    if !swiftpeek_syntax::phone::chosen().increase_contrast {
++        return None;
++    }
++    let dark = scheme == Scheme::Dark;
++    let pick = |l: u32, d: u32| Some(hex(if dark { d } else { l }, 1.0));
++    let new = |l: u32, d: u32, old_l: u32, old_d: u32| {
++        if ios >= 26 { pick(l, d) } else { pick(old_l, old_d) }
++    };
++    // An RGB value with its alpha of 255 in a light and a dark look.
++    let clear = |l: u32, la: f32, d: u32, da: f32| {
++        Some(if dark { hex(d, da / 255.0) } else { hex(l, la / 255.0) })
++    };
++    match name {
++        "red" | "systemRed" => new(0xE9152D, 0xFF6165, 0xD70015, 0xFF6961),
++        "orange" | "systemOrange" => new(0xC55300, 0xFFA056, 0xC93400, 0xFFB340),
++        "yellow" | "systemYellow" => new(0xA16A00, 0xFEDF43, 0xA05A00, 0xFFD426),
++        "green" | "systemGreen" => new(0x008932, 0x4AD968, 0x248A3D, 0x30DB5B),
++        "mint" | "systemMint" => new(0x008575, 0x54DFCB, 0x0C817B, 0x66D4CF),
++        "teal" | "systemTeal" => pick(0x008198, 0x3BDDEC),
++        "cyan" | "systemCyan" => new(0x007EAE, 0x6DD9FF, 0x0071A4, 0x70D7FF),
++        "blue" | "systemBlue" | "accentColor" | "tint" | "tintColor" => {
++            new(0x1E6EF4, 0x5CB8FF, 0x0040DD, 0x409CFF)
++        }
++        // Flutter has the usual blue for a link.
++        "link" => new(0x1E6EF4, 0x5CB8FF, 0x007AFF, 0x0984FF),
++        "indigo" | "systemIndigo" => new(0x564ADE, 0xA7AAFF, 0x3634A3, 0x7D7AFF),
++        "purple" | "systemPurple" => new(0xB02FC2, 0xEA8DFF, 0x8944AB, 0xDA8FFF),
++        "pink" | "systemPink" => new(0xE7124D, 0xFF8AC4, 0xD30F45, 0xFF6482),
++        "brown" | "systemBrown" => new(0x956D51, 0xDBA679, 0x7F6545, 0xB59469),
++        "gray" | "grey" | "systemGray" => pick(0x6C6C70, 0xAEAEB2),
++        "systemGray2" => pick(0x8E8E93, 0x7C7C80),
++        "systemGray3" => pick(0xAEAEB2, 0x545456),
++        "systemGray4" => pick(0xBCBCC0, 0x444446),
++        "systemGray5" => pick(0xD8D8DC, 0x363638),
++        "systemGray6" | "secondarySystemBackground" => pick(0xEBEBF0, 0x242426),
++        "secondary" | "secondaryLabel" => clear(0x3C3C43, 173.0, 0xEBEBF5, 173.0),
++        "tertiary" | "tertiaryLabel" | "placeholderText" => {
++            clear(0x3C3C43, 96.0, 0xEBEBF5, 96.0)
++        }
++        "quaternary" | "quaternaryLabel" => clear(0x3C3C43, 66.0, 0xEBEBF5, 61.0),
++        "systemFill" | "fill" => clear(0x787880, 71.0, 0x787880, 112.0),
++        "secondarySystemFill" => clear(0x787880, 61.0, 0x787880, 102.0),
++        "tertiarySystemFill" => clear(0x767680, 51.0, 0x767680, 81.0),
++        "quaternarySystemFill" => clear(0x747480, 40.0, 0x767680, 66.0),
++        "separator" => clear(0x3C3C43, 94.0, 0x545458, 173.0),
++        "tertiarySystemBackground" => pick(0xFFFFFF, 0x363638),
++        "systemGroupedBackground" => pick(0xEBEBF0, 0x000000),
++        "secondarySystemGroupedBackground" => pick(0xFFFFFF, 0x242426),
++        "tertiarySystemGroupedBackground" => pick(0xEBEBF0, 0x363638),
++        _ => None,
++    }
++}
++
+ /// A system color by SwiftUI / UIKit name, in `scheme` (iOS 17 values).
+ #[must_use]
+ pub fn system_color(name: &str, scheme: Scheme) -> Option<Color> {
++    if let Some(c) = contrast_color(name, scheme, 18) {
++        return Some(c);
++    }
+     let dark = scheme == Scheme::Dark;
+     let pick = |l: Color, d: Color| if dark { d } else { l };
+     Some(match name {
+@@ -156,6 +217,9 @@ pub fn system_color(name: &str, scheme: Scheme) -> Option<Color> {
+ /// 13c); the gray, label, background, separator and fill colors are unchanged.
+ #[must_use]
+ pub fn system_color_for(name: &str, scheme: Scheme, ios: u8) -> Option<Color> {
++    if let Some(c) = contrast_color(name, scheme, ios) {
++        return Some(c);
++    }
+     if ios >= 26 {
+         let dark = scheme == Scheme::Dark;
+         let pick = |l: u32, d: u32| hex(if dark { d } else { l }, 1.0);
+@@ -455,6 +519,10 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+                 (Scheme::Dark, "bar") => (0.633, 0.133, 1.5),
+                 (Scheme::Dark, _) => (0.924, 0.128, 1.5),
+             };
++            if swiftpeek_syntax::phone::chosen().reduce_transparency {
++                // AppPath: the same shade, with nothing behind it.
++                return Some(Fill::Color(Color::rgba(white, white, white, 1.0)));
++            }
+             Some(Fill::Material {
+                 tint: Color::rgba(white, white, white, a),
+                 opacity: 1.0,
 diff --git a/crates/runtime/src/theme.rs b/crates/runtime/src/theme.rs
-index f2ea531..a06be89 100644
+index f2ea531..213a182 100644
 --- a/crates/runtime/src/theme.rs
 +++ b/crates/runtime/src/theme.rs
-@@ -557,6 +557,60 @@ pub(crate) const IOS18: Theme = Theme {
+@@ -169,6 +169,8 @@ pub(crate) struct ControlMetrics {
+ /// Metrics of the navigation bar and tab bar.
+ #[derive(Debug, Clone, Copy)]
+ pub(crate) struct BarMetrics {
++    /// The search field under a title as SwiftPeek recorded it in iOS 26.2 (AppPath).
++    pub(crate) search_recorded: bool,
+     /// Height of the navigation bar below the status bar.
+     pub(crate) nav_bar_height: f32,
+     /// Horizontal padding of the large title (leading, trailing).
+@@ -505,6 +507,7 @@ pub(crate) const IOS18: Theme = Theme {
+         list_slider_height: 31.0,
+     },
+     bar: BarMetrics {
++        search_recorded: false,
+         nav_bar_height: 44.0,
+         large_title_margin: 16.0,
+         // Recorded (`navigationBarLarge`, iOS 18.6 and 26.2): a 52 pt view whose 40.67 pt label
+@@ -557,6 +560,60 @@ pub(crate) const IOS18: Theme = Theme {
  /// `iphone-17-pro-max.json`, `iphone-air.json`). Values marked "screenshot" are still pixel
  /// measurements of Stage 13c (±0.33 pt): paint that no frame records. What is not listed is
  /// unchanged.
@@ -1257,16 +2492,53 @@ index f2ea531..a06be89 100644
  pub(crate) const IOS26: Theme = Theme {
      // Rows of 52 pt (text 15.83 pt from the edges, a `Color` 22 pt high, a `Label` as high as
      // its title) in cards of radius 26 (screenshot); the layout margin is 16 pt up to the
-@@ -668,5 +722,10 @@ pub(crate) const IOS26: Theme = Theme {
+@@ -666,7 +723,46 @@ pub(crate) const IOS26: Theme = Theme {
+     glass: GLASS,
+ };
  
++/// iOS 26 itself: what SwiftPeek recorded in the iOS 26.2 Simulator (`fixtures/conformance`),
++/// where iOS 27.2 is another (AppPath). The test `ios26.rs` of the conformance crate compares
++/// it with the recorded frames.
++pub(crate) const IOS26_2: Theme = Theme {
++    list: ListMetrics {
++        // What is in a card stands as far in as the card itself.
++        card_inset: None,
++        ..IOS26.list
++    },
++    control: ControlMetrics {
++        switch_off: "secondarySystemFill",
++        ..IOS26.control
++    },
++    bar: BarMetrics {
++        search_recorded: true,
++        ..IOS26.bar
++    },
++    glass: GlassMetrics {
++        // iOS 27 gave the glass its darker edge.
++        rim_light: Color::rgba(0.0, 0.0, 0.0, 0.04),
++        rim_dark: Color::rgba(1.0, 1.0, 1.0, 0.1),
++        rim_width: 1.0,
++        shadow: Color::rgba(0.0, 0.0, 0.0, 0.08),
++        ..GLASS
++    },
++    ..IOS26
++};
++
  /// The theme of an iOS major: Liquid Glass from iOS 26, the iOS 17 / 18 look before.
  pub(crate) fn for_ios(major: u8) -> &'static Theme {
+-    if major >= 26 { &IOS26 } else { &IOS18 }
 +    match swiftpeek_syntax::ifconfig::system() {
 +        "tvOS" => return &TV,
 +        "watchOS" => return &WATCH,
 +        _ => {}
 +    }
-     if major >= 26 { &IOS26 } else { &IOS18 }
++    if major < 26 {
++        &IOS18
++    } else if swiftpeek_syntax::ifconfig::older_than(27, 0) {
++        &IOS26_2
++    } else {
++        &IOS26
++    }
  }
 diff --git a/crates/runtime/src/turning.rs b/crates/runtime/src/turning.rs
 new file mode 100644
@@ -1438,10 +2710,10 @@ index bb56705..d047a6b 100644
              p,
              "NavigationLink",
 diff --git a/crates/syntax/src/ifconfig.rs b/crates/syntax/src/ifconfig.rs
-index d021361..2e0c384 100644
+index d021361..14ca351 100644
 --- a/crates/syntax/src/ifconfig.rs
 +++ b/crates/syntax/src/ifconfig.rs
-@@ -4,8 +4,116 @@
+@@ -4,8 +4,129 @@
  //! Apple modules, `swift(>=X)` / `compiler(>=X)` up to 6.2, `true`. Anything else is false;
  //! a condition that cannot be parsed is false.
  
@@ -1490,6 +2762,19 @@ index d021361..2e0c384 100644
 +    };
 +    VERSION.store(major * 1000 + minor, Ordering::Relaxed);
 +    true
++}
++
++/// Whether a version was chosen that is older than this one (AppPath).
++#[must_use]
++pub fn older_than(major: u32, minor: u32) -> bool {
++    let now = VERSION.load(Ordering::Relaxed);
++    now != 0 && now < major * 1000 + minor
++}
++
++/// Whether a version was chosen that is this one or a newer one (AppPath).
++#[must_use]
++pub fn at_least(major: u32, minor: u32) -> bool {
++    VERSION.load(Ordering::Relaxed) >= major * 1000 + minor
 +}
 +
 +/// Whether the chosen system meets `#available` with these platforms, such as `iOS 26`.
@@ -1558,7 +2843,7 @@ index d021361..2e0c384 100644
  /// The Swift language version SwiftPeek pretends to be.
  const SWIFT_VERSION: [u32; 3] = [6, 2, 0];
  
-@@ -201,16 +309,18 @@ impl Parser {
+@@ -201,16 +322,18 @@ impl Parser {
  fn platform(name: &str, args: &[String], ge: Option<bool>) -> bool {
      let first = args.first().map_or("", String::as_str);
      match name {
@@ -1584,10 +2869,18 @@ index d021361..2e0c384 100644
          "swift" | "compiler" => {
              let wanted = parse_version(first);
 diff --git a/crates/syntax/src/lib.rs b/crates/syntax/src/lib.rs
-index 0331d6f..f76eb84 100644
+index 0331d6f..6e028d8 100644
 --- a/crates/syntax/src/lib.rs
 +++ b/crates/syntax/src/lib.rs
-@@ -244,7 +244,14 @@ pub fn parse_file(source: &str) -> ParsedFile {
+@@ -23,6 +23,7 @@ mod document;
+ pub mod ifconfig;
+ mod lower;
+ pub mod modules;
++pub mod phone;
+ mod postfix_if;
+ mod print;
+ mod regex_literal;
+@@ -244,7 +245,14 @@ pub fn parse_file(source: &str) -> ParsedFile {
      let text = resolved.as_deref().unwrap_or(source);
      let masked = regex_literal::resolve(text);
      let text = masked.as_deref().unwrap_or(text);
@@ -1603,6 +2896,233 @@ index 0331d6f..f76eb84 100644
      ParsedFile::from_tree(Arc::from(source), text, tree.as_ref())
  }
  
+diff --git a/crates/syntax/src/phone.rs b/crates/syntax/src/phone.rs
+new file mode 100644
+index 0000000..9ba9f49
+--- /dev/null
++++ b/crates/syntax/src/phone.rs
+@@ -0,0 +1,221 @@
++//! The settings of the phone that SwiftPeek has no place for (AppPath): accessibility, the
++//! time zone and the clock. By default nothing is chosen, and everything is as before.
++
++use std::collections::BTreeMap;
++use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
++use std::sync::{Mutex, MutexGuard, PoisonError};
++
++static MOTION: AtomicBool = AtomicBool::new(false);
++static TRANSPARENCY: AtomicBool = AtomicBool::new(false);
++static CONTRAST: AtomicBool = AtomicBool::new(false);
++static CLOCK: AtomicBool = AtomicBool::new(false);
++/// The bits of the time at which the phone's clock stands still, or 0.
++static STILL: AtomicU64 = AtomicU64::new(0);
++/// How much tinted glass covers, in percent. 0: the glass is clear.
++static TINT: AtomicU32 = AtomicU32::new(0);
++/// Counts the changes, so that a session knows that its screen is an old one.
++static CHANGES: AtomicU64 = AtomicU64::new(0);
++
++/// What a person has chosen.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++pub struct Chosen {
++    /// Reduce Motion.
++    pub reduce_motion: bool,
++    /// Reduce Transparency.
++    pub reduce_transparency: bool,
++    /// Increase Contrast.
++    pub increase_contrast: bool,
++    /// How much tinted glass covers, in percent; 0 for clear glass.
++    pub tint: u32,
++}
++
++/// Chooses them. A screen that is open shows them when it is next evaluated.
++pub fn choose(to: Chosen) {
++    if to == chosen() {
++        return;
++    }
++    MOTION.store(to.reduce_motion, Ordering::Relaxed);
++    TRANSPARENCY.store(to.reduce_transparency, Ordering::Relaxed);
++    CONTRAST.store(to.increase_contrast, Ordering::Relaxed);
++    TINT.store(to.tint.min(100), Ordering::Relaxed);
++    changed();
++}
++
++/// What is chosen now.
++#[must_use]
++pub fn chosen() -> Chosen {
++    Chosen {
++        reduce_motion: MOTION.load(Ordering::Relaxed),
++        reduce_transparency: TRANSPARENCY.load(Ordering::Relaxed),
++        increase_contrast: CONTRAST.load(Ordering::Relaxed),
++        tint: TINT.load(Ordering::Relaxed),
++    }
++}
++
++fn changed() {
++    CHANGES.fetch_add(1, Ordering::Relaxed);
++}
++
++/// How often something here was changed.
++#[must_use]
++pub fn changes() -> u64 {
++    CHANGES.load(Ordering::Relaxed)
++}
++
++/// Whether `Date()` is the time of the computer. Else it stands still, as before. To say it
++/// again makes an open screen look at the time again.
++pub fn use_clock(on: bool) {
++    if CLOCK.swap(on, Ordering::Relaxed) != on || on {
++        changed();
++    }
++}
++
++/// Without that clock, the time stands still here (seconds since 1970).
++pub fn stand_still_at(seconds: f64) {
++    if STILL.swap(seconds.to_bits(), Ordering::Relaxed) != seconds.to_bits() {
++        changed();
++    }
++}
++
++/// The time in seconds since 1970, if the page said which one the phone has.
++#[must_use]
++pub fn now() -> Option<f64> {
++    if !CLOCK.load(Ordering::Relaxed) {
++        let still = STILL.load(Ordering::Relaxed);
++        return (still != 0).then(|| f64::from_bits(still));
++    }
++    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
++    since.ok().map(|d| d.as_secs_f64())
++}
++
++/// A zone: from each time on (seconds since 1970), how far it is ahead of UTC in seconds.
++/// The first also holds for all before it.
++type Zone = Vec<(f64, i64)>;
++
++#[derive(Default)]
++struct Zones {
++    known: BTreeMap<String, Zone>,
++    current: Option<String>,
++    /// The zones of the calendars and formats that are at work now, the innermost last.
++    inside: Vec<Option<String>>,
++}
++
++static ZONES: Mutex<Option<Zones>> = Mutex::new(None);
++
++fn zones() -> MutexGuard<'static, Option<Zones>> {
++    ZONES.lock().unwrap_or_else(PoisonError::into_inner)
++}
++
++/// Brings a zone, by its name such as `America/Vancouver`, with its changes in order.
++pub fn add_zone(name: &str, changes: Vec<(f64, i64)>) {
++    if !changes.is_empty() {
++        zones()
++            .get_or_insert_default()
++            .known
++            .insert(name.to_owned(), changes);
++        changed();
++    }
++}
++
++/// Chooses the zone of the phone, one that was brought before; `GMT` needs none. `false` for
++/// one that is not known.
++pub fn set_zone(name: &str) -> bool {
++    let mut all = zones();
++    let all = all.get_or_insert_default();
++    let known = name == "GMT" || all.known.contains_key(name);
++    if known && all.current.as_deref() != Some(name) {
++        all.current = Some(name.to_owned());
++        changed();
++    }
++    known
++}
++
++/// The name of the zone that is in use: that of the work at hand, or the phone's.
++#[must_use]
++pub fn zone() -> String {
++    let all = zones();
++    let inside = all
++        .as_ref()
++        .and_then(|z| z.inside.last().cloned().flatten());
++    inside
++        .or_else(|| all.as_ref().and_then(|z| z.current.clone()))
++        .unwrap_or_else(|| "GMT".to_owned())
++}
++
++/// Does `work` with the zone `name`, as a calendar with a `timeZone` of its own does. An
++/// unknown zone is as the phone's.
++pub fn in_zone<R>(name: Option<&str>, work: impl FnOnce() -> R) -> R {
++    struct Leave;
++    impl Drop for Leave {
++        fn drop(&mut self) {
++            if let Some(z) = zones().as_mut() {
++                z.inside.pop();
++            }
++        }
++    }
++    let Some(name) = name else { return work() };
++    {
++        let mut all = zones();
++        let all = all.get_or_insert_default();
++        let name = match name {
++            "UTC" | "GMT" | "Z" | "Etc/UTC" => "GMT",
++            other => other,
++        };
++        let known = name == "GMT" || all.known.contains_key(name);
++        let outer = all.inside.last().cloned().flatten();
++        all.inside
++            .push(if known { Some(name.to_owned()) } else { outer });
++    }
++    let _leave = Leave;
++    work()
++}
++
++/// How far the zone in use is ahead of UTC at the time `t`, in seconds.
++#[must_use]
++pub fn offset_at(t: f64) -> i64 {
++    let all = zones();
++    let Some(all) = all.as_ref() else { return 0 };
++    let inside = all.inside.last().and_then(Option::as_ref);
++    let Some(zone) = inside
++        .or(all.current.as_ref())
++        .and_then(|n| all.known.get(n))
++    else {
++        return 0;
++    };
++    let next = zone.partition_point(|(from, _)| *from <= t);
++    zone.get(next.saturating_sub(1))
++        .map_or(0, |(_, offset)| *offset)
++}
++
++/// Whether the clocks are ahead for the summer at `t`, and by how much.
++#[must_use]
++pub fn summer_time(t: f64) -> i64 {
++    let winter = offset_at(t)
++        .min(offset_at(t - 15_778_800.0))
++        .min(offset_at(t + 15_778_800.0));
++    offset_at(t) - winter
++}
++
++#[allow(clippy::cast_precision_loss)]
++fn seconds(n: i64) -> f64 {
++    n as f64
++}
++
++/// What a clock on the wall shows at the time `t`, as if it were UTC.
++#[must_use]
++pub fn to_wall(t: f64) -> f64 {
++    t + seconds(offset_at(t))
++}
++
++/// The time at which a clock on the wall shows `wall`. Of two it is the first, and an hour
++/// that is left out in spring is the one after it.
++#[must_use]
++pub fn from_wall(wall: f64) -> f64 {
++    let (before, after) = (
++        wall - seconds(offset_at(wall - 86_400.0)),
++        wall - seconds(offset_at(wall + 86_400.0)),
++    );
++    let (first, last) = (before.min(after), before.max(after));
++    let right = |t: f64| (to_wall(t) - wall).abs() < 0.5;
++    if right(first) { first } else { last }
++}
 diff --git a/crates/syntax/tests/systems.rs b/crates/syntax/tests/systems.rs
 new file mode 100644
 index 0000000..0389d44
@@ -1634,10 +3154,10 @@ index 0000000..0389d44
 +    assert_eq!(system(), "watchOS");
 +}
 diff --git a/crates/text/src/dynamic_type.rs b/crates/text/src/dynamic_type.rs
-index 198d855..8adbfc5 100644
+index 198d855..9ef8452 100644
 --- a/crates/text/src/dynamic_type.rs
 +++ b/crates/text/src/dynamic_type.rs
-@@ -6,8 +6,75 @@
+@@ -6,8 +6,79 @@
  //! the tracking table for SF Pro. The default category, `large`, keeps the HIG tracking of
  //! each style; the other categories take the SF Pro tracking of their point size.
  
@@ -1675,10 +3195,11 @@ index 198d855..8adbfc5 100644
 +    (23.0, 500.0, 30.0),
 +];
 +
-+/// Sizes of watchOS from `xSmall` to `xxxLarge` (HIG, "watchOS Dynamic Type sizes"). A line is
++/// Sizes of watchOS from `xSmall` to `accessibility3`, its largest (HIG, "watchOS Dynamic Type sizes"). A line is
 +/// 2.5 points higher than its text. The table has no callout or subheadline, which take the
-+/// body and the first caption, and no `medium`, which is halfway here. Its rows for the accessibility sizes are not in yet.
-+const WATCH: [[f32; 11]; 7] = [
++/// body and the first caption, and no `medium`, which is halfway here. Four of its
++/// accessibility lines are printed higher than that, which is not followed.
++const WATCH: [[f32; 11]; 10] = [
 +    [30.0, 28.0, 24.0, 17.0, 14.0, 14.0, 14.0, 13.0, 11.0, 13.0, 12.0],
 +    [32.0, 30.0, 26.0, 18.0, 15.0, 15.0, 15.0, 14.0, 12.0, 14.0, 13.0],
 +    [34.0, 32.0, 27.0, 18.5, 15.5, 15.5, 15.5, 14.5, 12.5, 14.5, 13.5],
@@ -1686,13 +3207,16 @@ index 198d855..8adbfc5 100644
 +    [40.0, 38.0, 30.0, 20.0, 17.0, 17.0, 17.0, 16.0, 14.0, 16.0, 15.0],
 +    [41.0, 39.0, 31.0, 21.0, 18.0, 18.0, 18.0, 17.0, 15.0, 17.0, 16.0],
 +    [42.0, 40.0, 32.0, 22.0, 19.0, 19.0, 19.0, 18.0, 16.0, 18.0, 17.0],
++    [44.0, 42.0, 34.0, 24.0, 21.0, 21.0, 21.0, 18.0, 16.0, 18.0, 17.0],
++    [45.0, 43.0, 35.0, 25.0, 22.0, 22.0, 22.0, 19.0, 17.0, 19.0, 18.0],
++    [46.0, 44.0, 36.0, 26.0, 23.0, 23.0, 23.0, 20.0, 18.0, 20.0, 19.0],
 +];
 +
 +/// The font of a style on tvOS or watchOS, or `None` on iOS.
 +fn elsewhere(style: TextStyle, size: DynamicTypeSize) -> Option<FontSpec> {
 +    let i = style_index(style);
 +    let (points, weight, leading) = match SYSTEM.load(Ordering::Relaxed) {
-+        // tvOS has no Dynamic Type.
++        // tvOS 27 has a text size too, but Apple gives no numbers for it.
 +        1 => *TV.get(i)?,
 +        2 => {
 +            let points = *WATCH.get(size.index().min(WATCH.len() - 1))?.get(i)?;
@@ -1713,7 +3237,7 @@ index 198d855..8adbfc5 100644
  /// A text style (`Font.TextStyle`).
  #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
  pub enum TextStyle {
-@@ -389,6 +456,9 @@ fn size_row(style: TextStyle, size: DynamicTypeSize) -> (f32, f32) {
+@@ -389,6 +460,9 @@ fn size_row(style: TextStyle, size: DynamicTypeSize) -> (f32, f32) {
  /// The font of a text style at a size category.
  #[must_use]
  pub fn style_spec_at(style: TextStyle, size: DynamicTypeSize) -> FontSpec {

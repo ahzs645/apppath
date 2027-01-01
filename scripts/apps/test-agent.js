@@ -86,6 +86,10 @@ try {
   screen = await use('set_phone', { hinge: 180, borders: false, location: '53.9,-122.7' });
   assert.match(screen.text, /951 × 669/);
   assert.equal((await use('set_phone', { location: 'the moon' })).failed, true);
+  // A setting that this app does not use is answered with the reason.
+  screen = await use('set_phone', { ios: '26' });
+  assert.match(screen.text, /^ios changes nothing here: Only the instant preview/);
+  await use('set_phone', { ios: '27' });
   screen = await use('set_phone', {
     turn: 'portrait',
     scheme: 'auto',

@@ -37,5 +37,7 @@ cp "$dir/assets/fonts/inter/LICENSE.txt" "$out/licenses/Inter-OFL.txt"
 cp "$dir/assets/fonts/noto/LICENSE.txt" "$out/licenses/Noto-OFL.txt"
 cp "$dir/assets/symbols/phosphor/LICENSE" "$out/licenses/Phosphor-LICENSE.txt"
 cp "$dir/assets/symbols/lucide/LICENSE" "$out/licenses/Lucide-LICENSE.txt"
+# Some colours of Increase Contrast are from Flutter.
+cp scripts/apps/licenses/flutter.txt "$out/licenses/Flutter-LICENSE.txt"
 # Fonts that the page loads when a text needs them.
 python3 -I "$root/scripts/apps/instant/fonts.py" "$root/.runtimes/fonts" "$out"

@@ -127,6 +127,36 @@ fn input(engine: &mut Engine, args: &Json) -> Json {
     outcome(&engine.input(input))
 }
 
+fn settings(args: &Json) -> Json {
+    use swiftpeek_runtime::phone;
+    let on = |key: &str| args.get(key).and_then(Json::as_bool).unwrap_or(false);
+    let tint = args.get("tint").and_then(Json::as_u64).unwrap_or(0);
+    phone::choose(phone::Chosen {
+        reduce_motion: on("motion"),
+        reduce_transparency: on("transparency"),
+        increase_contrast: on("contrast"),
+        tint: u32::try_from(tint).unwrap_or(100),
+    });
+    // `true` is the time of the computer, and a number the time at which the phone's stands still.
+    match args.get("clock").and_then(Json::as_f64) {
+        Some(at) => {
+            phone::stand_still_at(at);
+            phone::use_clock(false);
+        }
+        None => phone::use_clock(on("clock")),
+    }
+    // Each zone is a list of `[since, seconds ahead of UTC]`, which the page reads from the browser.
+    for (name, changes) in args.get("zones").and_then(Json::as_object).into_iter().flatten() {
+        let changes = changes.as_array().into_iter().flatten();
+        let changes = changes.filter_map(|c| Some((c.get(0)?.as_f64()?, c.get(1)?.as_i64()?)));
+        phone::add_zone(name, changes.collect());
+    }
+    match args.get("zone").and_then(Json::as_str) {
+        Some(zone) if !phone::set_zone(zone) => failed("Unknown zone"),
+        _ => json!({ "summary": "", "data": {}, "error": false }),
+    }
+}
+
 /// Room for a request of `len` bytes, which `call` takes back.
 #[unsafe(no_mangle)]
 pub extern "C" fn reserve(len: usize) -> *mut u8 {
@@ -182,6 +212,8 @@ pub unsafe extern "C" fn call(ptr: *mut u8, len: usize) -> usize {
                     failed("Unknown system")
                 }
             }
+            // What a person chose on the phone. The next `set_environment` draws it.
+            "settings" => settings(&args),
             "reload" => {
                 let changed: Vec<PathBuf> = args
                     .get("paths")

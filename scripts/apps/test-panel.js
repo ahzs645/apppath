@@ -80,6 +80,43 @@ const checks = {
     assert.equal(await ink(page), light);
     await page.context().close();
   },
+  // A setting that the app on the phone does not use says so.
+  async unused() {
+    const page = await open('#uikit-home');
+    await page.click('#tab-device');
+    const grey = () =>
+      page
+        .locator('#panel-device .ignored')
+        .evaluateAll((all) => all.filter((el) => el.checkVisibility()).map((el) => el.innerText));
+    const [ios, zone, ...rest] = await grey();
+    assert.match(ios, /^iOS of the instant preview.*Only the instant preview/s);
+    assert.match(zone, /^Time zone.*fixed/s);
+    assert.deepEqual(rest, []);
+    assert(await page.locator('#option-ios').isDisabled());
+    assert(await page.locator('#option-island').isVisible());
+    assert(await page.locator('#options-note').isHidden());
+    await page.goto(base + 'AppPath-Views.html#instant-home');
+    await page.locator('#option-island').waitFor({ state: 'hidden' });
+    assert(await page.locator('#option-ios').isEnabled());
+    for (const id of ['tabs', 'rim', 'camera', 'face', 'banner'])
+      assert(await page.locator('#option-' + id).isHidden(), id);
+    for (const id of ['motion', 'contrast', 'transparency', 'borders', 'clock', 'zone', 'text-size'])
+      assert(await page.locator('#' + id).isEnabled(), id);
+    assert(await page.locator('#slowmo').isDisabled());
+    assert(await page.locator('#renderer button').first().isDisabled());
+    const said = await grey();
+    assert.equal(said.length, 2, said.join());
+    assert(
+      said.every((text) => /The instant preview (?:is|has)/.test(text)),
+      said.join(),
+    );
+    assert.equal(await page.locator('#options h3:visible').count(), 1, 'A heading without settings');
+    assert(await page.locator('#options-note').isVisible());
+    await page.goto(base + 'AppPath-Views.html#uikit-home');
+    await page.locator('#option-island').waitFor();
+    assert(await page.locator('#slowmo').isEnabled());
+    await page.context().close();
+  },
   async kept() {
     const page = await open('#uikit-home');
     await page.evaluate(() => {

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import {
   canBe,
   describeSettings,
+  ignoredBy,
   settingsForAgent,
   startsAgain,
   textSizes,
@@ -627,7 +628,10 @@ const tools = {
       change(args);
       const again = startsAgain(before, settings);
       if (!opened) return 'The next view opens this way.';
-      if (again) return openView(opened.id);
+      const why = Object.entries(ignoredBy(opened))
+        .filter(([key]) => key in args)
+        .map(([key, reason]) => `${key} changes nothing here: ${reason}.`);
+      if (again) return [...why, await openView(opened.id)].join('\n');
       const { page } = await phone();
       const changed = Object.fromEntries(
         Object.entries(settings).filter(([key, value]) => before[key] !== value),
@@ -672,14 +676,18 @@ const tools = {
             ])
               if ($(id).checked !== on) $(id).click();
           },
-          { ...settings, options: Object.keys(options), index: textSizes.findIndex(([id]) => id === settings.text) },
+          {
+            ...settings,
+            options: Object.keys(options),
+            index: textSizes.findIndex(([id]) => id === settings.text),
+          },
         );
         await settle(900);
       };
       if (Object.keys(changed).length)
         await doing({ do: 'set', settings: changed }, act, { words: describeSettings(settings) });
       else await act();
-      return describe();
+      return [...why, await describe()].join('\n');
     },
   },
   read_screen: {

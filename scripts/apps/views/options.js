@@ -15,7 +15,7 @@ export const options = {
     values: ['27', '26', '18'],
     labels: { 27: 'iOS 27', 26: 'iOS 26', 18: 'iOS 18' },
     words:
-      'The iOS that the instant Swift preview draws and that `#available` is true for. 26 has the look of 27. Other apps stay as they are',
+      'The iOS that the instant Swift preview draws and that `#available` is true for. 26 differs from 27 in a few measures. Other apps stay as they are',
   },
   camera: {
     group: 'Camera and Face ID',
