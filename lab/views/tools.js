@@ -34,7 +34,15 @@ import {
 } from './devices.js';
 import { createNetworkPanel } from './network-panel.js';
 import { postureOf, postures } from './fold.js';
-import { describeSettings, phoneSize, textSizes, usual, usualFor, writeSettings } from './settings.js';
+import {
+  describeSettings,
+  ignoredBy,
+  phoneSize,
+  textSizes,
+  usual,
+  usualFor,
+  writeSettings,
+} from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -160,6 +168,34 @@ export function createTools({
       if (option.range) $('option-' + key + '-said').textContent = sayOption(option, settings[key]);
     }
   }
+  // A setting that this app does not use is grey, with the reason. Of the long list below,
+  // which is about AppPath's own phone, only what the app uses stays.
+  function showIgnored() {
+    const reasons = ignoredBy(row);
+    for (const id of ['renderer', 'slowmo', 'zone', 'option-ios']) {
+      const field = $(id);
+      const why = reasons[id.replace('option-', '')];
+      const setting = field.closest('.setting');
+      for (const part of field.matches('input, select') ? [field] : field.children) part.disabled = !!why;
+      setting.classList.toggle('ignored', !!why);
+      setting.querySelector('.why')?.remove();
+      // The reason stands in for what the setting does.
+      const about = setting.querySelector('span > small');
+      if (about) about.hidden = !!why;
+      if (why)
+        (about?.parentElement || setting).append(
+          make('small', { className: 'why', id: id + '-why', textContent: why }),
+        );
+      if (why) field.setAttribute('aria-describedby', id + '-why');
+      else field.removeAttribute('aria-describedby');
+    }
+    const hidden = Object.keys(options).filter((key) => key !== 'ios' && reasons[key]);
+    for (const key of Object.keys(options))
+      $('option-' + key).closest('.setting').hidden = hidden.includes(key);
+    for (const card of $('options').querySelectorAll('.card'))
+      card.hidden = card.previousElementSibling.hidden = [...card.children].every((el) => el.hidden);
+    $('options-note').hidden = !hidden.length;
+  }
   function drawSettings() {
     for (const group of groups)
       for (const button of $(group).children)
@@ -173,6 +209,7 @@ export function createTools({
     $('tint').value = settings.tint;
     $('tint-amount').textContent = settings.tint + '%';
     showKind();
+    showIgnored();
     // Seen beside the app where a flat picture does not cover the bent half.
     const dark =
       settings.scheme === 'dark' ||
@@ -204,6 +241,7 @@ export function createTools({
         walk: 'The phone moves, a little every second, while an app follows it.',
         drive: 'The phone moves, a little every second, while an app follows it.',
       }[settings.location] || 'The app is allowed to know where it is, and is told this place.';
+    if (ignoredBy(row).location) $('place-note').textContent = ignoredBy(row).location + '.';
     $('locale').value = settings.locale;
     $('locale-note').hidden = settings.locale === 'auto';
     $('usual').disabled = Object.entries(usualNow()).every(([key, value]) => settings[key] === value);

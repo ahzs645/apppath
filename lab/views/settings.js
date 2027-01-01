@@ -140,6 +140,28 @@ export const settingsTable = () => [
 
 // TCGer's Android app is on an Android phone and the others on an iPhone.
 export const fitsApp = (device, { app }) => isAndroid(device) === (app === 'Android');
+
+// Settings that do nothing in an app, each with the reason. The rest were tried in each app.
+const instant = (words) => 'The instant preview ' + words;
+const noBars = instant('has the bars and the keyboard of its own engine');
+const noHardware = instant('has no camera, Face ID or permissions');
+const ignoredByInstant = {
+  renderer: instant('is always one picture'),
+  slowmo: instant('has no animations'),
+  location: instant('does not ask where the phone is'),
+  banner: instant('has no notifications'),
+  ...Object.fromEntries(['island', 'keys', 'swell', 'tabs', 'rim', 'back'].map((key) => [key, noBars])),
+  ...Object.fromEntries(
+    ['camera', 'scene', 'face', 'pick', 'ask', 'accuracy', 'pace'].map((key) => [key, noHardware]),
+  ),
+};
+const ignoredByOthers = { ios: 'Only the instant preview can change its iOS' };
+const ignoredByCompiled = { ...ignoredByOthers, zone: 'The dates in these TCGer screens are fixed texts' };
+/** The settings that the app of a view does not use, as `{ name: reason }`. */
+export const ignoredBy = ({ url = '' } = {}) =>
+  ({ instant: ignoredByInstant, 'tcger-ios': ignoredByCompiled })[/(?:^|\/)lab\/([^/]+)\//.exec(url)?.[1]] ||
+  ignoredByOthers;
+
 export const usualFor = ({ app }) => (app === 'Android' ? usualAndroid : usualDevice);
 
 // An iPhone starts an app again for another language, clock or time zone, and
@@ -147,7 +169,8 @@ export const usualFor = ({ app }) => (app === 'Android' ? usualAndroid : usualDe
 export function startsAgain(before, after) {
   const knows = ({ location }) => (['browser', 'off'].includes(location) ? location : 'a place');
   return (
-    ['locale', 'clock', 'zone'].some((key) => before[key] !== after[key]) || knows(before) !== knows(after)
+    ['locale', 'clock', 'zone', 'ios'].some((key) => before[key] !== after[key]) ||
+    knows(before) !== knows(after)
   );
 }
 
@@ -200,7 +223,8 @@ export const describeSettings = (settings) =>
       settings.location !== 'browser' &&
       (places[settings.location]?.[0] || settings.location),
     ...Object.entries(options).map(
-      ([key, option]) => settings[key] !== option.usual && `${option.title}: ${sayOption(option, settings[key])}`,
+      ([key, option]) =>
+        settings[key] !== option.usual && `${option.title}: ${sayOption(option, settings[key])}`,
     ),
     settings.slow && 'Slow connection',
     settings.slowmo && 'Slow Animations',
