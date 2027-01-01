@@ -1,5 +1,18 @@
 # Changes
 
+## A TV that looks like Apple's, and BC Power
+
+Added on January 1, 2027. [Compared with Apple's tvOS 27.3 simulator](scripts/apps/TV.md#compared-with-apples-tv) on a Mac, in dark and light. Not compared with a real Apple TV, and not while something moves.
+
+- [The TV](https://projects.ahmadjalil.com/apppath/lab/tv/) has Apple's sizes and places for titles, tabs, lists, buttons, cards, fields, alerts and sheets. They were estimates before, and many looked like an iPhone's.
+- What has the focus gets a white plate or becomes larger, as on an Apple TV. It had a ring before.
+- You can type on a TV: in a search with the letters on the screen, and in a field with your keyboard too.
+- `@FocusState`, `defaultFocus` and what an app does on a move, Back or the play button work.
+- An alert starts on its safe button. When it closes, the focus is again on what opened it.
+- [`npm run compare:tv`](scripts/apps/TV.md#compared-with-apples-tv) puts a screen next to Apple's simulator.
+- [Match the original](.claude/skills/match-the-original/SKILL.md) is a skill for coding agents, with what comparing the widgets, the watch and the TV taught us.
+- [BC Power](https://projects.ahmadjalil.com/apppath/AppPath-Views.html#project-bc-power), a new map of PGMaps, is in the catalogue. PGMaps is at its version of January 1, 2027.
+
 ## A watch that looks like Apple's
 
 Added on January 1, 2027. [Compared with Apple's watchOS 27.3 simulator](scripts/apps/TV.md#compared-with-apples-watch) on a Mac, on eight sizes. Not compared with a real Apple Watch, and not while something moves.

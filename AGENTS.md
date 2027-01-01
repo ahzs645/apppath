@@ -4,13 +4,14 @@ AppPath shows TCGer and PGMaps running on phones in the browser, with a map of t
 
 ## Read first
 
-| Task                                    | Guide                                                   |
-| --------------------------------------- | ------------------------------------------------------- |
-| Any change here                         | [Work on AppPath](DEVELOPING.md): setup, folders, tests |
-| The interface, a look or an animation   | [How to improve them](scripts/apps/DESIGN.md)           |
-| Using the phones yourself               | [Agent tools](scripts/apps/AGENT.md)                    |
-| Working on TCGer or PGMaps with AppPath | [Local use](scripts/apps/LOCAL.md)                      |
-| What to build next                      | [Ideas and gaps](IDEAS.md)                              |
+| Task                                    | Guide                                                            |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| Any change here                         | [Work on AppPath](DEVELOPING.md): setup, folders, tests          |
+| The interface, a look or an animation   | [How to improve them](scripts/apps/DESIGN.md)                    |
+| Making it match Apple's or Android's    | [Match the original](.claude/skills/match-the-original/SKILL.md) |
+| Using the phones yourself               | [Agent tools](scripts/apps/AGENT.md)                             |
+| Working on TCGer or PGMaps with AppPath | [Local use](scripts/apps/LOCAL.md)                               |
+| What to build next                      | [Ideas and gaps](IDEAS.md)                                       |
 
 ## Rules
 
