@@ -12,7 +12,7 @@ git -C "$dir" cat-file -e "$ref^{commit}" 2>/dev/null ||
 git -C "$dir" checkout -q --force --detach "$ref"
 # A patch can add files, which a second build would trip over.
 git -C "$dir" clean -qfd
-# In the order of their names: z-ios-27.patch changes what the others made.
+# In the order of their names: the ones with a z change what the others made.
 git -C "$dir" apply --whitespace=nowarn "$root"/scripts/apps/instant/patches/*.patch
 # The patch adds names of symbols and their free icons: pack them into the table again.
 (cd "$dir" && cargo run -q -p xtask -- symbols)
@@ -37,5 +37,7 @@ cp "$dir/assets/fonts/inter/LICENSE.txt" "$out/licenses/Inter-OFL.txt"
 cp "$dir/assets/fonts/noto/LICENSE.txt" "$out/licenses/Noto-OFL.txt"
 cp "$dir/assets/symbols/phosphor/LICENSE" "$out/licenses/Phosphor-LICENSE.txt"
 cp "$dir/assets/symbols/lucide/LICENSE" "$out/licenses/Lucide-LICENSE.txt"
+# Some colours of Increase Contrast are from Flutter.
+cp scripts/apps/licenses/flutter.txt "$out/licenses/Flutter-LICENSE.txt"
 # Fonts that the page loads when a text needs them.
 python3 -I "$root/scripts/apps/instant/fonts.py" "$root/.runtimes/fonts" "$out"

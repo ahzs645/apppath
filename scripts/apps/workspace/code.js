@@ -300,9 +300,12 @@ export function followCode(folder, { changed = () => {} } = {}) {
     waiting = setTimeout(refresh, 120);
   };
   const watched = [];
+  let closed = false;
   const ready = (async () => {
     gitFolder = await line(root, 'rev-parse', '--absolute-git-dir');
     const common = await line(root, 'rev-parse', '--path-format=absolute', '--git-common-dir');
+    // Closed while it started: the folder can be gone by now.
+    if (closed) return now;
     for (const path of new Set([gitFolder, common].filter(Boolean)))
       watched.push(
         watch(path, (_, name) => {
@@ -343,6 +346,7 @@ export function followCode(folder, { changed = () => {} } = {}) {
       }
     },
     close() {
+      closed = true;
       clearTimeout(waiting);
       for (const item of watched) item.close();
       if (place) rmSync(place, { recursive: true, force: true });

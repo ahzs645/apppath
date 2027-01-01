@@ -35,15 +35,15 @@ const drawn = (page) =>
     return colours.size;
   });
 // A screen of our own instead of TCGer, with the boxes of its words.
-async function probe(body, files = {}) {
+async function probe(body, files = {}, more = '', [width, height] = [402, 874]) {
   const page = await shared.newPage();
-  await page.setViewportSize({ width: 402, height: 874 });
+  await page.setViewportSize({ width, height });
   page.on('pageerror', (error) => errors.push('probe ' + error.message));
   const sources = { 'TCGer/Probe.swift': 'import SwiftUI\n' + body, ...files };
   await page.route('**/lab/instant/source.json*', (route) =>
     route.fulfill({ json: { sources, path: '', pictures: [] } }),
   );
-  await page.goto(new URL('lab/instant/?file=Probe.swift&view=Probe', base).href);
+  await page.goto(new URL('lab/instant/?file=Probe.swift&view=Probe' + more, base).href);
   await page.locator('html[data-instant=ready]').waitFor({ timeout: 40000 });
   await page.waitForFunction(() => !document.documentElement.dataset.pictures);
   const boxes = await page.evaluate(() => {
@@ -347,7 +347,8 @@ struct Probe: View {
     await page.mouse.click(field.x + field.width / 2, field.y + field.height / 2);
     await page.keyboard.type('parity');
     await page.locator('#controls [aria-label^="parity 0 cards"]').waitFor();
-    assert.equal(await page.locator('#controls [aria-label^="Favorites"]').count(), 0);
+    // The new binder can be on the screen before the search ends.
+    await page.locator('#controls [aria-label^="Favorites"]').waitFor({ state: 'detached' });
   },
   // A slider follows the finger, a wheel turns, and the date and colour pickers open.
   async pickers() {
@@ -519,6 +520,108 @@ struct Probe: View {
     await page.locator('#status[data-error]').waitFor();
     assert.match(await page.locator('#status').textContent(), /Could not load TCGer's source from GitHub/);
     await page.close();
+  },
+  // iOS 27, 26 and 18: what `#available` is true for, and how the bars look.
+  // What a person chooses on the phone reaches the app and the drawing.
+  async choices() {
+    const words = `struct Probe: View {
+      @Environment(\\.accessibilityReduceMotion) var still
+      @Environment(\\.accessibilityReduceTransparency) var solid
+      @Environment(\\.colorSchemeContrast) var contrast
+      let day = Date(timeIntervalSince1970: 1_749_462_060)
+      var tokyo: String { let f = DateFormatter(); f.timeZone = TimeZone(identifier: "Asia/Tokyo"); f.dateFormat = "HH:mm Z"; return f.string(from: day) }
+      var now: String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm"; return f.string(from: Date()) }
+      var body: some View { NavigationStack { VStack {
+        Color.blue.frame(width: 100, height: 50)
+        Text("motion \\(still ? 1 : 0)")
+        Text("solid \\(solid ? 1 : 0)")
+        Text("contrast \\(contrast == .increased ? 1 : 0)")
+        Text("here " + day.formatted(date: .omitted, time: .shortened))
+        Text("there " + tokyo)
+        Text("now " + now)
+      }.toolbar { Button("Add", systemImage: "plus") {} } } } }`;
+    const see = async (more) => {
+      const { page, boxes } = await probe(words, {}, more);
+      const [x, y] = [201, boxes['motion 0']?.[1] ?? boxes['motion 1'][1]];
+      const [[blue]] = await along(page, x, y - 40, 1);
+      return { page, blue, has: (text) => assert(boxes[text], `${more}: ${text} in ${Object.keys(boxes)}`) };
+    };
+    const usual = await see('&ap-clock=test&ap-zone=America/Vancouver');
+    for (const text of ['motion 0', 'solid 0', 'contrast 0', 'here 2:41\u202fAM', 'there 18:41 +0900'])
+      usual.has(text);
+    usual.has('now 2026-06-09 09:41');
+    assert.equal(usual.blue, '#0088ff');
+    assert.equal(await usual.page.locator('#borders i').count(), 0);
+
+    const other = await see(
+      '&ap-clock=test&ap-zone=Asia/Kolkata&ap-motion=reduce&ap-transparency=reduce&ap-contrast=more&ap-borders=1',
+    );
+    for (const text of ['motion 1', 'solid 1', 'contrast 1', 'here 3:11\u202fPM', 'there 18:41 +0900'])
+      other.has(text);
+    // Apple's blue for Increase Contrast.
+    assert.equal(other.blue, '#1e6ef4');
+    assert((await other.page.locator('#borders i').count()) > 8);
+
+    // The real clock, and a phone whose own system asks for less motion.
+    const { page } = await probe(words, {}, '&ap-zone=Asia/Tokyo');
+    const shows = (text) =>
+      page.waitForFunction(
+        (text) => [...document.querySelectorAll('#controls span')].some((el) => el.textContent === text),
+        text,
+      );
+    const real = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 14);
+    assert(
+      await page
+        .locator('#controls span')
+        .evaluateAll((all, real) => all.some((el) => el.textContent.startsWith('now ' + real)), real),
+      real,
+    );
+    await shows('motion 0');
+    await page.emulateMedia({ reducedMotion: 'reduce', contrast: 'more' });
+    await shows('motion 1');
+    await shows('contrast 1');
+    for (const one of [usual.page, other.page, page]) await one.close();
+  },
+  // The glass of a bar: clear, tinted and solid. A strong colour is behind it.
+  async glass() {
+    const words = `struct Probe: View { var body: some View { TabView { Color.red.ignoresSafeArea().tabItem { Text("One") }
+      Text("Two").tabItem { Text("Two") } } } }`;
+    const seen = {};
+    for (const [name, more] of Object.entries({
+      clear: '',
+      tinted: '&ap-glass=tinted',
+      half: '&ap-glass=tinted&ap-tint=60',
+      solid: '&ap-transparency=reduce',
+    })) {
+      const { page, boxes } = await probe(words, {}, more);
+      const [x, y, width] = boxes.Two;
+      const [[colour]] = await along(page, x + width - 16, y + 27, 1);
+      // How much of the other channels is there: red lets none through.
+      seen[name] = parseInt(colour.slice(3, 5), 16);
+      await page.close();
+    }
+    assert.equal(seen.solid, 255);
+    assert(seen.clear < seen.half && seen.half < seen.tinted && seen.tinted < 255, JSON.stringify(seen));
+  },
+  async systems() {
+    const words = `struct Probe: View {
+      var name: String { if #available(iOS 27, *) { "new" } else if #available(iOS 26, *) { "glass" } else { "flat" } }
+      var body: some View { TabView { Text(name + " " + UIDevice.current.systemVersion).tabItem { Text("First") }
+        Text("Two").tabItem { Text("Second") } } } }`;
+    for (const [ios, text, device, size] of [
+      ['27', 'new 27.2', '17-pro', [402, 874]],
+      ['26', 'glass 26.5', '17-pro', [402, 874]],
+      ['18', 'flat 18.7', '17-pro', [402, 874]],
+      ['27', 'new 27.2', 'se', [375, 667]],
+    ]) {
+      const { page, boxes } = await probe(words, {}, `&ap-ios=${ios}&ap-device=${device}`, size);
+      assert(boxes[text], `${ios}: ${Object.keys(boxes)}`);
+      const [, top, , height] = boxes.First;
+      const below = size[1] - top - height;
+      // The glass bar floats 21 points over the edge, also on a phone with a Home button.
+      if (ios !== '18') assert(below >= 21 && below < 60, `${device} ${ios}: ${below}`);
+      await page.close();
+    }
   },
   async edits() {
     const page = await open('view=TCGer');

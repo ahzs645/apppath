@@ -1,0 +1,3282 @@
+diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
+index 109ef67..30cc9f9 100644
+--- a/crates/api/src/swiftui.swiftinterface
++++ b/crates/api/src/swiftui.swiftinterface
+@@ -462,6 +462,7 @@ struct Visibility: Hashable {
+ }
+ 
+ enum ColorScheme: Hashable { case light, dark }
++enum ColorSchemeContrast: Hashable { case standard, increased }
+ enum UserInterfaceSizeClass: Hashable { case compact, regular }
+ enum DynamicTypeSize: Hashable { case xSmall, small, medium, large, xLarge, xxLarge, xxxLarge, accessibility1, accessibility2, accessibility3, accessibility4, accessibility5 }
+ enum ContentSizeCategory: Hashable { case extraSmall, small, medium, large, extraLarge, extraExtraLarge, extraExtraExtraLarge, accessibilityMedium, accessibilityLarge, accessibilityExtraLarge, accessibilityExtraExtraLarge, accessibilityExtraExtraExtraLarge }
+@@ -1325,6 +1326,7 @@ struct BorderedButtonStyle: PrimitiveButtonStyle {}
+ struct BorderedProminentButtonStyle: PrimitiveButtonStyle {}
+ struct BorderlessButtonStyle: PrimitiveButtonStyle {}
+ struct PlainButtonStyle: ButtonStyle {}
++struct CardButtonStyle: PrimitiveButtonStyle {}
+ struct DefaultButtonStyle: PrimitiveButtonStyle {}
+ struct GlassButtonStyle: PrimitiveButtonStyle {}
+ struct GlassProminentButtonStyle: PrimitiveButtonStyle {}
+@@ -1334,6 +1336,7 @@ extension PrimitiveButtonStyle {
+     static var borderedProminent: BorderedProminentButtonStyle
+     static var borderless: BorderlessButtonStyle
+     static var plain: PlainButtonStyle
++    static var card: CardButtonStyle
+     static var glass: GlassButtonStyle
+     static var glassProminent: GlassProminentButtonStyle
+ }
+@@ -1495,11 +1498,13 @@ struct PageTabViewStyle: TabViewStyle {
+ }
+ struct DefaultTabViewStyle: TabViewStyle {}
+ struct SidebarAdaptableTabViewStyle: TabViewStyle {}
++struct VerticalPageTabViewStyle: TabViewStyle {}
+ extension TabViewStyle {
+     static var automatic: DefaultTabViewStyle
+     static var page: PageTabViewStyle
+     static func page(indexDisplayMode: PageTabViewStyle.IndexDisplayMode) -> PageTabViewStyle {}
+     static var sidebarAdaptable: SidebarAdaptableTabViewStyle
++    static var verticalPage: VerticalPageTabViewStyle
+ }
+ 
+ struct PageIndexViewStyle: IndexViewStyle {
+@@ -1758,7 +1763,9 @@ struct RelativeDateFormatStyle: FormatStyle {
+ }
+ struct ListFormatStyle: FormatStyle {}
+ struct ByteCountFormatStyle: FormatStyle {}
+-struct MeasurementFormatStyle: FormatStyle {}
++struct MeasurementFormatStyle: FormatStyle {
++    func locale(_ locale: Any) -> MeasurementFormatStyle {}
++}
+ 
+ extension FormatStyle {
+     static var number: NumberFormatStyle
+@@ -2449,6 +2456,11 @@ extension View {
+     func keyboardShortcut(_ key: KeyEquivalent, modifiers: EventModifiers = .command) -> some View {}
+     func keyboardShortcut(_ shortcut: KeyboardShortcut?) -> some View {}
+     func focusable(_ isFocusable: Bool = true) -> some View {}
++    func digitalCrownRotation(_ binding: Any, onChange: ((Any) -> Void)? = nil, onIdle: (() -> Void)? = nil) -> some View {}
++    func digitalCrownRotation(_ binding: Any, from minValue: Any, through maxValue: Any, by stride: Any? = nil, sensitivity: Any? = nil, isContinuous: Bool = false, isHapticFeedbackEnabled: Bool = true) -> some View {}
++    func digitalCrownRotation(_ binding: Any, from minValue: Any, through maxValue: Any, sensitivity: Any? = nil, isContinuous: Bool = false, isHapticFeedbackEnabled: Bool = true, onChange: ((Any) -> Void)? = nil, onIdle: (() -> Void)? = nil) -> some View {}
++    func digitalCrownRotation(detent binding: Any, from minValue: Any, through maxValue: Any, by stride: Any, sensitivity: Any? = nil, isContinuous: Bool = false, isHapticFeedbackEnabled: Bool = true, onChange: ((Any) -> Void)? = nil, onIdle: (() -> Void)? = nil) -> some View {}
++    func digitalCrownAccessory(_ visibility: Any) -> some View {}
+     func focusEffectDisabled(_ disabled: Bool = true) -> some View {}
+     func focusSection() -> some View {}
+     func focusScope(_ namespace: Any) -> some View {}
+diff --git a/crates/conformance/tests/ios26.rs b/crates/conformance/tests/ios26.rs
+new file mode 100644
+index 0000000..6b674e7
+--- /dev/null
++++ b/crates/conformance/tests/ios26.rs
+@@ -0,0 +1,29 @@
++//! With iOS 26 chosen (AppPath), every view is where the iOS 26.2 Simulator had it. Without a
++//! version the engine draws iOS 27, which has other margins. The version holds for the whole
++//! process, so this test is alone in its file.
++
++use std::path::Path;
++use swiftpeek_conformance::compare::{Accepted, Tolerance};
++use swiftpeek_conformance::reference::parse;
++use swiftpeek_conformance::report::{DeviceReport, markdown};
++
++#[test]
++fn ios_26_is_as_recorded() {
++    assert!(swiftpeek_runtime::set_version("26.2"));
++    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
++    let accepted = fixtures.join("conformance/accepted.txt");
++    let accepted = Accepted::parse(&std::fs::read_to_string(accepted).unwrap());
++    for device in ["iphone-17-pro", "iphone-17-pro-max", "iphone-air"] {
++        let file = fixtures.join("conformance").join(format!("{device}.json"));
++        let recorded = parse(&std::fs::read_to_string(file).unwrap()).unwrap();
++        let report =
++            DeviceReport::build(recorded, &fixtures, Tolerance::default()).accept(&accepted);
++        let report = markdown(&[report]);
++        let away: Vec<&str> = report
++            .lines()
++            .filter(|l| l.contains("| drift"))
++            .filter(|l| !l.starts_with("| device"))
++            .collect();
++        assert!(away.is_empty(), "{device}:\n{}", away.join("\n"));
++    }
++}
+diff --git a/crates/devices/src/lib.rs b/crates/devices/src/lib.rs
+index 9ff4050..47f7158 100644
+--- a/crates/devices/src/lib.rs
++++ b/crates/devices/src/lib.rs
+@@ -708,7 +708,74 @@ pub const IPHONE_DUO_INNER: DeviceProfile = duo(
+     Insets::new(20.0, 0.0, 34.0, 77.0),
+ );
+ 
+-const ALL_PORTRAIT: [DeviceProfile; 10] = [
++const HIG: Source = Source {
++    covers: "tvOS: 1920 × 1080 pt, content 60 pt from the top and bottom and 80 pt from the sides. \
++             Apple Watch: Series 11 pixels are from Apple's specifications. The other sizes, the \
++             safe area and the corners are not checked",
++    url: "https://developer.apple.com/design/human-interface-guidelines/layout",
++};
++
++/// A screen without a status bar, a cutout or a home indicator.
++const fn other(
++    id: &'static str,
++    name: &'static str,
++    (width, height): (f32, f32),
++    scale: u8,
++    pixels: (u32, u32),
++    safe: Insets,
++    corner: f32,
++) -> DeviceProfile {
++    let p = island_phone(id, name, Size { width, height }, pixels, safe, safe, 0.0, &[HIG]);
++    DeviceProfile {
++        scale,
++        status_bar_height: 0.0,
++        // A watch's title is beside the time.
++        navigation_bar_top: if width < 300.0 { 4.0 } else { safe.top },
++        display_corner_radius: corner,
++        display_corner_radius_confidence: Confidence::Estimated,
++        top_cutout: TopCutout::None,
++        home: HomeAffordance::HomeButton,
++        ..p
++    }
++}
++
++const WATCH_SAFE: Insets = Insets::new(28.0, 2.0, 8.0, 2.0);
++/// Apple TV, as an app sees it on an HD and a 4K TV.
++pub const APPLE_TV: DeviceProfile = other(
++    "apple-tv",
++    "Apple TV",
++    (1920.0, 1080.0),
++    1,
++    (1920, 1080),
++    Insets::new(60.0, 80.0, 60.0, 80.0),
++    0.0,
++);
++/// Apple Watch Series 10 and 11, large.
++pub const WATCH_46: DeviceProfile =
++    other("watch-46", "Apple Watch 46mm", (208.0, 248.0), 2, (416, 496), WATCH_SAFE, 52.0);
++/// Apple Watch Series 10 and 11, small.
++pub const WATCH_42: DeviceProfile =
++    other("watch-42", "Apple Watch 42mm", (187.0, 223.0), 2, (374, 446), WATCH_SAFE, 47.0);
++/// Apple Watch Ultra 3.
++pub const WATCH_49: DeviceProfile =
++    other("watch-49", "Apple Watch Ultra 49mm", (211.0, 257.0), 2, (422, 514), WATCH_SAFE, 54.0);
++/// Apple Watch SE 3, large.
++pub const WATCH_44: DeviceProfile =
++    other("watch-44", "Apple Watch 44mm", (184.0, 224.0), 2, (368, 448), WATCH_SAFE, 32.0);
++/// Apple Watch Series 9, large.
++pub const WATCH_45: DeviceProfile =
++    other("watch-45", "Apple Watch 45mm", (198.0, 242.0), 2, (396, 484), WATCH_SAFE, 46.0);
++/// Apple Watch Series 9, small.
++pub const WATCH_41: DeviceProfile =
++    other("watch-41", "Apple Watch 41mm", (176.0, 215.0), 2, (352, 430), WATCH_SAFE, 41.0);
++/// Apple Watch Ultra 2.
++pub const WATCH_ULTRA_2: DeviceProfile =
++    other("watch-ultra-2", "Apple Watch Ultra 2", (205.0, 251.0), 2, (410, 502), WATCH_SAFE, 52.0);
++/// Apple Watch SE, small.
++pub const WATCH_40: DeviceProfile =
++    other("watch-40", "Apple Watch 40mm", (162.0, 197.0), 2, (324, 394), WATCH_SAFE, 28.0);
++
++const ALL_PORTRAIT: [DeviceProfile; 19] = [
+     IPHONE_16_PRO,
+     IPHONE_SE_3,
+     IPHONE_16E,
+@@ -719,6 +786,15 @@ const ALL_PORTRAIT: [DeviceProfile; 10] = [
+     IPHONE_15_PLUS,
+     IPHONE_DUO_COVER,
+     IPHONE_DUO_INNER,
++    APPLE_TV,
++    WATCH_46,
++    WATCH_42,
++    WATCH_49,
++    WATCH_40,
++    WATCH_44,
++    WATCH_45,
++    WATCH_41,
++    WATCH_ULTRA_2,
+ ];
+ 
+ /// All built-in profiles, portrait; the first one is the default.
+@@ -839,7 +915,9 @@ mod tests {
+ 
+     #[test]
+     fn landscape_profiles_turn_the_portrait_ones() {
+-        assert_eq!(ALL.len(), ALL_LANDSCAPE.len());
++        // A TV and a watch do not turn. They are at the end of the list.
++        let phones = ALL.iter().filter(|d| d.id.starts_with("iphone"));
++        assert_eq!(phones.count(), ALL_LANDSCAPE.len());
+         for (p, l) in ALL.iter().zip(ALL_LANDSCAPE) {
+             assert_eq!((p.id, p.orientation), (l.id, Orientation::Portrait));
+             assert_eq!(l.orientation, Orientation::Landscape);
+@@ -908,7 +986,7 @@ mod tests {
+     #[test]
+     fn home_button_devices_have_no_bottom_inset() {
+         for d in every_profile() {
+-            if d.home == HomeAffordance::HomeButton {
++            if d.home == HomeAffordance::HomeButton && d.id.starts_with("iphone") {
+                 assert_eq!(d.safe_area().bottom, 0.0, "{}", d.id);
+                 assert_eq!(d.top_cutout, TopCutout::None, "{}", d.id);
+             }
+diff --git a/crates/engine/src/engine.rs b/crates/engine/src/engine.rs
+index 3b66ff1..86aaeac 100644
+--- a/crates/engine/src/engine.rs
++++ b/crates/engine/src/engine.rs
+@@ -61,6 +61,8 @@ struct Active {
+     /// HIG findings of `rendered`, computed on demand: (generation, device, appearance) they
+     /// were computed for, and the findings.
+     hig: Option<(HigKey, Vec<swiftpeek_lint::Finding>)>,
++    /// The settings of the phone that `rendered` was drawn with (AppPath).
++    settings: u64,
+ }
+ 
+ /// One preview session: its open preview (if any), element refs, generation, environment
+@@ -1057,6 +1059,7 @@ impl Slot {
+         let adopted = session.adopted_state();
+         let snap = ui::snapshot(&rendered, &mut session, &mut self.refs);
+         self.active = Some(Active {
++            settings: swiftpeek_syntax::phone::changes(),
+             index,
+             path: file,
+             key: key.clone(),
+@@ -1711,13 +1714,16 @@ impl Slot {
+                 o.right_to_left,
+                 o.ios_major(),
+             );
++            let changes = swiftpeek_syntax::phone::changes();
++            let other = a.settings != changes;
++            a.settings = changes;
+             a.session.set_device(dev);
+             a.session.set_scheme(scheme);
+             a.session.set_dynamic_type(dynamic_type);
+             a.session.set_locale(locale, right_to_left);
+             a.session.set_ios(ios);
+             let major = a.session.options().ios_major();
+-            Ok(before
++            Ok(other || before
+                 != (
+                     dev.id,
+                     dev.orientation,
+@@ -2106,6 +2112,19 @@ pub enum Input {
+         /// New position.
+         to: Point,
+     },
++    /// The crown of a watch turned by points (AppPath).
++    Crown(f32),
++    /// A swipe to the next or the previous page over `at` (AppPath).
++    Page {
++        /// Position.
++        at: Point,
++        /// Up or down, not to a side.
++        vertical: bool,
++        /// To the next one.
++        forward: bool,
++    },
++    /// Time goes by, in milliseconds (AppPath).
++    Wait(f64),
+     /// The mouse wheel over `at`: positive `dy` reveals content below.
+     Wheel {
+         /// Pointer position.
+@@ -2159,6 +2178,8 @@ pub struct View {
+     pub preview: Option<usize>,
+     /// A text field has the focus (keys go to it).
+     pub editing: bool,
++    /// Something on the screen follows the clock (AppPath).
++    pub clock: bool,
+     /// The caret of the focused field (screen points), to place the IME windows.
+     pub caret: Option<Rect>,
+ }
+@@ -2185,6 +2206,14 @@ impl Slot {
+                     a.session.drag(from, to)
+                 })
+             }),
++            Input::Crown(by) => self.act(None, |a| Ok(a.session.turn_crown(by))),
++            Input::Page { at, vertical, forward } => {
++                self.act(None, |a| Ok(a.session.turn_page(at, vertical, forward)))
++            }
++            Input::Wait(ms) => self.act(None, |a| {
++                a.session.advance(ms);
++                Ok(true)
++            }),
+             Input::Wheel { at, dx, dy } => self.act(None, |a| {
+                 let to = Point::new(at.x - dx, at.y - dy);
+                 Ok(a.session.drag(at, to))
+@@ -2221,6 +2250,7 @@ impl Slot {
+             previews: a.map(|a| a.previews.clone()).unwrap_or_default(),
+             preview: a.and_then(|a| a.view.is_none().then_some(a.preview)),
+             editing: a.is_some_and(|a| a.session.focused().is_some()),
++            clock: a.is_some_and(|a| a.session.keeps_time()),
+             caret: a
+                 .filter(|a| a.session.focused().is_some())
+                 .and_then(|a| a.rendered.caret()),
+diff --git a/crates/engine/tests/phone.rs b/crates/engine/tests/phone.rs
+new file mode 100644
+index 0000000..830fa69
+--- /dev/null
++++ b/crates/engine/tests/phone.rs
+@@ -0,0 +1,150 @@
++//! The settings of the phone that AppPath adds: accessibility, the time zone and glass.
++//! They hold for the whole process, so all of it is one test.
++
++use swiftpeek_engine::Engine;
++use swiftpeek_protocol::parse_request;
++use swiftpeek_render::Color;
++use swiftpeek_syntax::phone::{self, Chosen};
++
++const SOURCE: &str = r#"import SwiftUI
++import UIKit
++struct Probe: View {
++    @Environment(\.accessibilityReduceMotion) var still
++    @Environment(\.accessibilityReduceTransparency) var solid
++    @Environment(\.colorSchemeContrast) var contrast
++    @Environment(\.timeZone) var zone
++    let summer = Date(timeIntervalSince1970: 1_749_462_060)
++    var gmt: String {
++        let f = DateFormatter()
++        f.timeZone = TimeZone(identifier: "UTC")
++        f.dateFormat = "HH:mm Z"
++        return f.string(from: summer)
++    }
++    var here: String {
++        let f = DateFormatter()
++        f.dateFormat = "yyyy-MM-dd HH:mm Z zzz"
++        return f.string(from: summer)
++    }
++    var back: String {
++        let f = DateFormatter()
++        f.dateFormat = "yyyy-MM-dd HH:mm"
++        return "\(Int(f.date(from: "2025-06-09 02:41")!.timeIntervalSince1970))"
++    }
++    var spring: String {
++        // The night in which the clocks go on.
++        let calendar = Calendar.current
++        let start = calendar.date(from: DateComponents(year: 2025, month: 3, day: 9))!
++        let next = calendar.date(byAdding: .day, value: 1, to: start)!
++        return "\(Int(next.timeIntervalSince(start) / 3600)) h, \(calendar.component(.hour, from: next)), \(calendar.dateComponents([.day], from: start, to: next).day!)"
++    }
++    var tokyo: String {
++        var calendar = Calendar.current
++        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
++        return "\(calendar.component(.hour, from: summer)) \(calendar.timeZone.secondsFromGMT())"
++    }
++    var body: some View {
++        VStack {
++            Text("settings \(still) \(solid) \(contrast == .increased) \(UIAccessibility.isReduceMotionEnabled)")
++            Text("zone \(zone.identifier) \(String(zone.secondsFromGMT(for: summer))) \(zone.isDaylightSavingTime(for: summer))")
++            Text("gmt \(gmt)")
++            Text("here \(here)")
++            Text("back \(back)")
++            Text("spring \(spring)")
++            Text("tokyo \(tokyo)")
++            Text("style \(summer.formatted(date: .omitted, time: .shortened))")
++            Text("iso \(summer.ISO8601Format())")
++            Text("now \(Int(Date().timeIntervalSince1970))")
++        }
++    }
++}"#;
++
++fn texts(engine: &mut Engine) -> Vec<String> {
++    let tree = engine
++        .execute(parse_request("get_ui_tree", &serde_json::json!({})).unwrap())
++        .data;
++    let mut all = vec![tree["elements"].clone()];
++    let mut out = Vec::new();
++    while let Some(node) = all.pop() {
++        all.extend(node.as_array().into_iter().flatten().cloned());
++        all.extend(node.get("children").cloned());
++        out.extend(node["label"].as_str().map(str::to_owned));
++    }
++    out
++}
++
++#[test]
++fn the_settings_of_the_phone_reach_the_app() {
++    let dir = std::env::temp_dir().join(format!("apppath-phone-{}", std::process::id()));
++    std::fs::create_dir_all(&dir).unwrap();
++    std::fs::write(dir.join("Probe.swift"), SOURCE).unwrap();
++    let mut engine = Engine::new(dir.clone());
++    let open = serde_json::json!({ "path": dir.join("Probe.swift") });
++    assert!(
++        !engine
++            .execute(parse_request("open_preview", &open).unwrap())
++            .is_error
++    );
++    let has =
++        |all: &[String], want: &str| assert!(all.iter().any(|t| t == want), "{want}: {all:#?}");
++
++    let usual = texts(&mut engine);
++    has(&usual, "settings false false false false");
++    has(&usual, "zone GMT 0 false");
++    has(&usual, "here 2025-06-09 09:41 +0000 GMT");
++    has(&usual, "now 1,749,462,060");
++
++    phone::choose(Chosen {
++        reduce_motion: true,
++        reduce_transparency: true,
++        increase_contrast: true,
++        tint: 0,
++    });
++    // Vancouver in 2025, and Tokyo.
++    phone::add_zone(
++        "America/Vancouver",
++        vec![
++            (0.0, -28_800),
++            (1_741_514_400.0, -25_200),
++            (1_762_074_000.0, -28_800),
++        ],
++    );
++    phone::add_zone("Asia/Tokyo", vec![(0.0, 32_400)]);
++    assert!(phone::set_zone("America/Vancouver"));
++    phone::stand_still_at(1_781_023_260.0);
++    assert!(!phone::set_zone("Nowhere/Here"));
++    let again = parse_request(
++        "set_environment",
++        &serde_json::json!({ "appearance": "light" }),
++    )
++    .unwrap();
++    assert!(!engine.execute(again).is_error);
++    let now = texts(&mut engine);
++    has(&now, "settings true true true true");
++    has(&now, "zone America/Vancouver -25200 true");
++    has(&now, "gmt 09:41 +0000");
++    has(&now, "now 1,781,023,260");
++    has(&now, "here 2025-06-09 02:41 -0700 PDT");
++    has(&now, "back 1749462060");
++    has(&now, "spring 23 h, 0, 1");
++    has(&now, "tokyo 18 32400");
++    has(&now, "style 2:41\u{202f}AM");
++    has(&now, "iso 2025-06-09T09:41:00Z");
++
++    // The clock of the computer.
++    phone::use_clock(true);
++    let real = std::time::SystemTime::now()
++        .duration_since(std::time::UNIX_EPOCH)
++        .unwrap()
++        .as_secs_f64();
++    assert!((phone::now().unwrap() - real).abs() < 5.0);
++
++    // Under Increase Contrast the colors are darker on light and lighter on dark.
++    let color = |ios| {
++        swiftpeek_runtime::system_color_for("blue", swiftpeek_runtime::Scheme::Light, ios).unwrap()
++    };
++    assert_eq!(color(27), Color::rgb8(30, 110, 244, 1.0));
++    assert_eq!(color(18), Color::rgb8(0, 64, 221, 1.0));
++    phone::choose(Chosen::default());
++    assert_eq!(color(27), Color::rgb8(0, 136, 255, 1.0));
++    std::fs::remove_dir_all(&dir).unwrap();
++}
+diff --git a/crates/engine/tests/turning.rs b/crates/engine/tests/turning.rs
+new file mode 100644
+index 0000000..041c0f4
+--- /dev/null
++++ b/crates/engine/tests/turning.rs
+@@ -0,0 +1,107 @@
++//! Pages, the crown and the clock of a watch (AppPath). One test, as the system is for the
++//! whole program.
++#![allow(clippy::unwrap_used)]
++use swiftpeek_engine::{Engine, Input};
++use swiftpeek_layout::Point;
++use swiftpeek_protocol::parse_request;
++
++const SOURCE: &str = r#"import SwiftUI
++struct Crown: View {
++    @State private var level = 2.0
++    var body: some View {
++        Text("level \(Int(level))").focusable()
++            .digitalCrownRotation($level, from: 0, through: 5, by: 1)
++    }
++}
++struct Clock: View {
++    @State private var start = Date()
++    var body: some View {
++        TimelineView(.periodic(from: start, by: 1)) { time in
++            Text("after \(Int(time.date.timeIntervalSince(start)))")
++        }
++    }
++}
++struct Pages: View {
++    var body: some View {
++        TabView { Text("one"); Crown(); Clock(); Words() }.tabViewStyle(.verticalPage)
++    }
++}
++struct Calm: ButtonStyle {
++    func makeBody(configuration: Configuration) -> some View { configuration.label }
++}
++struct Words: View {
++    func read() -> String {
++        do {
++            _ = try Data(contentsOf: URL(fileURLWithPath: "/none/at-all"))
++            return "read"
++        } catch CocoaError.fileReadNoSuchFile {
++            return "nothing there"
++        } catch {
++            return "another error"
++        }
++    }
++    func next(_ n: Int) -> Int {
++        let add = { (n: Int) -> Int in
++            nonisolated(unsafe) let n = n
++            return n + 1
++        }
++        return add(n)
++    }
++    var body: some View {
++        VStack {
++            Text(ProcessInfo.processInfo.arguments.joined(separator: " ") + " \(next(1))")
++            Text(read())
++            Text(Measurement(value: 10600, unit: UnitLength.meters)
++                .formatted(.measurement(width: .abbreviated, usage: .road).locale(.current)))
++            Button("Calm") {}.buttonStyle(Calm()).disabled(true)
++        }
++    }
++}
++#Preview { Pages() }
++"#;
++
++fn says(engine: &mut Engine, text: &str) -> bool {
++    let tree = engine.execute(parse_request("get_ui_tree", &serde_json::json!({})).unwrap());
++    tree.data.to_string().contains(text)
++}
++
++#[test]
++fn a_watch_turns_pages_values_and_time() {
++    swiftpeek_runtime::set_arguments(vec!["-seed".to_owned()]);
++    assert!(swiftpeek_runtime::set_system("watchOS"));
++    let folder = std::env::temp_dir().join(format!("swiftpeek-turning-{}", std::process::id()));
++    std::fs::create_dir_all(&folder).unwrap();
++    std::fs::write(folder.join("Pages.swift"), SOURCE).unwrap();
++    let mut engine = Engine::new(folder.clone());
++    let open = serde_json::json!({ "path": "Pages.swift" });
++    assert!(!engine.execute(parse_request("open_preview", &open).unwrap()).is_error);
++    let device = serde_json::json!({ "device": "watch-46" });
++    assert!(!engine.execute(parse_request("set_environment", &device).unwrap()).is_error);
++    assert!(says(&mut engine, "one"));
++    let at = Point::new(100.0, 120.0);
++    let page = |forward| Input::Page { at, vertical: true, forward };
++    // There is nothing before the first page, and none to the side.
++    engine.input(page(false));
++    engine.input(Input::Page { at, vertical: false, forward: true });
++    assert!(says(&mut engine, "one"));
++    engine.input(Input::Crown(40.0));
++    engine.input(Input::Crown(40.0));
++    assert!(says(&mut engine, "level 2"));
++    // Here the crown belongs to the value, which ends at 5.
++    engine.input(Input::Crown(25.0));
++    assert!(says(&mut engine, "level 3"));
++    engine.input(Input::Crown(500.0));
++    assert!(says(&mut engine, "level 5"));
++    assert!(!engine.view().clock);
++    engine.input(page(true));
++    assert!(says(&mut engine, "after 0"));
++    assert!(engine.view().clock);
++    engine.input(Input::Wait(3000.0));
++    assert!(says(&mut engine, "after 3"));
++    engine.input(page(true));
++    assert!(says(&mut engine, "Preview -seed 2"));
++    assert!(says(&mut engine, "nothing there"));
++    assert!(says(&mut engine, "6.6 mi"), "{}", engine.execute(parse_request("get_ui_tree", &serde_json::json!({})).unwrap()).data);
++    assert!(says(&mut engine, r#""enabled":false"#));
++    std::fs::remove_dir_all(folder).unwrap();
++}
+diff --git a/crates/engine/tests/versions.rs b/crates/engine/tests/versions.rs
+new file mode 100644
+index 0000000..ff27dee
+--- /dev/null
++++ b/crates/engine/tests/versions.rs
+@@ -0,0 +1,83 @@
++//! `#available`, `UIDevice` and `ProcessInfo` follow the chosen version (AppPath). One test,
++//! as the version is for the whole program.
++#![allow(clippy::unwrap_used)]
++use swiftpeek_engine::Engine;
++use swiftpeek_protocol::parse_request;
++
++const SOURCE: &str = r#"import SwiftUI
++import UIKit
++struct Top: View {
++    var name: String {
++        if #available(iOS 27, tvOS 99, *) { return "new" }
++        guard #available(iOS 26.0, *) else { return "old" }
++        if #unavailable(iOS 26.1) { return "first" }
++        return "glass"
++    }
++    var body: some View {
++        VStack {
++            Text("is \(name) \(UIDevice.current.systemVersion) \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)")
++            if #available(iOS 26, *) { Text("branch glass") } else { Text("branch plain") }
++            if #available(tvOS 99, *) { Text("other systems") }
++        }
++    }
++}
++#Preview { Top() }
++"#;
++
++fn shown(version: &str) -> String {
++    let dir = std::env::temp_dir().join(format!("apppath-versions-{}-{version}", std::process::id()));
++    std::fs::create_dir_all(&dir).unwrap();
++    std::fs::write(dir.join("Top.swift"), SOURCE).unwrap();
++    assert!(swiftpeek_runtime::set_version(version));
++    let mut engine = Engine::new(dir.clone());
++    let mut ask = |tool: &str, args| engine.execute(parse_request(tool, &args).unwrap());
++    let opened = ask("open_preview", serde_json::json!({ "path": dir.join("Top.swift") }));
++    assert!(!opened.is_error, "{}", opened.summary);
++    let tree = ask("get_ui_tree", serde_json::json!({})).data.to_string();
++    std::fs::remove_dir_all(&dir).unwrap();
++    tree
++}
++
++#[test]
++fn source_is_read_for_one_version() {
++    assert!(!swiftpeek_runtime::set_version("new"));
++    for (version, name, branch) in [
++        ("27.2", "is new 27.2 27", "branch glass"),
++        ("26.5", "is glass ", "branch glass"),
++        ("26.0", "is first ", "branch glass"),
++        ("18.7", "is old ", "branch plain"),
++    ] {
++        let tree = shown(version);
++        assert!(tree.contains(name) && tree.contains(branch), "{version}: {tree}");
++        assert!(tree.contains("other systems"), "{version}: {tree}");
++    }
++}
++
++/// The lowest edge of the tabs of an iPhone SE, which has a Home button and no safe area there.
++#[test]
++fn a_floating_tab_bar_is_all_on_the_screen() {
++    let dir = std::env::temp_dir().join(format!("apppath-tabs-{}", std::process::id()));
++    std::fs::create_dir_all(&dir).unwrap();
++    let source = "import SwiftUI\nstruct Tabs: View { var body: some View { TabView { Text(\"One\").tabItem { Text(\"First\") }\nText(\"Two\").tabItem { Text(\"Second\") } } } }";
++    std::fs::write(dir.join("Tabs.swift"), source).unwrap();
++    let mut engine = Engine::new(dir.clone());
++    let mut ask = |tool: &str, args| engine.execute(parse_request(tool, &args).unwrap());
++    assert!(!ask("open_preview", serde_json::json!({ "path": dir.join("Tabs.swift") })).is_error);
++    for (device, height) in [("iphone-se-3", 667.0), ("iphone-17-pro", 874.0)] {
++        assert!(!ask("set_environment", serde_json::json!({ "device": device, "theme": "ios26" })).is_error);
++        let tree = ask("get_ui_tree", serde_json::json!({ "include": ["frames"] })).data;
++        let mut low = 0.0_f64;
++        let mut all = vec![&tree["elements"]];
++        while let Some(node) = all.pop() {
++            all.extend(node.as_array().into_iter().flatten());
++            if let Some(children) = node.get("children") {
++                all.push(children);
++            }
++            if node["role"] == "tab" {
++                low = low.max(node["frame"][1].as_f64().unwrap() + node["frame"][3].as_f64().unwrap());
++            }
++        }
++        assert!(low > height - 60.0 && low <= height - 21.0, "{device}: {low}");
++    }
++    std::fs::remove_dir_all(&dir).unwrap();
++}
+diff --git a/crates/index/src/file.rs b/crates/index/src/file.rs
+index 4788b73..f629fc2 100644
+--- a/crates/index/src/file.rs
++++ b/crates/index/src/file.rs
+@@ -560,7 +560,9 @@ fn available_branch(i: &IfStmt) -> Option<&[Stmt]> {
+     let mut holds = true;
+     for c in &i.conditions {
+         match &c.kind {
+-            ConditionKind::Availability { unavailable, .. } => holds &= !unavailable,
++            ConditionKind::Availability { unavailable, specs } => {
++                holds &= *unavailable != swiftpeek_syntax::ifconfig::is_available(specs);
++            }
+             _ => return None,
+         }
+     }
+diff --git a/crates/interp/src/dates.rs b/crates/interp/src/dates.rs
+index f0651b4..0dcd9bb 100644
+--- a/crates/interp/src/dates.rs
++++ b/crates/interp/src/dates.rs
+@@ -133,14 +133,23 @@ fn write_field(locale: &Locale, t: f64, p: &Parts, c: char, n: usize) -> String
+                 .collect();
+             locale.digits(&digits)
+         }
+-        'Z' if n == 5 => "Z".to_owned(),
+-        'Z' if n == 4 => "GMT".to_owned(),
+-        'Z' => "+0000".to_owned(),
+-        'X' => "Z".to_owned(),
+-        'x' if n == 1 => "+00".to_owned(),
+-        'x' if n == 3 || n == 5 => "+00:00".to_owned(),
+-        'x' => "+0000".to_owned(),
+-        'z' | 'v' | 'V' | 'O' => if n >= 4 { "Greenwich Mean Time" } else { "GMT" }.to_owned(),
++        'Z' | 'X' | 'x' => {
++            let offset = swiftpeek_syntax::phone::offset_at(t);
++            let (sign, h, m) = (if offset < 0 { '-' } else { '+' }, offset.abs() / 3600, offset.abs() / 60 % 60);
++            match (c, n) {
++                ('X', _) | ('Z', 5) if offset == 0 => "Z".to_owned(),
++                ('Z', 4) if offset == 0 => "GMT".to_owned(),
++                ('Z', 4) => format!("GMT{sign}{h:02}:{m:02}"),
++                ('x' | 'X', 1) if m == 0 => format!("{sign}{h:02}"),
++                ('Z', 5) | ('x' | 'X', 3 | 5) => format!("{sign}{h:02}:{m:02}"),
++                _ => format!("{sign}{h:02}{m:02}"),
++            }
++        }
++        'V' if n == 2 => swiftpeek_syntax::phone::zone(),
++        'z' | 'v' | 'V' | 'O' => {
++            let short = crate::foundation::zone_abbreviation(t);
++            if n >= 4 && short == "GMT" { "Greenwich Mean Time".to_owned() } else { short }
++        }
+         'G' => if n == 4 { "Anno Domini" } else { "AD" }.to_owned(),
+         _ => String::new(),
+     }
+@@ -229,7 +238,8 @@ struct Fields {
+     second: i64,
+     fraction: f64,
+     pm: Option<bool>,
+-    offset: i64,
++    /// Seconds from UTC, if the text says it. Else the zone in use holds.
++    offset: Option<i64>,
+ }
+ 
+ impl Fields {
+@@ -243,7 +253,7 @@ impl Fields {
+             second: 0,
+             fraction: 0.0,
+             pm: None,
+-            offset: 0,
++            offset: None,
+         }
+     }
+ 
+@@ -262,8 +272,12 @@ impl Fields {
+             return None;
+         }
+         let days = days_from_civil(self.year, self.month, self.day);
+-        let secs = days * 86_400 + hour * 3600 + self.minute * 60 + self.second - self.offset;
+-        Some(to_f64(secs) + self.fraction)
++        let secs = days * 86_400 + hour * 3600 + self.minute * 60 + self.second;
++        let wall = to_f64(secs) + self.fraction;
++        Some(match self.offset {
++            Some(offset) => wall - to_f64(offset),
++            None => swiftpeek_syntax::phone::from_wall(wall),
++        })
+     }
+ }
+ 
+@@ -352,7 +366,7 @@ fn read_field(
+             r.name(locale.weekday_names(false))
+                 .or_else(|| r.name(locale.weekday_names(true)))?;
+         }
+-        'Z' | 'X' | 'x' | 'z' | 'v' | 'V' | 'O' => f.offset = r.offset()?,
++        'Z' | 'X' | 'x' | 'z' | 'v' | 'V' | 'O' => f.offset = Some(r.offset()?),
+         'G' => {
+             r.name(&["AD", "BC"])?;
+         }
+@@ -366,6 +380,7 @@ fn read_field(
+ pub(crate) fn parse_iso8601(text: &str, lenient: bool) -> Option<f64> {
+     let mut r = Reader { rest: text };
+     let mut f = Fields::new();
++    f.offset = Some(0);
+     f.year = r.int(4)?;
+     r.eat("-");
+     f.month = r.int(2)?;
+@@ -386,7 +401,7 @@ pub(crate) fn parse_iso8601(text: &str, lenient: bool) -> Option<f64> {
+         read_field(&crate::locale::EN_US, &mut r, &mut f, 'S', 1, 9)?;
+     }
+     if !(r.rest.is_empty() && lenient) {
+-        f.offset = r.offset()?;
++        f.offset = Some(r.offset()?);
+     }
+     r.rest.is_empty().then(|| f.date()).flatten()
+ }
+@@ -569,7 +584,7 @@ pub fn calendar_steps(lo: f64, hi: f64, unit: &str, count: i64, max: usize) -> V
+         let mut m = (p.year * 12 + p.month - 1).div_euclid(step) * step;
+         while out.len() < max {
+             let day = days_from_civil(m.div_euclid(12), m.rem_euclid(12) + 1, 1);
+-            let t = day as f64 * 86_400.0;
++            let t = swiftpeek_syntax::phone::from_wall(day as f64 * 86_400.0);
+             if t > hi {
+                 break;
+             }
+@@ -588,13 +603,21 @@ pub fn calendar_steps(lo: f64, hi: f64, unit: &str, count: i64, max: usize) -> V
+         _ => (86_400.0, false),
+     };
+     let step = one * count as f64;
++    // The marks fall on what a clock on the wall shows.
++    let (real, lo) = (lo, swiftpeek_syntax::phone::to_wall(lo));
+     // 1970-01-01 is a Thursday: weeks start on the Sunday before.
+     let origin = if one > 86_400.0 { -4.0 * 86_400.0 } else { 0.0 };
+     let grain = if multiples { step } else { one };
+     let first = ((lo - origin) / grain).ceil() * grain + origin;
+     let mut i = 0.0;
+-    while out.len() < max && first + i * step <= hi {
+-        out.push(first + i * step);
++    while out.len() < max {
++        let t = swiftpeek_syntax::phone::from_wall(first + i * step);
++        if t > hi {
++            break;
++        }
++        if t >= real {
++            out.push(t);
++        }
+         i += 1.0;
+     }
+     out
+diff --git a/crates/interp/src/environment.rs b/crates/interp/src/environment.rs
+index a11560b..423ed82 100644
+--- a/crates/interp/src/environment.rs
++++ b/crates/interp/src/environment.rs
+@@ -156,7 +156,16 @@ impl Interp {
+             "locale" => native("Locale", "current"),
+             "calendar" => native("Calendar", "current"),
+             "timeZone" => native("TimeZone", "current"),
+-            "colorSchemeContrast" => native("ColorSchemeContrast", "standard"),
++            "colorSchemeContrast" => {
++                let more = swiftpeek_syntax::phone::chosen().increase_contrast;
++                native("ColorSchemeContrast", if more { "increased" } else { "standard" })
++            }
++            "accessibilityReduceMotion" => {
++                Value::Bool(swiftpeek_syntax::phone::chosen().reduce_motion)
++            }
++            "accessibilityReduceTransparency" => {
++                Value::Bool(swiftpeek_syntax::phone::chosen().reduce_transparency)
++            }
+             "displayScale" => Value::Double(3.0),
+             "pixelLength" => Value::Double(1.0 / 3.0),
+             "isEnabled" | "supportsImagePlayground" => Value::Bool(name == "isEnabled"),
+@@ -168,8 +177,6 @@ impl Interp {
+             | "supportsMultipleWindows"
+             | "autocorrectionDisabled"
+             | "accessibilityEnabled"
+-            | "accessibilityReduceMotion"
+-            | "accessibilityReduceTransparency"
+             | "accessibilityDifferentiateWithoutColor"
+             | "accessibilityInvertColors"
+             | "accessibilityShowButtonShapes"
+diff --git a/crates/interp/src/formatters.rs b/crates/interp/src/formatters.rs
+index 4fc2342..0e48c66 100644
+--- a/crates/interp/src/formatters.rs
++++ b/crates/interp/src/formatters.rs
+@@ -36,6 +36,7 @@ pub(crate) const BUILTINS: &[&str] = &[
+     "_roundDecimal",
+     "_formatMeasurement",
+     "_formatStyled",
++    "_phoneSetting",
+ ];
+ 
+ fn text(v: Option<&Value>) -> &str {
+@@ -63,13 +64,25 @@ fn flag(v: Option<&Value>) -> bool {
+     matches!(v, Some(Value::Bool(true)))
+ }
+ 
+-/// Calls one of [`BUILTINS`]; a missing or wrong argument gives `nil`.
++/// Calls one of [`BUILTINS`]; a missing or wrong argument gives `nil`. The zone of a formatter
++/// or of its calendar is the last argument.
+ pub(crate) fn call(
+     interp: &mut Interp,
+     name: &str,
+     args: &Args,
+     span: Span,
+     ctx: &Ctx,
++) -> R<Value> {
++    let own = foundation::zone_of(args.last().map(|(_, v)| v));
++    swiftpeek_syntax::phone::in_zone(own.as_deref(), || call_here(interp, name, args, span, ctx))
++}
++
++fn call_here(
++    interp: &mut Interp,
++    name: &str,
++    args: &Args,
++    span: Span,
++    ctx: &Ctx,
+ ) -> R<Value> {
+     let a = |i: usize| args.get(i).map(|(_, v)| v);
+     let session = interp.config.locale;
+@@ -80,6 +93,15 @@ pub(crate) fn call(
+         id => crate::locale::by_id(id).unwrap_or(&crate::locale::EN_US),
+     };
+     let out = match name {
++        "_phoneSetting" => {
++            let chosen = swiftpeek_syntax::phone::chosen();
++            Some(Value::Bool(match text(a(0)) {
++                "motion" => chosen.reduce_motion,
++                "transparency" => chosen.reduce_transparency,
++                "contrast" => chosen.increase_contrast,
++                _ => false,
++            }))
++        }
+         "_formatDate" => {
+             date(a(0)).map(|t| Value::str(&crate::dates::format_pattern(locale(2), t, text(a(1)))))
+         }
+diff --git a/crates/interp/src/foundation.rs b/crates/interp/src/foundation.rs
+index b6cf541..b0beaa6 100644
+--- a/crates/interp/src/foundation.rs
++++ b/crates/interp/src/foundation.rs
+@@ -2,6 +2,7 @@
+ //! UUIDs, the UTC Gregorian calendar, and en_US formatting of numbers, currencies, percents
+ //! and dates (`formatted()`, `FormatStyle` chains, `String(format:)` lives in `format.rs`).
+ 
++use swiftpeek_syntax::phone::{from_wall, in_zone, to_wall};
+ use std::rc::Rc;
+ 
+ use swiftpeek_syntax::Span;
+@@ -431,7 +432,6 @@ pub(crate) fn construct(
+ }
+ 
+ /// Methods of `Date` and of Foundation natives (`Calendar`, `UserDefaults`, …).
+-#[allow(clippy::too_many_lines)]
+ pub(crate) fn call(
+     interp: &mut Interp,
+     kind: &str,
+@@ -440,6 +440,21 @@ pub(crate) fn call(
+     args: Args,
+     span: Span,
+     ctx: &Ctx,
++) -> R<Value> {
++    // A calendar with a `timeZone` of its own.
++    let own = (kind == "Calendar").then(|| zone_of(recv)).flatten();
++    in_zone(own.as_deref(), || call_here(interp, kind, method, recv, args, span, ctx))
++}
++
++#[allow(clippy::too_many_lines)]
++fn call_here(
++    interp: &mut Interp,
++    kind: &str,
++    method: &str,
++    recv: Option<&Value>,
++    args: Args,
++    span: Span,
++    ctx: &Ctx,
+ ) -> R<Value> {
+     let get = |label: &str| {
+         args.iter()
+@@ -517,12 +532,12 @@ pub(crate) fn call(
+                         Some(Value::Int(i)) => i,
+                         _ => 0,
+                     };
+-                    let day = (base / 86_400.0).floor() * 86_400.0;
+-                    Value::Date(
++                    let day = (to_wall(base) / 86_400.0).floor() * 86_400.0;
++                    Value::Date(from_wall(
+                         day + to_f64(
+                             num(Some(h)) * 3600 + num(get("minute")) * 60 + num(get("second")),
+                         ),
+-                    )
++                    ))
+                 } else if let Some(Value::Tuple(t)) = get("from") {
+                     let field = |n: &str| match t.element(n) {
+                         Some(Value::Int(i)) => Some(*i),
+@@ -536,7 +551,9 @@ pub(crate) fn call(
+                     let secs = field("hour").unwrap_or(0) * 3600
+                         + field("minute").unwrap_or(0) * 60
+                         + field("second").unwrap_or(0);
+-                    Value::Date(to_f64(days) * 86_400.0 + to_f64(secs))
++                    let wall = to_f64(days) * 86_400.0 + to_f64(secs);
++                    let own = t.element("timeZone").and_then(zone_name);
++                    Value::Date(in_zone(own.as_deref(), || from_wall(wall)))
+                 } else {
+                     Value::Nil
+                 }
+@@ -556,11 +573,11 @@ pub(crate) fn call(
+                     .as_ref()
+                     .and_then(date_arg)
+                     .unwrap_or(interp.now());
+-                Value::Date((d / 86_400.0).floor() * 86_400.0)
++                Value::Date(interval(d, "day").0)
+             }
+             "isDateInToday" | "isDateInYesterday" | "isDateInTomorrow" | "isDateInWeekend" => {
+                 let d = date_arg(&first).unwrap_or(0.0);
+-                let day = |x: f64| (x / 86_400.0).floor();
++                let day = |x: f64| (to_wall(x) / 86_400.0).floor();
+                 let today = day(interp.now());
+                 Value::Bool(match method {
+                     "isDateInToday" => day(d) == today,
+@@ -634,7 +651,7 @@ pub(crate) fn call(
+                     ("month", _) => 12,
+                     ("weekOfMonth", _) => {
+                         let last = days_from_civil(y, m, days_in_month(y, m));
+-                        component_of(to_f64(last) * 86_400.0, "weekOfMonth")
++                        component_at(to_f64(last) * 86_400.0, "weekOfMonth")
+                     }
+                     ("hour", _) => 24,
+                     _ => 60,
+@@ -701,16 +718,21 @@ pub(crate) fn call(
+             _ => Value::Void,
+         }),
+         ("TimeZone", recv) => Ok(match method {
+-            "identifier" => match recv {
+-                Some(Value::Native(n)) => n
+-                    .arg("identifier")
+-                    .or_else(|| n.arg("abbreviation"))
+-                    .cloned()
+-                    .unwrap_or_else(|| Value::str("GMT")),
+-                _ => Value::str("GMT"),
+-            },
+-            "abbreviation" => Value::str("GMT"),
+-            "secondsFromGMT" => Value::Int(0),
++            "identifier" => Value::str(
++                &recv
++                    .and_then(zone_name)
++                    .unwrap_or_else(swiftpeek_syntax::phone::zone),
++            ),
++            "abbreviation" | "secondsFromGMT" | "isDaylightSavingTime" => {
++                let own = recv.and_then(zone_name);
++                let t = date_arg(&first).or(get("for").as_ref().and_then(date_arg));
++                let t = t.unwrap_or(interp.now());
++                in_zone(own.as_deref(), || match method {
++                    "secondsFromGMT" => Value::Int(swiftpeek_syntax::phone::offset_at(t)),
++                    "abbreviation" => Value::str(&zone_abbreviation(t)),
++                    _ => Value::Bool(swiftpeek_syntax::phone::summer_time(t) > 0),
++                })
++            }
+             _ => Value::Bool(false),
+         }),
+         ("URL", Some(Value::Native(n))) => Ok(crate::url::call(n, method, &args)),
+@@ -868,22 +890,30 @@ fn component(v: &Value) -> Option<String> {
+ 
+ /// The start and the end of the year, month, week, hour… (a day by default) around `t`.
+ fn interval(t: f64, unit: &str) -> (f64, f64) {
++    let real = t;
++    let t = to_wall(t);
+     let day = (t / 86_400.0).floor() * 86_400.0;
+     let (start, unit) = match unit {
+         "second" => (t.floor(), unit),
+         "minute" => ((t / 60.0).floor() * 60.0, unit),
+         "hour" => ((t / 3600.0).floor() * 3600.0, unit),
+         "weekOfYear" | "weekOfMonth" => {
+-            let before = to_f64(component_of(t, "weekday") - 1);
++            let before = to_f64(component_at(t, "weekday") - 1);
+             (day - before * 86_400.0, unit)
+         }
+-        "month" => (day - to_f64(component_of(t, "day") - 1) * 86_400.0, unit),
++        "month" => (day - to_f64(component_at(t, "day") - 1) * 86_400.0, unit),
+         "year" => {
+-            let jan1 = days_from_civil(component_of(t, "year"), 1, 1);
++            let jan1 = days_from_civil(component_at(t, "year"), 1, 1);
+             (to_f64(jan1) * 86_400.0, unit)
+         }
+         _ => (day, "day"),
+     };
++    // An hour and less go on over a change of the clocks.
++    let start = if matches!(unit, "second" | "minute" | "hour") {
++        real - (t - start)
++    } else {
++        from_wall(start)
++    };
+     (start, add_component(start, unit, 1).unwrap_or(start))
+ }
+ 
+@@ -893,13 +923,21 @@ fn add_component(base: f64, comp: &str, n: i64) -> Option<f64> {
+         "nanosecond" => Some(1e-9),
+         "minute" => Some(60.0),
+         "hour" => Some(3600.0),
+-        "day" | "weekday" | "dayOfYear" => Some(86_400.0),
+-        "weekOfYear" | "weekOfMonth" => Some(604_800.0),
+         _ => None,
+     };
+     if let Some(unit) = secs {
+         return Some(base + to_f64(n) * unit);
+     }
++    // The same time of the day, also over a change of the clocks.
++    let base = to_wall(base);
++    let days = match comp {
++        "day" | "weekday" | "dayOfYear" => Some(86_400.0),
++        "weekOfYear" | "weekOfMonth" => Some(604_800.0),
++        _ => None,
++    };
++    if let Some(unit) = days {
++        return Some(from_wall(base + to_f64(n) * unit));
++    }
+     let months = match comp {
+         "month" => n,
+         "quarter" => n.checked_mul(3)?,
+@@ -914,7 +952,7 @@ fn add_component(base: f64, comp: &str, n: i64) -> Option<f64> {
+     let ny = total.div_euclid(12);
+     let nm = total.rem_euclid(12) + 1;
+     let nd = d.min(days_in_month(ny, nm));
+-    Some(to_f64(days_from_civil(ny, nm, nd)) * 86_400.0 + tod)
++    Some(from_wall(to_f64(days_from_civil(ny, nm, nd)) * 86_400.0 + tod))
+ }
+ 
+ pub(crate) fn difference(from: f64, to: f64, comp: &str) -> i64 {
+@@ -925,8 +963,12 @@ pub(crate) fn difference(from: f64, to: f64, comp: &str) -> i64 {
+         "second" => by(1.0),
+         "minute" => by(60.0),
+         "hour" => by(3600.0),
+-        "day" => by(86_400.0),
+-        "weekOfYear" => by(604_800.0),
++        "day" | "weekOfYear" => {
++            let days = (to_wall(to) - to_wall(from)) / 86_400.0;
++            #[allow(clippy::cast_possible_truncation)]
++            let whole = (days / if comp == "day" { 1.0 } else { 7.0 }).trunc() as i64;
++            whole
++        }
+         // Whole months: from June 30th to July 1st there is none.
+         "month" | "year" | "quarter" => {
+             let a = component_of(from, "year") * 12 + component_of(from, "month");
+@@ -949,8 +991,71 @@ pub(crate) fn difference(from: f64, to: f64, comp: &str) -> i64 {
+     }
+ }
+ 
+-/// A component of a date (UTC Gregorian calendar).
++/// The name of a `TimeZone` that is not the phone's own.
++fn zone_name(v: &Value) -> Option<String> {
++    let Value::Native(n) = v else { return None };
++    if &*n.ty != "TimeZone" {
++        return None;
++    }
++    if &*n.member == "gmt" {
++        return Some("GMT".to_owned());
++    }
++    // `TimeZone(secondsFromGMT: 0)`, the usual way to ask for UTC.
++    if let Some(Value::Int(0)) = n.arg("secondsFromGMT") {
++        return Some("GMT".to_owned());
++    }
++    match n.arg("identifier").or_else(|| n.arg("abbreviation")) {
++        Some(Value::Str(s)) => Some(s.to_string()),
++        _ => None,
++    }
++}
++
++/// The zone that a calendar or a formatter was given, for [`in_zone`].
++pub(crate) fn zone_of(v: Option<&Value>) -> Option<String> {
++    let Some(Value::Native(n)) = v else { return None };
++    if &*n.ty == "TimeZone" {
++        return v.and_then(zone_name);
++    }
++    n.arg("timeZone").and_then(zone_name)
++}
++
++/// `PST`, `GMT+9`: what the zone in use is called at `t`. The short names are those of North
++/// America, as on an iPhone with the language of the US.
++pub(crate) fn zone_abbreviation(t: f64) -> String {
++    let offset = swiftpeek_syntax::phone::offset_at(t);
++    let name = swiftpeek_syntax::phone::zone();
++    let summer = swiftpeek_syntax::phone::summer_time(t) > 0;
++    if name.starts_with("America/") || name.starts_with("US/") || name.starts_with("Canada/") {
++        let short = match (offset / 3600 - i64::from(summer), offset % 3600) {
++            (-8, 0) => "P",
++            (-7, 0) => "M",
++            (-6, 0) => "C",
++            (-5, 0) => "E",
++            (-4, 0) if name == "America/Halifax" => "A",
++            _ => "",
++        };
++        if !short.is_empty() {
++            return format!("{short}{}T", if summer { "D" } else { "S" });
++        }
++    }
++    if offset == 0 {
++        return "GMT".to_owned();
++    }
++    let (sign, n) = (if offset < 0 { '-' } else { '+' }, offset.abs() / 60);
++    if n % 60 == 0 {
++        format!("GMT{sign}{}", n / 60)
++    } else {
++        format!("GMT{sign}{}:{:02}", n / 60, n % 60)
++    }
++}
++
++/// A component of a date in the zone in use (Gregorian calendar).
+ pub(crate) fn component_of(t: f64, comp: &str) -> i64 {
++    component_at(to_wall(t), comp)
++}
++
++/// A component of what a clock on the wall shows.
++fn component_at(t: f64, comp: &str) -> i64 {
+     let days = (t / 86_400.0).floor();
+     #[allow(clippy::cast_possible_truncation)]
+     let secs = (t - days * 86_400.0) as i64;
+@@ -1053,7 +1158,7 @@ const WEEKDAYS: [&str; 7] = [
+     "Saturday",
+ ];
+ 
+-/// The fields of a date (UTC Gregorian calendar).
++/// The fields of a date (Gregorian calendar).
+ pub(crate) struct Parts {
+     pub(crate) year: i64,
+     pub(crate) month: i64,
+@@ -1116,7 +1221,7 @@ pub(crate) fn format_date(t: f64, date: Option<&str>, time: Option<&str>) -> Str
+     format_date_in(&crate::locale::EN_US, t, date, time)
+ }
+ 
+-/// `date.formatted(date:time:)` in `locale`, UTC.
++/// `date.formatted(date:time:)` in `locale`, in the zone in use.
+ pub(crate) fn format_date_in(
+     locale: &Locale,
+     t: f64,
+@@ -1138,7 +1243,7 @@ pub(crate) fn format_date_in(
+ 
+ /// `Date.description`: `2025-06-09 09:41:00 +0000`.
+ pub(crate) fn iso_date(t: f64) -> String {
+-    let p = parts(t);
++    let p = in_zone(Some("GMT"), || parts(t));
+     format!(
+         "{:04}-{:02}-{:02} {:02}:{:02}:{:02} +0000",
+         p.year, p.month, p.day, p.hour, p.minute, p.second
+@@ -1146,7 +1251,7 @@ pub(crate) fn iso_date(t: f64) -> String {
+ }
+ 
+ pub(crate) fn iso8601(t: f64) -> String {
+-    let p = parts(t);
++    let p = in_zone(Some("GMT"), || parts(t));
+     format!(
+         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
+         p.year, p.month, p.day, p.hour, p.minute, p.second
+@@ -1293,6 +1398,18 @@ impl Interp {
+     /// Formats `v` with a `FormatStyle` value (`.number.precision(.fractionLength(1))`,
+     /// `.currency(code: "EUR")`, `.percent`, `.dateTime.hour().minute()`).
+     pub(crate) fn format_with_style(&self, v: &Value, style: &Value) -> String {
++        // `.dateTime.timeZone(zone)`, `Date.FormatStyle(timeZone: zone)`: the last one set.
++        let mut own = None;
++        let mut at = Some(style);
++        while let (None, Some(Value::Native(n))) = (&own, at) {
++            let first = n.args.first().filter(|_| &*n.member == "timeZone");
++            own = zone_of(first.map(|(_, v)| v).or_else(|| n.arg("timeZone")));
++            at = n.recv.as_ref();
++        }
++        in_zone(own.as_deref(), || self.format_styled_here(v, style))
++    }
++
++    fn format_styled_here(&self, v: &Value, style: &Value) -> String {
+         let mut chain: Vec<(String, Vec<(String, Value)>)> = Vec::new();
+         let mut cur = Some(style.clone());
+         while let Some(Value::Native(n)) = cur {
+diff --git a/crates/interp/src/interp.rs b/crates/interp/src/interp.rs
+index d7f8af4..a1ec4b6 100644
+--- a/crates/interp/src/interp.rs
++++ b/crates/interp/src/interp.rs
+@@ -178,6 +178,8 @@ pub struct Interp {
+     pub(crate) live_preview: Option<crate::LivePreview>,
+     pub(crate) regexes: BTreeMap<(Str, Str), Rc<Result<crate::regex::Regex, String>>>,
+     pub(crate) next_ticks: i64,
++    /// A `TimelineView` asked for its date.
++    pub(crate) timelines: bool,
+     /// The publishers of `@Published` properties and of `objectWillChange` in use, by object
+     /// and name.
+     pub(crate) published: BTreeMap<(u64, Str), Value>,
+@@ -302,6 +304,7 @@ impl Interp {
+             live_preview: None,
+             regexes: BTreeMap::new(),
+             next_ticks: 0,
++            timelines: false,
+             published: BTreeMap::new(),
+             received: Vec::new(),
+             env_defaults: None,
+@@ -436,7 +439,24 @@ impl Interp {
+ 
+     /// The current date: the configured `now` plus the virtual time elapsed.
+     pub(crate) fn now(&self) -> f64 {
+-        self.config.now + self.clock
++        swiftpeek_syntax::phone::now().unwrap_or(self.config.now + self.clock)
++    }
++
++    /// What the status bar shows: the time of the phone, or 9:41 (on a
++    /// watch 10:09) where it stands still.
++    #[must_use]
++    pub fn status_time(&self) -> String {
++        let Some(now) = swiftpeek_syntax::phone::now() else {
++            let watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
++            return if watch { "10:09" } else { "9:41" }.to_owned();
++        };
++        let p = crate::foundation::parts(now);
++        let hour = match (self.config.locale.is_24_hour(), p.hour % 12) {
++            (true, _) => p.hour,
++            (false, 0) => 12,
++            (false, h) => h,
++        };
++        format!("{hour}:{:02}", p.minute)
+     }
+ 
+     /// Gives a new fuel budget (the runtime calls this before each body evaluation).
+diff --git a/crates/interp/src/observe.rs b/crates/interp/src/observe.rs
+index dd9733e..d82ffc2 100644
+--- a/crates/interp/src/observe.rs
++++ b/crates/interp/src/observe.rs
+@@ -157,6 +157,21 @@ impl Interp {
+         self.ticks.iter().map(|t| t.left).min_by(f64::total_cmp)
+     }
+ 
++    /// A new picture: nothing in it asked for the date yet.
++    pub fn forget_timelines(&mut self) {
++        self.timelines = false;
++    }
++
++    /// One that is seen asked for it.
++    pub fn note_timeline(&mut self) {
++        self.timelines = true;
++    }
++
++    /// Whether a repeating timer runs or a `TimelineView` was drawn.
++    pub fn keeps_time(&self) -> bool {
++        self.timelines || !self.ticks.is_empty()
++    }
++
+     /// Lets `seconds` pass for the repeating timers: the closures to call, oldest timer first
+     /// (a timer ticks once, however long the step is).
+     pub fn step_ticks(&mut self, seconds: f64) -> Vec<Value> {
+diff --git a/crates/interp/src/prelude/formatting.swift b/crates/interp/src/prelude/formatting.swift
+index 31a05fb..0fa46a3 100644
+--- a/crates/interp/src/prelude/formatting.swift
++++ b/crates/interp/src/prelude/formatting.swift
+@@ -210,36 +210,39 @@ class DateFormatter: Formatter {
+     var amSymbol: String?
+     var pmSymbol: String?
+ 
++    private var _zone: TimeZone? { timeZone ?? calendar?.timeZone }
++
+     override init() { super.init() }
+ 
+     func string(from date: Date) -> String {
+         let id = _localeID(locale)
+         if let dateFormat, !dateFormat.isEmpty {
+-            var text = _formatDate(date, dateFormat, id)
++            var text = _formatDate(date, dateFormat, id, _zone)
+             if let amSymbol { text = text.replacingOccurrences(of: "AM", with: amSymbol) }
+             if let pmSymbol { text = text.replacingOccurrences(of: "PM", with: pmSymbol) }
+             return text
+         }
+         if doesRelativeDateFormatting {
+-            let calendar = Calendar.current
++            var calendar = Calendar.current
++            if let _zone { calendar.timeZone = _zone }
+             let day = calendar.isDateInToday(date) ? "Today"
+                 : calendar.isDateInYesterday(date) ? "Yesterday"
+                 : calendar.isDateInTomorrow(date) ? "Tomorrow" : ""
+             if !day.isEmpty && dateStyle != .none {
+                 if timeStyle == .none { return day }
+-                return day + " at " + _formatDateStyles(date, "none", "\(timeStyle)", id)
++                return day + " at " + _formatDateStyles(date, "none", "\(timeStyle)", id, _zone)
+             }
+         }
+-        return _formatDateStyles(date, "\(dateStyle)", "\(timeStyle)", id)
++        return _formatDateStyles(date, "\(dateStyle)", "\(timeStyle)", id, _zone)
+     }
+     override func string(for object: Any?) -> String? {
+         object == nil ? nil : string(from: object as! Date)
+     }
+     func date(from string: String) -> Date? {
+         let id = _localeID(locale)
+-        if let dateFormat, !dateFormat.isEmpty { return _parseDate(string, dateFormat, id) }
++        if let dateFormat, !dateFormat.isEmpty { return _parseDate(string, dateFormat, id, _zone) }
+         let pattern = dateStyle == .none ? "h:mm a" : "M/d/yy"
+-        return _parseDate(string, timeStyle == .none || dateStyle == .none ? pattern : pattern + ", h:mm a", id)
++        return _parseDate(string, timeStyle == .none || dateStyle == .none ? pattern : pattern + ", h:mm a", id, _zone)
+     }
+     func setLocalizedDateFormatFromTemplate(_ template: String) {
+         dateFormat = _dateTemplate(template, _localeID(locale))
+@@ -281,7 +284,7 @@ class ISO8601DateFormatter: Formatter {
+     override init() { super.init() }
+ 
+     func string(from date: Date) -> String {
+-        if !formatOptions.contains(.withTime) { return _formatDate(date, "yyyy-MM-dd", "en_US") }
++        if !formatOptions.contains(.withTime) { return _formatDate(date, "yyyy-MM-dd", "en_US", timeZone ?? TimeZone.gmt) }
+         return _isoDate(date, formatOptions.contains(.withFractionalSeconds))
+     }
+     func date(from string: String) -> Date? {
+@@ -462,10 +465,12 @@ class DateIntervalFormatter: Formatter {
+     override init() { super.init() }
+     func string(from start: Date, to end: Date) -> String {
+         let id = _localeID(locale)
+-        let sameDay = Calendar.current.isDate(start, inSameDayAs: end)
+-        let first = _formatDateStyles(start, "\(dateStyle)", "\(timeStyle)", id)
++        var here = calendar ?? Calendar.current
++        if let timeZone { here.timeZone = timeZone }
++        let sameDay = here.isDate(start, inSameDayAs: end)
++        let first = _formatDateStyles(start, "\(dateStyle)", "\(timeStyle)", id, timeZone ?? calendar?.timeZone)
+         if sameDay && timeStyle == .none { return first }
+-        return first + " – " + _formatDateStyles(end, sameDay ? "none" : "\(dateStyle)", "\(timeStyle)", id)
++        return first + " – " + _formatDateStyles(end, sameDay ? "none" : "\(dateStyle)", "\(timeStyle)", id, timeZone ?? calendar?.timeZone)
+     }
+ }
+ 
+diff --git a/crates/interp/src/prelude/location.swift b/crates/interp/src/prelude/location.swift
+index 2d19bcc..43f2a61 100644
+--- a/crates/interp/src/prelude/location.swift
++++ b/crates/interp/src/prelude/location.swift
+@@ -52,6 +52,7 @@ class CLLocation {
+     let timestamp: Date
+     let floor: Int? = nil
+ 
++    convenience init() { self.init(latitude: 0, longitude: 0) }
+     init(latitude: Double, longitude: Double) {
+         coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+         altitude = 0
+diff --git a/crates/interp/src/prelude/system.swift b/crates/interp/src/prelude/system.swift
+index 5f83ed2..e9cceee 100644
+--- a/crates/interp/src/prelude/system.swift
++++ b/crates/interp/src/prelude/system.swift
+@@ -42,7 +42,12 @@ struct NSError: Error {
+     }
+ }
+ 
+-struct CocoaError: Error {
++struct CocoaError: Error, Equatable {
++    // For `catch CocoaError.fileReadNoSuchFile`.
++    static var fileNoSuchFile: CocoaError { CocoaError(.fileNoSuchFile) }
++    static var fileReadNoSuchFile: CocoaError { CocoaError(.fileReadNoSuchFile) }
++    static var userCancelled: CocoaError { CocoaError(.userCancelled) }
++    static func == (a: CocoaError, b: CocoaError) -> Bool { a.code == b.code }
+     enum Code { case fileNoSuchFile, fileReadNoSuchFile, fileReadUnknown, fileReadCorruptFile, fileWriteUnknown, userCancelled }
+     var code: Code
+     var _file: String = ""
+diff --git a/crates/interp/src/prelude/uikit.swift b/crates/interp/src/prelude/uikit.swift
+index a5308cb..a661869 100644
+--- a/crates/interp/src/prelude/uikit.swift
++++ b/crates/interp/src/prelude/uikit.swift
+@@ -89,6 +89,27 @@ enum UIContentSizeCategory: Int, Comparable {
+     static func < (lhs: UIContentSizeCategory, rhs: UIContentSizeCategory) -> Bool { lhs.rawValue < rhs.rawValue }
+ }
+ 
++enum UIAccessibilityContrast: Int { case unspecified = -1, normal, high }
++
++/// The settings of the phone, and what an app tells VoiceOver (AppPath).
++enum UIAccessibility {
++    static var isReduceMotionEnabled: Bool { _phoneSetting("motion") }
++    static var isReduceTransparencyEnabled: Bool { _phoneSetting("transparency") }
++    static var isDarkerSystemColorsEnabled: Bool { _phoneSetting("contrast") }
++    static let isVoiceOverRunning = false
++    static let isSwitchControlRunning = false
++    static let isBoldTextEnabled = false
++    static let isGrayscaleEnabled = false
++    static let isInvertColorsEnabled = false
++    static let isMonoAudioEnabled = false
++    static let isClosedCaptioningEnabled = false
++    static let isGuidedAccessEnabled = false
++    static let isVideoAutoplayEnabled = true
++    static let buttonShapesEnabled = false
++    static let shouldDifferentiateWithoutColor = false
++    static let prefersCrossFadeTransitions = false
++}
++
+ struct UITraitCollection {
+     var userInterfaceStyle: UIUserInterfaceStyle = UIUserInterfaceStyle.light
+     var userInterfaceIdiom: UIUserInterfaceIdiom = UIUserInterfaceIdiom.phone
+@@ -96,6 +117,7 @@ struct UITraitCollection {
+     var verticalSizeClass: UIUserInterfaceSizeClass = UIUserInterfaceSizeClass.regular
+     var preferredContentSizeCategory: UIContentSizeCategory = UIContentSizeCategory.large
+     var displayScale: CGFloat = 3
++    var accessibilityContrast: UIAccessibilityContrast { _phoneSetting("contrast") ? .high : .normal }
+     init() {}
+     init(userInterfaceStyle: UIUserInterfaceStyle) { self.userInterfaceStyle = userInterfaceStyle }
+     init(preferredContentSizeCategory: UIContentSizeCategory) {
+diff --git a/crates/interp/src/program.rs b/crates/interp/src/program.rs
+index 732ef0d..0a8b38b 100644
+--- a/crates/interp/src/program.rs
++++ b/crates/interp/src/program.rs
+@@ -883,7 +883,7 @@ fn prelude() -> &'static [Arc<ParsedFile>] {
+                         while let Some(((_, source), slot)) =
+                             order.get(next.fetch_add(1, Ordering::Relaxed))
+                         {
+-                            let _ = slot.set(parse_file(source));
++                            let _ = slot.set(parse_file(&swiftpeek_syntax::ifconfig::with_arguments(source)));
+                         }
+                     });
+             }
+@@ -892,7 +892,7 @@ fn prelude() -> &'static [Arc<ParsedFile>] {
+             .iter()
+             .zip(slots)
+             .map(|((_, source), slot)| {
+-                Arc::new(slot.into_inner().unwrap_or_else(|| parse_file(source)))
++                Arc::new(slot.into_inner().unwrap_or_else(|| parse_file(&swiftpeek_syntax::ifconfig::with_arguments(source))))
+             })
+             .collect()
+     })
+diff --git a/crates/interp/src/stmt.rs b/crates/interp/src/stmt.rs
+index da9a76a..c1426cb 100644
+--- a/crates/interp/src/stmt.rs
++++ b/crates/interp/src/stmt.rs
+@@ -474,8 +474,8 @@ impl Interp {
+                         return Ok(false);
+                     }
+                 }
+-                ConditionKind::Availability { unavailable, .. } => {
+-                    if *unavailable {
++                ConditionKind::Availability { unavailable, specs } => {
++                    if *unavailable == swiftpeek_syntax::ifconfig::is_available(specs) {
+                         return Ok(false);
+                     }
+                 }
+diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
+index 6b00603..8e86f7a 100644
+--- a/crates/runtime/src/bars.rs
++++ b/crates/runtime/src/bars.rs
+@@ -256,7 +256,11 @@ impl Builder<'_> {
+         let title = top.title;
+         let subtitle = top.subtitle;
+         // No large titles in a compact vertical size class (landscape iPhone).
+-        let inline = top.inline || self.compact_height;
++        let system = swiftpeek_syntax::ifconfig::system();
++        // AppPath draws a small title on a TV and a watch. A large one would fill a watch.
++        let inline = top.inline || self.compact_height || system != "iOS";
++        // The remote has the back button of a TV.
++        let back = back.filter(|_| system != "tvOS");
+         let (top_items, bottom): (Vec<ToolbarEntry>, Vec<ToolbarEntry>) = top
+             .toolbar
+             .into_iter()
+@@ -689,6 +693,21 @@ impl Builder<'_> {
+             }
+         }
+         leading.extend(leading_title);
++        // A watch has its title at the start, across from the time.
++        let on_watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
++        let title = if let (true, true, Some(t)) = (on_watch, principal.is_empty(), title) {
++            let mut te = env.clone();
++            te.foreground = None;
++            te.line_limit = Some(1);
++            te.font = FontDesc {
++                base: Some(FontBase::Style(TextStyle::Headline)),
++                ..FontDesc::default()
++            };
++            leading.push(self.text_node(t, &te, &format!("{p}/inlineTitle")));
++            None
++        } else {
++            title
++        };
+         let leading = self.hstack(
+             &format!("{p}/bar/leading"),
+             leading,
+@@ -710,7 +729,8 @@ impl Builder<'_> {
+         );
+         let row = self.padded(
+             row,
+-            Insets::new(0.0, b.bar_item_margin, 0.0, b.bar_item_margin),
++            // The time of a watch stays free (estimated).
++            Insets::new(0.0, b.bar_item_margin, 0.0, if on_watch { 64.0 } else { b.bar_item_margin }),
+         );
+         // iOS 26: a 44 pt item row with space below it (and above it in landscape, where
+         // the bar starts below the screen top although the safe area does not).
+@@ -741,7 +761,10 @@ impl Builder<'_> {
+                     te.foreground = None;
+                     te.line_limit = Some(1);
+                     te.font = FontDesc {
+-                        base: Some(FontBase::Style(TextStyle::Headline)),
++                        base: Some(FontBase::Style(match swiftpeek_syntax::ifconfig::system() {
++                            "tvOS" => TextStyle::Title3,
++                            _ => TextStyle::Headline,
++                        })),
+                         ..FontDesc::default()
+                     };
+                     let text = self.text_node(t, &te, &format!("{p}/inlineTitle"));
+@@ -778,6 +801,9 @@ impl Builder<'_> {
+     /// The back button: a chevron and the previous screen's title, in the tint color.
+     fn back_button(&mut self, title: &str, env: &Env, p: &str) -> NodeId {
+         let glass = self.bar().glass;
++        // The title of the screen before is too long for a watch.
++        let on_watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
++        let title = if on_watch { "" } else { title };
+         let tint = Fill::Color(match (glass, env.tint) {
+             (Some(_), None) => env.color("label"),
+             _ => env.accent(),
+@@ -853,8 +879,8 @@ impl Builder<'_> {
+             "SearchBar",
+             Kind::FlexFrame(FlexFrame {
+                 max_width: Some(f32::INFINITY),
+-                min_height: Some(49.0),
+-                max_height: Some(49.0),
++                min_height: Some(if self.home_button { 83.0 } else { 49.0 }),
++                max_height: Some(if self.home_button { 83.0 } else { 49.0 }),
+                 alignment: Alignment::new(HAlign::Center, VAlign::Top),
+                 ..FlexFrame::default()
+             }),
+@@ -929,8 +955,9 @@ impl Builder<'_> {
+             row
+         };
+         // In the drawer it is on glass too; elsewhere under a title it is a little lower.
+-        let drawer = !floats && b.glass.is_some() && search.on_top;
+-        let plain = !floats && b.glass.is_some() && !search.on_top;
++        let new = b.glass.is_some() && !b.search_recorded;
++        let drawer = !floats && new && search.on_top;
++        let plain = !floats && new && !search.on_top;
+         let row = if plain {
+             self.sized(row, None, Some(42.0))
+         } else {
+@@ -1028,7 +1055,7 @@ impl Builder<'_> {
+             }),
+             Draw::None,
+         );
+-        if b.glass.is_some() {
++        if b.glass.is_some() || swiftpeek_syntax::ifconfig::system() != "iOS" {
+             // iOS 26 toolbars have no background: the items float on their glass.
+             return row;
+         }
+@@ -1403,7 +1430,9 @@ impl Builder<'_> {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
+         } else if env.page_tabs {
+             let dots = self.page_dots(items.len(), index, env, p);
+-            self.overlaid(filled, dots, Alignment::new(HAlign::Center, VAlign::Bottom))
++            let side = if env.page_down { HAlign::Trailing } else { HAlign::Center };
++            let edge = if env.page_down { VAlign::Center } else { VAlign::Bottom };
++            self.overlaid(filled, dots, Alignment::new(side, edge))
+         } else if shown_bars.tab.hidden == Some(true) {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
+         } else {
+@@ -1431,6 +1460,24 @@ impl Builder<'_> {
+             node.name = "TabView".to_owned();
+         }
+         self.prop(id, "selected", index.to_string());
++        if env.page_tabs && self.hidden_tab == 0 {
++            let select = items.iter().enumerate().map(|(index, it)| Action::SelectTab {
++                key: p.to_owned(),
++                binding: binding.clone(),
++                tag: it.tag.clone(),
++                index,
++            });
++            let pages = crate::turning::Pages {
++                vertical: env.page_down,
++                index,
++                select: select.collect(),
++                scope: self.scope.clone(),
++            };
++            let id = self.node_id(id);
++            // Before the pages inside it, which are built already.
++            let at = self.turning.pages.iter().position(|(one, _)| one.starts_with(p));
++            self.turning.pages.insert(at.unwrap_or(self.turning.pages.len()), (id, pages));
++        }
+         if env.embedded && !env.page_tabs && self.bar().glass.is_some() {
+             let back = Fill::Color(env.color("systemBackground"));
+             return self.behind(id, ShapeKind::Rect, back, "TabBackground");
+@@ -1742,6 +1789,10 @@ impl Builder<'_> {
+             dots.push(self.sized(dot, Some(d), Some(d)));
+         }
+         let gap = if new { 9.7 } else { d };
++        if env.page_down {
++            let column = self.vstack(&format!("{p}/dots"), dots, Some(4.0), HAlign::Center);
++            return self.padded(column, Insets::new(0.0, 0.0, 0.0, 2.0));
++        }
+         let row = self.hstack(&format!("{p}/dots"), dots, Some(gap), VAlign::Center);
+         let row = if env.page_dots_background {
+             let (inset, fill) = match (new, light) {
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index 59b5050..1899b93 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -100,6 +100,8 @@ pub(crate) enum ButtonStyle {
+     Automatic,
+     /// `.plain`: the label in its own colors, no tint.
+     Plain,
++    /// `.card` of tvOS: the label on a rounded plate (AppPath).
++    Card,
+     /// `.borderless`: a tinted label without a background.
+     Borderless,
+     Bordered,
+@@ -309,6 +311,8 @@ pub(crate) struct Env {
+     /// `controlSize`: 0 mini, 1 small, 2 regular, 3 large, 4 extra large.
+     pub(crate) control_size: usize,
+     pub(crate) page_tabs: bool,
++    /// The pages are below each other (`.verticalPage` of a watch).
++    pub(crate) page_down: bool,
+     /// Inside the selected tab of a `TabView` with a tab bar (a bottom toolbar then sits
+     /// above the tab bar instead of hanging into the bottom inset).
+     pub(crate) above_tab_bar: bool,
+@@ -432,7 +436,9 @@ impl Env {
+             gauge_open: false,
+             label_style: LabelStyle::Automatic,
+             control_size: 2,
+-            page_tabs: false,
++            // A watch has no tab bar.
++            page_tabs: swiftpeek_syntax::ifconfig::system() == "watchOS",
++            page_down: false,
+             above_tab_bar: false,
+             floating_search: false,
+             page_dots_background: false,
+@@ -655,6 +661,7 @@ pub(crate) struct Builder<'a> {
+     pub(crate) gestures: crate::gesture::Gestures,
+     /// `refreshable` actions by the identity of the node they wrap.
+     pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
++    pub(crate) turning: crate::turning::Turning,
+     /// Drag sources and drop targets, by node identity.
+     pub(crate) drags: crate::drag::Drags,
+     /// Scroll views, the views that have an identity, and container-relative frames.
+@@ -712,6 +719,8 @@ pub(crate) struct Builder<'a> {
+     pub(crate) nav_bar_top: f32,
+     /// A compact vertical size class (landscape iPhone): compact bars, no large titles.
+     pub(crate) compact_height: bool,
++    /// An iPhone with a Home button, which has no safe area at the bottom.
++    pub(crate) home_button: bool,
+     /// The screen (presentations are placed in screen coordinates).
+     pub(crate) screen: swiftpeek_layout::Screen,
+     /// Where `dismiss()` applies for the actions registered now.
+@@ -774,6 +783,12 @@ impl<'a> Builder<'a> {
+             b.large_title_margin = margin;
+             b.search.insets.leading = margin;
+             b.search.insets.trailing = margin;
++            // Without a safe area at the bottom a floating bar keeps its 21 pt by itself. A
++            // developer measured 62 pt in 83 on an iPhone SE.
++            if self.home_button && !self.compact_height {
++                b.tab_bar_height += 34.0;
++                b.bottom_bar_height += 34.0;
++            }
+         }
+         b
+     }
+@@ -794,6 +809,7 @@ impl<'a> Builder<'a> {
+             actions: BTreeMap::new(),
+             gestures: BTreeMap::new(),
+             refreshables: BTreeMap::new(),
++            turning: crate::turning::Turning::default(),
+             drags: crate::drag::Drags::default(),
+             scrolling: crate::scrolling::Scrolling::default(),
+             matched: Vec::new(),
+@@ -827,6 +843,7 @@ impl<'a> Builder<'a> {
+             scale: screen.scale,
+             nav_bar_top: screen.safe_area.y,
+             compact_height: false,
++            home_button: false,
+             screen,
+             scope: Scope::Root,
+             nav_ctx: Vec::new(),
+@@ -1869,6 +1886,8 @@ impl<'a> Builder<'a> {
+                     Some("glass") => ButtonStyle::Glass,
+                     Some("glassProminent") => ButtonStyle::GlassProminent,
+                     Some("plain") => ButtonStyle::Plain,
++                    // A TV's card is its label on a rounded plate.
++                    Some("card") => ButtonStyle::Card,
+                     Some("borderless") => ButtonStyle::Borderless,
+                     Some(_) => ButtonStyle::Automatic,
+                     None => {
+@@ -1961,7 +1980,11 @@ impl<'a> Builder<'a> {
+                 true
+             }
+             "tabViewStyle" => {
+-                e.page_tabs = member_name(first.as_ref()).as_deref() == Some("page");
++                let style = member_name(first.as_ref());
++                e.page_down = style.as_deref() == Some("verticalPage");
++                e.page_tabs = e.page_down
++                    || style.as_deref() == Some("page")
++                    || swiftpeek_syntax::ifconfig::system() == "watchOS";
+                 e.page_dots_hidden = first
+                     .as_ref()
+                     .and_then(native)
+diff --git a/crates/runtime/src/chrome.rs b/crates/runtime/src/chrome.rs
+index b366742..c5bbf27 100644
+--- a/crates/runtime/src/chrome.rs
++++ b/crates/runtime/src/chrome.rs
+@@ -24,11 +24,15 @@ pub(crate) struct Hidden {
+ pub(crate) fn draw(
+     device: &DeviceProfile,
+     hidden: Hidden,
++    (time, right_to_left): (&str, bool),
+     text: &mut TextSystem,
+     items: &mut Vec<Item>,
+ ) {
+     if device.status_bar_height > 0.0 && !hidden.status {
+-        status_bar(device, text, items);
++        status_bar(device, time, text, items);
++    }
++    if swiftpeek_syntax::ifconfig::system() == "watchOS" && !hidden.status {
++        watch_time(device, time, right_to_left, text, items);
+     }
+     items.extend(cutout(device));
+     if let HomeAffordance::HomeIndicator { frame, .. } = device.home
+@@ -86,9 +90,49 @@ const INDICATOR: Color = Color::rgba(0.3, 0.3, 0.3, 1.0);
+ /// Corner radius of the lower corners of a notch. **Estimated**.
+ const NOTCH_RADIUS: f32 = 20.0;
+ 
++/// The time of a watch, at the top right, as far from the side as the round corner asks.
++/// **Estimated** (AppPath).
++fn watch_time(device: &DeviceProfile, time: &str, right_to_left: bool, text: &mut TextSystem, items: &mut Vec<Item>) {
++    let spec = FontSpec {
++        size: 16.0,
++        weight: 500.0,
++        line_height: None,
++        ..FontSpec::default()
++    };
++    let l = text.layout(time, &spec, TextOptions::default());
++    let edge = device.display_corner_radius * 0.42;
++    let ox = if right_to_left {
++        edge
++    } else {
++        device.screen.width - edge - l.width
++    };
++    let oy = 16.0 - l.height / 2.0;
++    for run in &l.runs {
++        items.push(Item::Glyphs {
++            run: GlyphRun {
++                font: run.font.clone(),
++                size: run.size,
++                coords: run.coords.clone(),
++                skew: run.skew,
++                color: run.color,
++                glyphs: run
++                    .glyphs
++                    .iter()
++                    .map(|g| Glyph {
++                        id: g.id,
++                        x: ox + g.x,
++                        y: oy + g.y,
++                    })
++                    .collect(),
++            },
++            paint: Paint::Solid(Color::WHITE),
++        });
++    }
++}
++
+ /// The time, signal bars and battery, on both sides of the cutout. Each side is black or white
+ /// after what is under it, whatever the appearance: `UIStatusBarStyle.default` since iOS 17.
+-fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Item>) {
++fn status_bar(device: &DeviceProfile, time: &str, text: &mut TextSystem, items: &mut Vec<Item>) {
+     let fg = Color::BLACK;
+     let width = device.screen.width;
+     let bar = device.status_bar_height;
+@@ -114,7 +158,7 @@ fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Ite
+         line_spacing: 0.0,
+         ..FontSpec::default()
+     };
+-    let l = text.layout("9:41", &spec, TextOptions::default());
++    let l = text.layout(time, &spec, TextOptions::default());
+     let ox = left_x - l.width / 2.0;
+     let oy = center_y - l.height / 2.0;
+     let area = Rect::new(ox, oy, l.width, l.height);
+@@ -156,19 +200,24 @@ fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Ite
+         area,
+         light: Color::WHITE,
+     }));
+-    items.push(Item::Stroke {
+-        shape: Shape::RoundedRect {
+-            rect: Rect::new(bx, by, bw, bh),
+-            radius: 3.5 * k,
+-            continuous: true,
+-        },
+-        paint: Paint::Solid(fg.with_opacity(0.4)),
+-        width: 1.0,
+-    });
++    // The battery of iOS 27 is one solid shape, before it was full inside an outline (AppPath).
++    let solid = swiftpeek_syntax::ifconfig::at_least(27, 0);
++    if !solid {
++        items.push(Item::Stroke {
++            shape: Shape::RoundedRect {
++                rect: Rect::new(bx, by, bw, bh),
++                radius: 3.5 * k,
++                continuous: true,
++            },
++            paint: Paint::Solid(fg.with_opacity(0.4)),
++            width: 1.0,
++        });
++    }
++    let gap = if solid { 0.0 } else { 2.0 };
+     items.push(Item::Fill {
+         shape: Shape::RoundedRect {
+-            rect: Rect::new(bx + 2.0, by + 2.0, bw - 4.0, bh - 4.0),
+-            radius: 2.0 * k,
++            rect: Rect::new(bx + gap, by + gap, bw - 2.0 * gap, bh - 2.0 * gap),
++            radius: if solid { 3.5 } else { 2.0 } * k,
+             continuous: true,
+         },
+         paint: Paint::Solid(fg),
+diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
+index 189999a..3d527cf 100644
+--- a/crates/runtime/src/controls.rs
++++ b/crates/runtime/src/controls.rs
+@@ -175,10 +175,14 @@ impl Builder<'_> {
+         };
+         // `.plain` keeps the label's own colors; automatic buttons in lists and bars and
+         // `.borderless` ones tint it.
++        let system = swiftpeek_syntax::ifconfig::system();
++        let elsewhere = system != "iOS";
+         let explicit_plain = env.button_style == ButtonStyle::Plain;
+         let style = match env.button_style {
+             ButtonStyle::Automatic if env.in_list || env.in_bar => ButtonStyle::Plain,
+             ButtonStyle::Borderless => ButtonStyle::Plain,
++            // On a TV and a watch a button has a background, with its label in black or white.
++            ButtonStyle::Automatic if elsewhere => ButtonStyle::Bordered,
+             other => other,
+         };
+         // On a glass bar `.borderedProminent` fills the glass itself (iOS 27).
+@@ -199,6 +203,7 @@ impl Builder<'_> {
+             _ if fills => Color::WHITE,
+             ButtonStyle::Prominent | ButtonStyle::GlassProminent => Color::WHITE,
+             ButtonStyle::Glass => env.color("label"),
++            ButtonStyle::Bordered if elsewhere && !destructive => env.color("label"),
+             _ => tint,
+         }));
+         // `Button(…).foregroundStyle(.red)`: the label takes it, whatever the button's style.
+@@ -214,7 +219,7 @@ impl Builder<'_> {
+         if matches!(style, ButtonStyle::Bordered | ButtonStyle::Prominent) {
+             label_env.text_align = swiftpeek_text::TextAlign::Center;
+         }
+-        if explicit_plain && !env.disabled {
++        if (explicit_plain || style == ButtonStyle::Card) && !env.disabled {
+             label_env.foreground = env.foreground.clone();
+         }
+         // A small bordered button draws its label in the subheadline style.
+@@ -261,6 +266,10 @@ impl Builder<'_> {
+                 }),
+             };
+             let mut insets = m.insets.get(size).copied().unwrap_or_default();
++            // A watch's button is as wide as its place.
++            if system == "watchOS" && !env.in_bar {
++                root = self.full_width(root, HAlign::Center);
++            }
+             let shape = match env.button_border {
+                 ButtonBorder::Circle => {
+                     // As wide as it is high around a symbol.
+@@ -277,6 +286,11 @@ impl Builder<'_> {
+             };
+             let padded = self.padded(root, insets);
+             root = self.behind(padded, shape, fill, "ButtonBackground");
++        } else if style == ButtonStyle::Card {
++            let shape = ShapeKind::RoundedRect { radius: 20.0, continuous: true };
++            let plate = Fill::Color(env.color(self.theme.button.bordered_fill));
++            root = self.behind(root, shape, plate, "ButtonBackground");
++            root = self.wrap(root, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
+         } else if matches!(style, ButtonStyle::Glass | ButtonStyle::GlassProminent) {
+             let size = env.control_size.min(4);
+             let insets = self
+@@ -436,6 +450,9 @@ impl Builder<'_> {
+         let mut node = ViewNode::new(p.to_owned(), name, Kind::Passthrough, Draw::None);
+         node.children = kids;
+         node.tappable = !env.disabled;
++        if env.disabled {
++            node.props.push(("disabled".to_owned(), "true".to_owned()));
++        }
+         let id = self.push(node);
+         self.register_button(n, env, p);
+         id
+diff --git a/crates/runtime/src/gesture.rs b/crates/runtime/src/gesture.rs
+index 669a2da..a1ca536 100644
+--- a/crates/runtime/src/gesture.rs
++++ b/crates/runtime/src/gesture.rs
+@@ -312,6 +312,25 @@ impl Builder<'_> {
+                     Priority::Normal,
+                 )
+             }
++            "digitalCrownRotation" => {
++                let kids = self.build(base, env, path);
++                let limit = |key: &str| n.arg(key).and_then(num);
++                if let Some(binding) = n.arg("binding").filter(|b| matches!(b, Value::Binding(_)))
++                    && let Some(&node) = kids.first()
++                    && self.hidden_tab == 0
++                    && !env.disabled
++                {
++                    let crown = crate::turning::Crown {
++                        binding: binding.clone(),
++                        range: limit("minValue").zip(limit("maxValue")),
++                        step: limit("stride").filter(|s| *s > 0.0),
++                        wraps: matches!(n.arg("isContinuous"), Some(Value::Bool(true))),
++                    };
++                    let id = self.node_id(node);
++                    self.turning.crowns.push((id, crown));
++                }
++                return Some(kids);
++            }
+             "refreshable" => {
+                 let kids = self.build(base, env, path);
+                 let Some(action) = closure("action") else {
+diff --git a/crates/runtime/src/glass.rs b/crates/runtime/src/glass.rs
+index f9ac84e..4940cd5 100644
+--- a/crates/runtime/src/glass.rs
++++ b/crates/runtime/src/glass.rs
+@@ -23,6 +23,34 @@ pub(crate) enum GlassKind {
+     Identity,
+ }
+ 
++/// Glass under Reduce Transparency (AppPath): the colour of a bar, and nothing shows through.
++pub(crate) fn solid_glass(env: &Env) -> Fill {
++    Fill::Color(match env.scheme {
++        Scheme::Light => Color::WHITE,
++        Scheme::Dark => env.color("secondarySystemBackground"),
++    })
++}
++
++/// How much glass covers under Increase Contrast, in percent, and how strong its border is.
++/// Apple says that it is then mostly black or white with a contrasting border (WWDC25, session
++/// 219), and gives no numbers: **estimates** (AppPath).
++const CONTRAST_GLASS: (u32, f32) = (85, 0.5);
++
++/// How much a person's choices make glass cover, in percent: 0 is the usual glass (AppPath).
++pub(crate) fn glass_cover() -> u32 {
++    let chosen = swiftpeek_syntax::phone::chosen();
++    if chosen.increase_contrast { chosen.tint.max(CONTRAST_GLASS.0) } else { chosen.tint }
++}
++
++/// The cover of glass that a person has made tinted: `percent` of white, or of black in the
++/// dark, over what is behind it. Apple says only that it is less transparent (AppPath).
++pub(crate) fn tinted_glass(base: Color, percent: u32, dark: bool) -> Color {
++    #[allow(clippy::cast_precision_loss)]
++    let a = (percent as f32 / 100.0).max(base.a);
++    let shade = if dark { 0.11 } else { 1.0 };
++    Color::rgba(shade, shade, shade, a)
++}
++
+ impl Builder<'_> {
+     /// A glass shape that fills its frame: `kind`, optionally tinted (a prominent glass
+     /// button, `Glass.tint(_:)`).
+@@ -50,8 +78,12 @@ impl Builder<'_> {
+                 Fill::Color(Color::rgba(t.r * k, t.g * k, t.b * k, t.a))
+             }
+             _ if kind == GlassKind::Identity => Fill::Color(base),
++            _ if swiftpeek_syntax::phone::chosen().reduce_transparency => solid_glass(env),
+             _ => Fill::Material {
+-                tint: base,
++                tint: match glass_cover() {
++                    0 => base,
++                    percent => tinted_glass(base, percent, dark),
++                },
+                 opacity: 1.0,
+                 blur: match kind {
+                     GlassKind::Clear => g.clear_blur,
+@@ -60,10 +92,15 @@ impl Builder<'_> {
+                 },
+             },
+         };
+-        let rim = if dark { g.rim_dark } else { g.rim_light };
++        let contrast = swiftpeek_syntax::phone::chosen().increase_contrast;
++        let rim = match dark {
++            _ if contrast => env.color("label").with_opacity(CONTRAST_GLASS.1),
++            true => g.rim_dark,
++            false => g.rim_light,
++        };
+         let stroke = (kind != GlassKind::Identity && g.rim_width > 0.0).then_some((
+             Fill::Color(rim),
+-            g.rim_width,
++            if contrast { 1.0 } else { g.rim_width },
+             true,
+         ));
+         let mut n = ViewNode::new(
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index 0bf2a20..a2ac668 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -48,6 +48,7 @@ mod styles;
+ mod symbol_art;
+ mod theme;
+ mod tree;
++mod turning;
+ mod views;
+ pub mod visible;
+ mod widget;
+@@ -75,6 +76,8 @@ use std::sync::Arc;
+ use swiftpeek_devices::DeviceProfile;
+ use swiftpeek_index::{Diagnostic, PreviewSource, ProjectIndex};
+ pub use swiftpeek_interp::locale::{self, Locale};
++/// What a person chose on the phone (AppPath).
++pub use swiftpeek_syntax::phone;
+ use swiftpeek_interp::value::List;
+ use swiftpeek_interp::{Config, HostRequest, Interp, Program, Value};
+ use swiftpeek_layout::{Kind, Point, Rect, Screen, Size};
+@@ -383,6 +386,9 @@ pub struct Session {
+     gestures: gesture::Gestures,
+     /// `refreshable` actions of the last render by the identity of the node they wrap.
+     refreshables: BTreeMap<String, (Value, Scope)>,
++    /// Pages and values that a finger or a crown turns, and how far the crown is on its way.
++    turning: turning::Turning,
++    turned: f32,
+     /// `preferredColorScheme` of the last render.
+     preferred: Option<Scheme>,
+     /// The system chrome the program hides.
+@@ -517,6 +523,8 @@ impl Session {
+             actions: BTreeMap::new(),
+             gestures: BTreeMap::new(),
+             refreshables: BTreeMap::new(),
++            turning: turning::Turning::default(),
++            turned: 0.0,
+             preferred: None,
+             hidden_chrome: chrome::Hidden::default(),
+             touch: None,
+@@ -635,6 +643,7 @@ impl Session {
+         self.actions.clear();
+         self.gestures.clear();
+         self.refreshables.clear();
++        self.turning = turning::Turning::default();
+         self.touch = None;
+         self.drags = drag::Drags::default();
+         self.dragging = None;
+@@ -789,6 +798,7 @@ impl Session {
+         if transition.is_none() {
+             self.ui.transition = None;
+         }
++        self.interp.forget_timelines();
+         if let Some(root) = self.interp.refresh_preview() {
+             self.root = root;
+         }
+@@ -802,6 +812,8 @@ impl Session {
+         builder.transition = transition;
+         builder.nav_bar_top = self.options.device.navigation_bar_top;
+         builder.compact_height = self.options.device.is_landscape();
++        builder.home_button =
++            matches!(self.options.device.home, swiftpeek_devices::HomeAffordance::HomeButton);
+         builder.theme = theme::for_ios(self.options.ios_major());
+         let mut env = build::Env::new(scheme);
+         env.dynamic_type = self.options.dynamic_type;
+@@ -900,6 +912,7 @@ impl Session {
+         self.actions = std::mem::take(&mut builder.actions);
+         self.gestures = std::mem::take(&mut builder.gestures);
+         self.refreshables = std::mem::take(&mut builder.refreshables);
++        self.turning = std::mem::take(&mut builder.turning);
+         self.drags = std::mem::take(&mut builder.drags);
+         self.fields = std::mem::take(&mut builder.fields);
+         self.presented = builder
+@@ -1091,9 +1104,11 @@ impl Session {
+         }
+         let content_len = items.len();
+         if self.options.chrome {
++            let time = self.interp.status_time();
+             chrome::draw(
+                 self.options.device,
+                 self.hidden_chrome,
++                (&time, self.options.right_to_left),
+                 &mut self.text,
+                 &mut items,
+             );
+@@ -1332,11 +1347,36 @@ impl Session {
+             .and_then(|i| tree.get(i).map(|n| n.id.clone()))
+     }
+ 
++    /// The innermost scroll view under `p` that has room on the axis of the movement, such as
++    /// the page around a row of cards that moves sideways. Else the innermost one.
++    fn scroll_view_for(&self, p: Point, dx: f32, dy: f32) -> Option<String> {
++        let (tree, frames) = self.last.as_ref()?;
++        let fits = |n: &&ViewNode| {
++            self.ui
++                .scroll_limits
++                .get(&n.id)
++                .is_some_and(|&(mx, my)| if dy.abs() > dx.abs() { my > 0.0 } else { mx > 0.0 })
++        };
++        interact::visible(tree)
++            .into_iter()
++            .rev()
++            .filter(|&i| {
++                frames
++                    .get(i)
++                    .is_some_and(|f| p.x >= f.x && p.y >= f.y && p.x < f.max_x() && p.y < f.max_y())
++            })
++            .filter_map(|i| tree.get(i))
++            .filter(|n| matches!(n.layout, Kind::Scroll { .. }))
++            .find(fits)
++            .map(|n| n.id.clone())
++            .or_else(|| self.scroll_view_at(p))
++    }
++
+     /// Drags a finger from `from` to `to` (points): scrolls the scroll view under `from`
+     /// (stopping its momentum); a swipe from the leading edge of the screen goes back.
+     /// `false` if nothing moved.
+     pub fn drag(&mut self, from: Point, to: Point) -> bool {
+-        if let Some(id) = self.scroll_view_at(from) {
++        if let Some(id) = self.scroll_view_for(from, from.x - to.x, from.y - to.y) {
+             self.ui.momentum.remove(&id);
+             return self.scroll(&id, from.x - to.x, from.y - to.y);
+         }
+@@ -1388,6 +1428,53 @@ impl Session {
+         }
+     }
+ 
++    /// Whether something on the screen follows the clock: a timer or a `TimelineView`.
++    #[must_use]
++    pub fn keeps_time(&self) -> bool {
++        self.interp.keeps_time()
++    }
++
++    pub(crate) fn run_action(&mut self, scope: Scope, action: Action) -> bool {
++        self.act_on("", scope, action, None)
++    }
++
++    pub(crate) fn refuel(&mut self) {
++        self.interp.refuel();
++    }
++
++    pub(crate) fn read(&mut self, binding: &Value) -> Value {
++        self.interp.read_binding(binding)
++    }
++
++    pub(crate) fn write(&mut self, binding: &Value, value: Value) -> bool {
++        self.interp.write_binding(binding, value)
++    }
++
++    pub(crate) fn middle(&self) -> Point {
++        let size = self.screen().size;
++        Point::new(size.width / 2.0, size.height / 2.0)
++    }
++
++    /// Whether the node `id` of the last render can be seen, and whether it holds a point.
++    pub(crate) fn shows(&self, id: &str) -> bool {
++        let Some((tree, _)) = self.last.as_ref() else {
++            return false;
++        };
++        (interact::visible(tree).into_iter()).any(|i| tree.get(i).is_some_and(|n| n.id == id))
++    }
++
++    pub(crate) fn holds(&self, id: &str, p: Point) -> bool {
++        let Some((tree, frames)) = self.last.as_ref() else {
++            return false;
++        };
++        interact::visible(tree).into_iter().any(|i| {
++            tree.get(i).is_some_and(|n| n.id == id)
++                && frames
++                    .get(i)
++                    .is_some_and(|f| p.x >= f.x && p.y >= f.y && p.x < f.max_x() && p.y < f.max_y())
++        })
++    }
++
+     /// Moves the virtual clock forward by `ms` milliseconds: deferred work that falls due
+     /// runs, flung scroll views decelerate, transitions progress.
+     pub fn advance(&mut self, ms: f64) {
+@@ -1657,8 +1744,11 @@ impl Session {
+         let Some(reg) = self.actions.get(id).cloned() else {
+             return false;
+         };
+-        let scope = reg.scope;
+-        match reg.action {
++        self.act_on(id, reg.scope, reg.action, at)
++    }
++
++    fn act_on(&mut self, id: &str, scope: Scope, action: Action, at: Option<Point>) -> bool {
++        match action {
+             Action::Run { closure, close } => {
+                 if let Some(c) = &close {
+                     self.close_presentation(c);
+@@ -2063,3 +2153,24 @@ pub fn render_preview(
+ ) -> Option<Rendered> {
+     Session::open(index, key, n, options, assets).map(|mut s| s.render())
+ }
++
++/// The launch arguments of the app (AppPath). They are set before any file is read.
++pub fn set_arguments(arguments: Vec<String>) {
++    swiftpeek_syntax::ifconfig::set_arguments(arguments);
++}
++
++/// Chooses the version of the system that `#available` is read for, such as `27.2` (AppPath).
++/// It is called before any file is read. `false` for a text that is not a version.
++pub fn set_version(version: &str) -> bool {
++    swiftpeek_syntax::ifconfig::set_version(version)
++}
++
++/// Chooses the system that the source is read and drawn for, by its name in `os()`: `iOS`,
++/// `tvOS` or `watchOS` (AppPath). It is called before any file is read. `false` for another.
++pub fn set_system(name: &str) -> bool {
++    let known = swiftpeek_syntax::ifconfig::set_system(name);
++    if known {
++        swiftpeek_text::set_text_system(name);
++    }
++    known
++}
+diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
+index 8d6662f..2c182bc 100644
+--- a/crates/runtime/src/list.rs
++++ b/crates/runtime/src/list.rs
+@@ -417,9 +417,24 @@ impl Builder<'_> {
+                 });
+             }
+         }
+-        self.row_lines(&mut cells, &lines, env, style, (first && !has_header, inside));
+         let card_fill = Fill::Color(env.color("secondarySystemGroupedBackground"));
+-        if see_through && !plain {
++        // On a watch and a TV every row is a card of its own.
++        let apart = !plain && swiftpeek_syntax::ifconfig::system() != "iOS";
++        if apart {
++            let shape = ShapeKind::RoundedRect {
++                radius: m.card_radius,
++                continuous: true,
++            };
++            for (cell, own) in cells.iter_mut().zip(&backed) {
++                if !own {
++                    *cell = self.behind(*cell, shape, card_fill.clone(), "RowBackground");
++                }
++                *cell = self.wrap(*cell, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++            }
++        } else {
++            self.row_lines(&mut cells, &lines, env, style, (first && !has_header, inside));
++        }
++        if see_through && !plain && !apart {
+             for (cell, backed) in cells.iter_mut().zip(backed) {
+                 if !backed {
+                     *cell = self.behind(*cell, ShapeKind::Rect, card_fill.clone(), "RowBackground");
+@@ -432,11 +447,11 @@ impl Builder<'_> {
+             Kind::Stack {
+                 axis: Axis::Vertical,
+                 alignment: Alignment::new(HAlign::Leading, VAlign::Center),
+-                spacing: Some(0.0),
++                spacing: Some(if apart { 4.0 } else { 0.0 }),
+             },
+             cells,
+         );
+-        let body = if plain {
++        let body = if plain || apart {
+             rows
+         } else {
+             let radius = if style == ListStyle::Grouped {
+diff --git a/crates/runtime/src/present.rs b/crates/runtime/src/present.rs
+index 8d03e06..a88991f 100644
+--- a/crates/runtime/src/present.rs
++++ b/crates/runtime/src/present.rs
+@@ -504,10 +504,17 @@ impl Builder<'_> {
+             None if floats => {
+                 self.clear_backgrounds(filled, &env);
+                 let g = self.theme.glass;
++                let dark = env.scheme == crate::style::Scheme::Dark;
++                let base = if dark { g.fill_dark } else { g.fill_light };
++                let cover = crate::glass::glass_cover();
++                if swiftpeek_syntax::phone::chosen().reduce_transparency {
++                    crate::glass::solid_glass(&env)
++                } else {
+                 Fill::Material {
+-                    tint: match env.scheme {
+-                        crate::style::Scheme::Dark => g.fill_dark,
+-                        crate::style::Scheme::Light => g.fill_light,
++                    tint: if cover == 0 {
++                        base
++                    } else {
++                        crate::glass::tinted_glass(base, cover, dark)
+                     },
+                     opacity: 1.0,
+                     blur: match env.scheme {
+@@ -515,6 +522,7 @@ impl Builder<'_> {
+                         crate::style::Scheme::Light => g.blur,
+                     },
+                 }
++                }
+             }
+             None => Fill::Color(env.color("systemBackground")),
+         };
+diff --git a/crates/runtime/src/style.rs b/crates/runtime/src/style.rs
+index 97158a2..d2d6a95 100644
+--- a/crates/runtime/src/style.rs
++++ b/crates/runtime/src/style.rs
+@@ -93,9 +93,70 @@ fn rgba(r: u8, g: u8, b: u8, a: f32) -> Color {
+     Color::rgb8(r, g, b, a)
+ }
+ 
++/// A color under Increase Contrast, where that is another one (AppPath). The vivid colors and
++/// grays of iOS 26 and 27 are in Apple's Human Interface Guidelines (Color, June 2025). Apple
++/// gives no numbers for the rest: labels, fills, separators, backgrounds and the vivid colors
++/// before iOS 26 are as Flutter has them (`cupertino/colors.dart`), which has no such teal.
++fn contrast_color(name: &str, scheme: Scheme, ios: u8) -> Option<Color> {
++    if !swiftpeek_syntax::phone::chosen().increase_contrast {
++        return None;
++    }
++    let dark = scheme == Scheme::Dark;
++    let pick = |l: u32, d: u32| Some(hex(if dark { d } else { l }, 1.0));
++    let new = |l: u32, d: u32, old_l: u32, old_d: u32| {
++        if ios >= 26 { pick(l, d) } else { pick(old_l, old_d) }
++    };
++    // An RGB value with its alpha of 255 in a light and a dark look.
++    let clear = |l: u32, la: f32, d: u32, da: f32| {
++        Some(if dark { hex(d, da / 255.0) } else { hex(l, la / 255.0) })
++    };
++    match name {
++        "red" | "systemRed" => new(0xE9152D, 0xFF6165, 0xD70015, 0xFF6961),
++        "orange" | "systemOrange" => new(0xC55300, 0xFFA056, 0xC93400, 0xFFB340),
++        "yellow" | "systemYellow" => new(0xA16A00, 0xFEDF43, 0xA05A00, 0xFFD426),
++        "green" | "systemGreen" => new(0x008932, 0x4AD968, 0x248A3D, 0x30DB5B),
++        "mint" | "systemMint" => new(0x008575, 0x54DFCB, 0x0C817B, 0x66D4CF),
++        "teal" | "systemTeal" => pick(0x008198, 0x3BDDEC),
++        "cyan" | "systemCyan" => new(0x007EAE, 0x6DD9FF, 0x0071A4, 0x70D7FF),
++        "blue" | "systemBlue" | "accentColor" | "tint" | "tintColor" => {
++            new(0x1E6EF4, 0x5CB8FF, 0x0040DD, 0x409CFF)
++        }
++        // Flutter has the usual blue for a link.
++        "link" => new(0x1E6EF4, 0x5CB8FF, 0x007AFF, 0x0984FF),
++        "indigo" | "systemIndigo" => new(0x564ADE, 0xA7AAFF, 0x3634A3, 0x7D7AFF),
++        "purple" | "systemPurple" => new(0xB02FC2, 0xEA8DFF, 0x8944AB, 0xDA8FFF),
++        "pink" | "systemPink" => new(0xE7124D, 0xFF8AC4, 0xD30F45, 0xFF6482),
++        "brown" | "systemBrown" => new(0x956D51, 0xDBA679, 0x7F6545, 0xB59469),
++        "gray" | "grey" | "systemGray" => pick(0x6C6C70, 0xAEAEB2),
++        "systemGray2" => pick(0x8E8E93, 0x7C7C80),
++        "systemGray3" => pick(0xAEAEB2, 0x545456),
++        "systemGray4" => pick(0xBCBCC0, 0x444446),
++        "systemGray5" => pick(0xD8D8DC, 0x363638),
++        "systemGray6" | "secondarySystemBackground" => pick(0xEBEBF0, 0x242426),
++        "secondary" | "secondaryLabel" => clear(0x3C3C43, 173.0, 0xEBEBF5, 173.0),
++        "tertiary" | "tertiaryLabel" | "placeholderText" => {
++            clear(0x3C3C43, 96.0, 0xEBEBF5, 96.0)
++        }
++        "quaternary" | "quaternaryLabel" => clear(0x3C3C43, 66.0, 0xEBEBF5, 61.0),
++        "systemFill" | "fill" => clear(0x787880, 71.0, 0x787880, 112.0),
++        "secondarySystemFill" => clear(0x787880, 61.0, 0x787880, 102.0),
++        "tertiarySystemFill" => clear(0x767680, 51.0, 0x767680, 81.0),
++        "quaternarySystemFill" => clear(0x747480, 40.0, 0x767680, 66.0),
++        "separator" => clear(0x3C3C43, 94.0, 0x545458, 173.0),
++        "tertiarySystemBackground" => pick(0xFFFFFF, 0x363638),
++        "systemGroupedBackground" => pick(0xEBEBF0, 0x000000),
++        "secondarySystemGroupedBackground" => pick(0xFFFFFF, 0x242426),
++        "tertiarySystemGroupedBackground" => pick(0xEBEBF0, 0x363638),
++        _ => None,
++    }
++}
++
+ /// A system color by SwiftUI / UIKit name, in `scheme` (iOS 17 values).
+ #[must_use]
+ pub fn system_color(name: &str, scheme: Scheme) -> Option<Color> {
++    if let Some(c) = contrast_color(name, scheme, 18) {
++        return Some(c);
++    }
+     let dark = scheme == Scheme::Dark;
+     let pick = |l: Color, d: Color| if dark { d } else { l };
+     Some(match name {
+@@ -156,6 +217,9 @@ pub fn system_color(name: &str, scheme: Scheme) -> Option<Color> {
+ /// 13c); the gray, label, background, separator and fill colors are unchanged.
+ #[must_use]
+ pub fn system_color_for(name: &str, scheme: Scheme, ios: u8) -> Option<Color> {
++    if let Some(c) = contrast_color(name, scheme, ios) {
++        return Some(c);
++    }
+     if ios >= 26 {
+         let dark = scheme == Scheme::Dark;
+         let pick = |l: u32, d: u32| hex(if dark { d } else { l }, 1.0);
+@@ -455,6 +519,10 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+                 (Scheme::Dark, "bar") => (0.633, 0.133, 1.5),
+                 (Scheme::Dark, _) => (0.924, 0.128, 1.5),
+             };
++            if swiftpeek_syntax::phone::chosen().reduce_transparency {
++                // AppPath: the same shade, with nothing behind it.
++                return Some(Fill::Color(Color::rgba(white, white, white, 1.0)));
++            }
+             Some(Fill::Material {
+                 tint: Color::rgba(white, white, white, a),
+                 opacity: 1.0,
+diff --git a/crates/runtime/src/theme.rs b/crates/runtime/src/theme.rs
+index f2ea531..213a182 100644
+--- a/crates/runtime/src/theme.rs
++++ b/crates/runtime/src/theme.rs
+@@ -169,6 +169,8 @@ pub(crate) struct ControlMetrics {
+ /// Metrics of the navigation bar and tab bar.
+ #[derive(Debug, Clone, Copy)]
+ pub(crate) struct BarMetrics {
++    /// The search field under a title as SwiftPeek recorded it in iOS 26.2 (AppPath).
++    pub(crate) search_recorded: bool,
+     /// Height of the navigation bar below the status bar.
+     pub(crate) nav_bar_height: f32,
+     /// Horizontal padding of the large title (leading, trailing).
+@@ -505,6 +507,7 @@ pub(crate) const IOS18: Theme = Theme {
+         list_slider_height: 31.0,
+     },
+     bar: BarMetrics {
++        search_recorded: false,
+         nav_bar_height: 44.0,
+         large_title_margin: 16.0,
+         // Recorded (`navigationBarLarge`, iOS 18.6 and 26.2): a 52 pt view whose 40.67 pt label
+@@ -557,6 +560,60 @@ pub(crate) const IOS18: Theme = Theme {
+ /// `iphone-17-pro-max.json`, `iphone-air.json`). Values marked "screenshot" are still pixel
+ /// measurements of Stage 13c (±0.33 pt): paint that no frame records. What is not listed is
+ /// unchanged.
++/// A TV (AppPath): **estimates**, besides what the guidelines say about text and the safe area.
++pub(crate) const TV: Theme = Theme {
++    list: ListMetrics {
++        margin_wide: 0.0,
++        row_min_height: 66.0,
++        card_radius: 20.0,
++        header_uppercase: false,
++        ..IOS18.list
++    },
++    button: ButtonMetrics {
++        insets: [Insets::new(15.0, 40.0, 15.0, 40.0); 5],
++        capsule: true,
++        ..IOS18.button
++    },
++    bar: BarMetrics {
++        nav_bar_height: 80.0,
++        bar_item_margin: 0.0,
++        ..IOS18.bar
++    },
++    ..IOS18
++};
++
++/// A watch (AppPath): **estimates**. Each row of a list is a card of its own, and the title is
++/// in one line with the time.
++pub(crate) const WATCH: Theme = Theme {
++    list: ListMetrics {
++        content_inset: 12.0,
++        first_section: (4.0, 4.0),
++        empty_header_footer: 6.0,
++        margin_wide: 4.0,
++        margin_compact: 4.0,
++        card_radius: 14.0,
++        card_inset: Some(12.0),
++        row_min_height: 44.0,
++        header_padding: (8.0, 4.0),
++        header_uppercase: false,
++        icon_spacing: 8.0,
++        icon_width: 24.0,
++        ..IOS18.list
++    },
++    button: ButtonMetrics {
++        insets: [Insets::new(11.0, 12.0, 11.0, 12.0); 5],
++        capsule: true,
++        ..IOS18.button
++    },
++    bar: BarMetrics {
++        nav_bar_height: 24.0,
++        bar_item_margin: 18.0,
++        bar_item_spacing: 4.0,
++        ..IOS18.bar
++    },
++    ..IOS18
++};
++
+ pub(crate) const IOS26: Theme = Theme {
+     // Rows of 52 pt (text 15.83 pt from the edges, a `Color` 22 pt high, a `Label` as high as
+     // its title) in cards of radius 26 (screenshot); the layout margin is 16 pt up to the
+@@ -666,7 +723,46 @@ pub(crate) const IOS26: Theme = Theme {
+     glass: GLASS,
+ };
+ 
++/// iOS 26 itself: what SwiftPeek recorded in the iOS 26.2 Simulator (`fixtures/conformance`),
++/// where iOS 27.2 is another (AppPath). The test `ios26.rs` of the conformance crate compares
++/// it with the recorded frames.
++pub(crate) const IOS26_2: Theme = Theme {
++    list: ListMetrics {
++        // What is in a card stands as far in as the card itself.
++        card_inset: None,
++        ..IOS26.list
++    },
++    control: ControlMetrics {
++        switch_off: "secondarySystemFill",
++        ..IOS26.control
++    },
++    bar: BarMetrics {
++        search_recorded: true,
++        ..IOS26.bar
++    },
++    glass: GlassMetrics {
++        // iOS 27 gave the glass its darker edge.
++        rim_light: Color::rgba(0.0, 0.0, 0.0, 0.04),
++        rim_dark: Color::rgba(1.0, 1.0, 1.0, 0.1),
++        rim_width: 1.0,
++        shadow: Color::rgba(0.0, 0.0, 0.0, 0.08),
++        ..GLASS
++    },
++    ..IOS26
++};
++
+ /// The theme of an iOS major: Liquid Glass from iOS 26, the iOS 17 / 18 look before.
+ pub(crate) fn for_ios(major: u8) -> &'static Theme {
+-    if major >= 26 { &IOS26 } else { &IOS18 }
++    match swiftpeek_syntax::ifconfig::system() {
++        "tvOS" => return &TV,
++        "watchOS" => return &WATCH,
++        _ => {}
++    }
++    if major < 26 {
++        &IOS18
++    } else if swiftpeek_syntax::ifconfig::older_than(27, 0) {
++        &IOS26_2
++    } else {
++        &IOS26
++    }
+ }
+diff --git a/crates/runtime/src/turning.rs b/crates/runtime/src/turning.rs
+new file mode 100644
+index 0000000..a8b0f3b
+--- /dev/null
++++ b/crates/runtime/src/turning.rs
+@@ -0,0 +1,123 @@
++//! What moves under a finger or a crown besides a scroll view: the pages of a `TabView`, and a
++//! value with `digitalCrownRotation` (AppPath).
++use swiftpeek_interp::Value;
++use swiftpeek_layout::Point;
++
++use crate::Session;
++use crate::interact::{Action, Scope};
++
++/// Points that the crown turns for the next page, and for one step of a value. **Estimated**.
++const PAGE: f32 = 60.0;
++const STEP: f32 = 24.0;
++
++/// The pages of a `TabView` without a tab bar.
++#[derive(Debug, Clone)]
++pub(crate) struct Pages {
++    pub(crate) vertical: bool,
++    pub(crate) index: usize,
++    /// What selects each page.
++    pub(crate) select: Vec<Action>,
++    pub(crate) scope: Scope,
++}
++
++/// A value that the crown turns.
++#[derive(Debug, Clone)]
++pub(crate) struct Crown {
++    pub(crate) binding: Value,
++    pub(crate) range: Option<(f64, f64)>,
++    pub(crate) step: Option<f64>,
++    pub(crate) wraps: bool,
++}
++
++/// What the last render has of both, outermost first.
++#[derive(Debug, Default)]
++pub(crate) struct Turning {
++    pub(crate) pages: Vec<(String, Pages)>,
++    pub(crate) crowns: Vec<(String, Crown)>,
++}
++
++impl Session {
++    /// The crown turned by `by` points: it changes the value of the view, else scrolls what is
++    /// in the middle of the screen, else goes to the next page.
++    pub fn turn_crown(&mut self, by: f32) -> bool {
++        if !by.is_finite() || by == 0.0 {
++            return false;
++        }
++        self.refuel();
++        if let Some((_, crown)) = self.turning.crowns.iter().rev().find(|(id, _)| self.shows(id)).cloned() {
++            return self.turn_value(&crown, by);
++        }
++        let middle = self.middle();
++        if self.drag(middle, Point::new(middle.x, middle.y - by)) {
++            self.turned = 0.0;
++            return true;
++        }
++        // Turning back starts again.
++        if self.turned * by < 0.0 {
++            self.turned = 0.0;
++        }
++        self.turned += by;
++        if self.turned.abs() < PAGE {
++            return false;
++        }
++        self.turned = 0.0;
++        self.turn_page(middle, true, by > 0.0)
++    }
++
++    /// Goes to the next or the previous page of the innermost pages under `at`.
++    pub fn turn_page(&mut self, at: Point, vertical: bool, forward: bool) -> bool {
++        self.refuel();
++        let found = self.turning.pages.iter().rev().find(|(id, p)| {
++            p.vertical == vertical && self.shows(id) && self.holds(id, at)
++        });
++        let Some((_, pages)) = found.cloned() else {
++            return false;
++        };
++        let next = if forward { Some(pages.index + 1) } else { pages.index.checked_sub(1) };
++        let Some(action) = next.and_then(|i| pages.select.get(i)).cloned() else {
++            return false;
++        };
++        self.run_action(pages.scope, action)
++    }
++
++    fn turn_value(&mut self, crown: &Crown, by: f32) -> bool {
++        let value = match self.read(&crown.binding) {
++            Value::Int(i) => i as f64,
++            Value::Double(d) => d,
++            _ => return false,
++        };
++        // Each step is a stop. Without one the value follows the crown.
++        self.turned += by;
++        let amount = match crown.step {
++            Some(step) => {
++                let stops = (self.turned / STEP).trunc();
++                self.turned -= stops * STEP;
++                f64::from(stops) * step
++            }
++            None => {
++                let all = std::mem::take(&mut self.turned);
++                f64::from(all / STEP) * crown.range.map_or(1.0, |(lo, hi)| (hi - lo) / 20.0)
++            }
++        };
++        if amount == 0.0 {
++            return false;
++        }
++        let mut next = value + amount;
++        if let Some((lo, hi)) = crown.range {
++            next = if crown.wraps && hi > lo {
++                lo + (next - lo).rem_euclid(hi - lo)
++            } else {
++                next.clamp(lo.min(hi), hi.max(lo))
++            };
++        }
++        if next == value {
++            return false;
++        }
++        let next = match self.read(&crown.binding) {
++            #[allow(clippy::cast_possible_truncation)]
++            Value::Int(_) => Value::Int(next.round() as i64),
++            _ => Value::Double(next),
++        };
++        self.write(&crown.binding, next)
++    }
++}
+diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
+index bb56705..d047a6b 100644
+--- a/crates/runtime/src/views.rs
++++ b/crates/runtime/src/views.rs
+@@ -221,6 +221,9 @@ impl Builder<'_> {
+             ("Canvas", "init") => vec![self.canvas_view(n, env, &p)],
+             ("TimelineView", "init") => {
+                 let schedule = n.arg("schedule").cloned().unwrap_or(Value::Nil);
++                if self.hidden_tab == 0 {
++                    self.interp.note_timeline();
++                }
+                 let date = self.interp.timeline_date(&schedule);
+                 let context = self
+                     .interp
+@@ -790,14 +793,17 @@ impl Builder<'_> {
+         if let Some(b) = self.row.badge.take() {
+             row.push(self.row_badge(&b, env, p));
+         }
+-        let chevron_env = Self::symbol_env(env, 13.0, Some(600.0));
+-        let fill = Fill::Color(env.color("tertiaryLabel"));
+-        row.push(self.symbol_node(
+-            env.chevron(true),
+-            &chevron_env,
+-            &format!("{p}/chevron"),
+-            Some(fill),
+-        ));
++        // A row of a watch has no arrow.
++        if swiftpeek_syntax::ifconfig::system() != "watchOS" {
++            let chevron_env = Self::symbol_env(env, 13.0, Some(600.0));
++            let fill = Fill::Color(env.color("tertiaryLabel"));
++            row.push(self.symbol_node(
++                env.chevron(true),
++                &chevron_env,
++                &format!("{p}/chevron"),
++                Some(fill),
++            ));
++        }
+         let id = self.container(
+             p,
+             "NavigationLink",
+diff --git a/crates/syntax/src/ifconfig.rs b/crates/syntax/src/ifconfig.rs
+index d021361..14ca351 100644
+--- a/crates/syntax/src/ifconfig.rs
++++ b/crates/syntax/src/ifconfig.rs
+@@ -4,8 +4,129 @@
+ //! Apple modules, `swift(>=X)` / `compiler(>=X)` up to 6.2, `true`. Anything else is false;
+ //! a condition that cannot be parsed is false.
+ 
++use std::sync::atomic::{AtomicU8, Ordering};
++
+ use crate::modules::{ModuleSupport, module_info};
+ 
++/// The systems that a condition can be read for, by their name in `os()`.
++const SYSTEMS: [&str; 3] = ["iOS", "tvOS", "watchOS"];
++static SYSTEM: AtomicU8 = AtomicU8::new(0);
++
++/// Chooses the system whose clauses are active (AppPath). Files that were read before keep
++/// their clauses, so it is called first. `false` for a name that is not in the list.
++pub fn set_system(name: &str) -> bool {
++    let Some(i) = SYSTEMS.iter().position(|s| *s == name) else {
++        return false;
++    };
++    SYSTEM.store(u8::try_from(i).unwrap_or(0), Ordering::Relaxed);
++    true
++}
++
++static ARGUMENTS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
++
++/// The launch arguments of the app, as a scheme in Xcode has them (AppPath). They are set
++/// before the first file is read.
++pub fn set_arguments(arguments: Vec<String>) {
++    if let Ok(mut all) = ARGUMENTS.lock() {
++        *all = arguments;
++    }
++}
++
++/// The version of the system, major and minor. 0.0 is a system that has everything.
++static VERSION: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++
++fn system_version(text: &str) -> Option<(u32, u32)> {
++    let mut parts = text.trim().split('.');
++    let major = parts.next()?.parse().ok()?;
++    Some((major, parts.next().map_or(Some(0), |m| m.parse().ok())?))
++}
++
++/// Chooses the version that `#available`, `UIDevice` and `ProcessInfo` follow, such as
++/// `27.2` (AppPath). It is called before the first file is read. `false` for another text.
++pub fn set_version(text: &str) -> bool {
++    let Some((major, minor)) = system_version(text).filter(|v| v.0 < 1000 && v.1 < 1000) else {
++        return false;
++    };
++    VERSION.store(major * 1000 + minor, Ordering::Relaxed);
++    true
++}
++
++/// Whether a version was chosen that is older than this one (AppPath).
++#[must_use]
++pub fn older_than(major: u32, minor: u32) -> bool {
++    let now = VERSION.load(Ordering::Relaxed);
++    now != 0 && now < major * 1000 + minor
++}
++
++/// Whether a version was chosen that is this one or a newer one (AppPath).
++#[must_use]
++pub fn at_least(major: u32, minor: u32) -> bool {
++    VERSION.load(Ordering::Relaxed) >= major * 1000 + minor
++}
++
++/// Whether the chosen system meets `#available` with these platforms, such as `iOS 26`.
++#[must_use]
++pub fn is_available(specs: &[String]) -> bool {
++    let now = VERSION.load(Ordering::Relaxed);
++    if now == 0 {
++        return true;
++    }
++    specs
++        .iter()
++        .filter_map(|spec| spec.split_once(' '))
++        .find(|(name, _)| *name == system())
++        .and_then(|(_, version)| system_version(version))
++        .is_none_or(|(major, minor)| now >= major * 1000 + minor)
++}
++
++/// The source of `ProcessInfo` and `UIDevice` with the arguments and the version.
++#[must_use]
++pub fn with_arguments(source: &str) -> String {
++    let now = VERSION.load(Ordering::Relaxed);
++    let (major, minor) = (now / 1000, now % 1000);
++    let changed;
++    let source = if now == 0 {
++        source
++    } else {
++        changed = source
++            .replace("majorVersion: 18, minorVersion: 0", &format!("majorVersion: {major}, minorVersion: {minor}"))
++            .replace("\"Version 18.0\"", &format!("\"Version {major}.{minor}\""))
++            .replace("version.majorVersion <= 18", &format!("version.majorVersion < {major} || (version.majorVersion == {major} && version.minorVersion <= {minor})"))
++            .replace("systemVersion = \"18.0\"", &format!("systemVersion = \"{major}.{minor}\""));
++        &changed
++    };
++    let all = ARGUMENTS.lock().map(|a| a.clone()).unwrap_or_default();
++    let list = all.iter().filter(|a| !a.contains(['"', '\\', '\n']));
++    let list: String = list.map(|a| format!(", \"{a}\"")).collect();
++    source.replace("arguments: [String] = [\"Preview\"]", &format!("arguments: [String] = [\"Preview\"{list}]"))
++}
++
++/// The system whose clauses are active.
++#[must_use]
++pub fn system() -> &'static str {
++    SYSTEMS
++        .get(usize::from(SYSTEM.load(Ordering::Relaxed)))
++        .copied()
++        .unwrap_or("iOS")
++}
++
++/// Whether the SDK of the system lacks a module that iOS has. Not a whole list: the modules
++/// that shared source asks about most.
++fn is_missing(module: &str) -> bool {
++    match system() {
++        "tvOS" => matches!(
++            module,
++            "ActivityKit" | "ARKit" | "CoreMotion" | "HealthKit" | "MessageUI" | "SafariServices"
++                | "VisionKit" | "WatchConnectivity" | "WatchKit" | "WebKit" | "WidgetKit"
++        ),
++        "watchOS" => matches!(
++            module,
++            "ActivityKit" | "ARKit" | "MessageUI" | "SafariServices" | "VisionKit" | "WebKit"
++        ),
++        _ => false,
++    }
++}
++
+ /// The Swift language version SwiftPeek pretends to be.
+ const SWIFT_VERSION: [u32; 3] = [6, 2, 0];
+ 
+@@ -201,16 +322,18 @@ impl Parser {
+ fn platform(name: &str, args: &[String], ge: Option<bool>) -> bool {
+     let first = args.first().map_or("", String::as_str);
+     match name {
+-        "os" => first == "iOS",
++        "os" => first == system(),
+         "arch" => first == "arm64",
+         "targetEnvironment" => first == "simulator",
+         "canImport" => {
+             let module = first.split('.').next().unwrap_or("");
+-            module_info(module).support != ModuleSupport::Unknown
+-                || matches!(
+-                    module,
+-                    "Darwin" | "os" | "OSLog" | "CoreGraphics" | "QuartzCore" | "UIKit" | "Swift"
+-                )
++            !is_missing(module)
++                && (module_info(module).support != ModuleSupport::Unknown
++                    || (module == "WatchKit" && system() == "watchOS")
++                    || matches!(
++                        module,
++                        "Darwin" | "os" | "OSLog" | "CoreGraphics" | "QuartzCore" | "UIKit" | "Swift"
++                    ))
+         }
+         "swift" | "compiler" => {
+             let wanted = parse_version(first);
+diff --git a/crates/syntax/src/lib.rs b/crates/syntax/src/lib.rs
+index 0331d6f..6e028d8 100644
+--- a/crates/syntax/src/lib.rs
++++ b/crates/syntax/src/lib.rs
+@@ -23,6 +23,7 @@ mod document;
+ pub mod ifconfig;
+ mod lower;
+ pub mod modules;
++pub mod phone;
+ mod postfix_if;
+ mod print;
+ mod regex_literal;
+@@ -244,7 +245,14 @@ pub fn parse_file(source: &str) -> ParsedFile {
+     let text = resolved.as_deref().unwrap_or(source);
+     let masked = regex_literal::resolve(text);
+     let text = masked.as_deref().unwrap_or(text);
+-    let tree = parse_tree(text);
++    let mut tree = parse_tree(text);
++    // The grammar does not know this before a `let` in a function. It changes nothing here.
++    const UNSAFE: &str = "nonisolated(unsafe)";
++    if text.contains(UNSAFE) && tree.as_ref().is_some_and(|t| t.root_node().has_error()) {
++        let plain = text.replace(UNSAFE, &" ".repeat(UNSAFE.len()));
++        tree = parse_tree(&plain);
++        return ParsedFile::from_tree(Arc::from(source), &plain, tree.as_ref());
++    }
+     ParsedFile::from_tree(Arc::from(source), text, tree.as_ref())
+ }
+ 
+diff --git a/crates/syntax/src/phone.rs b/crates/syntax/src/phone.rs
+new file mode 100644
+index 0000000..9ba9f49
+--- /dev/null
++++ b/crates/syntax/src/phone.rs
+@@ -0,0 +1,221 @@
++//! The settings of the phone that SwiftPeek has no place for (AppPath): accessibility, the
++//! time zone and the clock. By default nothing is chosen, and everything is as before.
++
++use std::collections::BTreeMap;
++use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
++use std::sync::{Mutex, MutexGuard, PoisonError};
++
++static MOTION: AtomicBool = AtomicBool::new(false);
++static TRANSPARENCY: AtomicBool = AtomicBool::new(false);
++static CONTRAST: AtomicBool = AtomicBool::new(false);
++static CLOCK: AtomicBool = AtomicBool::new(false);
++/// The bits of the time at which the phone's clock stands still, or 0.
++static STILL: AtomicU64 = AtomicU64::new(0);
++/// How much tinted glass covers, in percent. 0: the glass is clear.
++static TINT: AtomicU32 = AtomicU32::new(0);
++/// Counts the changes, so that a session knows that its screen is an old one.
++static CHANGES: AtomicU64 = AtomicU64::new(0);
++
++/// What a person has chosen.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++pub struct Chosen {
++    /// Reduce Motion.
++    pub reduce_motion: bool,
++    /// Reduce Transparency.
++    pub reduce_transparency: bool,
++    /// Increase Contrast.
++    pub increase_contrast: bool,
++    /// How much tinted glass covers, in percent; 0 for clear glass.
++    pub tint: u32,
++}
++
++/// Chooses them. A screen that is open shows them when it is next evaluated.
++pub fn choose(to: Chosen) {
++    if to == chosen() {
++        return;
++    }
++    MOTION.store(to.reduce_motion, Ordering::Relaxed);
++    TRANSPARENCY.store(to.reduce_transparency, Ordering::Relaxed);
++    CONTRAST.store(to.increase_contrast, Ordering::Relaxed);
++    TINT.store(to.tint.min(100), Ordering::Relaxed);
++    changed();
++}
++
++/// What is chosen now.
++#[must_use]
++pub fn chosen() -> Chosen {
++    Chosen {
++        reduce_motion: MOTION.load(Ordering::Relaxed),
++        reduce_transparency: TRANSPARENCY.load(Ordering::Relaxed),
++        increase_contrast: CONTRAST.load(Ordering::Relaxed),
++        tint: TINT.load(Ordering::Relaxed),
++    }
++}
++
++fn changed() {
++    CHANGES.fetch_add(1, Ordering::Relaxed);
++}
++
++/// How often something here was changed.
++#[must_use]
++pub fn changes() -> u64 {
++    CHANGES.load(Ordering::Relaxed)
++}
++
++/// Whether `Date()` is the time of the computer. Else it stands still, as before. To say it
++/// again makes an open screen look at the time again.
++pub fn use_clock(on: bool) {
++    if CLOCK.swap(on, Ordering::Relaxed) != on || on {
++        changed();
++    }
++}
++
++/// Without that clock, the time stands still here (seconds since 1970).
++pub fn stand_still_at(seconds: f64) {
++    if STILL.swap(seconds.to_bits(), Ordering::Relaxed) != seconds.to_bits() {
++        changed();
++    }
++}
++
++/// The time in seconds since 1970, if the page said which one the phone has.
++#[must_use]
++pub fn now() -> Option<f64> {
++    if !CLOCK.load(Ordering::Relaxed) {
++        let still = STILL.load(Ordering::Relaxed);
++        return (still != 0).then(|| f64::from_bits(still));
++    }
++    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
++    since.ok().map(|d| d.as_secs_f64())
++}
++
++/// A zone: from each time on (seconds since 1970), how far it is ahead of UTC in seconds.
++/// The first also holds for all before it.
++type Zone = Vec<(f64, i64)>;
++
++#[derive(Default)]
++struct Zones {
++    known: BTreeMap<String, Zone>,
++    current: Option<String>,
++    /// The zones of the calendars and formats that are at work now, the innermost last.
++    inside: Vec<Option<String>>,
++}
++
++static ZONES: Mutex<Option<Zones>> = Mutex::new(None);
++
++fn zones() -> MutexGuard<'static, Option<Zones>> {
++    ZONES.lock().unwrap_or_else(PoisonError::into_inner)
++}
++
++/// Brings a zone, by its name such as `America/Vancouver`, with its changes in order.
++pub fn add_zone(name: &str, changes: Vec<(f64, i64)>) {
++    if !changes.is_empty() {
++        zones()
++            .get_or_insert_default()
++            .known
++            .insert(name.to_owned(), changes);
++        changed();
++    }
++}
++
++/// Chooses the zone of the phone, one that was brought before; `GMT` needs none. `false` for
++/// one that is not known.
++pub fn set_zone(name: &str) -> bool {
++    let mut all = zones();
++    let all = all.get_or_insert_default();
++    let known = name == "GMT" || all.known.contains_key(name);
++    if known && all.current.as_deref() != Some(name) {
++        all.current = Some(name.to_owned());
++        changed();
++    }
++    known
++}
++
++/// The name of the zone that is in use: that of the work at hand, or the phone's.
++#[must_use]
++pub fn zone() -> String {
++    let all = zones();
++    let inside = all
++        .as_ref()
++        .and_then(|z| z.inside.last().cloned().flatten());
++    inside
++        .or_else(|| all.as_ref().and_then(|z| z.current.clone()))
++        .unwrap_or_else(|| "GMT".to_owned())
++}
++
++/// Does `work` with the zone `name`, as a calendar with a `timeZone` of its own does. An
++/// unknown zone is as the phone's.
++pub fn in_zone<R>(name: Option<&str>, work: impl FnOnce() -> R) -> R {
++    struct Leave;
++    impl Drop for Leave {
++        fn drop(&mut self) {
++            if let Some(z) = zones().as_mut() {
++                z.inside.pop();
++            }
++        }
++    }
++    let Some(name) = name else { return work() };
++    {
++        let mut all = zones();
++        let all = all.get_or_insert_default();
++        let name = match name {
++            "UTC" | "GMT" | "Z" | "Etc/UTC" => "GMT",
++            other => other,
++        };
++        let known = name == "GMT" || all.known.contains_key(name);
++        let outer = all.inside.last().cloned().flatten();
++        all.inside
++            .push(if known { Some(name.to_owned()) } else { outer });
++    }
++    let _leave = Leave;
++    work()
++}
++
++/// How far the zone in use is ahead of UTC at the time `t`, in seconds.
++#[must_use]
++pub fn offset_at(t: f64) -> i64 {
++    let all = zones();
++    let Some(all) = all.as_ref() else { return 0 };
++    let inside = all.inside.last().and_then(Option::as_ref);
++    let Some(zone) = inside
++        .or(all.current.as_ref())
++        .and_then(|n| all.known.get(n))
++    else {
++        return 0;
++    };
++    let next = zone.partition_point(|(from, _)| *from <= t);
++    zone.get(next.saturating_sub(1))
++        .map_or(0, |(_, offset)| *offset)
++}
++
++/// Whether the clocks are ahead for the summer at `t`, and by how much.
++#[must_use]
++pub fn summer_time(t: f64) -> i64 {
++    let winter = offset_at(t)
++        .min(offset_at(t - 15_778_800.0))
++        .min(offset_at(t + 15_778_800.0));
++    offset_at(t) - winter
++}
++
++#[allow(clippy::cast_precision_loss)]
++fn seconds(n: i64) -> f64 {
++    n as f64
++}
++
++/// What a clock on the wall shows at the time `t`, as if it were UTC.
++#[must_use]
++pub fn to_wall(t: f64) -> f64 {
++    t + seconds(offset_at(t))
++}
++
++/// The time at which a clock on the wall shows `wall`. Of two it is the first, and an hour
++/// that is left out in spring is the one after it.
++#[must_use]
++pub fn from_wall(wall: f64) -> f64 {
++    let (before, after) = (
++        wall - seconds(offset_at(wall - 86_400.0)),
++        wall - seconds(offset_at(wall + 86_400.0)),
++    );
++    let (first, last) = (before.min(after), before.max(after));
++    let right = |t: f64| (to_wall(t) - wall).abs() < 0.5;
++    if right(first) { first } else { last }
++}
+diff --git a/crates/syntax/tests/systems.rs b/crates/syntax/tests/systems.rs
+new file mode 100644
+index 0000000..0389d44
+--- /dev/null
++++ b/crates/syntax/tests/systems.rs
+@@ -0,0 +1,24 @@
++//! The system is chosen for the whole program, so this test has a program of its own.
++use swiftpeek_syntax::ifconfig::{is_active, set_system, system};
++
++#[test]
++fn a_condition_follows_the_system() {
++    for (name, ios, tv, watch, widgets, uikit) in [
++        ("iOS", true, false, false, true, true),
++        ("tvOS", false, true, false, false, true),
++        ("watchOS", false, false, true, true, true),
++    ] {
++        assert!(set_system(name));
++        assert_eq!(system(), name);
++        assert_eq!(is_active("os(iOS)"), ios);
++        assert_eq!(is_active("os(tvOS)"), tv);
++        assert_eq!(is_active("os(watchOS)"), watch);
++        assert_eq!(is_active("os(iOS) || os(tvOS)"), ios || tv);
++        assert_eq!(is_active("canImport(WidgetKit)"), widgets);
++        assert_eq!(is_active("canImport(WatchKit)"), watch);
++        assert_eq!(is_active("canImport(UIKit)"), uikit);
++        assert!(!is_active("os(macOS)"));
++    }
++    assert!(!set_system("macOS"));
++    assert_eq!(system(), "watchOS");
++}
+diff --git a/crates/text/src/dynamic_type.rs b/crates/text/src/dynamic_type.rs
+index 198d855..9ef8452 100644
+--- a/crates/text/src/dynamic_type.rs
++++ b/crates/text/src/dynamic_type.rs
+@@ -6,8 +6,79 @@
+ //! the tracking table for SF Pro. The default category, `large`, keeps the HIG tracking of
+ //! each style; the other categories take the SF Pro tracking of their point size.
+ 
++use std::sync::atomic::{AtomicU8, Ordering};
++
+ use crate::{Design, FontSpec};
+ 
++/// Whose text sizes are used: 0 iOS, 1 tvOS, 2 watchOS (AppPath).
++static SYSTEM: AtomicU8 = AtomicU8::new(0);
++
++/// Chooses the text sizes of a system by its name in `os()`.
++pub fn set_text_system(name: &str) {
++    let system = match name {
++        "tvOS" => 1,
++        "watchOS" => 2,
++        _ => 0,
++    };
++    SYSTEM.store(system, Ordering::Relaxed);
++}
++
++/// `(size, weight, leading)` of the other systems, in the order of [`TextStyle::ALL`] (HIG,
++/// Typography, "tvOS built-in text styles", checked 2026-12-31). The table has no large
++/// title or footnote, so they take the size of the style next to them.
++const TV: [(f32, f32, f32); 11] = [
++    (76.0, 500.0, 96.0),
++    (76.0, 500.0, 96.0),
++    (57.0, 500.0, 66.0),
++    (48.0, 500.0, 56.0),
++    (38.0, 500.0, 46.0),
++    (29.0, 500.0, 36.0),
++    (31.0, 500.0, 38.0),
++    (38.0, 400.0, 46.0),
++    (25.0, 500.0, 32.0),
++    (25.0, 500.0, 32.0),
++    (23.0, 500.0, 30.0),
++];
++
++/// Sizes of watchOS from `xSmall` to `accessibility3`, its largest (HIG, "watchOS Dynamic Type sizes"). A line is
++/// 2.5 points higher than its text. The table has no callout or subheadline, which take the
++/// body and the first caption, and no `medium`, which is halfway here. Four of its
++/// accessibility lines are printed higher than that, which is not followed.
++const WATCH: [[f32; 11]; 10] = [
++    [30.0, 28.0, 24.0, 17.0, 14.0, 14.0, 14.0, 13.0, 11.0, 13.0, 12.0],
++    [32.0, 30.0, 26.0, 18.0, 15.0, 15.0, 15.0, 14.0, 12.0, 14.0, 13.0],
++    [34.0, 32.0, 27.0, 18.5, 15.5, 15.5, 15.5, 14.5, 12.5, 14.5, 13.5],
++    [36.0, 34.0, 28.0, 19.0, 16.0, 16.0, 16.0, 15.0, 13.0, 15.0, 14.0],
++    [40.0, 38.0, 30.0, 20.0, 17.0, 17.0, 17.0, 16.0, 14.0, 16.0, 15.0],
++    [41.0, 39.0, 31.0, 21.0, 18.0, 18.0, 18.0, 17.0, 15.0, 17.0, 16.0],
++    [42.0, 40.0, 32.0, 22.0, 19.0, 19.0, 19.0, 18.0, 16.0, 18.0, 17.0],
++    [44.0, 42.0, 34.0, 24.0, 21.0, 21.0, 21.0, 18.0, 16.0, 18.0, 17.0],
++    [45.0, 43.0, 35.0, 25.0, 22.0, 22.0, 22.0, 19.0, 17.0, 19.0, 18.0],
++    [46.0, 44.0, 36.0, 26.0, 23.0, 23.0, 23.0, 20.0, 18.0, 20.0, 19.0],
++];
++
++/// The font of a style on tvOS or watchOS, or `None` on iOS.
++fn elsewhere(style: TextStyle, size: DynamicTypeSize) -> Option<FontSpec> {
++    let i = style_index(style);
++    let (points, weight, leading) = match SYSTEM.load(Ordering::Relaxed) {
++        // tvOS 27 has a text size too, but Apple gives no numbers for it.
++        1 => *TV.get(i)?,
++        2 => {
++            let points = *WATCH.get(size.index().min(WATCH.len() - 1))?.get(i)?;
++            let weight = if matches!(style, TextStyle::Headline) { 600.0 } else { 400.0 };
++            (points, weight, points + 2.5)
++        }
++        _ => return None,
++    };
++    Some(FontSpec {
++        size: points,
++        weight,
++        line_height: Some(leading),
++        tracking: tracking_for_size(points),
++        ..style_spec(style)
++    })
++}
++
+ /// A text style (`Font.TextStyle`).
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+ pub enum TextStyle {
+@@ -389,6 +460,9 @@ fn size_row(style: TextStyle, size: DynamicTypeSize) -> (f32, f32) {
+ /// The font of a text style at a size category.
+ #[must_use]
+ pub fn style_spec_at(style: TextStyle, size: DynamicTypeSize) -> FontSpec {
++    if let Some(spec) = elsewhere(style, size) {
++        return spec;
++    }
+     if size == DynamicTypeSize::Large {
+         return style_spec(style);
+     }
+diff --git a/crates/text/src/lib.rs b/crates/text/src/lib.rs
+index ed60148..8ad9d50 100644
+--- a/crates/text/src/lib.rs
++++ b/crates/text/src/lib.rs
+@@ -36,7 +36,7 @@ use parley::{
+ };
+ 
+ pub use crate::dynamic_type::{
+-    DynamicTypeSize, TextStyle, inter_tracking, scaled_value, style_spec, style_spec_at,
++    DynamicTypeSize, TextStyle, inter_tracking, scaled_value, set_text_system, style_spec, style_spec_at,
+     tracking_for_size,
+ };
+ use crate::fallback::{Fallback, Letters, Mark, Segment};
+diff --git a/crates/text/tests/systems.rs b/crates/text/tests/systems.rs
+new file mode 100644
+index 0000000..423dc6d
+--- /dev/null
++++ b/crates/text/tests/systems.rs
+@@ -0,0 +1,14 @@
++//! The system is chosen for the whole program, so this test has a program of its own.
++use swiftpeek_text::{DynamicTypeSize, TextStyle, set_text_system, style_spec_at};
++
++#[test]
++fn text_has_the_size_of_its_system() {
++    let body = |name: &str, size| {
++        set_text_system(name);
++        let spec = style_spec_at(TextStyle::Body, size);
++        (spec.size, spec.line_height)
++    };
++    assert_eq!(body("tvOS", DynamicTypeSize::Large), (29.0, Some(36.0)));
++    assert_eq!(body("watchOS", DynamicTypeSize::Large), (16.0, Some(18.5)));
++    assert_eq!(body("iOS", DynamicTypeSize::Large), (17.0, Some(22.0)));
++}

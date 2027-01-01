@@ -2286,6 +2286,36 @@ a.tool-button:hover,
   gap: 6px;
   margin: 0 14px 0 auto;
 }
+/* The app on the phone does not use it. */
+.setting.ignored {
+  flex-wrap: wrap;
+}
+.setting.ignored > :not(.why, :has(.why)) {
+  opacity: 0.45;
+}
+.setting.ignored > :has(.why) {
+  flex: 1;
+  color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.setting > span > small[hidden] {
+  display: none;
+}
+.setting .why {
+  display: block;
+  flex: 1 0 100%;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--muted);
+}
+#options-note {
+  padding: 8px 12px 0;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--muted);
+}
+.setting[hidden] {
+  display: none;
+}
 .setting > span > small {
   display: block;
   margin-top: 1px;

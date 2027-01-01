@@ -1,0 +1,258 @@
+// A TV with its remote, or a watch with its crown, and an app on it.
+//   ?on=tv | watch   ?device=watch-46   ?scheme=dark | light   ?app=/address of a project
+//   ?text=xxLarge, for a watch   ?locale=ar | fr-FR | rtl
+//   ?look=3d   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
+import { locales } from '../views/devices.js';
+import { createRemote } from './remote.js';
+import { samples } from './samples.js';
+import { screens } from './screens.js';
+import { openSwift, textSizes } from './swift.js';
+
+const query = new URLSearchParams(location.search);
+const $ = (selector) => document.querySelector(selector);
+const page = document.documentElement;
+// Only an address of this site: another one could run a script here.
+const ours = (name) => {
+  const url = query.has(name) && URL.parse(query.get(name), location.href);
+  return url && url.origin === location.origin ? url.href : undefined;
+};
+const app = ours('app');
+let on = query.get('on') === 'watch' && !app ? 'watch' : 'tv';
+const known = !app && !query.has('source') && query.get('sample');
+const sample = known && Object.hasOwn(samples, known) ? known : undefined;
+// An app that is for one of the two opens there.
+if (sample && !samples[sample][on]) on = on === 'tv' ? 'watch' : 'tv';
+const named = query.get('device');
+const id =
+  named?.startsWith(on === 'tv' ? 'apple-tv' : 'watch') && screens[named]
+    ? named
+    : on === 'tv'
+      ? 'apple-tv'
+      : 'watch-46';
+const device = screens[id];
+page.dataset.on = on;
+page.style.setProperty('--corner', device.corner + 'px');
+for (const link of document.querySelectorAll('nav a')) {
+  if (link.dataset.on === on) link.setAttribute('aria-current', 'page');
+  const next = new URLSearchParams(query);
+  next.set('on', link.dataset.on);
+  next.delete('device');
+  // Another app, when this one is not for that screen.
+  if (sample && !samples[sample][link.dataset.on]) next.delete('sample');
+  link.search = next;
+}
+// A React Native TV app has no watch.
+document.querySelector('nav').hidden = !!app;
+
+const stage = $('#stage');
+const glass = $('#glass');
+const [width, height] = device.size;
+Object.assign(glass.style, { width: width + 'px', height: height + 'px' });
+function fit() {
+  const { clientWidth, clientHeight } = stage;
+  const most = on === 'tv' ? 1 : 2;
+  // Less room around it on a small screen.
+  const around = Math.min(device.around, Math.min(clientWidth, clientHeight) * 0.25);
+  const scale = Math.min(most, (clientWidth - around) / width, (clientHeight - around) / height);
+  stage.style.setProperty('--scale', Math.max(0.1, scale));
+  stage.style.setProperty('--width', width * scale + 'px');
+  stage.style.setProperty('--height', height * scale + 'px');
+}
+new ResizeObserver(fit).observe(stage);
+fit();
+
+const status = $('#status');
+const say = (text, wrong) => {
+  status.textContent = text;
+  status.toggleAttribute('data-wrong', !!wrong);
+};
+
+/** A React Native project in a frame. Its own page has the focus and hears the remote. */
+async function openProject() {
+  const frame = document.createElement('iframe');
+  frame.title = 'TV app';
+  Object.assign(frame, { width, height, src: app });
+  glass.append(frame);
+  await new Promise((done) => frame.addEventListener('load', done, { once: true }));
+  remote.listen(frame.contentWindow);
+  frame.addEventListener('load', () => remote.listen(frame.contentWindow));
+  return { press: (name) => frame.contentWindow.appPathTV?.press(name) };
+}
+
+let shown, solid;
+const presses = [];
+const remote = createRemote((name) => {
+  presses.push(name);
+  page.dataset.pressed = name;
+  shown?.press(name);
+});
+window.appPathTV = {
+  presses,
+  press: (name) => (remote.down(name), remote.up(name)),
+  state: () => shown?.state?.(),
+  view: () => solid?.view,
+};
+remote.listen(window);
+for (const button of document.querySelectorAll('[data-press]')) {
+  const name = button.dataset.press;
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    remote.down(name);
+  });
+  for (const kind of ['pointerup', 'pointercancel']) button.addEventListener(kind, () => remote.up(name));
+  // A screen reader presses without a pointer.
+  button.addEventListener('click', (event) => event.detail === 0 && (remote.down(name), remote.up(name)));
+}
+
+const apps = $('#app');
+async function fillApps() {
+  const local = await fetch('./apps.json').then(
+    (answer) => (answer.ok ? answer.json() : []),
+    () => [],
+  );
+  const group = (name, rows) => {
+    if (!rows.length) return;
+    const list = apps.appendChild(document.createElement('optgroup'));
+    list.label = name;
+    for (const [text, value] of rows) list.append(new Option(text, value));
+  };
+  const rows = (on) =>
+    Object.entries(samples)
+      .filter(([, one]) => one[on])
+      .map(([id, { name }]) => [name, `?on=${on}&sample=${id}`]);
+  const projects = local.map(({ name, address }) => [name, '?app=' + encodeURIComponent(address)]);
+  group('TV', [['Trails, by AppPath', '?on=tv'], ...rows('tv'), ...projects]);
+  group('Watch', [['Trails, by AppPath', '?on=watch'], ...rows('watch')]);
+  const here = app
+    ? '?app=' + encodeURIComponent(query.get('app'))
+    : `?on=${on}${sample ? '&sample=' + sample : ''}`;
+  // A file or a project of your own is not in the list.
+  if (query.has('source') || ![...apps.options].some(({ value }) => value === here))
+    apps.prepend(new Option('Your app', here));
+  apps.value = here;
+  if (query.has('source')) apps.selectedIndex = 0;
+}
+apps.addEventListener('change', () => {
+  const next = new URLSearchParams(apps.value);
+  for (const name of ['scheme', 'text', 'locale']) if (query.get(name)) next.set(name, query.get(name));
+  location.search = next;
+});
+fillApps();
+if (sample) {
+  const { name, about, repo, commit, licence, lacks } = samples[sample];
+  const link = $('#from a');
+  link.textContent = name;
+  link.href = `https://github.com/${repo}/tree/${commit}`;
+  $('#from span').textContent = `: ${about}. By ${repo.split('/')[0]}, licence ${licence}. Without ${lacks}.`;
+  $('#from').hidden = false;
+}
+
+const choose = $('#device');
+for (const [key, { name }] of Object.entries(screens))
+  if (key.startsWith(on === 'tv' ? 'apple' : 'watch')) choose.append(new Option(name, key));
+choose.value = id;
+choose.hidden = choose.options.length < 2;
+const go = (name, value) => {
+  if (value) query.set(name, value);
+  else query.delete(name);
+  location.search = query;
+};
+/** A list whose first row is the usual one. Gives the value that the address asks for. */
+function chooser(name, first, rows) {
+  const list = $('#' + name);
+  list.append(
+    new Option(first, ''),
+    ...Object.entries(rows).map(([value, label]) => new Option(label, value)),
+  );
+  list.value = Object.hasOwn(rows, query.get(name) ?? '') ? query.get(name) : '';
+  list.hidden = false;
+  list.addEventListener('change', () => go(name, list.value));
+  return list.value;
+}
+// tvOS 27 has text sizes, but Apple gives no numbers for them. A React Native project has its own language.
+const text = on === 'watch' ? chooser('text', 'Usual text', textSizes) : '';
+const locale = app ? '' : chooser('locale', 'English (US)', locales);
+choose.addEventListener('change', () => go('device', choose.value));
+const scheme = query.get('scheme') === 'light' ? 'light' : 'dark';
+const light = $('#light');
+// A watch is always dark.
+light.hidden = on === 'watch' || !!app;
+light.textContent = scheme === 'dark' ? 'Light' : 'Dark';
+light.addEventListener('click', () => go('scheme', scheme === 'dark' ? 'light' : 'dark'));
+
+// A TV can hide the edges of a picture. What matters stays inside this line.
+$('#safe').addEventListener('click', ({ currentTarget: button }) => {
+  const shows = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', shows);
+  $('#edge').hidden = !shows;
+});
+
+// The TV or the watch as a solid. Its drawing code loads when it is first asked for.
+const button = $('#solid');
+async function showSolid(shows, sudden) {
+  button.setAttribute('aria-pressed', shows);
+  $('#looks').hidden = !shows;
+  $('#safe').hidden = shows;
+  query[shows ? 'set' : 'delete']('look', '3d');
+  history.replaceState(null, '', '?' + query);
+  if (!shows) {
+    solid?.remove();
+    solid = undefined;
+    return;
+  }
+  try {
+    const { createSolid } = await import('./solid.js');
+    // It was turned off while the code loaded, or asked for twice.
+    if (button.getAttribute('aria-pressed') !== 'true' || solid) return;
+    $('#edge').hidden = true;
+    $('#safe').setAttribute('aria-pressed', false);
+    solid = createSolid({
+      stage,
+      glass,
+      device,
+      reduced: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+      turn: (by) => shown?.turn?.(by),
+    });
+    if (shown && 'spin' in shown) shown.spin = solid.spin;
+    solid.look('front', true);
+    solid.look('angle', sudden);
+    page.dataset.solid = 'ready';
+  } catch (error) {
+    console.error(error);
+    await showSolid(false);
+    say('3D needs WebGL, which this browser does not have', true);
+  }
+}
+button.addEventListener('click', () => showSolid(button.getAttribute('aria-pressed') !== 'true'));
+for (const one of document.querySelectorAll('[data-look]'))
+  one.addEventListener('click', () => solid?.look(one.dataset.look));
+
+// `npm run tv` says when a Swift file changed.
+if (query.has('source')) new EventSource('/swift/changes').onmessage = () => location.reload();
+
+try {
+  shown = await (app
+    ? openProject()
+    : openSwift({
+        glass,
+        placed: (x, y) => solid?.place(x, y),
+        on,
+        id,
+        device,
+        scheme: on === 'watch' ? 'dark' : scheme,
+        text,
+        locale,
+        crown: $('#crown'),
+        address: ours('source'),
+        sample,
+        told: (done, all) => say(`Reading from GitHub… ${done} of ${all}`),
+        view: query.get('view'),
+      }));
+  say(shown.warning ?? '', shown.warning);
+  if (query.get('look') === '3d') await showSolid(true, true);
+  page.dataset.screen = 'ready';
+} catch (error) {
+  say(error.message, true);
+  console.error(error);
+}

@@ -15,7 +15,7 @@ AppPath itself has no licence file yet, so nobody else has permission to reuse i
 | [React](https://react.dev), [React Native Web](https://github.com/necolas/react-native-web)                                                                                                                                    | MIT               | PGMaps, the React Native previews and the playground                            |
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js)                                                                                                                                                                   | BSD 3-Clause      | Maps                                                                            |
 | [Skia](https://skia.org) as CanvasKit                                                                                                                                                                                          | BSD 3-Clause      | Canvas mode                                                                     |
-| [three.js](https://threejs.org)                                                                                                                                                                                                | MIT               | The phone in 3D and the ski ride                                                |
+| [three.js](https://threejs.org)                                                                                                                                                                                                | MIT               | The phone, TV and watch in 3D and the ski ride                                  |
 | [CodeMirror](https://codemirror.net), [Sucrase](https://github.com/alangpierce/sucrase)                                                                                                                                        | MIT               | The playground                                                                  |
 | [Lucide](https://lucide.dev), [Phosphor](https://phosphoricons.com)                                                                                                                                                            | ISC, MIT          | Icons                                                                           |
 | [Inter](https://rsms.me/inter/), Roboto, Noto, Mona Sans, [JetBrains Mono](https://www.jetbrains.com/lp/mono/), [Nunito](https://github.com/googlefonts/nunito), [Source Serif 4](https://github.com/adobe-fonts/source-serif) | SIL OFL 1.1       | Text                                                                            |
@@ -27,15 +27,29 @@ The optional local viewer serves the [WasmDroid notice](scripts/apps/licenses/wa
 
 Map data and tiles have credits of their own. The app shows them, and the [MapLibre guide](scripts/apps/MAPLIBRE.md) lists them.
 
+## Apps that the TV and watch page reads from GitHub
+
+Nothing of them is in this repository or on the site. The [page](scripts/apps/TV.md) reads one version of each and links to it, with its name and licence.
+
+| App                                                                                                                         | Licence |
+| --------------------------------------------------------------------------------------------------------------------------- | ------- |
+| [WODrounds](https://github.com/JarlLyng/WODrounds) with its [colours and sizes](https://github.com/JarlLyng/iamjarl-design) | MIT     |
+| [TVFocusKit](https://github.com/CreatureSurvive/TVFocusKit)                                                                 | MIT     |
+| [OpenHikes](https://github.com/ZsomborRajki/OpenHikes)                                                                      | MIT     |
+| [WatchKit UI Sample](https://github.com/NAOYA-MAEDA-DEV/WatchKit-UI-Sample)                                                 | MIT     |
+| [ComplicationKit](https://github.com/halilozel1903/ComplicationKit)                                                         | MIT     |
+
 ## Code and design adapted here
 
-| Work                                                                                | Licence    | What was adapted                                                                                                                                                                                            |
-| ----------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas), © 2026 Ryan San Juan    | MIT        | The look of the viewer, and the lines of the [map](scripts/apps/board/arrows.js). [Notice](scripts/apps/licenses/screen-atlas.txt)                                                                          |
-| [Screenmap](https://github.com/aleqsio/screenmap), © 2026 Aleksander Mikucki        | MIT        | The [picture comparison](scripts/apps/compare/difference.js). [Notice](scripts/apps/licenses/screenmap.txt)                                                                                                 |
-| [Atlas Loop](https://github.com/metaforismo/atlas-loop), Francesco Giannicola       | Apache 2.0 | The shape of [runs](scripts/apps/RUNS.md), hiding secrets and the text of an issue. [Notice](scripts/apps/licenses/atlas-loop.txt)                                                                          |
-| [AppScreenMap](https://github.com/MKS-01/appscreenmap), © 2026 MKS and contributors | MIT        | The crawler's [same-screen test, ways and list rule](scripts/apps/atlas/model.js), and part of its [list of dangerous words](scripts/apps/atlas/never.js). [Notice](scripts/apps/licenses/appscreenmap.txt) |
-| [app-map](https://github.com/qaulv/app-map-skill), © 2026 Paul Schmidt              | MIT        | How the [source is searched](scripts/apps/views/component-index.js) for the views that it opens. [Notice](scripts/apps/licenses/app-map-skill.txt)                                                          |
+| Work                                                                                    | Licence      | What was adapted                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ScreenAtlas](https://github.com/rio-sanjuan/screen-atlas), © 2026 Ryan San Juan        | MIT          | The look of the viewer, and the lines of the [map](scripts/apps/board/arrows.js). [Notice](scripts/apps/licenses/screen-atlas.txt)                                                                          |
+| [Screenmap](https://github.com/aleqsio/screenmap), © 2026 Aleksander Mikucki            | MIT          | The [picture comparison](scripts/apps/compare/difference.js). [Notice](scripts/apps/licenses/screenmap.txt)                                                                                                 |
+| [Atlas Loop](https://github.com/metaforismo/atlas-loop), Francesco Giannicola           | Apache 2.0   | The shape of [runs](scripts/apps/RUNS.md), hiding secrets and the text of an issue. [Notice](scripts/apps/licenses/atlas-loop.txt)                                                                          |
+| [AppScreenMap](https://github.com/MKS-01/appscreenmap), © 2026 MKS and contributors     | MIT          | The crawler's [same-screen test, ways and list rule](scripts/apps/atlas/model.js), and part of its [list of dangerous words](scripts/apps/atlas/never.js). [Notice](scripts/apps/licenses/appscreenmap.txt) |
+| [threejs-iphone-18](https://github.com/zhuba-Ahhh/threejs-iphone-18), © 2026 zhuba-Ahhh | MIT          | The case, strap and crown of the [watch in 3D](scripts/apps/tv/watch.js). [Notice](scripts/apps/licenses/threejs-iphone-18.txt)                                                                             |
+| [Flutter](https://github.com/flutter/flutter), © 2014 The Flutter Authors               | BSD 3-Clause | The numbers for labels, fills, lines and older colours under Increase Contrast, in the [instant preview](scripts/apps/INSTANT.md#the-settings-of-the-phone). [Notice](scripts/apps/licenses/flutter.txt)    |
+| [app-map](https://github.com/qaulv/app-map-skill), © 2026 Paul Schmidt                  | MIT          | How the [source is searched](scripts/apps/views/component-index.js) for the views that it opens. [Notice](scripts/apps/licenses/app-map-skill.txt)                                                          |
 
 ## Ideas only
 

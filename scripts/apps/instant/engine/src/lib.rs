@@ -92,6 +92,7 @@ fn state(engine: &Engine) -> Json {
         "previews": view.previews,
         "preview": view.preview,
         "fonts": fonts(|f| f.asked.iter().copied().collect::<Vec<_>>()),
+        "clock": view.clock,
         "editing": view.editing,
         "caret": view.caret.map(|r| [r.x, r.y, r.width, r.height]),
     })
@@ -113,10 +114,47 @@ fn input(engine: &mut Engine, args: &Json) -> Json {
         "end" => Input::TouchEnd(at),
         "hold" => Input::LongPress { at, seconds: f64::from(number(args, "held")) },
         "wheel" => Input::Wheel { at, dx: number(args, "dx"), dy: number(args, "dy") },
+        "crown" => Input::Crown(number(args, "by")),
+        "page" => Input::Page {
+            at,
+            vertical: args.get("vertical").and_then(Json::as_bool).unwrap_or(false),
+            forward: args.get("forward").and_then(Json::as_bool).unwrap_or(true),
+        },
+        "wait" => Input::Wait(f64::from(number(args, "ms"))),
         "text" => Input::Text(args.get("text").and_then(Json::as_str).unwrap_or_default().to_owned()),
         _ => return failed("Unknown input"),
     };
     outcome(&engine.input(input))
+}
+
+fn settings(args: &Json) -> Json {
+    use swiftpeek_runtime::phone;
+    let on = |key: &str| args.get(key).and_then(Json::as_bool).unwrap_or(false);
+    let tint = args.get("tint").and_then(Json::as_u64).unwrap_or(0);
+    phone::choose(phone::Chosen {
+        reduce_motion: on("motion"),
+        reduce_transparency: on("transparency"),
+        increase_contrast: on("contrast"),
+        tint: u32::try_from(tint).unwrap_or(100),
+    });
+    // `true` is the time of the computer, and a number the time at which the phone's stands still.
+    match args.get("clock").and_then(Json::as_f64) {
+        Some(at) => {
+            phone::stand_still_at(at);
+            phone::use_clock(false);
+        }
+        None => phone::use_clock(on("clock")),
+    }
+    // Each zone is a list of `[since, seconds ahead of UTC]`, which the page reads from the browser.
+    for (name, changes) in args.get("zones").and_then(Json::as_object).into_iter().flatten() {
+        let changes = changes.as_array().into_iter().flatten();
+        let changes = changes.filter_map(|c| Some((c.get(0)?.as_f64()?, c.get(1)?.as_i64()?)));
+        phone::add_zone(name, changes.collect());
+    }
+    match args.get("zone").and_then(Json::as_str) {
+        Some(zone) if !phone::set_zone(zone) => failed("Unknown zone"),
+        _ => json!({ "summary": "", "data": {}, "error": false }),
+    }
 }
 
 /// Room for a request of `len` bytes, which `call` takes back.
@@ -158,6 +196,24 @@ pub unsafe extern "C" fn call(ptr: *mut u8, len: usize) -> usize {
     with(|host| {
         let mut answer = match request.get("name").and_then(Json::as_str).unwrap_or_default() {
             "input" => input(&mut host.engine, &args),
+            // Which `#if os(…)` and `#available` parts are read, and the launch arguments. The page calls it
+            // before it opens a file.
+            "system" => {
+                let name = args.get("name").and_then(Json::as_str).unwrap_or_default();
+                let words = args.get("arguments").and_then(Json::as_array).into_iter().flatten();
+                let words = words.filter_map(Json::as_str).map(str::to_owned);
+                swiftpeek_runtime::set_arguments(words.collect());
+                let version = args.get("version").and_then(Json::as_str);
+                if version.is_some_and(|version| !swiftpeek_runtime::set_version(version)) {
+                    failed("Unknown version")
+                } else if swiftpeek_runtime::set_system(name) {
+                    json!({ "summary": name, "data": {}, "error": false })
+                } else {
+                    failed("Unknown system")
+                }
+            }
+            // What a person chose on the phone. The next `set_environment` draws it.
+            "settings" => settings(&args),
             "reload" => {
                 let changed: Vec<PathBuf> = args
                     .get("paths")

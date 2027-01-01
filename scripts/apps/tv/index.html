@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>AppPath · TV and Watch</title>
+    <link rel="stylesheet" href="./tv.css" />
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Screen">
+        <a data-on="tv" href="?on=tv">TV</a>
+        <a data-on="watch" href="?on=watch">Watch</a>
+      </nav>
+      <select id="app" aria-label="App"></select>
+      <select id="device" aria-label="Size"></select>
+      <select id="text" aria-label="Text size" hidden></select>
+      <select id="locale" aria-label="Language and region" hidden></select>
+      <button id="light" type="button"></button>
+      <button id="safe" class="tv" type="button" aria-pressed="false">Safe area</button>
+      <button id="solid" type="button" aria-pressed="false">3D</button>
+      <span id="looks" role="group" aria-label="Seen from" hidden>
+        <button data-look="front" type="button">Front</button>
+        <button data-look="angle" type="button">Angle</button>
+        <button data-look="side" type="button">Side</button>
+        <button data-look="back" type="button">Back</button>
+      </span>
+      <span id="status" role="status">Loading…</span>
+    </header>
+    <main id="stage">
+      <div id="case">
+        <div id="glass"></div>
+        <div id="edge" hidden></div>
+        <div id="crown" role="slider" aria-label="Digital Crown" aria-valuenow="0"></div>
+      </div>
+    </main>
+    <aside id="remote" aria-label="Remote">
+      <div class="pad">
+        <button data-press="up" aria-label="Up"></button>
+        <button data-press="left" aria-label="Left"></button>
+        <button data-press="select" aria-label="Select"></button>
+        <button data-press="right" aria-label="Right"></button>
+        <button data-press="down" aria-label="Down"></button>
+      </div>
+      <button data-press="menu" aria-label="Back">‹</button>
+      <button data-press="playPause" aria-label="Play or pause">⏯</button>
+    </aside>
+    <footer>
+      <p class="tv">
+        Arrows move, <kbd>Enter</kbd> selects, <kbd>Esc</kbd> goes back, <kbd>Space</kbd> plays or pauses.
+        Hold <kbd>Enter</kbd> to press long.
+      </p>
+      <p class="watch">Tap or swipe the screen. Scroll, drag the crown or use the arrows to turn it.</p>
+      <p id="from" hidden><a target="_blank" rel="noreferrer"></a><span></span></p>
+      <p>An estimate, drawn by AppPath. Not compared with a real one.</p>
+    </footer>
+    <script type="module" src="./tv.js"></script>
+  </body>
+</html>

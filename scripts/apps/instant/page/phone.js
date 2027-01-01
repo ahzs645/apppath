@@ -1,6 +1,7 @@
 // A phone that draws SwiftUI from source, for a quick look at an edit. It is an
 // estimate. The compiled app on the other TCGer screens is the closer match.
 import { createEngine } from './engine.js';
+import { choices, zonesIn } from './choices.js';
 import { createPictures, readWeb } from './pictures.js';
 import { versions } from './source.js';
 import { applyVersion, savedVersions } from '../../board/versions.js';
@@ -47,8 +48,17 @@ function drawRail(rail, camera) {
   document.body.append(side);
 }
 const dark = matchMedia('(prefers-color-scheme: dark)');
+// The test clock stands still, so that two pictures show the same minute.
+const minute = () => Math.floor(Date.now() / 60000) * 60;
+const still = minute();
+let zones = new Set();
+// The engine reads the files again after an edit, and they can name a new time zone.
+const choose = () =>
+  engine.call('settings', choices(settings.get(), { still, zones: (zones = zonesIn(sources)) }));
+// The newest release of each that the values are for.
+const releases = { 27: '27.2', 26: '26.5', 18: '18.7' };
 function applySettings() {
-  const { device, text, locale } = settings.get();
+  const { device, text, locale, ios, borders } = settings.get();
   const phone = deviceOf(device);
   const landscape = innerWidth > innerHeight;
   const { rail, turned } = screenOf(phone, innerWidth, innerHeight);
@@ -57,14 +67,17 @@ function applySettings() {
   const upright = phone.size || (closed ? cover : inner).size;
   size = landscape === upright[0] > upright[1] ? upright : [...upright].reverse();
   drawRail(rail && (turned ? 'turned' : 'upright'), closed);
+  choose();
   engine.call('set_environment', {
     device: phone.engine + (cover ? (closed ? '-cover' : '-inner') : ''),
     orientation: landscape ? 'landscape' : 'portrait',
     appearance: dark.matches ? 'dark' : 'light',
     dynamic_type: textSizes[text],
     locale: languageOf(locale === 'auto' ? 'en-US' : locale).replace('-', '_'),
+    theme: ios === '18' ? 'ios18' : 'ios26',
     layout_direction: rightToLeft(locale) ? 'rightToLeft' : 'leftToRight',
   });
+  page.dataset.borders = borders;
   page.style.background = dark.matches ? '#000' : '#fff';
   page.style.color = dark.matches ? '#fff' : '#000';
   const scale = Math.min(1, innerWidth / size[0], innerHeight / size[1]);
@@ -73,6 +86,16 @@ function applySettings() {
   screen.style.transform = `translate(${(innerWidth - size[0] * scale) / 2}px, 0) scale(${scale})`;
   refresh();
 }
+
+// The time in the status bar and in the app goes on. Nothing moves while somebody is
+// touching the screen or choosing from a menu.
+let shownMinute = minute();
+setInterval(() => {
+  const idle = !touch && page.dataset.presented !== 'menu' && !document.hidden;
+  if (page.dataset.instant !== 'ready' || settings.get().clock === 'test' || !idle) return;
+  if (shownMinute === (shownMinute = minute())) return;
+  applySettings();
+}, 1000);
 
 // Drawing. A moving screen is drawn a little softer, then sharp once it rests.
 let sharp, pending;
@@ -158,12 +181,30 @@ const roles = {
   image: 'img',
 };
 let shown = new Map();
+// Show borders: an outline round each part that the engine knows.
+function drawBorders(boxes) {
+  $('#borders').replaceChildren(
+    ...boxes.map(([x, y, width, height]) => {
+      const edge = document.createElement('i');
+      Object.assign(edge.style, {
+        left: x + 'px',
+        top: y + 'px',
+        width: width + 'px',
+        height: height + 'px',
+      });
+      return edge;
+    }),
+  );
+}
 function describe() {
   const next = new Map();
   const rows = [];
-  const visit = (node) => {
+  const edges = [];
+  const visit = (node, hidden) => {
     const { ref, role, label, value, frame, offscreen, children } = node;
     const box = node.visibleFrame || frame;
+    if (settings.get().borders && box && !offscreen) edges.push(box);
+    if (hidden) return children?.forEach((child) => visit(child, true));
     const tag = tags[role] || (roles[role] ? 'div' : role === 'text' ? 'span' : '');
     if (tag && box && !offscreen && (label || value || tags[role])) {
       const key = tag + ref;
@@ -190,10 +231,11 @@ function describe() {
       rows.push(el);
     }
     // A button says what is in it.
-    if (!roles[role] || role === 'image') children?.forEach(visit);
+    children?.forEach((child) => visit(child, !!roles[role] && role !== 'image'));
   };
   const { data, state } = engine.call('get_ui_tree', { include: ['frames', 'source'] });
-  data.elements?.forEach(visit);
+  data.elements?.forEach((node) => visit(node));
+  drawBorders(edges);
   bringFonts(state.fonts);
   shown = next;
   for (const el of [...layer.children]) if (!rows.includes(el)) el.remove();
@@ -450,6 +492,7 @@ window.appPathInstant = {
       else sources[path] = text;
       saved.add(path);
     }
+    if ([...zonesIn(sources)].some((zone) => !zones.has(zone))) applySettings();
     refresh();
     return { ms: Math.round(performance.now() - began), used: !answer.unaffected };
   },
@@ -475,6 +518,9 @@ try {
       const changes = laid && applyVersion(plain, laid);
       if (laid) sources = { ...plain, ...changes };
       engine = await createEngine((await program) || (await compile()), sources);
+      // First of all: it decides which parts of a file are read.
+      engine.call('system', { name: 'iOS', version: releases[settings.get().ios] });
+      choose();
       const answer = engine.call(
         'open_preview',
         file
@@ -507,7 +553,13 @@ try {
   if (failure) throw failure;
   page.dataset.version = version.name;
   settings.subscribe(applySettings);
-  dark.addEventListener('change', applySettings);
+  for (const query of [
+    dark,
+    ...['reduced-motion: reduce', 'contrast: more', 'reduced-transparency: reduce'].map((text) =>
+      matchMedia(`(prefers-${text})`),
+    ),
+  ])
+    query.addEventListener('change', applySettings);
   addEventListener('resize', applySettings);
   screen.hidden = false;
   applySettings();

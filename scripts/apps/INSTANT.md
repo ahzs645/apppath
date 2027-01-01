@@ -12,7 +12,7 @@ To try the same task in both Swift previews, Android Preview and a running APK, 
 
 [TCGer.swift](instant/previews/TCGer.swift) has the 27 sample screens. Each is a normal `#Preview` that loads TCGer's own sample data. Add one there and it appears in the list after the next build. A page can also open any view of any file: `lab/instant/?file=Views/SettingsView.swift`.
 
-Nine [patches](instant/patches) go on top of SwiftPeek, in the order of their names. They let it run in a page, show pictures, add the iPhone Duo and let a screen load its data again if an edit lost it. Another fixes a price that showed as "(Function)", a five-tab bar that was wider than the phone, and the value of a picker, which was grey and now has the app's colour. A sample screen gets that colour from [TCGer.swift](instant/previews/TCGer.swift), as it opens without the app around it. The other four make spacing, lists, bars, glass, pickers and symbols [more like iOS](#compared-with-ios).
+Ten [patches](instant/patches) go on top of SwiftPeek, in the order of their names. They let it run in a page, show pictures, add the iPhone Duo and let a screen load its data again if an edit lost it. Another fixes a price that showed as "(Function)", a five-tab bar that was wider than the phone, and the value of a picker, which was grey and now has the app's colour. A sample screen gets that colour from [TCGer.swift](instant/previews/TCGer.swift), as it opens without the app around it. Four make spacing, lists, bars, glass, pickers and symbols [more like iOS](#compared-with-ios). The last one adds [a TV and a watch](TV.md): it reads the `#if os(tvOS)` and `#if os(watchOS)` parts of a file, which SwiftPeek always skipped.
 
 ## Where the Swift comes from
 
@@ -41,6 +41,48 @@ The engine cannot load anything. It names each picture that it lacks, and [the p
 - **Text and symbols are close, not equal.** Apple's fonts and SF Symbols cannot be shipped, so it uses [open ones](#fonts). A symbol that the engine does not know is a plain square.
 - It covers TCGer only. PGMaps is a React Native app, whose hot reload is exact already.
 - A Swift error that only the compiler can find is not reported. Syntax errors are, with the line, and the last good screen stays.
+
+## Another iOS
+
+The preview draws iOS 27. **Device**, then **iOS of the instant preview**, has iOS 26 and 18 as well, or write `&ios=18` in the address. The app starts again.
+
+| Choice | Look                                                                     | `#available` and `UIDevice` say |
+| ------ | ------------------------------------------------------------------------ | ------------------------------- |
+| iOS 27 | Glass bars, rounder lists                                                | 27.2                            |
+| iOS 26 | As iOS 27, with [a few other measures](#ios-26-and-ios-27)               | 26.5                            |
+| iOS 18 | A flat tab bar, plain buttons in the bars, headings of lists in capitals | 18.7                            |
+
+`@available` in front of a type or a function is not checked. Only iOS 27.2 was compared with a Simulator here. On an iPhone SE, the bar's place follows [a measurement by a developer](https://developer.apple.com/forums/thread/796986), not ours.
+
+### iOS 26 and iOS 27
+
+SwiftPeek recorded 383 views on each of three phones in the iOS 26.2 Simulator, and we measured iOS 27.2. Where they differ, iOS 26 has its own value:
+
+| What                                        | iOS 26                       | iOS 27                       | From                                                                                                                                          |
+| ------------------------------------------- | ---------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is in a card of a list, on a 17 Pro    | 16 points inside it          | 20 points                    | Both recordings                                                                                                                               |
+| A search field under a small title          | 60 points of room            | 52 points                    | Both recordings                                                                                                                               |
+| The search field                            | A grey fill                  | Glass with an edge           | Both recordings                                                                                                                               |
+| The edge of glass, and a switch that is off | A faint edge, a lighter grey | A darker edge, a darker grey | SwiftPeek's pictures of 26.2, ours of 27.2. Apple says that iOS 27 [darkened the edge](https://developer.apple.com/videos/play/wwdc2026/102/) |
+| The battery                                 | Full inside an outline       | One solid shape              | Pictures of both                                                                                                                              |
+
+[A test](instant/patches/z-platforms.patch) checks that every view of iOS 26 is where the recording has it. Apple also changed how bars blur what scrolls under them, and the iOS 27 glass spreads more. Nobody published numbers for these, so both are drawn as in iOS 27.
+
+## The settings of the phone
+
+The settings under **Device** reach the app and the drawing:
+
+| Setting              | What the app reads                                                      | What is drawn                                                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reduce Motion        | `accessibilityReduceMotion`, `UIAccessibility.isReduceMotionEnabled`    | Nothing. The preview has no animations                                                                                                                                                         |
+| Increase Contrast    | `colorSchemeContrast`, `accessibilityContrast`                          | Apple's [colours for it](https://developer.apple.com/design/human-interface-guidelines/color). Labels, fills and lines are Flutter's numbers for older iOS. The border of glass is an estimate |
+| Reduce Transparency  | `accessibilityReduceTransparency`                                       | Glass and materials are one solid colour. Apple says so without naming it, so it is an estimate                                                                                                |
+| Liquid Glass, Tinted | Nothing. Apple has no way to ask                                        | More cover, by the percentage. An estimate                                                                                                                                                     |
+| Time zone            | `TimeZone.current`, `Calendar`, `DateFormatter` and the other formats   | The time in the status bar                                                                                                                                                                     |
+| Clean status bar     | `Date()` stands still at 9:41 on June 9, 2026. Else it is the real time | The same                                                                                                                                                                                       |
+| Show borders         | Nothing                                                                 | A line round each part that the engine knows                                                                                                                                                   |
+
+Where a setting says Automatic, the browser's own choice counts. The time zones, with their summer time, are the browser's, from 1990 to 2040.
 
 ## Compared with iOS
 

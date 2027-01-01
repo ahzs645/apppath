@@ -1,0 +1,502 @@
+// The TV and the watch: npm run test:tv
+// It starts its own server with a small React Native TV project. TV_PROJECT also opens a
+// project of yours, and saves pictures of all of them in dist/tv.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { chromePath } from '../../src/runtimes/web.js';
+import { buildTv } from './tv/build.js';
+import { serveSwift, serveTv } from './tv/server.js';
+
+const site = resolve('dist/pages');
+const out = 'dist/tv';
+mkdirSync(out, { recursive: true });
+await buildTv(site);
+const folder = mkdtempSync(join(tmpdir(), 'apppath-tv-'));
+mkdirSync(join(folder, 'node_modules'));
+writeFileSync(
+  join(folder, 'package.json'),
+  JSON.stringify({ name: 'tv-sample', dependencies: { 'react-native': 'npm:react-native-tvos@0.84.1-0' } }),
+);
+const sample = join(folder, 'index.js');
+writeFileSync(sample, readFileSync(new URL('./tv/sample.jsx', import.meta.url), 'utf8'));
+const listen = async (server) => {
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  return `http://127.0.0.1:${server.address().port}/`;
+};
+const servers = [await serveTv({ folder, site })];
+const base = await listen(servers[0]);
+const browser = await chromium.launch({ executablePath: chromePath() });
+const errors = [];
+
+// The files of the sample apps, read from GitHub once and kept in .runtimes.
+const run = promisify(execFile);
+async function fromGitHub(route) {
+  const url = route.request().url();
+  const file = join('.runtimes/tv-samples', decodeURIComponent(new URL(url).pathname));
+  if (!existsSync(file)) {
+    mkdirSync(dirname(file), { recursive: true });
+    await run('curl', ['-sSfL', '--retry', '3', '--create-dirs', '-o', file, url]);
+  }
+  await route.fulfill({ body: await readFile(file), headers: { 'Access-Control-Allow-Origin': '*' } });
+}
+
+async function open(address, size = { width: 1280, height: 760 }, colorScheme = 'light') {
+  const page = await browser.newPage({ viewport: size, colorScheme });
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', (error) => errors.push(address + ' ' + error.message));
+  await page.route('https://raw.githubusercontent.com/**', fromGitHub);
+  await page.goto(address);
+  await page.locator('html[data-screen=ready]').waitFor({ timeout: 40000 });
+  return page;
+}
+const press = async (page, ...keys) => {
+  for (const key of keys) await page.keyboard.press(key);
+};
+const state = (page) => page.evaluate(() => window.appPathTV.state());
+const focusIs = (page, text) => page.waitForFunction((text) => window.appPathTV.state().focus === text, text);
+
+async function swiftTv() {
+  const page = await open(base + 'lab/tv/?on=tv');
+  await focusIs(page, 'River Loop 4.2 km');
+  await page.screenshot({ path: out + '/swift-dark.png' });
+  await press(page, 'ArrowRight');
+  await focusIs(page, 'Lookout 7.8 km');
+  // The last card of a row is off the screen until the focus is there.
+  await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight');
+  await focusIs(page, 'Ridge 12.4 km');
+  const [, , right] = await page.locator('[data-focused]').evaluate((el) => {
+    const { left, width } = el.style;
+    return [left, width, parseFloat(left) + parseFloat(width)];
+  });
+  assert.ok(right <= 1841, 'The card with the focus is inside the safe area: ' + right);
+  await press(page, 'ArrowDown');
+  const bottom = await page
+    .locator('[data-focused]')
+    .evaluate(({ style }) => parseFloat(style.top) + parseFloat(style.height));
+  assert.ok(bottom <= 1021, 'The lower row scrolled up: ' + bottom);
+  const { focus } = await state(page);
+  await press(page, 'Enter');
+  await focusIs(page, 'Start');
+  assert.deepEqual((await state(page)).parts, ['button Start 1', 'button Save 1'], 'No back button on a TV');
+  await press(page, 'Enter');
+  await focusIs(page, 'Walked 1');
+  await press(page, 'ArrowRight', 'Enter');
+  await focusIs(page, 'Saved');
+  await page.screenshot({ path: out + '/swift-trail.png' });
+  await press(page, 'Escape');
+  await focusIs(page, focus);
+  // The remote on the page does the same.
+  await page.getByRole('button', { name: 'Left', exact: true }).click();
+  await page.waitForFunction((was) => window.appPathTV.state().focus !== was, focus);
+  const light = await open(base + 'lab/tv/?on=tv&scheme=light', undefined, 'dark');
+  await light.screenshot({ path: out + '/swift-light.png' });
+}
+
+async function watch() {
+  for (const device of ['watch-46', 'watch-42', 'watch-49', 'watch-40']) {
+    const page = await open(base + 'lab/tv/?on=watch&device=' + device, { width: 600, height: 760 });
+    const names = (await state(page)).parts;
+    assert.equal(names[0], 'link River Loop 4.2 km 1');
+    await page.screenshot({ path: `${out}/${device}.png` });
+    if (device !== 'watch-46') continue;
+    const top = () =>
+      page
+        .locator('.controls > *')
+        .first()
+        .evaluate((el) => parseFloat(el.style.top));
+    const before = await top();
+    await page.locator('#crown').hover();
+    await page.mouse.wheel(0, 60);
+    await page.waitForFunction(
+      (was) => parseFloat(document.querySelector('.controls > *').style.top) < was - 30,
+      before,
+    );
+    await press(page, 'ArrowUp', 'ArrowUp', 'ArrowUp');
+    await page.waitForFunction(
+      (was) => parseFloat(document.querySelector('.controls > *').style.top) === was,
+      before,
+    );
+    const box = await page.locator('#glass').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3);
+    await page.waitForFunction(() => window.appPathTV.state().title === 'River Loop');
+    await page.screenshot({ path: out + '/watch-trail.png' });
+    await press(page, 'Escape');
+    await page.waitForFunction(() => window.appPathTV.state().title === 'Trails');
+  }
+}
+
+/** What is drawn where: how much of a box of the glass, in points, is not black. */
+const inked = (page, box) =>
+  page.evaluate(([x, y, width, height]) => {
+    const canvas = document.querySelector('#glass > canvas');
+    const scale = canvas.width / parseFloat(document.querySelector('#glass').style.width);
+    const { data } = canvas
+      .getContext('2d')
+      .getImageData(x * scale, y * scale, width * scale, height * scale);
+    let ink = 0;
+    for (let i = 0; i < data.length; i += 4) ink += data[i] > 128;
+    return ink / (data.length / 4);
+  }, box);
+
+// The text size of a watch, and both from right to left.
+async function choices() {
+  const small = { width: 620, height: 760 };
+  const box = (page) =>
+    page
+      .locator('.controls > *')
+      .first()
+      .evaluate(({ style }) => [style.left, style.top, style.width, style.height].map(parseFloat));
+  const page = await open(base + 'lab/tv/?on=watch', small);
+  assert.equal(await page.locator('#text option').count(), 10, "The usual size and Apple's nine");
+  // Between the title and the time.
+  const gap = [94, 20, 18, 16];
+  assert.equal(await inked(page, gap), 0);
+  const usual = await box(page);
+  const larger = [];
+  for (const size of ['xxxLarge', 'accessibility1', 'accessibility3']) {
+    await Promise.all([page.waitForURL('**text=' + size + '*'), page.selectOption('#text', size)]);
+    await page.locator('html[data-screen=ready]').waitFor();
+    larger.push((await box(page))[3]);
+    assert.equal(await inked(page, gap), 0, size + ': the title reaches the time');
+  }
+  assert(usual[3] < larger[0] && larger[0] < larger[1] && larger[1] < larger[2], `${usual[3]} ${larger}`);
+  // In Arabic the time and the title change sides, and neither covers the other.
+  await Promise.all([page.waitForURL('**locale=ar*'), page.selectOption('#locale', 'ar')]);
+  await page.locator('html[data-screen=ready]').waitFor();
+  assert.match(page.url(), /text=accessibility3/);
+  assert.equal(await inked(page, gap), 0, 'The time and the title overlap');
+  for (const side of [
+    [20, 18, 60, 20],
+    [130, 18, 60, 20],
+  ])
+    assert((await inked(page, side)) > 0.02, 'Nothing at ' + side);
+  await page.screenshot({ path: out + '/watch-arabic.png' });
+  // The choices stay with another app or watch.
+  await Promise.all([page.waitForURL('**device=watch-40*'), page.selectOption('#device', 'watch-40')]);
+  await page.locator('html[data-screen=ready]').waitFor();
+  assert.match(page.url(), /locale=ar/);
+
+  const tv = await open(base + 'lab/tv/?on=tv');
+  assert(await tv.locator('#text').isHidden(), 'Apple gives no numbers for the text sizes of a TV');
+  await Promise.all([tv.waitForURL('**locale=rtl*'), tv.selectOption('#locale', 'rtl')]);
+  await tv.locator('html[data-screen=ready]').waitFor();
+  // The first card is at the right, and the next one is to its left.
+  await focusIs(tv, 'River Loop 4.2 km');
+  const [left] = await tv.locator('[data-focused]').evaluate(({ style }) => [parseFloat(style.left)]);
+  assert(left > 1300, 'The first card is at ' + left);
+  await press(tv, 'ArrowLeft');
+  await focusIs(tv, 'Lookout 7.8 km');
+  await press(tv, 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+  await focusIs(tv, 'Ridge 12.4 km');
+  const x = await tv.locator('[data-focused]').evaluate(({ style }) => parseFloat(style.left));
+  assert(x >= 79, 'The last card is inside the safe area: ' + x);
+  await tv.screenshot({ path: out + '/tv-right-to-left.png' });
+}
+
+// Real apps from GitHub, each with something that only it has.
+async function sampleApps() {
+  const small = { width: 620, height: 760 };
+  const at = (query, size) => open(base + 'lab/tv/?' + query, size);
+  const swipe = async (page, dx, dy) => {
+    const box = await page.locator('#glass').boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx / 2, y + dy / 2);
+    await page.mouse.move(x + dx, y + dy);
+    await page.mouse.up();
+  };
+  const tap = async (page, label) => {
+    // Measured in one step, because a running clock draws the buttons again.
+    const at = await page.waitForFunction((label) => {
+      const box = document.querySelector(`.controls [aria-label="${label}"]`)?.getBoundingClientRect();
+      return box?.width ? [box.x + box.width / 2, box.y + box.height / 2] : null;
+    }, label);
+    await page.mouse.click(...(await at.jsonValue()));
+  };
+  const parts = {
+    async timerOnTv() {
+      const page = await at('on=tv&sample=wodrounds');
+      await focusIs(page, 'EMOM');
+      await page.screenshot({ path: out + '/wodrounds-tv.png' });
+      await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+      // The screen under the count-in is off, so the focus is on the only button of it.
+      await focusIs(page, 'Cancel');
+      const before = await page
+        .locator('canvas')
+        .first()
+        .evaluate((el) => el.toDataURL());
+      await page.waitForFunction(
+        (before) => document.querySelector('canvas').toDataURL() !== before,
+        before,
+        { polling: 300 },
+      );
+      await page.screenshot({ path: out + '/wodrounds-start.png' });
+      // The list goes to an app that is only for the watch.
+      await page.locator('#app').selectOption({ label: 'OpenHikes' });
+      await page.waitForURL(/on=watch&sample=hikes/);
+    },
+    async timerOnWatch() {
+      const page = await at('on=watch&sample=wodrounds', small);
+      await tap(page, 'EMOM');
+      await focusIs(page, 'Intervals');
+      await page.screenshot({ path: out + '/wodrounds-watch.png' });
+    },
+    async shelves() {
+      const page = await at('on=tv&sample=tvfocus');
+      await focusIs(page, 'Northern Lights S2 · E4');
+      await press(page, 'ArrowDown', 'ArrowRight');
+      await focusIs(page, 'Afterglow Movie · 2024');
+      await page.screenshot({ path: out + '/tvfocus.png' });
+    },
+    async hikes() {
+      const page = await at('on=watch&sample=hikes', small);
+      await page.waitForFunction(() => window.appPathTV.state().title === 'Trails');
+      assert.ok((await state(page)).parts.length >= 6, 'Its own sample hikes are in the list');
+      await page.screenshot({ path: out + '/openhikes.png' });
+      // The crown goes through the list, then to the next page.
+      for (let i = 0; i < 40 && (await state(page)).title === 'Trails'; i++) await press(page, 'ArrowDown');
+      await page.waitForFunction(() => window.appPathTV.state().title !== 'Trails');
+      await page.screenshot({ path: out + '/openhikes-record.png' });
+    },
+    async controls() {
+      // It is only for the watch, whatever the address says.
+      const page = await at('on=tv&sample=watchkit', small);
+      await tap(page, 'Text');
+      await page.waitForFunction(() => window.appPathTV.state().parts.length === 1);
+      await press(page, 'Escape');
+      await page.waitForFunction(() => window.appPathTV.state().parts.length > 20);
+      await page.screenshot({ path: out + '/watchkit.png' });
+    },
+    async faces() {
+      const page = await at('on=watch&sample=complications', small);
+      const look = () =>
+        page
+          .locator('canvas')
+          .first()
+          .evaluate((el) => el.toDataURL());
+      const first = await look();
+      const differs = (from) =>
+        page.waitForFunction((from) => document.querySelector('canvas').toDataURL() !== from, from);
+      await swipe(page, 0, -90);
+      await differs(first);
+      const second = await look();
+      await press(page, 'ArrowDown', 'ArrowDown');
+      await differs(second);
+      await page.screenshot({ path: out + '/complications.png' });
+      await press(page, 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp');
+      await page.waitForFunction((first) => document.querySelector('canvas').toDataURL() === first, first);
+    },
+  };
+  await Promise.all(Object.values(parts).map((part) => part()));
+  // An address of another site, or a script, is not opened.
+  for (const app of ['javascript:parent.hacked=1', 'https://example.com/']) {
+    const page = await at('app=' + encodeURIComponent(app), small);
+    assert.equal(await page.locator('iframe').count(), 0);
+  }
+}
+
+// The TV and the watch as a solid, with the app on it in use.
+async function solid() {
+  const at = (query, size) => open(base + 'lab/tv/?' + query, size);
+  const small = { width: 620, height: 760 };
+  const view = (page) => page.evaluate(() => window.appPathTV.view());
+  const settled = async (page, yaw) =>
+    page.waitForFunction((yaw) => window.appPathTV.view()?.[0] === yaw, yaw);
+  const parts = {
+    async watch() {
+      const page = await at('on=watch', small);
+      await page.locator('#solid').click();
+      await settled(page, -32);
+      assert.match(page.url(), /look=3d/);
+      const first = (await state(page)).parts[0];
+      // A tap goes through the turned glass to what is under the finger.
+      const spot = await page.evaluate(() => {
+        const row = document.querySelector('.controls > *').getBoundingClientRect();
+        return [row.x + row.width / 2, row.y + row.height / 2];
+      });
+      await page.screenshot({ path: out + '/watch-3d.png' });
+      await page.mouse.click(...spot);
+      await page.waitForFunction((first) => window.appPathTV.state().parts[0] !== first, first);
+      await press(page, 'Escape');
+      // From behind there is no screen, and a drag turns it back.
+      await page.locator('[data-look=back]').click();
+      await settled(page, -160);
+      assert.equal(await page.locator('#glass').evaluate((el) => el.style.visibility), 'hidden');
+      await page.screenshot({ path: out + '/watch-3d-back.png' });
+      const box = await page.locator('#stage').boundingBox();
+      await page.mouse.move(box.x + 20, box.y + 20);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 420, box.y + 20, { steps: 4 });
+      await page.mouse.up();
+      assert.deepEqual(await view(page), [0, 10]);
+      assert.equal(await page.locator('#glass').evaluate((el) => el.style.visibility), '');
+      // Flat again, and everything is where it was.
+      await page.locator('#solid').click();
+      assert.equal(await page.locator('.solid').count(), 0);
+      assert.equal(await page.locator('#glass').evaluate((el) => el.style.transform), '');
+      assert.ok(!page.url().includes('look='));
+    },
+    async crown() {
+      const page = await at('on=watch&sample=watchkit&look=3d', small);
+      await page.locator('[data-look=side]').click();
+      await settled(page, -72);
+      // The crown is where the pointer says that it can be turned.
+      const box = await page.locator('#stage').boundingBox();
+      let crown;
+      for (let y = 0.25; y < 0.6 && !crown; y += 0.03)
+        for (let x = 0.1; x < 0.7 && !crown; x += 0.02) {
+          const spot = [box.x + box.width * x, box.y + box.height * y];
+          await page.mouse.move(...spot);
+          if ((await page.locator('#stage').evaluate((el) => el.style.cursor)) === 'ns-resize') crown = spot;
+        }
+      assert.ok(crown, 'The crown can be found');
+      const look = () =>
+        page
+          .locator('canvas')
+          .first()
+          .evaluate((el) => el.toDataURL());
+      const before = await look();
+      await page.mouse.down();
+      await page.mouse.move(crown[0], crown[1] - 60, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForFunction((before) => document.querySelector('canvas').toDataURL() !== before, before);
+      assert.equal((await view(page))[0], -72, 'The crown turned, not the watch');
+    },
+    async tv() {
+      const page = await at('on=tv&look=3d');
+      const first = (await state(page)).focus;
+      await press(page, 'ArrowRight');
+      await page.waitForFunction((first) => window.appPathTV.state().focus !== first, first);
+      await page.screenshot({ path: out + '/tv-3d.png' });
+    },
+    async sizes() {
+      // All of them are known to the engine, and each has the shape of its glass.
+      const ids = await (
+        await at('on=watch', small)
+      )
+        .locator('#device option')
+        .evaluateAll((all) => all.map(({ value }) => value));
+      assert.equal(ids.length, 8);
+      const shapes = new Set();
+      for (const id of ids) {
+        const page = await at(`on=watch&look=3d&device=${id}`, small);
+        assert.equal(await page.locator('#device').inputValue(), id);
+        shapes.add(await page.locator('#glass').evaluate((el) => el.style.width + el.style.height));
+        await page.close();
+      }
+      assert.equal(shapes.size, 8);
+    },
+  };
+  await Promise.all(Object.values(parts).map((part) => part()));
+}
+
+async function reactNative() {
+  const page = await open(base);
+  const app = page.frameLocator('iframe');
+  const focused = (text) => app.locator(':focus').filter({ hasText: text }).waitFor();
+  // What it prefers, not the first.
+  await focused('Two');
+  await press(page, 'ArrowLeft');
+  await focused('One');
+  await press(page, 'ArrowDown');
+  await focused('Three');
+  await press(page, 'Enter');
+  await app.getByText('pressed Three').waitFor();
+  await app.getByText('last select').waitFor();
+  await press(page, 'Space');
+  await app.getByText('last playPause').waitFor();
+  await page.keyboard.down('Enter');
+  await app.getByText('last longSelect').waitFor();
+  await page.keyboard.up('Enter');
+  await app.getByText('last longSelect').waitFor();
+  await app.getByText('tv true').waitFor();
+  // A saved file shows, and a mistake says where it is.
+  const code = readFileSync(sample, 'utf8');
+  writeFileSync(sample, code.replace('Hello TV', 'Hello again'));
+  await app.getByText('Hello again').waitFor();
+  writeFileSync(sample, code.replace('<View', '<View <'));
+  await app.getByText('index.js').waitFor();
+  writeFileSync(sample, code);
+  await app.getByText('Hello TV').waitFor();
+  await page.screenshot({ path: out + '/react-native.png' });
+}
+
+// A Swift file of a project, with a part of its own in another file.
+async function yourSwift() {
+  const project = join(folder, 'swift');
+  mkdirSync(join(project, 'Shared'), { recursive: true });
+  const part = (text) => `import SwiftUI
+struct Part: View {
+    var body: some View {
+        #if os(watchOS)
+        Button("${text} watch") {}
+        #elseif os(tvOS)
+        Button("${text} TV") {}
+        #else
+        Button("${text} phone") {}
+        #endif
+    }
+}
+`;
+  writeFileSync(join(project, 'Package.swift'), '// swift-tools-version:5.9\n');
+  writeFileSync(join(project, 'Shared/Part.swift'), part('Hello'));
+  const file = join(project, 'Main.swift');
+  writeFileSync(
+    file,
+    'import SwiftUI\nstruct Main: View { var body: some View { Part() } }\n#Preview { Main() }\n',
+  );
+  for (const [on, word] of [
+    ['watch', 'watch'],
+    ['tv', 'TV'],
+  ]) {
+    const server = serveSwift({ file, site, on });
+    servers.push(server);
+    const page = await open(await listen(server), { width: 900, height: 700 });
+    await focusIs(page, 'Hello ' + word);
+    writeFileSync(join(project, 'Shared/Part.swift'), part('Changed'));
+    await page.waitForFunction((text) => window.appPathTV?.state()?.focus === text, 'Changed ' + word);
+    writeFileSync(join(project, 'Shared/Part.swift'), part('Hello'));
+  }
+}
+
+async function yours() {
+  const server = await serveTv({ folder: process.env.TV_PROJECT, site });
+  servers.push(server);
+  const page = await open(await listen(server));
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: out + '/project.png' });
+  await press(page, 'Space');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: out + '/project-play.png' });
+}
+
+const only = process.argv[2];
+const all = {
+  swiftTv,
+  watch,
+  choices,
+  sampleApps,
+  solid,
+  reactNative,
+  yourSwift,
+  ...(process.env.TV_PROJECT && { yours }),
+};
+try {
+  for (const [name, run] of Object.entries(all)) {
+    if (only && only !== name) continue;
+    await run();
+    console.log(name + ' is right');
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  for (const server of servers) await server.end();
+  rmSync(folder, { recursive: true });
+}
