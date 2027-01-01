@@ -1,6 +1,6 @@
 # A TV and a watch
 
-See a Swift file or a React Native TV app on a TV with a remote, and a Swift file on a watch with a crown. Open `lab/tv/` of a site that you built. It is not on the public site yet.
+See a Swift file or a React Native TV app on a TV with a remote, and a Swift file on a watch with a crown. Open [the page](https://projects.ahmadjalil.com/apppath/lab/tv/), or `lab/tv/` of a site that you built.
 
 **It is an estimate.** Nothing here was compared with a real Apple TV or Apple Watch. Check there before you trust a detail.
 
