@@ -17,8 +17,11 @@ const pad = { 0: 'select', 1: 'menu', 3: 'playPause', 12: 'up', 13: 'down', 14: 
 const arrows = new Set(['up', 'down', 'left', 'right']);
 const hold = 500;
 
-/** Calls `press` with the name of each button. Holding Select is `longSelect`. */
-export function createRemote(press) {
+/**
+ * Calls `press` with the name of each button. Holding Select is `longSelect`. `type` takes a
+ * letter first, and says whether a field wanted it.
+ */
+export function createRemote(press, type = () => false) {
   const held = new Map();
   function down(name) {
     if (held.has(name)) return;
@@ -55,8 +58,10 @@ export function createRemote(press) {
       'keydown',
       (event) => {
         const name = ofKey[event.code];
-        if (!name || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
         if (event.target?.matches?.('input, textarea, select')) return;
+        if ((event.key.length === 1 || event.key === 'Backspace') && type(event.key)) return take(event);
+        if (!name) return;
         take(event);
         if (!event.repeat) down(name);
       },

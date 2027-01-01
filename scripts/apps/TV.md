@@ -2,7 +2,7 @@
 
 See a Swift file or a React Native TV app on a TV with a remote, and a Swift file on a watch with a crown. Open [the page](https://projects.ahmadjalil.com/apppath/lab/tv/), or `lab/tv/` of a site that you built.
 
-**The watch is measured, the TV is an estimate.** The parts of a watch app were [compared with Apple's simulator](#compared-with-apples-watch). Nothing was compared with a real Apple Watch or with any Apple TV. Check there before you trust a detail.
+**Both are measured in Apple's simulator, not on a real one.** The parts of an app were compared there, on [a watch](#compared-with-apples-watch) and on [a TV](#compared-with-apples-tv). Check on a real device before you trust a detail.
 
 ## Apps to try
 
@@ -42,6 +42,8 @@ Then open the address that it prints. A saved file shows at once, from its first
 | Back          | Escape or Backspace             | B               |
 | Play or pause | Space or P                      | Y               |
 
+On a TV, select a text field to type. Use the letters on the screen or your own keyboard, then press **Done** or Back. In a search, type with the letters on the screen. Play or pause changes them to numbers. At the first screen of a tab, Back goes up to the tabs.
+
 On a watch, tap or swipe the screen. Scroll, drag the crown or press the up and down arrows to turn it.
 
 The crown changes a number with `digitalCrownRotation`, else it scrolls, else it goes to the next page. A swipe goes to the next page too.
@@ -60,16 +62,16 @@ The crown changes a number with `digitalCrownRotation`, else it scrolls, else it
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Size of the TV and its safe area, text sizes on both                    | Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/typography)                                                                                                                                                                                                                                        |
 | Which parts of a file are read                                          | `#if os(tvOS)`, `os(watchOS)`, `canImport` and `targetEnvironment`, as in Swift. The list of modules that a system lacks is short                                                                                                                                                                                                                     |
-| Where the focus goes                                                    | A guess. First the nearest thing straight ahead, then what is beside it. Going back finds what had it                                                                                                                                                                                                                                                 |
+| Where the focus goes                                                    | First what Apple's simulator has it on. The moves are a guess: the nearest thing straight ahead, then what is beside it. Going back, or closing an alert, finds what had it                                                                                                                                                                           |
 | Right to left                                                           | Apple's [guide for a TV in Hebrew](https://support.apple.com/he-il/guide/tv/atvbe55a4b4e/tvos) starts its rows at the right. Apple says nothing of the time on a watch. Pictures of a [chat app in Hebrew](https://apps.apple.com/il/app/id310633997?l=he&platform=watch) have it at the left. That a swipe for the next page turns around is a guess |
 | Watch sizes                                                             | Eight, from Apple's [comparison of watches](https://www.apple.com/watch/compare/): every watch that watchOS 27 runs on. Half of its pixels is its size in points                                                                                                                                                                                      |
 | The watch in 3D                                                         | The case has Apple's sizes in millimetres. Its shape, strap and crown are adapted from [threejs-iphone-18](https://github.com/zhuba-Ahhh/threejs-iphone-18) (MIT), which builds them in code. No model file of Apple's is in it                                                                                                                       |
 | The TV in 3D                                                            | AppPath's own shape of a plain TV                                                                                                                                                                                                                                                                                                                     |
 | Bars, lists, buttons, controls and alerts of a watch, and its safe area | Measured in [Apple's simulator](#compared-with-apples-watch)                                                                                                                                                                                                                                                                                          |
 | Corners of a watch                                                      | Estimates. The one of 46 mm fits the simulator's                                                                                                                                                                                                                                                                                                      |
-| Buttons, lists and bars of a TV, the larger thing with the focus        | Estimates                                                                                                                                                                                                                                                                                                                                             |
+| Buttons, lists, bars, alerts and the focus of a TV                      | Measured in [Apple's simulator](#compared-with-apples-tv)                                                                                                                                                                                                                                                                                             |
 
-- **Swift:** the engine ignores `@FocusState`, `.focusable`, `onMoveCommand` and `onPlayPauseCommand`. Play or pause does nothing. On a TV, pickers, sliders, steppers, sheets and tabs look like an iPhone's. Timers go on once a second. `npm run tv` doesn't load the pictures of a project. There are no animations.
+- **Swift:** on a TV, `@FocusState`, `defaultFocus`, `.focusable`, `onMoveCommand`, `onExitCommand` and `onPlayPauseCommand` work. `focusSection` does nothing yet. Timers go on once a second. `npm run tv` doesn't load the pictures of a project. There are no animations.
 - **React Native:** it is [React Native for Web](https://github.com/necolas/react-native-web) with the TV's events, focus and `Platform.isTV`. `TVFocusGuideView` doesn't guide the focus yet. AppPath has its own stand-in for NetInfo, WebView and TCP sockets. A browser can't be a server, so a phone can't reach one that the app starts. Another package with native code may stop the build, which then shows on the TV.
 
 ## Compared with Apple's watch
@@ -97,6 +99,32 @@ npm run compare:watch -- watch-42
 
 It opens each screen in Apple's simulator, draws the same code here, and puts both on one sheet in `dist/watch`. The sheet has Apple's picture above AppPath's. A watch that is already on is used as it is. For another size it makes one named "AppPath watch" and deletes it at the end. The pictures of Apple's simulator stay on your computer: never commit them.
 
+## Compared with Apple's TV
+
+On January 1, 2027, [35 small screens](tv/Tv.swift) were put next to Apple's tvOS 27.3 simulator, in dark and light, and AppPath's were changed until they fit. Titles, tabs, rows, buttons, cards, fields, alerts, sheets and the search keyboard are within a few points of Apple's, on a screen of 1920 by 1080. What has the focus first is the same on all 35.
+
+What still differs:
+
+- Symbols are drawn by others.
+- The picture behind an app is AppPath's own, with colours near Apple's.
+- Over a strong colour, Apple's white plate takes some of that colour. Here it stays white.
+- Apple puts a soft light on a card with the focus.
+- The simulator draws every alert dark. So how an alert looks in light is a guess.
+- The keyboard for a text field is placed like the one of a search. Apple's was not measured.
+- How the side list of a `NavigationSplitView` folds away is a guess. So is that an arrow also moves the focus when a view listens to it.
+- There are no animations, and nothing was compared while it moves.
+- Right to left and the larger text of tvOS 27 were not compared.
+
+With a Mac, Xcode and `xcodebuild -downloadPlatform tvOS`, do it again:
+
+```sh
+npm run compare:tv
+npm run compare:tv -- List Form
+npm run compare:tv -- apple-tv-light
+```
+
+The sheets go to `dist/tv-apple`. Apple's pictures are kept there until a screen's code changes. Never commit them.
+
 ## Campus Hub TV
 
 [Campus Hub](https://github.com/ahzs645/campus-hub)'s TV app was opened from its own source at `2b276bf`. Its display, toolbar and QR screen work with the remote. It has no licence, so it is not on the site. To have it in the list of your own page, install its packages and give its folder:
@@ -120,4 +148,4 @@ npm run test:tv -- watch
 TV_PROJECT=../campus-hub/tv-app npm run test:tv -- yours
 ```
 
-The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `controls`, `choices`, `sampleApps`, `solid`, `reactNative`, `yourSwift` and `yours`.
+The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `controls`, `choices`, `sampleApps`, `solid`, `remote`, `reactNative`, `yourSwift` and `yours`.

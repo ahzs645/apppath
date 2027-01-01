@@ -120,6 +120,11 @@ fn input(engine: &mut Engine, args: &Json) -> Json {
             vertical: args.get("vertical").and_then(Json::as_bool).unwrap_or(false),
             forward: args.get("forward").and_then(Json::as_bool).unwrap_or(true),
         },
+        "focus" => Input::Focus(args.get("path").and_then(Json::as_str).map(str::to_owned)),
+        "command" => {
+            let word = |key| args.get(key).and_then(Json::as_str).unwrap_or_default().to_owned();
+            Input::Command(word("name"), word("side"))
+        }
         "wait" => Input::Wait(f64::from(number(args, "ms"))),
         "text" => Input::Text(args.get("text").and_then(Json::as_str).unwrap_or_default().to_owned()),
         _ => return failed("Unknown input"),

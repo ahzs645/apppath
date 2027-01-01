@@ -81,11 +81,14 @@ async function openProject() {
 
 let shown, solid;
 const presses = [];
-const remote = createRemote((name) => {
-  presses.push(name);
-  page.dataset.pressed = name;
-  shown?.press(name);
-});
+const remote = createRemote(
+  (name) => {
+    presses.push(name);
+    page.dataset.pressed = name;
+    shown?.press(name);
+  },
+  (key) => !!shown?.type?.(key),
+);
 window.appPathTV = {
   presses,
   press: (name) => (remote.down(name), remote.up(name)),

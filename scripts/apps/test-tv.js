@@ -544,6 +544,188 @@ struct Lower: View {
   assert.match((await lower.parts()).join(), /Row 15/, 'It scrolled for another screen');
 }
 
+// What only the remote of a TV does. Each view says what happened.
+async function remote() {
+  controlsSource.files['Main.swift'] = `import SwiftUI
+struct Ask: View {
+    @State private var shown = false
+    @State private var said = "nothing"
+    var body: some View {
+        VStack { Button("Said \\(said)") { shown = true }; Button("Other") { shown = true } }
+        .alert("Stop?", isPresented: $shown) {
+            Button("Stop", role: .destructive) { said = "yes" }
+            Button("Cancel", role: .cancel) { said = "no" }
+        }
+    }
+}
+struct Tabs: View {
+    var body: some View {
+        TabView {
+            Button("One") {}.tabItem { Text("First") }
+            Button("Two") {}.tabItem { Text("Second") }
+        }
+    }
+}
+struct Find: View {
+    @State private var text = ""
+    var body: some View {
+        NavigationStack {
+            List(["Cab", "Dog"].filter { text.isEmpty || $0.lowercased().contains(text) }, id: \\.self) { name in
+                Button(name) {}
+            }
+            .searchable(text: $text)
+        }
+    }
+}
+struct Name: View {
+    @State private var name = ""
+    var body: some View {
+        VStack { TextField("Name", text: $name); Button("Hello \\(name)") {} }.frame(width: 900)
+    }
+}
+struct Pick: View {
+    @State private var trail = 1
+    var body: some View {
+        VStack {
+            Button("Trail \\(trail)") {}
+            Picker("Trail", selection: $trail) { Text("River").tag(0); Text("Lookout").tag(1); Text("Cedar").tag(2) }
+                .pickerStyle(.segmented)
+        }
+        .frame(width: 900)
+    }
+}
+struct Listen: View {
+    @State private var heard = "nothing"
+    var body: some View {
+        Button("Heard \\(heard)") {}
+            .onMoveCommand { side in heard = side == .left ? "left" : "other" }
+            .onPlayPauseCommand { heard = "play" }
+            .onExitCommand { heard = "exit" }
+    }
+}
+struct Begin: View {
+    @FocusState private var at: Int?
+    var body: some View {
+        VStack { Button("First") {}; Button("Last \\(at ?? 0)") {}.focused($at, equals: 2) }
+            .defaultFocus($at, 2)
+    }
+}
+struct Split: View {
+    @State private var chosen: Int? = 1
+    var body: some View {
+        NavigationSplitView {
+            List(1..<5, selection: $chosen) { n in NavigationLink("Trail \\(n)", value: n) }
+        } detail: { Button("Walk \\(chosen ?? 0)") {} }
+    }
+}
+`;
+  const show = (view, scheme = 'dark') =>
+    open(base + `lab/tv/?on=tv&scheme=${scheme}&source=/controls.json&view=${view}`);
+  /** The brightness of the glass in a spot of the focused part, from 0 to 255. */
+  const plate = (page) =>
+    page.evaluate(() => {
+      const canvas = document.querySelector('#glass > canvas');
+      const { left, top, height } = document.querySelector('[data-focused]').style;
+      const scale = canvas.width / 1920;
+      const spot = [parseFloat(left) + 14, parseFloat(top) + parseFloat(height) / 2];
+      const { data } = canvas.getContext('2d').getImageData(spot[0] * scale, spot[1] * scale, 1, 1);
+      return (data[0] + data[1] + data[2]) / 3;
+    });
+  const has = (page, part) =>
+    page.waitForFunction((part) => window.appPathTV.state().parts.some((one) => one.includes(part)), part);
+  const lacks = (page, part) =>
+    page.waitForFunction((part) => !window.appPathTV.state().parts.some((one) => one.includes(part)), part);
+  const parts = {
+    async alert() {
+      const page = await show('Ask');
+      await focusIs(page, 'Said nothing');
+      assert((await plate(page)) > 200, 'What has the focus is white: ' + (await plate(page)));
+      await press(page, 'Enter');
+      // The one that is safe has the focus, and what is under the alert cannot have it.
+      await focusIs(page, 'Cancel');
+      await lacks(page, 'Other');
+      await page.screenshot({ path: out + '/tv-alert.png' });
+      await press(page, 'ArrowRight', 'Enter');
+      // Back at the button that opened it, which is not in the same place as Stop.
+      await focusIs(page, 'Said yes');
+      await press(page, 'ArrowDown', 'Enter');
+      await focusIs(page, 'Cancel');
+      await press(page, 'Enter');
+      await focusIs(page, 'Other');
+      await has(page, 'Said no');
+    },
+    async tabs() {
+      const page = await show('Tabs');
+      await focusIs(page, 'First');
+      await press(page, 'ArrowRight');
+      // A tab opens when the focus is on it.
+      await has(page, 'button Two');
+      await press(page, 'ArrowDown');
+      await focusIs(page, 'Two');
+      await page.screenshot({ path: out + '/tv-tabs.png' });
+      await press(page, 'Escape');
+      await focusIs(page, 'Second');
+      await press(page, 'ArrowDown', 'ArrowUp');
+      await focusIs(page, 'Second');
+    },
+    async search() {
+      const page = await show('Find');
+      await focusIs(page, 'a');
+      await press(page, 'Enter', 'ArrowRight', 'Enter');
+      await lacks(page, 'Dog');
+      await has(page, 'Cab');
+      await page.screenshot({ path: out + '/tv-search.png' });
+      // The play button shows the other keys.
+      await press(page, 'Space');
+      await has(page, 'button 7');
+    },
+    async field() {
+      const page = await show('Name');
+      await focusIs(page, 'Name');
+      await press(page, 'Enter');
+      await has(page, 'Done');
+      await press(page, 'l', 'e', 'o', 'n', 'Backspace');
+      await page.screenshot({ path: out + '/tv-typing.png' });
+      await press(page, 'Escape');
+      await has(page, 'Hello leo');
+      await lacks(page, 'Done');
+    },
+    async picker() {
+      const page = await show('Pick');
+      await focusIs(page, 'Trail 1');
+      await press(page, 'ArrowDown');
+      // The way in leads to what is chosen, and the focus chooses.
+      await focusIs(page, 'Lookout');
+      await press(page, 'ArrowRight');
+      await has(page, 'Trail 2');
+    },
+    async commands() {
+      const page = await show('Listen');
+      await press(page, 'ArrowLeft');
+      await focusIs(page, 'Heard left');
+      await press(page, 'Space');
+      await focusIs(page, 'Heard play');
+      await press(page, 'Escape');
+      await focusIs(page, 'Heard exit');
+    },
+    async begin() {
+      const page = await show('Begin', 'light');
+      await focusIs(page, 'Last 2');
+      await press(page, 'ArrowUp');
+      await has(page, 'Last 0');
+      await page.screenshot({ path: out + '/tv-begin-light.png' });
+    },
+    async split() {
+      const page = await show('Split');
+      await focusIs(page, 'Trail 1');
+      await press(page, 'ArrowDown', 'Enter');
+      await has(page, 'Walk 2');
+      await page.screenshot({ path: out + '/tv-split.png' });
+    },
+  };
+  await Promise.all(Object.values(parts).map((part) => part()));
+}
+
 async function yourSwift() {
   const project = join(folder, 'swift');
   mkdirSync(join(project, 'Shared'), { recursive: true });
@@ -600,6 +782,7 @@ const all = {
   choices,
   sampleApps,
   solid,
+  remote,
   reactNative,
   yourSwift,
   ...(process.env.TV_PROJECT && { yours }),

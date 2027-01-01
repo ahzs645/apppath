@@ -1,0 +1,2205 @@
+diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
+index 30cc9f9..d74bef1 100644
+--- a/crates/api/src/swiftui.swiftinterface
++++ b/crates/api/src/swiftui.swiftinterface
+@@ -468,6 +468,7 @@ enum DynamicTypeSize: Hashable { case xSmall, small, medium, large, xLarge, xxLa
+ enum ContentSizeCategory: Hashable { case extraSmall, small, medium, large, extraLarge, extraExtraLarge, extraExtraExtraLarge, accessibilityMedium, accessibilityLarge, accessibilityExtraLarge, accessibilityExtraExtraLarge, accessibilityExtraExtraExtraLarge }
+ enum LayoutDirection: Hashable { case leftToRight, rightToLeft }
+ enum ScenePhase: Hashable { case background, inactive, active }
++enum MoveCommandDirection: Hashable { case up, down, left, right }
+ enum ControlSize: Hashable { case mini, small, regular, large, extraLarge }
+ enum Prominence: Hashable { case standard, increased }
+ enum ButtonRole: Hashable { case destructive, cancel, close, confirm }
+diff --git a/crates/engine/src/engine.rs b/crates/engine/src/engine.rs
+index 86aaeac..5c53f24 100644
+--- a/crates/engine/src/engine.rs
++++ b/crates/engine/src/engine.rs
+@@ -2123,6 +2123,10 @@ pub enum Input {
+         /// To the next one.
+         forward: bool,
+     },
++    /// The remote of a TV points at the view with this identity (AppPath).
++    Focus(Option<String>),
++    /// A button of the remote, for the views that listen to it: its name and side (AppPath).
++    Command(String, String),
+     /// Time goes by, in milliseconds (AppPath).
+     Wait(f64),
+     /// The mouse wheel over `at`: positive `dy` reveals content below.
+@@ -2210,6 +2214,8 @@ impl Slot {
+             Input::Page { at, vertical, forward } => {
+                 self.act(None, |a| Ok(a.session.turn_page(at, vertical, forward)))
+             }
++            Input::Focus(to) => self.act(None, |a| Ok(a.session.point_remote(to.as_deref()))),
++            Input::Command(name, side) => self.act(None, |a| Ok(a.session.command(&name, &side))),
+             Input::Wait(ms) => self.act(None, |a| {
+                 a.session.advance(ms);
+                 Ok(true)
+diff --git a/crates/engine/src/ui.rs b/crates/engine/src/ui.rs
+index 2680414..041803d 100644
+--- a/crates/engine/src/ui.rs
++++ b/crates/engine/src/ui.rs
+@@ -71,6 +71,8 @@ pub(crate) struct Element {
+     /// `.accessibilityLabel`).
+     pub(crate) symbol_label: bool,
+     pub(crate) source: Option<String>,
++    /// What the remote of a TV calls it (AppPath).
++    pub(crate) path: Option<String>,
+     pub(crate) props: Vec<(String, String)>,
+     pub(crate) children: Vec<usize>,
+ }
+@@ -216,6 +218,9 @@ impl Snapshot {
+         if let Some(id) = &e.id {
+             m.insert("id".into(), Json::from(id.as_str()));
+         }
++        if let Some(path) = &e.path {
++            m.insert("path".into(), Json::from(path.as_str()));
++        }
+         if let Some(h) = &e.hint {
+             m.insert("hint".into(), Json::from(h.as_str()));
+         }
+@@ -614,6 +619,7 @@ impl Builder<'_> {
+             .map(|t| accessibility_traits(&t))
+             .unwrap_or_default();
+         let focused = prop("focused").as_deref() == Some("true")
++            || self.session.remote() == Some(n.id.as_str())
+             || self
+                 .session
+                 .focused()
+@@ -636,6 +642,7 @@ impl Builder<'_> {
+             accessibility_hidden: self.a11y_hidden,
+             symbol_label,
+             source: n.source.as_ref().map(swiftpeek_runtime::SourceLoc::short),
++            path: (n.tappable && self.session.has_remote()).then(|| n.id.clone()),
+             props: n.props.clone(),
+             children,
+         };
+diff --git a/crates/interp/src/describe.rs b/crates/interp/src/describe.rs
+index ad8580d..148cb9a 100644
+--- a/crates/interp/src/describe.rs
++++ b/crates/interp/src/describe.rs
+@@ -43,6 +43,7 @@ const ENUMS: &[&str] = &[
+     "HorizontalEdge",
+     "LayoutDirection",
+     "ScenePhase",
++    "MoveCommandDirection",
+     "UserInterfaceSizeClass",
+     "VerticalEdge",
+ ];
+diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
+index b3b1bc0..adf4cad 100644
+--- a/crates/runtime/src/bars.rs
++++ b/crates/runtime/src/bars.rs
+@@ -276,7 +276,9 @@ impl Builder<'_> {
+         let bar_hidden = bar_hidden
+             || (title.is_none() && top_items.is_empty() && back.is_none() && top.search.is_none());
+         let mut column = Vec::new();
+-        if !bar_hidden {
++        // The keyboard of a TV is at the top.
++        let keys_alone = system == "tvOS" && title.is_none() && top_items.is_empty();
++        if !bar_hidden && !keys_alone {
+             column.push(if system == "watchOS" {
+                 let back = back.is_some();
+                 self.watch_nav_bar(title.as_deref(), top.inline, &top_items, back, (&nav_env, p), filled)
+@@ -593,7 +595,9 @@ impl Builder<'_> {
+ 
+     /// The background of a screen: grouped for lists and forms.
+     fn screen_bg(env: &Env, is_list: bool) -> Fill {
+-        Fill::Color(if is_list {
++        Fill::Color(if crate::tv::on_tv() {
++            Color::CLEAR
++        } else if is_list {
+             env.color("systemGroupedBackground")
+         } else {
+             env.color("systemBackground")
+@@ -736,6 +740,10 @@ impl Builder<'_> {
+             Some(g) if env.in_sheet => (g.item_height, 16.0, g.bar_bottom),
+             Some(g) if env.hosted => (g.item_height, 10.0, g.bar_bottom),
+             Some(g) => (g.item_height, 0.0, g.bar_bottom),
++            None if crate::tv::on_tv() => {
++                // The buttons stand at its top. Under tabs it is lower.
++                (b.nav_bar_height - 12.0, if env.above_tab_bar { 60.0 } else { 0.0 }, 12.0)
++            }
+             None => (b.nav_bar_height, 0.0, 0.0),
+         };
+         let row = self.wrap(
+@@ -752,15 +760,15 @@ impl Builder<'_> {
+         );
+         let center = if principal.is_empty() {
+             match title.filter(|_| inline) {
++                Some(t) if crate::tv::on_tv() => {
++                    Some(self.tv_title(t, env, &format!("{p}/inlineTitle")))
++                }
+                 Some(t) => {
+                     let mut te = env.clone();
+                     te.foreground = None;
+                     te.line_limit = Some(1);
+                     te.font = FontDesc {
+-                        base: Some(FontBase::Style(match swiftpeek_syntax::ifconfig::system() {
+-                            "tvOS" => TextStyle::Title3,
+-                            _ => TextStyle::Headline,
+-                        })),
++                        base: Some(FontBase::Style(TextStyle::Headline)),
+                         ..FontDesc::default()
+                     };
+                     let text = self.text_node(t, &te, &format!("{p}/inlineTitle"));
+@@ -885,6 +893,14 @@ impl Builder<'_> {
+ 
+     /// The search field of `.searchable`: the bound text (or the prompt), editable.
+     fn search_field(&mut self, search: &Search, env: &Env, p: &str, large: bool) -> NodeId {
++        if let Some(binding) = search.binding.as_ref().filter(|_| crate::tv::on_tv()) {
++            let text = match self.interp.read_binding(binding) {
++                Value::Str(s) => s.to_string(),
++                _ => String::new(),
++            };
++            let keys = self.tv_keys(binding, &text, &search.prompt, &format!("{p}/search"), env);
++            return self.padded(keys, Insets::new(0.0, 0.0, 26.0, 0.0));
++        }
+         let b = self.bar();
+         let floats = env.floating_search;
+         let sm = b.search;
+@@ -1428,6 +1444,18 @@ impl Builder<'_> {
+             self.overlaid(filled, dots, Alignment::new(HAlign::Center, VAlign::Bottom))
+         } else if shown_bars.tab.hidden == Some(true) {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
++        } else if crate::tv::on_tv() {
++            let tabs = items.iter().enumerate().map(|(index, it)| {
++                let action = Action::SelectTab {
++                    key: p.to_owned(),
++                    binding: binding.clone(),
++                    tag: it.tag.clone(),
++                    index,
++                };
++                (it.icon.clone(), it.title.clone(), it.path.clone(), action)
++            });
++            let bar = self.tv_tabs(tabs.collect(), index, env, p);
++            self.vstack(p, vec![bar, filled], Some(0.0), HAlign::Center)
+         } else {
+             let mut bar_env = env.clone();
+             if let Some(s) = shown_bars.tab.scheme {
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index 79d10d9..39a346e 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -130,6 +130,8 @@ pub(crate) enum PickerStyle {
+     /// Menu (the iOS default).
+     #[default]
+     Menu,
++    /// What a TV takes: a bar of parts, or a link in a list (`AppPath`).
++    Automatic,
+     /// `.segmented`.
+     Segmented,
+     /// `.inline`: one row per option with a checkmark.
+@@ -347,6 +349,11 @@ pub(crate) struct Env {
+     pub(crate) on_submit: Option<Value>,
+     /// `focused($binding)` / `focused($binding, equals: value)`.
+     pub(crate) focus: Option<(Value, Option<Value>)>,
++    /// In the list of a `NavigationSplitView` of a TV, and what that list chooses (`AppPath`).
++    pub(crate) in_split: bool,
++    pub(crate) list_choice: Option<Value>,
++    /// `.defaultFocus($binding, value)`: the value that has the focus first (`AppPath`).
++    pub(crate) first_focus: Option<Value>,
+     /// Buttons below close this presentation after their action (alerts, dialogs, menus).
+     pub(crate) close: Option<String>,
+     /// Objects from `.environmentObject(_:)` / `.environment(_:)`, by type name.
+@@ -431,7 +438,10 @@ impl Env {
+             in_form: false,
+             section: None,
+             list_style: ListStyle::InsetGrouped,
+-            picker_style: PickerStyle::Menu,
++            picker_style: if crate::tv::on_tv() { PickerStyle::Automatic } else { PickerStyle::Menu },
++            first_focus: None,
++            in_split: false,
++            list_choice: None,
+             toggle_style: ToggleStyle::Switch,
+             rounded_fields: false,
+             progress_style: ProgressStyle::Automatic,
+@@ -668,6 +678,8 @@ pub(crate) struct Builder<'a> {
+     /// `refreshable` actions by the identity of the node they wrap.
+     pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
+     pub(crate) turning: crate::turning::Turning,
++    /// What the links of a split view of a TV open, and the key of the chosen one.
++    pub(crate) split: Option<(String, Vec<Value>)>,
+     /// Drag sources and drop targets, by node identity.
+     pub(crate) drags: crate::drag::Drags,
+     /// Scroll views, the views that have an identity, and container-relative frames.
+@@ -816,6 +828,7 @@ impl<'a> Builder<'a> {
+             gestures: BTreeMap::new(),
+             refreshables: BTreeMap::new(),
+             turning: crate::turning::Turning::default(),
++            split: None,
+             drags: crate::drag::Drags::default(),
+             scrolling: crate::scrolling::Scrolling::default(),
+             matched: Vec::new(),
+@@ -1927,6 +1940,7 @@ impl<'a> Builder<'a> {
+                     Some("inline" | "radioGroup") => PickerStyle::Inline,
+                     Some("wheel") => PickerStyle::Wheel,
+                     Some("navigationLink") => PickerStyle::Navigation,
++                    Some("automatic") if crate::tv::on_tv() => PickerStyle::Automatic,
+                     _ => PickerStyle::Menu,
+                 };
+                 true
+@@ -2808,6 +2822,24 @@ impl<'a> Builder<'a> {
+                 }
+                 self.build(base, &e, path)
+             }
++            "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
++                self.tv_focusable(env, path, |b, e| b.build(base, e, path))
++            }
++            "defaultFocus" if crate::tv::on_tv() => {
++                let mut e = env.clone();
++                e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
++                self.build(base, &e, path)
++            }
++            "onMoveCommand" | "onExitCommand" | "onPlayPauseCommand" if crate::tv::on_tv() => {
++                let action = closure("action");
++                let kids = self.build(base, env, path);
++                let name = match member {
++                    "onMoveCommand" => ".onMoveCommand",
++                    "onExitCommand" => ".onExitCommand",
++                    _ => ".onPlayPauseCommand",
++                };
++                self.tv_command(kids, name, action, path)
++            }
+             "onTapGesture" => {
+                 let kids = self.build(base, env, path);
+                 let action = closure("action");
+diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
+index b1d04b1..d7f826f 100644
+--- a/crates/runtime/src/controls.rs
++++ b/crates/runtime/src/controls.rs
+@@ -114,6 +114,8 @@ impl Builder<'_> {
+             }
+             let spacing = if env.in_list {
+                 self.theme.list.icon_spacing
++            } else if crate::tv::on_tv() {
++                16.0
+             } else {
+                 8.0
+             };
+@@ -168,6 +170,21 @@ impl Builder<'_> {
+         if let Some(style) = env.custom_button.clone() {
+             return self.custom_button(n, &style, role, env, p, name);
+         }
++        if crate::tv::on_tv() {
++            let root = self.tv_button(env, p, role.as_deref(), |b, e| b.control_label(n, e, p));
++            let mut node = ViewNode::new(p.to_owned(), name, Kind::Passthrough, Draw::None);
++            node.children.push(root);
++            node.tappable = !env.disabled;
++            if destructive {
++                node.props.push(("role".to_owned(), "destructive".to_owned()));
++            }
++            if env.disabled {
++                node.props.push(("disabled".to_owned(), "true".to_owned()));
++            }
++            let id = self.push(node);
++            self.register_button(n, env, p);
++            return id;
++        }
+         let tint = if destructive {
+             env.color("red")
+         } else {
+@@ -448,6 +465,10 @@ impl Builder<'_> {
+         p: &str,
+         name: &str,
+     ) -> NodeId {
++        // The style reads `isFocused` on a TV.
++        let (_, lit) = self.pointed(env, p);
++        let lit = Env { values: lit.values, ..env.clone() };
++        let env = if crate::tv::on_tv() { &lit } else { env };
+         let label = match (n.arg("title"), n.arg("label")) {
+             (Some(Value::Str(s)), _) => match n.arg("systemImage") {
+                 Some(icon) => Value::native(
+@@ -516,7 +537,20 @@ impl Builder<'_> {
+             .as_ref()
+             .map(|b| self.interp.read_binding(b))
+             .is_some_and(|v| matches!(v, Value::Bool(true)));
+-        let content = if env.toggle_style == ToggleStyle::Button && crate::watch::on_watch() && !env.in_bar {
++        let content = if crate::tv::on_tv() && env.toggle_style != ToggleStyle::Button {
++            let (lit, mut e) = self.pointed(env, p);
++            if env.disabled {
++                e.foreground = Some(Fill::Color(env.color("tertiaryLabel")));
++            }
++            let label = self.field_label(n, &e, p);
++            self.tv_toggle(label, on, lit, &e, env, p)
++        } else if crate::tv::on_tv() {
++            // Filled when it is on.
++            let mut e = env.clone();
++            e.button_style = if on { ButtonStyle::Prominent } else { ButtonStyle::Bordered };
++            e.tint = if on { Some(env.tint.unwrap_or_else(|| env.color("label"))) } else { None };
++            self.tv_button(&e, p, None, |b, e| b.control_label(n, e, p))
++        } else if env.toggle_style == ToggleStyle::Button && crate::watch::on_watch() && !env.in_bar {
+             // As wide as any button, and filled when it is on.
+             let mut le = env.clone();
+             le.font.weight = le.font.weight.or(Some(500.0));
+@@ -616,7 +650,7 @@ impl Builder<'_> {
+             });
+             self.hstack(&format!("{p}/row"), row, Some(0.0), VAlign::Center)
+         };
+-        let content = if env.disabled && env.toggle_style == ToggleStyle::Button {
++        let content = if env.disabled && env.toggle_style == ToggleStyle::Button && !crate::tv::on_tv() {
+             self.wrap(content, ".opacity", Kind::Passthrough, Draw::Opacity(0.4))
+         } else {
+             content
+@@ -653,7 +687,7 @@ impl Builder<'_> {
+         // a font of its own too (iOS 18.5: `ProbeRows`).
+         let row_label = env.in_list;
+         let icon_fill =
+-            (env.in_list && env.foreground.is_none() && !crate::watch::on_watch())
++            (env.in_list && env.foreground.is_none() && swiftpeek_syntax::ifconfig::system() == "iOS")
+                 .then(|| Fill::Color(env.accent()));
+         let mut icon_env = env.clone();
+         if env.in_bar {
+@@ -713,6 +747,8 @@ impl Builder<'_> {
+         };
+         let usual = if row_label {
+             self.theme.list.icon_spacing
++        } else if crate::tv::on_tv() {
++            16.0
+         } else {
+             6.0
+         };
+@@ -884,7 +920,15 @@ impl Builder<'_> {
+             (_, Some(Value::Native(t))) if &*t.ty == "Text" => text_content(self.interp, t),
+             _ => String::new(),
+         };
+-        let focused = binding.is_some() && self.field_focused(p, env);
++        // On a TV a field that is pointed at is white, and its text is typed somewhere else.
++        let outer = env;
++        let (lit, mut pointed) = self.pointed(env, p);
++        let on_tv = crate::tv::on_tv();
++        if on_tv && pointed.font.base.is_none() {
++            pointed.font = Self::field_font(!value.is_empty());
++        }
++        let env = if on_tv { &pointed } else { env };
++        let focused = !on_tv && binding.is_some() && self.field_focused(p, env);
+         let multiline = member_name(n.arg("axis")).as_deref() == Some("vertical");
+         let placeholder = n
+             .arg("prompt")
+@@ -935,6 +979,8 @@ impl Builder<'_> {
+         );
+         if crate::watch::on_watch() {
+             w = self.watch_field(w, env);
++        } else if on_tv {
++            w = self.tv_field(w, lit, outer);
+         } else if rounded {
+             let c = self.theme.control;
+             let padded = self.padded(w, c.rounded_field_insets);
+@@ -1052,6 +1098,21 @@ impl Builder<'_> {
+ 
+     /// `Picker` in its iOS styles. Inline pickers in a list return one row per option.
+     pub(crate) fn picker(&mut self, n: &NativeValue, env: &Env, p: &str) -> Vec<NodeId> {
++        let chosen;
++        let env = if env.picker_style == PickerStyle::Automatic {
++            let style = if env.in_list { PickerStyle::Navigation } else { PickerStyle::Segmented };
++            chosen = Env { picker_style: style, ..env.clone() };
++            &chosen
++        } else {
++            env
++        };
++        let pointed;
++        let env = if crate::tv::on_tv() && env.picker_style != PickerStyle::Segmented {
++            pointed = self.pointed(env, p).1;
++            &pointed
++        } else {
++            env
++        };
+         let options = self.picker_options(n, p);
+         let binding = n
+             .arg("selection")
+@@ -1116,7 +1177,7 @@ impl Builder<'_> {
+             PickerStyle::Wheel => {
+                 vec![self.wheel(&options, selected_index, binding.as_ref(), n, env, p)]
+             }
+-            PickerStyle::Menu | PickerStyle::Navigation => {
++            PickerStyle::Menu | PickerStyle::Navigation | PickerStyle::Automatic => {
+                 let nav = env.picker_style == PickerStyle::Navigation;
+                 let secondary = Fill::Color(env.color("secondaryLabel"));
+                 // A menu in a list is gray until the app sets a tint, as on iOS.
+@@ -1134,17 +1195,19 @@ impl Builder<'_> {
+                     Some(color.clone()),
+                 );
+                 let (icon, icon_color) = if nav {
+-                    (env.chevron(true), Fill::Color(env.color("tertiaryLabel")))
++                    let name = if crate::tv::on_tv() { "secondaryLabel" } else { "tertiaryLabel" };
++                    (env.chevron(true), Fill::Color(env.color(name)))
+                 } else {
+                     ("chevron.up.chevron.down", color)
+                 };
+-                let e = Self::symbol_env(env, 13.0, Some(600.0));
++                let size = if crate::tv::on_tv() { 25.0 } else { 13.0 };
++                let e = Self::symbol_env(env, size, Some(600.0));
+                 let chevrons =
+                     self.symbol_node(icon, &e, &format!("{p}/chevrons"), Some(icon_color));
+                 let menu = self.hstack(
+                     &format!("{p}/menu"),
+                     vec![value, chevrons],
+-                    Some(4.0),
++                    Some(if crate::tv::on_tv() { 68.0 } else { 4.0 }),
+                     VAlign::Center,
+                 );
+                 let node = if env.in_list && crate::watch::on_watch() {
+@@ -1223,6 +1286,30 @@ impl Builder<'_> {
+         env: &Env,
+         p: &str,
+     ) -> NodeId {
++        if crate::tv::on_tv() {
++            let mut parts = Vec::new();
++            for (i, o) in options.iter().enumerate() {
++                let mut plain = env.clone();
++                plain.focus = None;
++                // The plate is around the label, whose path is the start of the plate's.
++                let label = format!("{}/label", o.path);
++                let (lit, mut e) = self.pointed(&plain, &label);
++                e.font.weight = Some(600.0);
++                e.line_limit = Some(1);
++                let title = self.option_text(&o.label);
++                let text = self.text_node(&title, &e, &label);
++                let action = binding.zip(o.tag.as_ref()).map(|(b, tag)| Action::Set {
++                    binding: b.clone(),
++                    value: tag.clone(),
++                    close: None,
++                });
++                parts.push((text, Some(i) == selected, lit, action));
++            }
++            let bar = self.tv_segments(parts, env, p);
++            let mut node = ViewNode::new(p.to_owned(), "Picker", Kind::Passthrough, Draw::None);
++            node.children.push(bar);
++            return self.push(node);
++        }
+         let c = self.theme.control;
+         let inner = c.segmented_height - 2.0 * c.segmented_inset;
+         let mut segments = Vec::new();
+@@ -1649,7 +1736,9 @@ impl Builder<'_> {
+                 &format!("{p}/bar"),
+                 "ProgressBar",
+                 c.progress_track,
+-                if crate::watch::on_watch() {
++                if crate::tv::on_tv() {
++                    Self::tv_progress(env, f)
++                } else if crate::watch::on_watch() {
+                     let tint = env.tint.or(env.app_accent).unwrap_or_else(|| env.color("label"));
+                     Draw::Progress { fraction: f, tint, track: tint.with_opacity(crate::watch::TRACK) }
+                 } else {
+@@ -1672,7 +1761,8 @@ impl Builder<'_> {
+                 };
+                 kids.extend(self.build_arg(&cv, &e, &format!("{p}/current")));
+             }
+-            let stack = self.vstack(&format!("{p}/stack"), kids, Some(4.0), HAlign::Leading);
++            let gap = if crate::tv::on_tv() { 12.0 } else { 4.0 };
++            let stack = self.vstack(&format!("{p}/stack"), kids, Some(gap), HAlign::Leading);
+             (self.full_width(stack, HAlign::Leading), "ProgressView")
+         };
+         let mut node = ViewNode::new(p.to_owned(), name, Kind::Passthrough, Draw::None);
+diff --git a/crates/runtime/src/interact.rs b/crates/runtime/src/interact.rs
+index 01378a3..800a0da 100644
+--- a/crates/runtime/src/interact.rs
++++ b/crates/runtime/src/interact.rs
+@@ -234,6 +234,10 @@ pub(crate) struct UiState {
+     pub(crate) tabs: BTreeMap<String, usize>,
+     /// Expansion of `DisclosureGroup`s without a binding.
+     pub(crate) expanded: BTreeMap<String, bool>,
++    /// The view that the remote of a TV points at, and the one that the app wants it to
++    /// (`AppPath`).
++    pub(crate) remote: Option<String>,
++    pub(crate) wanted: Option<String>,
+     /// The focused text field.
+     pub(crate) focus: Option<String>,
+     /// Caret position (in characters) of fields edited since they were focused.
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index cee58d9..f40def7 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -49,6 +49,7 @@ mod symbol_art;
+ mod theme;
+ mod tree;
+ mod turning;
++mod tv;
+ mod views;
+ mod watch;
+ pub mod visible;
+@@ -844,6 +845,16 @@ impl Session {
+             None => builder.container("root", "EmptyView", Kind::Leaf, Vec::new()),
+         };
+         let root = builder.present_layers(root);
++        let root = if tv::on_tv() {
++            let typing = builder.tv_typing(&env);
++            let root = builder.tv_backdrop(root, scheme);
++            match typing {
++                Some(keys) => builder.overlaid(root, keys, swiftpeek_layout::Alignment::CENTER),
++                None => root,
++            }
++        } else {
++            root
++        };
+         if self.options.right_to_left
+             && let Some(n) = builder.tree.nodes.get_mut(root)
+             && n.rtl.is_none()
+@@ -1074,7 +1085,8 @@ impl Session {
+         for _ in 0..MAX_SETTLE_ROUNDS {
+             let new_sheets = self.start_sheet_transitions(&sheets_before);
+             let resigned = self.resign_under_new_modal(&modals_before, focus_before.as_deref());
+-            if !self.run_effects(effects, new_sheets || resigned) {
++            let follows = self.follow_wish();
++            if !self.run_effects(effects, new_sheets || resigned) && !follows {
+                 self.update_scroll_limits(&tree, &frames);
+                 if !self.sync_scrolls() {
+                     break;
+@@ -1530,6 +1542,35 @@ impl Session {
+ 
+     /// Calls `f` with `args` for code registered in `scope`, then handles the requests it
+     /// made (`dismiss()`, `openURL`).
++    /// Does what a tap on the view `id` does.
++    pub(crate) fn perform_named(&mut self, id: &str) -> bool {
++        self.perform(id, None)
++    }
++
++    pub(crate) fn call_with(&mut self, scope: &Scope, f: &Value, args: Vec<Value>) {
++        self.call_in(scope, f, args);
++    }
++
++    /// The views around the focus of the remote, innermost first. Without a focus, all.
++    pub(crate) fn ancestors_of_remote(&self) -> Vec<String> {
++        let Some((tree, _)) = self.last.as_ref() else {
++            return Vec::new();
++        };
++        let id = |i: NodeId| tree.get(i).map(|n| n.id.clone());
++        let focused = (interact::visible(tree).into_iter())
++            .find(|&i| tree.get(i).is_some_and(|n| Some(n.id.as_str()) == self.ui.remote.as_deref()));
++        let Some(mut at) = focused else {
++            return interact::visible(tree).into_iter().rev().filter_map(id).collect();
++        };
++        let parents = interact::parents(tree);
++        let mut out: Vec<String> = id(at).into_iter().collect();
++        while let Some(up) = parents.get(at).copied().flatten() {
++            at = up;
++            out.extend(id(at));
++        }
++        out
++    }
++
+     fn call_in(&mut self, scope: &Scope, f: &Value, args: Vec<Value>) {
+         let _ = self.interp.call_closure(f, args);
+         self.handle_requests(scope);
+@@ -1860,6 +1901,13 @@ impl Session {
+                     true
+                 }
+             },
++            // The end of typing on a TV.
++            Action::Focus(field) if field.is_empty() => {
++                if let Some(id) = self.ui.focus.clone() {
++                    self.submit(&id);
++                }
++                true
++            }
+             Action::Focus(field) => {
+                 self.focus(Some(&field));
+                 true
+diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
+index d40b9a6..33ff14b 100644
+--- a/crates/runtime/src/list.rs
++++ b/crates/runtime/src/list.rs
+@@ -107,6 +107,12 @@ impl Builder<'_> {
+         let mut e = env.clone();
+         e.in_list = true;
+         e.in_form = ty == "Form";
++        if env.in_split {
++            e.list_choice = n.arg("selection").filter(|b| matches!(b, Value::Binding(_))).cloned();
++            if e.font.base.is_none() {
++                e.font.base = Some(FontBase::Style(swiftpeek_text::TextStyle::Headline));
++            }
++        }
+         e.in_row = false;
+         e.content_margins = Insets::default();
+         e.scroll = None;
+@@ -237,7 +243,7 @@ impl Builder<'_> {
+             ListStyle::InsetGrouped => "insetGrouped",
+         };
+         self.prop(scroll, "style", style_name.to_owned());
+-        if env.hide_list_background {
++        if env.hide_list_background || crate::tv::on_tv() {
+             return scroll;
+         }
+         let bg = match style {
+@@ -316,8 +322,9 @@ impl Builder<'_> {
+         let plain = style == ListStyle::Plain;
+         let inset_grouped = style == ListStyle::InsetGrouped;
+         // What is in a card stands further in than the card's own margin (iOS 27).
++        let on_tv = crate::tv::on_tv();
+         let inside = match m.card_inset {
+-            Some(i) if inset_grouped => i,
++            Some(i) if inset_grouped || on_tv => i,
+             _ => margin,
+         };
+         let has_header = s.header.is_some();
+@@ -329,7 +336,7 @@ impl Builder<'_> {
+         let mut see_through = false;
+         let mut lines: Vec<RowLine> = Vec::new();
+         // The footer of a plain section is one more row (iOS 27).
+-        let footer_row = (plain && m.row_line.is_some())
++        let footer_row = (plain && m.row_line.is_some() || on_tv)
+             .then_some(s.footer.as_ref())
+             .flatten();
+         let rows = (s.rows.iter().map(|(row, rp)| (row, rp.clone())))
+@@ -337,13 +344,22 @@ impl Builder<'_> {
+         for (i, (row, rp)) in rows.enumerate() {
+             let rp = &rp;
+             self.row = defaults.clone();
+-            let built = if i < s.rows.len() {
++            let lit;
++            let built = if i < s.rows.len() && env.in_split && self.lit(rp) {
++                lit = Env { scheme: crate::style::Scheme::Light, ..env.clone() };
++                self.build(row, &lit, rp)
++            } else if i < s.rows.len() {
+                 self.build(row, env, rp)
+             } else {
+                 self.section_part(row, env, rp)
+             };
+             let opts = std::mem::take(&mut self.row);
+             for (j, node) in built.into_iter().enumerate() {
++                if env.in_split {
++                    cells.push(self.split_row(node, rp, env));
++                    backed.push(true);
++                    continue;
++                }
+                 let flexible = opts.badge.is_none() && self.is_flexible_content(node);
+                 let v = m.flexible_row_vertical;
+                 let insets = opts.insets.unwrap_or(Insets::new(v, inside, v, inside));
+@@ -373,7 +389,11 @@ impl Builder<'_> {
+                     );
+                 }
+                 let text = self.separator_text(content);
+-                let padded = if opts.insets.is_some() {
++                let insets = match opts.insets {
++                    None if on_tv => self.tv_insets(content, env),
++                    _ => insets,
++                };
++                let padded = if opts.insets.is_some() || on_tv {
+                     self.padded(content, insets)
+                 } else {
+                     self.wrap(
+@@ -398,9 +418,12 @@ impl Builder<'_> {
+                     Draw::None,
+                 );
+                 // A row holding a link or a button reacts to taps on its whole width.
+-                if let Some(action) = self.row_action(node) {
++                if let Some(action) = self.row_action(node).filter(|_| !on_tv) {
+                     self.make_tappable(cell, action);
+                 }
++                if on_tv {
++                    cell = self.tv_row(cell, node, opts.background.is_some(), env);
++                }
+                 // A row's own background replaces the card behind it.
+                 if let Some(bg) = &opts.background {
+                     see_through |= matches!(bg, Fill::Color(c) if c.a < 1.0);
+@@ -424,8 +447,10 @@ impl Builder<'_> {
+             env.color("secondarySystemGroupedBackground")
+         });
+         // On a watch and a TV every row is a card of its own.
+-        let apart = !plain && swiftpeek_syntax::ifconfig::system() != "iOS";
+-        if apart {
++        let apart = on_tv || !plain && swiftpeek_syntax::ifconfig::system() != "iOS";
++        if on_tv {
++            // Its rows are clear: `tv_row` has drawn what they have.
++        } else if apart {
+             let shape = ShapeKind::RoundedRect {
+                 radius: m.card_radius,
+                 continuous: true,
+@@ -455,7 +480,8 @@ impl Builder<'_> {
+                 alignment: Alignment::new(HAlign::Leading, VAlign::Center),
+                 spacing: Some(match apart {
+                     true if crate::watch::on_watch() => self.watch().gap,
+-                    true => 4.0,
++                    true if env.in_split => 0.0,
++                    true => Self::tv_row_gap(),
+                     false => 0.0,
+                 }),
+             },
+@@ -487,7 +513,11 @@ impl Builder<'_> {
+         caption_env.quiet_foreground = true;
+         if let Some(h) = &s.header {
+             let mut he = caption_env.clone();
+-            if plain {
++            if on_tv {
++                let (font, fill) = Self::tv_header(env);
++                he.font = font;
++                he.foreground = Some(fill);
++            } else if plain {
+                 he.font = FontDesc {
+                     base: Some(FontBase::Style(m.plain_header_style)),
+                     ..FontDesc::default()
+@@ -526,7 +556,9 @@ impl Builder<'_> {
+             }
+             let kids = self.section_part(h, &he, &format!("{p}/header"));
+             for k in kids {
+-                parts.push(if plain && m.row_line.is_some() {
++                parts.push(if on_tv {
++                    self.padded(k, Insets::new(0.0, inside, 0.0, inside))
++                } else if plain && m.row_line.is_some() {
+                     // The first header is as far from a large title as in a card list.
+                     let (top, bottom) = m.header_padding;
+                     let above = if first { 0.0 } else { PLAIN_HEADER_GAP };
+@@ -587,7 +619,10 @@ impl Builder<'_> {
+         );
+         // Space above a header-less section and below a footer-less one that is not the last.
+         let empty = (m.empty_header_footer * self.scale).ceil() / self.scale.max(1.0);
+-        let (above, below) = if plain {
++        let (above, below) = if on_tv {
++            // A form starts lower.
++            (if first { if env.in_form { 35.0 } else { 0.0 } } else { Self::tv_row_gap() }, 0.0)
++        } else if plain {
+             let header = first && has_header && m.row_line.is_some();
+             (if header { PLAIN_HEADER_GAP } else { 0.0 }, 0.0)
+         } else {
+@@ -711,7 +746,9 @@ impl Builder<'_> {
+                 ..
+             }) = self.tree.nodes.get_mut(id)
+             {
+-                insets.top = self.theme.list.first_section.1;
++                if !crate::tv::on_tv() {
++                    insets.top = self.theme.list.first_section.1;
++                }
+             }
+         }
+     }
+diff --git a/crates/runtime/src/mesh.rs b/crates/runtime/src/mesh.rs
+index 923e32d..74e79f0 100644
+--- a/crates/runtime/src/mesh.rs
++++ b/crates/runtime/src/mesh.rs
+@@ -202,6 +202,21 @@ fn triangle(v: [([f32; 2], Rgba); 3], set: &mut impl FnMut(usize, usize, Rgba))
+     }
+ }
+ 
++/// The picture of a grid of colors that are equally far apart.
++pub(crate) fn even(columns: usize, colors: &[[u8; 3]]) -> Arc<Image> {
++    let rows = colors.len() / columns.max(1);
++    #[allow(clippy::cast_precision_loss)]
++    let at = |i: usize, n: usize| i as f32 / n.saturating_sub(1).max(1) as f32;
++    let mesh = Mesh {
++        columns,
++        rows,
++        points: (0..rows * columns).map(|i| [at(i % columns, columns), at(i / columns, rows)]).collect(),
++        colors: colors.iter().map(|c| [f32::from(c[0]), f32::from(c[1]), f32::from(c[2]), 255.0].map(|v| v / 255.0)).collect(),
++        smooth: true,
++    };
++    Arc::new(mesh.picture([0.0; 4]))
++}
++
+ impl Builder<'_> {
+     /// `MeshGradient(width:height:points:colors:)`; `None` when its points or colors are not
+     /// a full grid.
+diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
+index 9975bb1..3b9d5c3 100644
+--- a/crates/runtime/src/paint.rs
++++ b/crates/runtime/src/paint.rs
+@@ -471,6 +471,8 @@ pub(crate) struct Painter<'a> {
+     pub(crate) bottoms: Vec<(f32, f32)>,
+     /// The top of a watch's safe area, and the size of its screen.
+     pub(crate) watch: Option<(f32, Size)>,
++    /// The safe area of a TV, and the size of its screen.
++    pub(crate) tv: Option<(Rect, Size)>,
+     /// Text nodes drawn truncated (a line limit or a frame too short for the paragraph).
+     pub(crate) truncated: Vec<NodeId>,
+     /// The node being painted is laid out right to left (switches, sliders and progress
+@@ -829,6 +831,7 @@ impl<'a> Painter<'a> {
+             approximated_symbols: Vec::new(),
+             bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
+             watch: crate::watch::on_watch().then_some((screen.safe_area.y, screen.size)),
++            tv: crate::tv::on_tv().then_some((screen.safe_area, screen.size)),
+             truncated: Vec::new(),
+             rtl: false,
+             redacted: false,
+@@ -963,6 +966,9 @@ impl Painter<'_> {
+                     clip.height += clip.y;
+                     clip.y = 0.0;
+                 }
++                if let (swiftpeek_layout::Kind::Scroll { .. }, Some((safe, size))) = (&n.layout, self.tv) {
++                    clip = crate::tv::scroll_clip(clip, safe, size);
++                }
+                 let clip = self.shape(*shape, clip);
+                 self.items.push(Item::PushClip(clip));
+                 pops += 1;
+diff --git a/crates/runtime/src/present.rs b/crates/runtime/src/present.rs
+index 04dc165..5a7b1bd 100644
+--- a/crates/runtime/src/present.rs
++++ b/crates/runtime/src/present.rs
+@@ -507,6 +507,9 @@ impl Builder<'_> {
+         let glass = !cover && self.bar().glass.is_some() && !self.compact_height;
+         let whole = matches!(detent, None | Some(Detent::Fraction(1.0..)));
+         let floats = glass && !whole;
++        if crate::tv::on_tv() {
++            return self.tv_sheet(content, pres.kind == PresentKind::Cover, look.background, e, &env, key);
++        }
+         let fill = match look.background.clone() {
+             Some(f) => f,
+             None if floats => {
+@@ -647,6 +650,56 @@ impl Builder<'_> {
+         }
+     }
+ 
++    /// A sheet on a TV is a pane of glass that is only as large as what is in it, and a cover
++    /// has nothing behind it, so what it covers stays visible, as on Apple's.
++    fn tv_sheet(
++        &mut self,
++        content: NodeId,
++        cover: bool,
++        background: Option<Fill>,
++        shown: f32,
++        env: &Env,
++        key: &str,
++    ) -> Vec<NodeId> {
++        let name = if cover { "Cover" } else { "Sheet" };
++        let panel = if cover {
++            match background {
++                Some(fill) => {
++                    let all = self.wrap(
++                        content,
++                        "SheetContent",
++                        Kind::FlexFrame(FlexFrame {
++                            max_width: Some(f32::INFINITY),
++                            max_height: Some(f32::INFINITY),
++                            alignment: Alignment::CENTER,
++                            ..FlexFrame::default()
++                        }),
++                        Draw::None,
++                    );
++                    self.behind_extended(all, fill, Edges::ALL, "SheetBackground")
++                }
++                None => content,
++            }
++        } else {
++            let shape = ShapeKind::RoundedRect { radius: 60.0, continuous: true };
++            let clipped = self.wrap(content, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++            match background {
++                Some(fill) => self.behind(clipped, shape, fill, "SheetBackground"),
++                None => self.tv_glass(clipped, shape, env),
++            }
++        };
++        let panel = if shown < 1.0 {
++            self.wrap(panel, ".opacity", Kind::Passthrough, Draw::Opacity(shown))
++        } else {
++            panel
++        };
++        let panel = self.wrap(panel, name, Kind::Passthrough, Draw::None);
++        let mut node = ViewNode::new(format!("{key}/layer"), name, Kind::Passthrough, Draw::None);
++        node.children.push(panel);
++        let layer = self.push(node);
++        if cover { vec![layer] } else { vec![self.dim(key, 0.5 * shown), layer] }
++    }
++
+     /// A panel on glass next to what opened it. A tap beside it closes it.
+     fn popover_layer(&mut self, content: NodeId, pres: &Presentation, env: &Env) -> Vec<NodeId> {
+         let key = &pres.key;
+@@ -856,6 +909,10 @@ impl Builder<'_> {
+         e.foreground = Some(Fill::Color(color));
+         e.line_limit = Some(1);
+         e.text_align = TextAlign::Center;
++        if crate::tv::on_tv() {
++            let cell = self.tv_alert_button(&b.title, &b.path, b.role.as_deref(), size, env);
++            return self.dialog_node(b, key, cell);
++        }
+         let t = self.text_node(&b.title, &e, &b.path);
+         let cell = if on_watch {
+             self.watch_alert_button(t, b.role.as_deref() == Some("destructive"), env)
+@@ -873,6 +930,11 @@ impl Builder<'_> {
+                 Draw::None,
+             )
+         };
++        self.dialog_node(b, key, cell)
++    }
++
++    /// The node of a button that closes `key`, around what it shows.
++    fn dialog_node(&mut self, b: &DialogButton, key: &str, cell: NodeId) -> NodeId {
+         let mut node = ViewNode::new(b.path.clone(), "Button", Kind::Passthrough, Draw::None);
+         node.children.push(cell);
+         if let Some(r) = &b.role {
+@@ -925,12 +987,17 @@ impl Builder<'_> {
+         let mut te = env.clone();
+         te.text_align = TextAlign::Center;
+         if let Some(t) = pres.title.as_deref().filter(|t| !t.is_empty()) {
++            let (style, weight) = if crate::tv::on_tv() {
++                (TextStyle::Callout, Some(600.0))
++            } else {
++                (TextStyle::Headline, None)
++            };
+             let t = self.styled_text(
+                 t,
+                 &te,
+                 &format!("{key}/title"),
+-                Some(TextStyle::Headline),
+-                None,
++                Some(style),
++                weight,
+                 Some(Fill::Color(env.color("label"))),
+             );
+             header.push(t);
+@@ -946,7 +1013,36 @@ impl Builder<'_> {
+         };
+         me.foreground = Some(Fill::Color(env.color("label")));
+         me.quiet_foreground = true;
++        if crate::tv::on_tv() {
++            me.font.base = Some(FontBase::Style(TextStyle::Caption));
++            me.foreground = Some(Fill::Color(env.color("secondaryLabel")));
++        }
+         header.extend(self.message_nodes(pres, &me));
++        if crate::tv::on_tv() {
++            header.extend(fields);
++            let cancel = buttons.iter().position(|b| b.role.as_deref() == Some("cancel"));
++            let beside = buttons.len() < 3;
++            if let Some(c) = cancel {
++                // First of two, last of more.
++                let b = buttons.remove(c);
++                buttons.insert(if beside { 0 } else { buttons.len() }, b);
++            }
++            let width = match buttons.len() {
++                1 => 524.0,
++                2 => 250.0,
++                _ => 440.0,
++            };
++            let mut all = Vec::new();
++            for b in &buttons {
++                all.push(self.dialog_button(b, &key, &env, width, 0.0, false));
++            }
++            let panel = self.tv_alert(header, all, beside, &env, &key);
++            let panel = self.wrap(panel, "Alert", Kind::Passthrough, Draw::None);
++            if let Some(t) = &pres.title {
++                self.prop(panel, "title", crate::build::quote(t));
++            }
++            return vec![self.dim(&key, 0.5), panel];
++        }
+         if crate::watch::on_watch() {
+             header.extend(fields);
+             buttons.sort_by_key(|b| b.role.as_deref() == Some("cancel"));
+@@ -1040,6 +1136,25 @@ impl Builder<'_> {
+                 path: format!("{key}/cancel"),
+             },
+         };
++        if crate::tv::on_tv() {
++            let mut te = env.clone();
++            te.text_align = TextAlign::Center;
++            te.font = FontDesc { base: Some(FontBase::Style(TextStyle::Body)), weight: Some(500.0), ..FontDesc::default() };
++            let mut header = Vec::new();
++            if let Some(t) = pres.title.as_deref().filter(|t| pres.show_title && !t.is_empty()) {
++                header.push(self.text_node(t, &te, &format!("{key}/title")));
++            }
++            te.font.base = Some(FontBase::Style(TextStyle::Caption));
++            te.foreground = Some(Fill::Color(env.color("secondaryLabel")));
++            header.extend(self.message_nodes(pres, &te));
++            let mut rows = Vec::new();
++            for b in buttons.iter().chain([&cancel]) {
++                rows.push(self.dialog_button(b, &key, &env, 440.0, 0.0, false));
++            }
++            let panel = self.tv_alert(header, rows, false, &env, &key);
++            let panel = self.wrap(panel, "ConfirmationDialog", Kind::Passthrough, Draw::None);
++            return vec![self.dim(&key, 0.5), panel];
++        }
+         if crate::watch::on_watch() {
+             // As an alert, with a round button that cancels.
+             let mut te = env.clone();
+diff --git a/crates/runtime/src/style.rs b/crates/runtime/src/style.rs
+index d2d6a95..b94b051 100644
+--- a/crates/runtime/src/style.rs
++++ b/crates/runtime/src/style.rs
+@@ -217,6 +217,11 @@ pub fn system_color(name: &str, scheme: Scheme) -> Option<Color> {
+ /// 13c); the gray, label, background, separator and fill colors are unchanged.
+ #[must_use]
+ pub fn system_color_for(name: &str, scheme: Scheme, ios: u8) -> Option<Color> {
++    if crate::tv::on_tv()
++        && let Some(c) = crate::tv::color(name, scheme)
++    {
++        return Some(c);
++    }
+     if let Some(c) = contrast_color(name, scheme, ios) {
+         return Some(c);
+     }
+@@ -515,6 +520,8 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+                 (Scheme::Light, _) => (0.936, 0.968, 1.5),
+                 (Scheme::Dark, "ultraThinMaterial") => (0.471, 0.28, 1.0),
+                 (Scheme::Dark, "thinMaterial") => (0.608, 0.179, 1.2),
++                // Measured in the tvOS 27.3 Simulator.
++                (Scheme::Dark, "regularMaterial") if crate::tv::on_tv() => (0.45, 0.05, 1.6),
+                 (Scheme::Dark, "regularMaterial") => (0.745, 0.155, 1.4),
+                 (Scheme::Dark, "bar") => (0.633, 0.133, 1.5),
+                 (Scheme::Dark, _) => (0.924, 0.128, 1.5),
+diff --git a/crates/runtime/src/theme.rs b/crates/runtime/src/theme.rs
+index 3d92949..0b56e09 100644
+--- a/crates/runtime/src/theme.rs
++++ b/crates/runtime/src/theme.rs
+@@ -564,21 +564,37 @@ pub(crate) const IOS18: Theme = Theme {
+ pub(crate) const TV: Theme = Theme {
+     list: ListMetrics {
+         margin_wide: 0.0,
++        margin_compact: 0.0,
++        content_inset: 0.0,
++        empty_header_footer: 0.0,
++        first_section: (0.0, 0.0),
++        header_padding: (0.0, 0.0),
++        card_inset: Some(20.0),
+         row_min_height: 66.0,
+-        card_radius: 20.0,
++        row_vertical: 10.0,
++        card_radius: 24.0,
+         header_uppercase: false,
++        icon_spacing: 4.0,
++        icon_width: 38.0,
+         ..IOS18.list
+     },
+     button: ButtonMetrics {
+-        insets: [Insets::new(15.0, 40.0, 15.0, 40.0); 5],
++        insets: [Insets::new(15.0, 30.0, 15.0, 30.0); 5],
+         capsule: true,
+         ..IOS18.button
+     },
+     bar: BarMetrics {
+-        nav_bar_height: 80.0,
++        nav_bar_height: crate::tv::BAR,
+         bar_item_margin: 0.0,
++        bar_item_spacing: 24.0,
+         ..IOS18.bar
+     },
++    control: ControlMetrics {
++        progress_track: 10.0,
++        spinner_size: 40.0,
++        spinner_large: 60.0,
++        ..IOS18.control
++    },
+     ..IOS18
+ };
+ 
+diff --git a/crates/runtime/src/turning.rs b/crates/runtime/src/turning.rs
+index a8b0f3b..d194d7a 100644
+--- a/crates/runtime/src/turning.rs
++++ b/crates/runtime/src/turning.rs
+@@ -34,6 +34,8 @@ pub(crate) struct Crown {
+ pub(crate) struct Turning {
+     pub(crate) pages: Vec<(String, Pages)>,
+     pub(crate) crowns: Vec<(String, Crown)>,
++    /// What the remote of a TV can do.
++    pub(crate) remote: crate::tv::Remote,
+ }
+ 
+ impl Session {
+diff --git a/crates/runtime/src/tv.rs b/crates/runtime/src/tv.rs
+new file mode 100644
+index 0000000..ae6c5e7
+--- /dev/null
++++ b/crates/runtime/src/tv.rs
+@@ -0,0 +1,1004 @@
++//! What a TV has of its own (`AppPath`): the plates of its buttons, the focus that the remote
++//! moves, its rows, tabs, alerts and keyboard. Measured in the tvOS 27.3 Simulator with
++//! `scripts/apps/tv/compare.js`, in points of a screen of 1920 × 1080. What was not measured
++//! says so.
++
++use std::collections::BTreeMap;
++use std::sync::{Arc, LazyLock};
++
++use swiftpeek_interp::Value;
++use swiftpeek_interp::value::NativeValue;
++use swiftpeek_layout::{Alignment, Edges, FlexFrame, HAlign, Insets, Kind, Rect, Size, VAlign};
++use swiftpeek_render::{Color, Image};
++use swiftpeek_text::TextStyle;
++
++use crate::Session;
++use crate::build::{Builder, ButtonStyle, Env};
++use crate::interact::{Action, Scope};
++use crate::style::{FontBase, FontDesc, Scheme};
++use crate::tree::{Behind, Draw, Fill, ImageDraw, NodeId, ShapeKind, UnitPoint, ViewNode};
++
++/// `true` on a TV.
++pub(crate) fn on_tv() -> bool {
++    swiftpeek_syntax::ifconfig::system() == "tvOS"
++}
++
++/// What `.focused(…)` binds: the state, and the value that stands for the view.
++type Bound = (Value, Option<Value>);
++
++/// What the remote can do with the last render.
++#[derive(Debug, Default)]
++pub(crate) struct Remote {
++    /// The `@FocusState` of each view that can have the focus.
++    bound: BTreeMap<String, Bound>,
++    /// Views that are chosen as soon as they have the focus: tabs and segments.
++    eager: Vec<String>,
++    /// `onMoveCommand`, `onExitCommand` and `onPlayPauseCommand`, by the view they are on.
++    commands: Vec<(String, &'static str, Value, Scope)>,
++}
++
++/// How far a plate grows on each side when it has the focus.
++pub(crate) const GROWS: (f32, f32) = (4.0, 4.0);
++/// Round corners of a row, and of a button that is as wide as its place.
++pub(crate) const ROW_RADIUS: f32 = 33.0;
++const ROW_GAP: f32 = 14.0;
++/// The bar with the title: its height from the safe area, and the middle of the title in it.
++pub(crate) const BAR: f32 = 85.0;
++/// The bar with the tabs: how much it takes, and how far it starts over the safe area.
++const TABS: (f32, f32) = (98.0, 14.0);
++
++/// What is pointed at where nothing shines through: tabs, fields, parts of a picker.
++const LIT: Color = Color::rgba(0.92, 0.92, 0.92, 1.0);
++fn lit_plate(env: &Env) -> Color {
++    if env.scheme == Scheme::Dark { LIT } else { Color::WHITE }
++}
++
++const fn white(opacity: f32) -> Color {
++    Color::rgba(1.0, 1.0, 1.0, opacity)
++}
++const fn black(opacity: f32) -> Color {
++    Color::rgba(0.0, 0.0, 0.0, opacity)
++}
++
++/// A plate without the focus.
++fn plate(env: &Env) -> Color {
++    match (env.scheme, env.disabled) {
++        (Scheme::Dark, false) => white(0.11),
++        (Scheme::Dark, true) => white(0.09),
++        (Scheme::Light, false) => black(0.085),
++        (Scheme::Light, true) => black(0.1),
++    }
++}
++
++/// A plate with the focus. What is behind it shines through in the dark.
++fn bright(env: &Env) -> Color {
++    if env.scheme == Scheme::Dark { white(0.78) } else { Color::WHITE }
++}
++
++/// The plate of a row in a form, and of a card: light in both looks.
++fn pale(env: &Env) -> Color {
++    if env.scheme == Scheme::Dark { white(0.11) } else { white(0.3) }
++}
++
++/// The colors of the system that a TV has its own of.
++pub(crate) fn color(name: &str, scheme: Scheme) -> Option<Color> {
++    let clear = |opacity| if scheme == Scheme::Dark { white(opacity) } else { black(opacity) };
++    Some(clear(match name {
++        "secondary" | "secondaryLabel" => if scheme == Scheme::Dark { 0.5 } else { 0.58 },
++        "tertiary" | "tertiaryLabel" | "placeholderText" => if scheme == Scheme::Dark { 0.28 } else { 0.35 },
++        "separator" => 0.15,
++        _ => return None,
++    }))
++}
++
++/// A title, and the header of a section.
++fn faint(env: &Env) -> Color {
++    if env.scheme == Scheme::Dark { white(0.27) } else { black(0.4) }
++}
++
++/// What is behind every screen: the picture of the Home Screen, so blurred that only its
++/// colors are left. These are AppPath's own, near the ones of Apple's first picture.
++fn backdrop(scheme: Scheme) -> Arc<Image> {
++    static MADE: [LazyLock<Arc<Image>>; 2] = [
++        LazyLock::new(|| crate::mesh::even(5, &DARK)),
++        LazyLock::new(|| crate::mesh::even(5, &LIGHT)),
++    ];
++    const DARK: [[u8; 3]; 25] = [
++        [48, 56, 63], [48, 55, 62], [50, 54, 61], [49, 52, 59], [56, 55, 58],
++        [53, 56, 60], [50, 55, 60], [52, 55, 59], [47, 49, 51], [51, 48, 48],
++        [50, 55, 60], [48, 52, 54], [44, 46, 47], [43, 42, 42], [50, 48, 47],
++        [42, 40, 34], [41, 39, 33], [37, 38, 35], [41, 43, 41], [45, 44, 41],
++        [43, 40, 31], [43, 38, 30], [33, 32, 29], [37, 40, 38], [40, 42, 39],
++    ];
++    const LIGHT: [[u8; 3]; 25] = [
++        [219, 234, 250], [217, 229, 247], [220, 228, 245], [222, 230, 246], [233, 228, 236],
++        [229, 238, 248], [221, 230, 243], [221, 227, 237], [215, 219, 227], [224, 217, 219],
++        [221, 232, 244], [215, 221, 228], [208, 211, 215], [206, 204, 205], [224, 218, 218],
++        [208, 204, 195], [205, 199, 187], [194, 194, 192], [201, 206, 204], [217, 215, 210],
++        [205, 199, 182], [208, 197, 183], [190, 186, 183], [192, 199, 197], [199, 204, 198],
++    ];
++    let [dark, light] = &MADE;
++    Arc::clone(if scheme == Scheme::Dark { dark } else { light })
++}
++
++/// What a scroll view shows on a TV: to the edge of the screen where it touches the safe area,
++/// and a little over its top, for the plate of its first row.
++pub(crate) fn scroll_clip(f: Rect, safe: Rect, size: Size) -> Rect {
++    let near = |a: f32, b: f32| (a - b).abs() < 1.0;
++    let left = if f.x <= safe.x + 1.0 { 0.0 } else { f.x };
++    let top = if f.y <= safe.y + 1.0 { 0.0 } else { f.y - 30.0 };
++    let right = if near(f.max_x(), safe.max_x()) { size.width } else { f.max_x() };
++    let bottom = if near(f.max_y(), safe.max_y()) { size.height } else { f.max_y() };
++    Rect::new(left.min(f.x), top.min(f.y), right - left.min(f.x), bottom - top.min(f.y))
++}
++
++fn style_font(style: TextStyle, weight: Option<f32>) -> FontDesc {
++    FontDesc { base: Some(FontBase::Style(style)), weight, ..FontDesc::default() }
++}
++
++fn rounded(radius: f32) -> ShapeKind {
++    ShapeKind::RoundedRect { radius, continuous: true }
++}
++
++impl Builder<'_> {
++    /// Whether the remote points at the view `path`, or at the row around it.
++    pub(crate) fn lit(&self, path: &str) -> bool {
++        let rest = self.ui.remote.as_deref().and_then(|r| r.strip_prefix(path));
++        on_tv() && rest.is_some_and(|rest| rest.is_empty() || rest.starts_with(['|', '/', ':']))
++    }
++
++    /// The view `path` can have the focus. Whether it has it, and what is around its label
++    /// then: black on a white plate.
++    pub(crate) fn pointed(&mut self, env: &Env, path: &str) -> (bool, Env) {
++        let mut e = env.clone();
++        if env.disabled || self.hidden_tab > 0 {
++            return (false, e);
++        }
++        let lit = self.lit(path);
++        if let Some((binding, value)) = env.focus.clone() {
++            let now = self.interp.read_binding(&binding);
++            let mine = match &value {
++                Some(v) => {
++                    !matches!(now, Value::Nil)
++                        && self.interp.describe_value(&now) == self.interp.describe_value(v)
++                }
++                None => matches!(now, Value::Bool(true)),
++            };
++            // The app moves the focus, or says where it is first.
++            let wished = self.ui.remote.is_none()
++                && env.first_focus.as_ref().is_some_and(|first| match &value {
++                    Some(v) => self.interp.describe_value(first) == self.interp.describe_value(v),
++                    None => matches!(first, Value::Bool(true)),
++                });
++            if (mine || wished) && !lit {
++                self.ui.wanted = Some(path.to_owned());
++            }
++            self.turning.remote.bound.insert(path.to_owned(), (binding, value));
++        }
++        if lit {
++            e.scheme = Scheme::Light;
++            e.foreground = None;
++            e.quiet_foreground = false;
++            self.set_value(&mut e, "isFocused", Value::Bool(true));
++        }
++        (lit, e)
++    }
++
++    /// `child` on a plate that grows by `out` on each side, without moving what is around it,
++    /// and has a shadow then.
++    pub(crate) fn on_plate(
++        &mut self,
++        child: NodeId,
++        shape: ShapeKind,
++        fill: Color,
++        out: Option<(f32, f32)>,
++    ) -> NodeId {
++        let path = format!("{}|plate", self.node_id(child));
++        let mut back = self.shape_node(shape, Some(Fill::Color(fill)), &path, "ButtonBackground");
++        if let Some((x, y)) = out {
++            let shadow = Draw::Shadow { color: black(0.3), radius: 30.0, x: 0.0, y: 14.0 };
++            back = self.wrap(back, ".shadow", Kind::Passthrough, shadow);
++            back = self.padded(back, Insets::new(-y, -x, -y, -x));
++        }
++        let kind = Kind::Background { alignment: Alignment::CENTER };
++        let all = self.wrap(child, ".background", kind, Draw::None);
++        self.add_child(all, back);
++        all
++    }
++
++    /// As wide as its place, and `height` or higher.
++    fn wide(&mut self, child: NodeId, height: f32, h: HAlign) -> NodeId {
++        let frame = FlexFrame {
++            max_width: Some(f32::INFINITY),
++            min_height: Some(height),
++            alignment: Alignment::new(h, VAlign::Center),
++            ..FlexFrame::default()
++        };
++        self.wrap(child, ".frame", Kind::FlexFrame(frame), Draw::None)
++    }
++
++    /// What a button, a link or a menu shows. `label` builds its label.
++    pub(crate) fn tv_button(
++        &mut self,
++        env: &Env,
++        p: &str,
++        role: Option<&str>,
++        label: impl FnOnce(&mut Self, &Env) -> Vec<NodeId>,
++    ) -> NodeId {
++        let (lit, mut e) = self.pointed(env, p);
++        let deletes = role == Some("destructive");
++        let usual = env.color("label");
++        let tint = if deletes { Some(env.color("red")) } else { env.tint };
++        let style = match env.button_style {
++            ButtonStyle::Automatic if env.in_list => ButtonStyle::Borderless,
++            ButtonStyle::Automatic | ButtonStyle::Glass => ButtonStyle::Bordered,
++            ButtonStyle::GlassProminent => ButtonStyle::Prominent,
++            other => other,
++        };
++        let on_plate = matches!(style, ButtonStyle::Bordered | ButtonStyle::Prominent);
++        let filled = style == ButtonStyle::Prominent && tint.is_some();
++        // The color of the label, and the plate behind it.
++        let (ink, back) = match (lit, tint) {
++            _ if env.disabled => (env.color("tertiaryLabel"), plate(env)),
++            (true, Some(_)) if deletes && on_plate => (Color::WHITE, env.color("red")),
++            (true, Some(t)) if filled => (t, bright(env)),
++            (true, Some(t)) if on_plate => (Color::BLACK, t),
++            (true, _) if env.in_bar => (Color::BLACK, lit_plate(env)),
++            (true, _) => (Color::BLACK, bright(env)),
++            (false, Some(t)) if filled => (Color::BLACK, t),
++            (false, Some(t)) if on_plate => (t, t.with_opacity(if deletes { 0.2 } else { 0.19 })),
++            (false, _) if env.button_style == ButtonStyle::Glass => {
++                (usual, if env.scheme == Scheme::Dark { black(0.25) } else { white(0.4) })
++            }
++            (false, _) => (if deletes { env.color("red") } else { usual }, plate(env)),
++        };
++        let own = env.foreground.is_some() && !env.quiet_foreground;
++        if matches!(style, ButtonStyle::Plain | ButtonStyle::Card) && !env.disabled {
++            e.foreground = if lit && style == ButtonStyle::Plain { None } else { env.foreground.clone() };
++        } else if !own || lit {
++            e.foreground = Some(Fill::Color(ink));
++            e.quiet_foreground = true;
++        }
++        // Only what is on a white plate is black.
++        if style == ButtonStyle::Card || style == ButtonStyle::Borderless && !env.in_list {
++            e.scheme = env.scheme;
++            if style == ButtonStyle::Borderless && !env.disabled {
++                e.foreground = if own { env.foreground.clone() } else { Some(Fill::Color(usual)) };
++            }
++        }
++        let small = env.control_size <= 1;
++        if on_plate {
++            e.text_align = swiftpeek_text::TextAlign::Center;
++            if e.font.base.is_none() {
++                if env.in_bar {
++                    // An icon is small there.
++                    e.image_scale = 0.5;
++                    e.font = style_font(TextStyle::Headline, Some(500.0));
++                } else if small {
++                    e.font = style_font(TextStyle::Caption, Some(500.0));
++                }
++            }
++            if e.font.weight.is_none() {
++                e.font.weight = Some(500.0);
++            }
++        }
++        let kids = label(self, &e);
++        let root = match self.vstack_or_single(&format!("{p}/content"), kids).first() {
++            Some(&one) => one,
++            None => self.container(&format!("{p}/empty"), "EmptyView", Kind::Passthrough, Vec::new()),
++        };
++        let out = lit.then_some(GROWS);
++        match style {
++            _ if on_plate && env.in_bar && self.is_symbol_only(root) => {
++                let root = self.sized(root, Some(88.0), Some(71.0));
++                self.on_plate(root, ShapeKind::Capsule, back, out)
++            }
++            _ if on_plate => {
++                let (y, x) = match (env.in_bar, small) {
++                    (true, _) => (12.5, 34.0),
++                    (_, true) => (9.0, 30.0),
++                    _ => (15.0, 30.0),
++                };
++                let root = self.padded(root, Insets::new(y, x, y, x));
++                self.on_plate(root, ShapeKind::Capsule, back, out)
++            }
++            ButtonStyle::Card => {
++                let (shape, back) = (rounded(20.0), if lit { white(0.27) } else { pale(env) });
++                let back = if env.scheme == Scheme::Light && lit { white(0.8) } else { back };
++                let root = self.wrap(root, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++                let root = self.on_plate(root, shape, back, lit.then_some((0.0, 0.0)));
++                self.nearer(root, lit)
++            }
++            ButtonStyle::Plain if lit => self.on_plate(root, rounded(30.0), LIT, Some((34.0, 19.0))),
++            // In a row with others the button has a plate of its own.
++            _ if env.in_list && env.in_row && lit => {
++                self.on_plate(root, rounded(20.0), bright(env), Some((16.0, 10.0)))
++            }
++            ButtonStyle::Borderless if lit && !env.in_list => self.lift_picture(root),
++            _ => root,
++        }
++    }
++
++    /// A card with the focus is larger, over what is beside it.
++    fn nearer(&mut self, node: NodeId, lit: bool) -> NodeId {
++        if !lit {
++            return node;
++        }
++        let draw = Draw::Scale { x: 1.1, y: 1.1, anchor: (0.5, 0.5) };
++        let node = self.wrap(node, "Focused", Kind::Passthrough, draw);
++        self.to_front(node);
++        node
++    }
++
++    fn to_front(&mut self, node: NodeId) {
++        if let Some(n) = self.tree.nodes.get_mut(node) {
++            n.in_front = true;
++        }
++    }
++
++    fn holds_picture(&self, id: NodeId, depth: usize) -> bool {
++        let Some(n) = self.tree.get(id).filter(|_| depth < 24) else {
++            return false;
++        };
++        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
++            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
++    }
++
++    /// The picture of a button without a border comes nearer, and what is under it makes room.
++    fn lift_picture(&mut self, root: NodeId) -> NodeId {
++        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
++        let Some((name, parts)) = parts else { return root };
++        if name != "VStack" || parts.len() < 2 {
++            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
++        }
++        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
++            return root;
++        };
++        let mut kids = Vec::new();
++        for (i, &part) in parts.iter().enumerate() {
++            kids.push(match i.cmp(&at) {
++                std::cmp::Ordering::Less => part,
++                std::cmp::Ordering::Equal => self.lifted(part),
++                std::cmp::Ordering::Greater => {
++                    self.wrap(part, ".offset", Kind::Offset { x: 0.0, y: 10.0 }, Draw::None)
++                }
++            });
++        }
++        if let Some(n) = self.tree.nodes.get_mut(root) {
++            n.children = kids;
++        }
++        root
++    }
++
++    fn lifted(&mut self, picture: NodeId) -> NodeId {
++        let shape = rounded(18.0);
++        let node = self.wrap(picture, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++        let shadow = Draw::Shadow { color: black(0.4), radius: 30.0, x: 0.0, y: 16.0 };
++        let node = self.wrap(node, ".shadow", Kind::Passthrough, shadow);
++        self.nearer(node, true)
++    }
++
++    /// A switch is a button with its value at the end.
++    pub(crate) fn tv_toggle(&mut self, label: Vec<NodeId>, on: bool, lit: bool, env: &Env, outer: &Env, p: &str) -> NodeId {
++        let mut row = label;
++        row.push(self.spacer(p));
++        let mut e = env.clone();
++        e.foreground = Some(Fill::Color(env.color("secondaryLabel")));
++        row.push(self.text_node(if on { "On" } else { "Off" }, &e, &format!("{p}/value")));
++        let row = self.hstack(&format!("{p}/row"), row, None, VAlign::Center);
++        if env.in_list {
++            // A row with a switch is a little higher in a list, not in a form.
++            return self.wide(row, if env.in_form { 0.0 } else { 67.0 }, HAlign::Leading);
++        }
++        let row = self.padded(row, Insets::new(0.0, 30.0, 0.0, 30.0));
++        let row = self.wide(row, 66.0, HAlign::Leading);
++        self.on_plate(row, rounded(ROW_RADIUS), if lit { bright(outer) } else { plate(outer) }, lit.then_some(GROWS))
++    }
++
++    /// A field: a dark place for the text, white with the focus.
++    pub(crate) fn tv_field(&mut self, text: NodeId, lit: bool, env: &Env) -> NodeId {
++        let text = self.padded(text, Insets::new(0.0, 30.0, 0.0, 30.0));
++        let text = self.wide(text, 70.0, HAlign::Leading);
++        let back = match (env.scheme, lit) {
++            (_, true) => lit_plate(env),
++            (Scheme::Dark, _) => black(0.3),
++            (Scheme::Light, _) => white(0.5),
++        };
++        self.on_plate(text, rounded(ROW_RADIUS), back, lit.then_some(GROWS))
++    }
++
++    /// The prompt of a field is large in it, as what is typed.
++    pub(crate) fn field_font(has_text: bool) -> FontDesc {
++        if has_text { style_font(TextStyle::Headline, Some(500.0)) } else { style_font(TextStyle::Body, None) }
++    }
++
++    /// A bar of parts that are equally wide: the chosen one has a plate. `parts`: the label of
++    /// each, built already, whether it is chosen and its action.
++    pub(crate) fn tv_segments(&mut self, parts: Vec<(NodeId, bool, bool, Option<Action>)>, env: &Env, p: &str) -> NodeId {
++        let mut cells = Vec::new();
++        for (label, chosen, lit, action) in parts {
++            let cell = self.wide(label, 66.0, HAlign::Center);
++            let cell = if lit {
++                self.on_plate(cell, ShapeKind::Capsule, lit_plate(env), Some(GROWS))
++            } else if chosen {
++                self.on_plate(cell, ShapeKind::Capsule, if env.scheme == Scheme::Dark { white(0.2) } else { black(0.15) }, None)
++            } else {
++                cell
++            };
++            let cell = self.padded(cell, Insets::new(0.0, 9.0, 0.0, 9.0));
++            let cell = self.wrap(cell, "SegmentButton", Kind::Passthrough, Draw::None);
++            if let Some(action) = action {
++                self.make_tappable(cell, action);
++                let id = self.node_id(cell);
++                self.turning.remote.eager.push(id);
++            }
++            if chosen {
++                self.prop(cell, "selected", "true".to_owned());
++            }
++            cells.push(cell);
++        }
++        let row = self.hstack(&format!("{p}/segments"), cells, Some(0.0), VAlign::Center);
++        let row = self.padded(row, Insets::new(9.0, 0.0, 9.0, 0.0));
++        self.tv_glass(row, ShapeKind::Capsule, env)
++    }
++
++    /// A dark pane with a fine light edge, brightest at the top.
++    pub(crate) fn tv_glass(&mut self, child: NodeId, shape: ShapeKind, env: &Env) -> NodeId {
++        let path = format!("{}|glass", self.node_id(child));
++        let dark = env.scheme == Scheme::Dark;
++        let fill = Fill::Material { tint: if dark { black(0.12) } else { white(0.6) }, opacity: 1.0, blur: Behind { blur: 20.0, saturation: 1.2, dim: 0.0, lens: 0.0 } };
++        let pane = self.shape_node(shape, Some(fill), &path, "GlassEffect");
++        let edge = if dark { [0.22, 0.06, 0.1] } else { [0.8, 0.3, 0.5] };
++        let [top, middle, bottom] = edge;
++        let rim = Fill::Linear {
++            stops: vec![(0.0, white(top)), (0.5, white(middle)), (1.0, white(bottom))],
++            start: UnitPoint { x: 0.5, y: 0.0 },
++            end: UnitPoint { x: 0.5, y: 1.0 },
++        };
++        if let Some(Draw::Shape { stroke, .. }) = self.tree.nodes.get_mut(pane).map(|n| &mut n.draw) {
++            *stroke = Some((rim, 2.0, true));
++        }
++        let kind = Kind::Background { alignment: Alignment::CENTER };
++        let all = self.wrap(child, ".glassEffect", kind, Draw::None);
++        self.add_child(all, pane);
++        all
++    }
++
++    /// A row of a list: clear, on a plate in a form, and white with the focus. A field has the
++    /// focus itself.
++    pub(crate) fn tv_row(&mut self, cell: NodeId, node: NodeId, backed: bool, env: &Env) -> NodeId {
++        if env.in_split {
++            return cell;
++        }
++        let target = self.only_control(node);
++        let field = target.is_some_and(|t| {
++            self.tree.get(t).is_some_and(|n| matches!(n.name.as_str(), "TextField" | "SecureField"))
++        });
++        let lit = !field && target.is_some_and(|t| self.lit(&self.node_id(t)));
++        let shape = rounded(ROW_RADIUS);
++        if lit {
++            let row = self.on_plate(cell, shape, Color::WHITE, Some(GROWS));
++            self.to_front(row);
++            return row;
++        }
++        if env.in_form && !backed {
++            return self.on_plate(cell, shape, pale(env), None);
++        }
++        cell
++    }
++
++    /// The room around what is in a row: a field fills it.
++    pub(crate) fn tv_insets(&self, content: NodeId, env: &Env) -> Insets {
++        let field = self.only_control(content).and_then(|t| self.tree.get(t));
++        if field.is_some_and(|n| matches!(n.name.as_str(), "TextField" | "SecureField")) {
++            let side = if env.in_form { 20.0 } else { 0.0 };
++            return Insets::new(7.0, side, 7.0, side);
++        }
++        Insets::new(6.0, 20.0, 6.0, 20.0)
++    }
++
++    /// The only thing in a row that can have the focus.
++    fn only_control(&self, mut node: NodeId) -> Option<NodeId> {
++        for _ in 0..24 {
++            let n = self.tree.get(node)?;
++            if n.tappable {
++                return Some(node);
++            }
++            let [only] = n.children.as_slice() else { return None };
++            node = *only;
++        }
++        None
++    }
++
++    /// The space between two rows of a list.
++    pub(crate) const fn tv_row_gap() -> f32 {
++        ROW_GAP
++    }
++
++    /// The font and the color of a section's header.
++    pub(crate) fn tv_header(env: &Env) -> (FontDesc, Fill) {
++        (style_font(TextStyle::Headline, Some(500.0)), Fill::Color(faint(env)))
++    }
++
++    /// The title of a screen, in the middle of its bar.
++    pub(crate) fn tv_title(&mut self, title: &str, env: &Env, path: &str) -> NodeId {
++        let mut e = env.clone();
++        e.foreground = Some(Fill::Color(faint(env)));
++        e.line_limit = Some(1);
++        e.font = style_font(TextStyle::Title2, Some(700.0));
++        let text = self.text_node(title, &e, path);
++        self.wrap(text, ".offset", Kind::Offset { x: 0.0, y: -5.0 }, Draw::None)
++    }
++
++    /// The tabs of a TV, at the top of the screen. `tabs`: the icon, the title and the path of
++    /// each, and its action.
++    pub(crate) fn tv_tabs(
++        &mut self,
++        tabs: Vec<(Option<String>, String, String, Action)>,
++        selected: usize,
++        env: &Env,
++        p: &str,
++    ) -> NodeId {
++        let mut cells = Vec::new();
++        for (i, (icon, title, path, action)) in tabs.into_iter().enumerate() {
++            let id = format!("{path}/tabItem");
++            let mut plain = env.clone();
++            plain.focus = None;
++            let (lit, mut e) = self.pointed(&plain, &id);
++            e.font = FontDesc { base: Some(FontBase::Size(26.0)), weight: Some(700.0), ..FontDesc::default() };
++            e.foreground = Some(Fill::Color(e.color("label")));
++            e.line_limit = Some(1);
++            let mut kids = Vec::new();
++            if let Some(icon) = icon {
++                let s = Self::symbol_env(&e, 29.0, Some(500.0));
++                let fill = e.foreground.clone();
++                kids.push(self.symbol_node(&icon, &s, &format!("{path}/tabIcon"), fill));
++            }
++            if !title.is_empty() {
++                kids.push(self.text_node(&title, &e, &format!("{path}/tabTitle")));
++            }
++            let cell = self.hstack(&format!("{path}/tab"), kids, Some(12.0), VAlign::Center);
++            let cell = self.padded(cell, Insets::new(0.0, 32.0, 0.0, 32.0));
++            let cell = self.sized(cell, None, Some(58.0));
++            let cell = if lit {
++                self.on_plate(cell, ShapeKind::Capsule, lit_plate(env), Some((1.0, 0.0)))
++            } else if i == selected {
++                self.on_plate(cell, ShapeKind::Capsule, plate(env), None)
++            } else {
++                cell
++            };
++            let mut node = ViewNode::new(id.clone(), "TabItem", Kind::Passthrough, Draw::None);
++            node.children.push(cell);
++            node.props.push((String::new(), crate::build::quote(&title)));
++            if i == selected {
++                node.props.push(("selected".to_owned(), "true".to_owned()));
++            }
++            let cell = self.push(node);
++            self.make_tappable(cell, action);
++            self.turning.remote.eager.push(id);
++            cells.push(cell);
++        }
++        let row = self.hstack(&format!("{p}/tabBar"), cells, Some(0.0), VAlign::Center);
++        let row = self.padded(row, Insets::new(5.0, 5.0, 5.0, 5.0));
++        let bar = self.tv_glass(row, ShapeKind::Capsule, env);
++        let (height, over) = TABS;
++        let bar = self.wrap(bar, ".offset", Kind::Offset { x: 0.0, y: -over }, Draw::None);
++        let frame = FlexFrame {
++            max_width: Some(f32::INFINITY),
++            min_height: Some(height),
++            max_height: Some(height),
++            alignment: Alignment::new(HAlign::Center, VAlign::Top),
++            ..FlexFrame::default()
++        };
++        let bar = self.wrap(bar, "TabBar", Kind::FlexFrame(frame), Draw::None);
++        self.to_front(bar);
++        bar
++    }
++
++    /// A button of an alert, `width` wide.
++    pub(crate) fn tv_alert_button(&mut self, title: &str, path: &str, role: Option<&str>, width: f32, env: &Env) -> NodeId {
++        let lit = self.lit(path);
++        let deletes = role == Some("destructive");
++        let mut e = env.clone();
++        e.font = style_font(TextStyle::Body, Some(500.0));
++        e.line_limit = Some(1);
++        let red = env.color("red");
++        let (ink, back) = match (lit, deletes) {
++            (true, true) => (Color::WHITE, red),
++            (true, false) => (Color::BLACK, Color::WHITE),
++            (false, true) => (red, red.with_opacity(0.2)),
++            (false, false) => (env.color("label"), plate(env)),
++        };
++        e.foreground = Some(Fill::Color(ink));
++        let text = self.text_node(title, &e, path);
++        let text = self.padded(text, Insets::new(0.0, 30.0, 0.0, 30.0));
++        let cell = self.sized(text, Some(width), Some(66.0));
++        self.on_plate(cell, ShapeKind::Capsule, back, lit.then_some(GROWS))
++    }
++
++    /// The pane of an alert or a dialog in the middle of the screen.
++    pub(crate) fn tv_alert(&mut self, header: Vec<NodeId>, buttons: Vec<NodeId>, side_by_side: bool, env: &Env, key: &str) -> NodeId {
++        let mut parts = Vec::new();
++        let wide = if side_by_side { 524.0 } else { 440.0 };
++        if !header.is_empty() {
++            let h = self.vstack(&format!("{key}/header"), header, Some(16.0), HAlign::Center);
++            let frame = FlexFrame { max_width: Some(wide), alignment: Alignment::CENTER, ..FlexFrame::default() };
++            let h = self.wrap(h, ".frame", Kind::FlexFrame(frame), Draw::None);
++            let (top, bottom) = if side_by_side { (14.0, 37.0) } else { (16.0, 36.0) };
++            parts.push(self.padded(h, Insets::new(top, 0.0, bottom, 0.0)));
++        }
++        let path = format!("{key}/buttons");
++        parts.push(if side_by_side {
++            self.hstack(&path, buttons, Some(24.0), VAlign::Center)
++        } else {
++            self.vstack(&path, buttons, Some(16.0), HAlign::Center)
++        });
++        let panel = self.vstack(&format!("{key}/panel"), parts, Some(0.0), HAlign::Center);
++        let x = if side_by_side { 30.0 } else { 31.0 };
++        let panel = self.padded(panel, Insets::new(32.0, x, 30.0, x));
++        self.tv_glass(panel, rounded(56.0), env)
++    }
++
++    /// The keyboard of a TV: what is typed, and one row of keys. Apple changes it with the
++    /// remote, which AppPath does not; its numbers are a second row that `123` opens.
++    pub(crate) fn tv_keys(&mut self, binding: &Value, text: &str, prompt: &str, field: &str, env: &Env) -> NodeId {
++        let numbers = self.ui.tabs.get(field).copied().unwrap_or(0) == 1;
++        let grey = Fill::Color(faint(env));
++        let mut e = env.clone();
++        e.line_limit = Some(1);
++        e.font = style_font(TextStyle::Title2, Some(700.0));
++        e.foreground = Some(if text.is_empty() { grey.clone() } else { Fill::Color(env.color("label")) });
++        let icon = Self::symbol_env(env, 57.0, Some(700.0));
++        let icon = self.symbol_node("magnifyingglass", &icon, &format!("{field}/icon"), Some(Fill::Color(env.color("secondaryLabel"))));
++        let shown = if text.is_empty() { prompt } else { text };
++        let shown = self.text_node(shown, &e, &format!("{field}/text"));
++        let gap = self.spacer(field);
++        let mut h = env.clone();
++        h.font = style_font(TextStyle::Headline, Some(500.0));
++        h.foreground = Some(grey);
++        let s = Self::symbol_env(env, 38.0, Some(500.0));
++        let hint = vec![
++            self.text_node("Press", &h, &format!("{field}/press")),
++            self.symbol_node("playpause.circle.fill", &s, &format!("{field}/playIcon"), h.foreground.clone()),
++            self.text_node("to change keyboards", &h, &format!("{field}/change")),
++        ];
++        let hint = self.hstack(&format!("{field}/hint"), hint, Some(10.0), VAlign::Center);
++        let top = self.hstack(&format!("{field}/top"), vec![icon, shown, gap, hint], Some(28.0), VAlign::Center);
++        let top = self.padded(top, Insets::new(0.0, 22.0, 0.0, 0.0));
++
++        let set = |value: String| Action::Set { binding: binding.clone(), value: Value::str(value.as_str()), close: None };
++        let fewer: String = {
++            let mut all: Vec<char> = text.chars().collect();
++            all.pop();
++            all.into_iter().collect()
++        };
++        let mut keys = vec![
++            (if numbers { "abc" } else { "123" }.to_owned(), 60.0, Action::SelectTab {
++                key: field.to_owned(),
++                binding: None,
++                tag: None,
++                index: usize::from(!numbers),
++            }),
++            ("SPACE".to_owned(), 90.0, set(format!("{text} "))),
++        ];
++        let letters = if numbers { "1234567890.,-@:/?!&'" } else { "abcdefghijklmnopqrstuvwxyz" };
++        for letter in letters.chars() {
++            keys.push((letter.to_string(), 54.0, set(format!("{text}{letter}"))));
++        }
++        keys.push(("delete.left.fill".to_owned(), 60.0, set(fewer)));
++        let last = keys.len() - 1;
++        let mut cells = Vec::new();
++        for (i, (name, width, action)) in keys.into_iter().enumerate() {
++            let id = format!("{field}/key/{name}");
++            let mut plain = env.clone();
++            plain.focus = None;
++            let (lit, mut e) = self.pointed(&plain, &id);
++            let letter = i > 1 && i < last;
++            let ink = if lit { Color::BLACK } else { env.color("secondaryLabel") };
++            e.foreground = Some(Fill::Color(ink));
++            let cell = if i == last {
++                let s = Self::symbol_env(&e, 40.0, None);
++                self.symbol_node(&name, &s, &format!("{id}/icon"), e.foreground.clone())
++            } else if letter {
++                e.font = FontDesc { base: Some(FontBase::Size(48.0)), weight: Some(500.0), ..FontDesc::default() };
++                self.text_node(&name, &e, &format!("{id}/title"))
++            } else {
++                // A word is cut out of a light plate.
++                e.font = FontDesc { base: Some(FontBase::Size(19.0)), weight: Some(600.0), ..FontDesc::default() };
++                let dark = env.scheme == Scheme::Dark;
++                e.foreground = Some(Fill::Color(if dark || lit { black(0.8) } else { white(0.9) }));
++                let word = self.text_node(&name, &e, &format!("{id}/title"));
++                let word = self.sized(word, Some(width), Some(40.0));
++                let back = if lit { Color::WHITE } else { env.color("secondaryLabel") };
++                self.on_plate(word, rounded(8.0), back, lit.then_some((6.0, 6.0)))
++            };
++            let cell = self.sized(cell, Some(width), Some(72.0));
++            let cell = if lit && (letter || i == last) {
++                self.on_plate(cell, rounded(24.0), Color::WHITE, Some((5.0, 2.0)))
++            } else {
++                cell
++            };
++            let mut node = ViewNode::new(id, "Button", Kind::Passthrough, Draw::None);
++            node.children.push(cell);
++            if i == last {
++                node.props.push(("accessibilityLabel".to_owned(), crate::build::quote("Delete")));
++            }
++            let node = self.push(node);
++            self.make_tappable(node, action);
++            if !letter && i != last {
++                cells.push(self.padded(node, Insets::new(0.0, 0.0, 0.0, 26.0)));
++            } else if i == last {
++                cells.push(self.padded(node, Insets::new(0.0, 15.0, 0.0, 0.0)));
++            } else {
++                cells.push(node);
++            }
++        }
++        let row = self.hstack(&format!("{field}/keys"), cells, Some(0.0), VAlign::Center);
++        let row = self.padded(row, Insets::new(0.0, 34.0, 0.0, 34.0));
++        let line = self.shape_node(ShapeKind::Rect, Some(Fill::Color(env.color("separator"))), &format!("{field}/line"), "Line");
++        let line = self.sized(line, None, Some(2.0));
++        let line = self.padded(line, Insets::new(8.0, 0.0, 0.0, 0.0));
++        let all = self.vstack(&format!("{field}/all"), vec![top, row, line], Some(30.0), HAlign::Leading);
++        let all = self.padded(all, Insets::new(0.0, 0.0, 5.0, 0.0));
++        self.full_width(all, HAlign::Leading)
++    }
++
++    /// The keyboard over the screen while the text of a field is typed. Its place is
++    /// AppPath's own: Apple's was not measured.
++    pub(crate) fn tv_typing(&mut self, env: &Env) -> Option<NodeId> {
++        let id = self.ui.focus.clone()?;
++        let field = self.fields.get(&id).filter(|f| f.format.is_none())?;
++        let binding = field.binding.clone();
++        let text = match self.interp.read_binding(&binding) {
++            Value::Str(s) => s.to_string(),
++            _ => String::new(),
++        };
++        let key = format!("{id}/typing");
++        let keys = self.tv_keys(&binding, &text, "", &key, env);
++        let path = format!("{key}/done");
++        let done = self.tv_button(env, &path, None, |b, e| vec![b.text_node("Done", e, &format!("{path}/title"))]);
++        let mut node = ViewNode::new(path, "Button", Kind::Passthrough, Draw::None);
++        node.children.push(done);
++        let done = self.push(node);
++        self.make_tappable(done, Action::Focus(String::new()));
++        let gap = self.spacer(&key);
++        let all = self.vstack(&format!("{key}/all"), vec![keys, done, gap], Some(50.0), HAlign::Center);
++        let all = self.tv_backdrop(all, env.scheme);
++        Some(self.wrap(all, "Sheet", Kind::Passthrough, Draw::None))
++    }
++
++    /// `NavigationSplitView`: the list is a pane over the screen at its left while the remote
++    /// is in it. Apple's folds it away then. What is left of it is AppPath's guess: a button.
++    pub(crate) fn tv_split(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++        let side = format!("{p}/sidebar");
++        let inside = |r: &str| r.strip_prefix(&side).is_some_and(|rest| rest.starts_with(['/', '|', ':']));
++        let open = self.ui.remote.as_deref().is_none_or(inside);
++        let links = format!("{p}/links");
++        let chosen = self.ui.tabs.get(&links).copied().unwrap_or(0);
++        // The list is built first: its links say what can be beside it.
++        let outer = self.split.replace((links, Vec::new()));
++        let mut e = env.clone();
++        e.in_split = true;
++        e.above_tab_bar = false;
++        let parts = (self.nav_title.take(), std::mem::take(&mut self.toolbar));
++        let list = n.arg("sidebar").cloned().map_or_else(Vec::new, |c| self.build_arg(&c, &e, &side));
++        let (title, _) = (self.nav_title.take(), std::mem::replace(&mut self.toolbar, parts.1));
++        self.nav_title = parts.0;
++        let found = std::mem::replace(&mut self.split, outer).map_or_else(Vec::new, |(_, dests)| dests);
++        let detail = match chosen.checked_sub(1).and_then(|i| found.get(i)) {
++            Some(view) => Some(view.clone()),
++            None => n.arg("detail").cloned(),
++        };
++        let mut e = env.clone();
++        e.above_tab_bar = false;
++        let kids = detail.map_or_else(Vec::new, |c| self.build_arg(&c, &e, p));
++        let all = |b: &mut Self, kids: Vec<NodeId>, name: &str, alignment: Alignment| {
++            let one = b.vstack_or_single(&format!("{p}/{name}"), kids).first().copied();
++            let one = one.unwrap_or_else(|| b.spacer(&format!("{p}/{name}")));
++            let frame = FlexFrame {
++                max_width: Some(f32::INFINITY),
++                max_height: Some(f32::INFINITY),
++                alignment,
++                ..FlexFrame::default()
++            };
++            b.wrap(one, "SplitPart", Kind::FlexFrame(frame), Draw::None)
++        };
++        let detail = all(self, kids, "detail", Alignment::CENTER);
++        let detail = self.padded(detail, Insets::new(60.0, 0.0, 0.0, 0.0));
++        let mut layers = vec![detail];
++        let corner = Alignment::new(HAlign::Leading, VAlign::Top);
++        if open {
++            let shade = black(if env.scheme == Scheme::Dark { 0.35 } else { 0.3 });
++            let dim = self.shape_node(ShapeKind::Rect, Some(Fill::Color(shade)), &format!("{p}/dim"), "Dim");
++            if let Some(n) = self.tree.nodes.get_mut(dim) {
++                n.ignores_safe_area = Edges::ALL;
++            }
++            layers.push(dim);
++            let list = all(self, list, "list", corner);
++            let list = self.padded(list, Insets::new(29.0, 19.0, 19.0, 19.0));
++            let pane = self.sized(list, Some(355.0), Some(1008.0));
++            let pane = self.tv_glass(pane, rounded(56.0), env);
++            let pane = self.wrap(pane, ".offset", Kind::Offset { x: -44.0, y: -2.0 }, Draw::None);
++            layers.push(all(self, vec![pane], "pane", corner));
++        } else {
++            let path = format!("{side}/open");
++            let title = title.unwrap_or_else(|| "Menu".to_owned());
++            let mut small = env.clone();
++            small.focus = None;
++            small.button_style = ButtonStyle::Automatic;
++            let root = self.tv_button(&small, &path, None, |b, e| {
++                let icon = b.symbol_node("sidebar.left", e, &format!("{path}/icon"), None);
++                let text = b.text_node(&title, e, &format!("{path}/title"));
++                vec![b.hstack(&format!("{path}/label"), vec![icon, text], Some(14.0), VAlign::Center)]
++            });
++            let mut node = ViewNode::new(path, "Button", Kind::Passthrough, Draw::None);
++            node.children.push(root);
++            let button = self.push(node);
++            self.make_tappable(button, Action::Run { closure: None, close: None });
++            layers.push(all(self, vec![button], "pane", corner));
++        }
++        self.container(p, "NavigationSplitView", Kind::ZStack { alignment: Alignment::CENTER }, layers)
++    }
++
++    /// What a row of the list of a split view does: it chooses a value, or what is beside.
++    pub(crate) fn split_action(&mut self, n: &NativeValue, env: &Env) -> Option<Action> {
++        if env.disabled || !env.in_split {
++            return None;
++        }
++        if let (Some(binding), Some(value)) = (env.list_choice.clone(), n.arg("value")) {
++            return Some(Action::Set { binding, value: value.clone(), close: None });
++        }
++        let view = n.arg("destination").cloned()?;
++        let (key, found) = self.split.as_mut()?;
++        found.push(view);
++        Some(Action::SelectTab { key: key.clone(), binding: None, tag: None, index: found.len() })
++    }
++
++    /// A row of that list: large, on a plate that fits it.
++    pub(crate) fn split_row(&mut self, node: NodeId, path: &str, env: &Env) -> NodeId {
++        let mut target = self.only_control(node);
++        let mut node = node;
++        if target.is_none()
++            && let (Some(binding), Some(value)) = (env.list_choice.clone(), self.implicit_tag(path))
++        {
++            node = self.wrap(node, "Button", Kind::Passthrough, Draw::None);
++            self.make_tappable(node, Action::Set { binding, value, close: None });
++            target = Some(node);
++        }
++        let lit = target.is_some_and(|t| self.lit(&self.node_id(t)));
++        let plate = if lit { self.on_plate(node, rounded(22.0), Color::WHITE, Some((5.0, 4.0))) } else { node };
++        self.padded(plate, Insets::new(0.0, 0.0, 20.0, 0.0))
++    }
++
++    /// A view with `.focusable()`.
++    pub(crate) fn tv_focusable(&mut self, env: &Env, path: &str, build: impl FnOnce(&mut Self, &Env) -> Vec<NodeId>) -> Vec<NodeId> {
++        let id = format!("{path}|focusable");
++        let (lit, e) = self.pointed(env, &id);
++        // The view draws its focus itself.
++        let mut inner = env.clone();
++        inner.focus = None;
++        if lit {
++            inner.values = e.values;
++        }
++        let kids = build(self, &inner);
++        let Some(&kid) = self.vstack_or_single(&format!("{path}/focusable"), kids).first() else {
++            return Vec::new();
++        };
++        let mut node = ViewNode::new(id, "Focusable", Kind::Passthrough, Draw::None);
++        node.children.push(kid);
++        let node = self.push(node);
++        if !env.disabled {
++            self.make_tappable(node, Action::Run { closure: None, close: None });
++        }
++        vec![node]
++    }
++
++    /// `onMoveCommand`, `onExitCommand` and `onPlayPauseCommand` of the views `kids`.
++    pub(crate) fn tv_command(&mut self, kids: Vec<NodeId>, name: &'static str, action: Option<Value>, path: &str) -> Vec<NodeId> {
++        let Some(action) = action.filter(|_| self.hidden_tab == 0) else {
++            return kids;
++        };
++        let Some(&kid) = self.vstack_or_single(&format!("{path}/command"), kids).first() else {
++            return Vec::new();
++        };
++        let node = self.wrap(kid, name, Kind::Passthrough, Draw::None);
++        let id = self.node_id(node);
++        self.turning.remote.commands.push((id, name, action, self.scope.clone()));
++        vec![node]
++    }
++
++    /// The first thing behind a screen of a TV.
++    pub(crate) fn tv_backdrop(&mut self, root: NodeId, scheme: Scheme) -> NodeId {
++        let image = backdrop(scheme);
++        let index = self.tree.images.len();
++        self.tree.images.push(ImageDraw::Raster { image: Arc::clone(&image), original: image });
++        let path = format!("{}/backdrop", self.node_id(root));
++        let mut node = ViewNode::new(path, "Backdrop", Kind::Flexible, Draw::Image { image: index });
++        node.ignores_safe_area = Edges::ALL;
++        let mut layers = vec![self.push(node)];
++        layers.push(root);
++        let edges = self.tree.get(root).map_or(Edges::NONE, |n| n.ignores_safe_area);
++        let all = self.container(&format!("{}/window", self.node_id(root)), "Window", Kind::ZStack { alignment: Alignment::CENTER }, layers);
++        if let Some(n) = self.tree.nodes.get_mut(all) {
++            n.ignores_safe_area = edges;
++        }
++        all
++    }
++
++    /// The bar of a `ProgressView`.
++    pub(crate) fn tv_progress(env: &Env, fraction: f32) -> Draw {
++        let dark = env.scheme == Scheme::Dark;
++        let tint = env.tint.unwrap_or(if dark { white(0.8) } else { white(0.95) });
++        Draw::Progress { fraction, tint, track: if dark { black(0.6) } else { black(0.2) } }
++    }
++
++}
++
++impl Session {
++    /// Whether a remote moves a focus: on a TV.
++    pub fn has_remote(&self) -> bool {
++        on_tv()
++    }
++
++    /// The view that has the focus of the remote.
++    pub fn remote(&self) -> Option<&str> {
++        self.ui.remote.as_deref()
++    }
++
++    /// Moves the focus to the view `to`.
++    pub fn point_remote(&mut self, to: Option<&str>) -> bool {
++        if self.ui.remote.as_deref() == to {
++            return false;
++        }
++        self.refuel();
++        let bound = |s: &Self, id: &str| s.turning.remote.bound.get(id).cloned();
++        if let Some((binding, value)) = self.ui.remote.take().and_then(|old| bound(self, &old)) {
++            let nothing = if value.is_some() { Value::Nil } else { Value::Bool(false) };
++            self.write(&binding, nothing);
++        }
++        let Some(to) = to else { return true };
++        self.ui.remote = Some(to.to_owned());
++        if let Some((binding, value)) = bound(self, to) {
++            self.write(&binding, value.unwrap_or(Value::Bool(true)));
++        }
++        if self.turning.remote.eager.iter().any(|id| id == to) {
++            self.perform_named(to);
++        }
++        true
++    }
++
++    /// Where the app wants the focus; `true` if that is somewhere else.
++    pub(crate) fn follow_wish(&mut self) -> bool {
++        match self.ui.wanted.take() {
++            Some(to) if self.ui.remote.as_deref() != Some(to.as_str()) => self.point_remote(Some(&to)),
++            _ => false,
++        }
++    }
++
++    /// A button of the remote: `move` with a side, `exit` or `playPause`. `true` when a view
++    /// around the focus does something with it.
++    pub fn command(&mut self, name: &str, side: &str) -> bool {
++        self.refuel();
++        let around = self.ancestors_of_remote();
++        let name = match name {
++            "move" => ".onMoveCommand",
++            "exit" => ".onExitCommand",
++            _ => ".onPlayPauseCommand",
++        };
++        let found = self.turning.remote.commands.iter().filter(|(_, n, ..)| *n == name);
++        let Some((_, _, action, scope)) = found
++            .filter_map(|c| Some((around.iter().position(|a| *a == c.0)?, c)))
++            .min_by_key(|(at, _)| *at)
++            .map(|(_, c)| c.clone())
++        else {
++            return false;
++        };
++        let words = if name == ".onMoveCommand" {
++            vec![Value::native("MoveCommandDirection", side, None, Vec::new())]
++        } else {
++            Vec::new()
++        };
++        self.call_with(&scope, &action, words);
++        true
++    }
++}
+diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
+index fde57cd..f1f6086 100644
+--- a/crates/runtime/src/views.rs
++++ b/crates/runtime/src/views.rs
+@@ -165,6 +165,7 @@ impl Builder<'_> {
+                 self.vstack_or_single(&p, kids)
+             }
+             ("NavigationStack" | "NavigationView", "init") => vec![self.navigation(n, env, &p)],
++            ("NavigationSplitView", _) if crate::tv::on_tv() => vec![self.tv_split(n, env, &p)],
+             ("NavigationSplitView", _) => {
+                 let content = n.arg("detail").or_else(|| n.arg("sidebar")).cloned();
+                 match content {
+@@ -767,12 +768,45 @@ impl Builder<'_> {
+ 
+     /// `NavigationLink`: its label; in a list, followed by a disclosure chevron.
+     fn navigation_link(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++        if crate::tv::on_tv() && !env.in_list {
++            // A link is a button.
++            let label = |b: &mut Self, e: &Env| match (n.arg("title"), n.arg("label")) {
++                (Some(Value::Str(t)), _) => vec![b.text_node(&t.clone(), e, p)],
++                (_, Some(l)) => b.build_arg(&l.clone(), e, p),
++                _ => Vec::new(),
++            };
++            let root = self.tv_button(env, p, None, label);
++            let mut node = ViewNode::new(p.to_owned(), "NavigationLink", Kind::Passthrough, Draw::None);
++            node.children.push(root);
++            let id = self.push(node);
++            if let Some(a) = self.link_action(n, env, p) {
++                self.make_tappable(id, a);
++            }
++            return id;
++        }
++        let pointed;
++        let env = if crate::tv::on_tv() {
++            pointed = self.pointed(env, p).1;
++            &pointed
++        } else {
++            env
++        };
+         let mut kids = Vec::new();
+         if let Some(Value::Str(t)) = n.arg("title") {
+             kids.push(self.text_node(&t.clone(), env, p));
+         } else if let Some(l) = n.arg("label").cloned() {
+             kids = self.build_arg(&l, env, p);
+         }
++        if env.in_split {
++            let content = self.vstack_or_single(&format!("{p}/content"), kids);
++            let mut node = ViewNode::new(p.to_owned(), "NavigationLink", Kind::Passthrough, Draw::None);
++            node.children = content;
++            let id = self.push(node);
++            if let Some(a) = self.split_action(n, env) {
++                self.make_tappable(id, a);
++            }
++            return id;
++        }
+         if !env.in_list {
+             let content = self.vstack_or_single(&format!("{p}/content"), kids);
+             let mut node = ViewNode::new(
+@@ -800,8 +834,9 @@ impl Builder<'_> {
+         }
+         // A row of a watch has no arrow.
+         if swiftpeek_syntax::ifconfig::system() != "watchOS" {
+-            let chevron_env = Self::symbol_env(env, 13.0, Some(600.0));
+-            let fill = Fill::Color(env.color("tertiaryLabel"));
++            let size = if crate::tv::on_tv() { 25.0 } else { 13.0 };
++            let chevron_env = Self::symbol_env(env, size, Some(600.0));
++            let fill = Fill::Color(env.color(if crate::tv::on_tv() { "secondaryLabel" } else { "tertiaryLabel" }));
+             row.push(self.symbol_node(
+                 env.chevron(true),
+                 &chevron_env,
+diff --git a/crates/runtime/src/watch.rs b/crates/runtime/src/watch.rs
+index 3b9e2c0..992feb7 100644
+--- a/crates/runtime/src/watch.rs
++++ b/crates/runtime/src/watch.rs
+@@ -97,7 +97,13 @@ const FIELD: Color = Color::rgba(65.0 / 255.0, 65.0 / 255.0, 66.0 / 255.0, 1.0);
+ const ON_CARD: Color = grey(61.0);
+ /// The size of an icon in a bar, which is `usual` on a phone.
+ pub(crate) fn bar_icon(usual: f32) -> f32 {
+-    if on_watch() { 0.98 } else { usual }
++    if on_watch() {
++        0.98
++    } else if crate::tv::on_tv() {
++        0.5
++    } else {
++        usual
++    }
+ }
+ /// How much higher a line is than its text.
+ const LINE: f32 = 1.19;
+diff --git a/crates/text/src/dynamic_type.rs b/crates/text/src/dynamic_type.rs
+index 9ef8452..d5f08ef 100644
+--- a/crates/text/src/dynamic_type.rs
++++ b/crates/text/src/dynamic_type.rs
+@@ -25,17 +25,17 @@ pub fn set_text_system(name: &str) {
+ 
+ /// `(size, weight, leading)` of the other systems, in the order of [`TextStyle::ALL`] (HIG,
+ /// Typography, "tvOS built-in text styles", checked 2026-12-31). The table has no large
+-/// title or footnote, so they take the size of the style next to them.
++/// title, subheadline or footnote: those are measured in the tvOS 27.3 Simulator.
+ const TV: [(f32, f32, f32); 11] = [
+-    (76.0, 500.0, 96.0),
++    (67.0, 400.0, 79.0),
+     (76.0, 500.0, 96.0),
+     (57.0, 500.0, 66.0),
+     (48.0, 500.0, 56.0),
+     (38.0, 500.0, 46.0),
+     (29.0, 500.0, 36.0),
+     (31.0, 500.0, 38.0),
+-    (38.0, 400.0, 46.0),
+-    (25.0, 500.0, 32.0),
++    (29.0, 500.0, 36.0),
++    (29.0, 400.0, 36.0),
+     (25.0, 500.0, 32.0),
+     (23.0, 500.0, 30.0),
+ ];
