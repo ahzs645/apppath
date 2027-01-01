@@ -644,6 +644,35 @@ struct Long: View {
         ScrollView { VStack(spacing: 40) { ForEach(0..<14) { n in Button("Row \\(n)") {} } } }
     }
 }
+struct Options: View {
+    @State private var size = 1
+    @State private var asks = false
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Quality") {
+                    Picker("Size", selection: $size) { Text("Small").tag(0); Text("Medium").tag(1); Text("Large").tag(2) }
+                    Button("Clear \\(size)") { asks = true }
+                }
+                Section { Text("Text") } footer: { Text("More about it") }
+            }
+            .confirmationDialog("Clear?", isPresented: $asks, titleVisibility: .visible) {
+                Button("Today", role: .destructive) {}
+                Button("All", role: .destructive) {}
+            }
+        }
+    }
+}
+struct Loose: View {
+    var body: some View {
+        List { NavigationLink("No stack") { Text("There") }; Button("Works") {} }
+    }
+}
+struct Many: View {
+    var body: some View {
+        TabView { ForEach(0..<14) { n in Button("In \\(n)") {}.tabItem { Text("A long tab \\(n)") } } }
+    }
+}
 `;
   const show = (view, scheme = 'dark') =>
     open(base + `lab/tv/?on=tv&scheme=${scheme}&source=/controls.json&view=${view}`);
@@ -799,6 +828,41 @@ struct Long: View {
         const at = await top();
         assert(Math.abs(at - 834) < 6, `Row ${row} is at ${at}, and on Apple's at 834`);
       }
+    },
+    async options() {
+      const page = await show('Options');
+      await focusIs(page, 'Size Medium');
+      // A picker of a form has a page of its own. It opens on the first choice, and a choice goes back.
+      await press(page, 'Enter');
+      await focusIs(page, 'Small');
+      await page.screenshot({ path: out + '/tv-options.png' });
+      await press(page, 'ArrowDown', 'ArrowDown', 'Enter');
+      await focusIs(page, 'Size Large');
+      await press(page, 'ArrowDown', 'Enter');
+      // Three choices are under each other, and the safe one is last and has the focus.
+      await focusIs(page, 'Cancel');
+      await page.screenshot({ path: out + '/tv-question.png' });
+      await press(page, 'ArrowUp');
+      await focusIs(page, 'All');
+      await press(page, 'Enter');
+      await focusIs(page, 'Clear 2');
+    },
+    async loose() {
+      // A link that has nowhere to go cannot have the focus.
+      const page = await show('Loose');
+      await focusIs(page, 'Works');
+      await press(page, 'ArrowUp');
+      await focusIs(page, 'Works');
+    },
+    async many() {
+      const page = await show('Many');
+      const left = () => page.locator('[data-focused]').evaluate(({ style }) => parseFloat(style.left));
+      await focusIs(page, 'A long tab 0');
+      await press(page, ...Array(13).fill('ArrowRight'));
+      await focusIs(page, 'A long tab 13');
+      // The bar scrolls under its own edge and stays in the middle of the screen.
+      assert((await left()) < 1600, 'The last tab is at ' + (await left()));
+      await page.screenshot({ path: out + '/tv-many-tabs.png' });
     },
   };
   await Promise.all(Object.values(parts).map((part) => part()));

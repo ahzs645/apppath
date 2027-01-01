@@ -48,7 +48,8 @@ export async function newestRelease({ repo }) {
   return tag;
 }
 
-export const wanted = (name) => /\.(?:swift|svg)$|(?:set|xcassets)\/Contents\.json$/.test(name);
+export const wanted = (name) =>
+  /\.(?:swift|svg|xcstrings|strings)$|(?:set|xcassets)\/Contents\.json$/.test(name);
 // The pictures of the app are many times larger than its source, so each stays
 // where it is until a screen wants it.
 export const isPicture = (name) => /\.imageset\/[^/]+\.(?:png|jpe?g|pdf)$/i.test(name);

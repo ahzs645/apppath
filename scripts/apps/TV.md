@@ -101,7 +101,7 @@ It opens each screen in Apple's simulator, draws the same code here, and puts bo
 
 ## Compared with Apple's TV
 
-On January 1, 2027, [38 small screens](tv/Tv.swift) were put next to Apple's tvOS 27.3 simulator, in dark and light, and AppPath's were changed until they fit. Titles, tabs, rows, buttons, cards, fields, alerts, sheets and the search keyboard are within a few points of Apple's, on a screen of 1920 by 1080. What has the focus first is the same on all 38.
+On January 1, 2027, [43 small screens](tv/Tv.swift) were put next to Apple's tvOS 27.3 simulator, in dark and light, and AppPath's were changed until they fit. Titles, tabs, rows, buttons, cards, fields, alerts, sheets and the search keyboard are within a few points of Apple's, on a screen of 1920 by 1080. What has the focus first is the same on all 43.
 
 Then the same keys were pressed on both, in 40 more layouts: rows, lists, tabs, pickers, split views and long pages. The focus goes where Apple's goes, and a page stops at the same place. Apple's rules, as we measured them:
 
@@ -109,11 +109,20 @@ Then the same keys were pressed on both, in 40 more layouts: rows, lists, tabs, 
 - A step of more than about 115 points goes on to the end of the page, if the focus can still be seen there.
 - A picker is one thing for the focus. It opens on what is chosen.
 - A side list, of tabs or of a split view, opens with Left, Back or Up at the top. Select chooses and folds it away. Moving in it chooses nothing.
+- A picker in a form opens a page of its choices. In a list it is a row of segments.
+- A link or a picker that has no page to go to is faint, and cannot have the focus.
+- An alert and a question look the same. Two choices are beside each other, three are under each other. The first choice that is not red has the focus. A red choice always comes with **Cancel**.
+- More tabs than fit scroll in their bar.
+- A tap gesture alone cannot have the focus. With `.focusable()`, Select does what the tap does.
+- A TV of 1080p takes the `1x` picture of a set, and one made for a TV first.
 - A button is at least 66 points high, a small one 50 and a large one 85. Its corners are half of that, also when it is higher.
+
+Real open source apps were compared the same way, screen by screen: Jelly-Shark, LocalMediaTV, QuietPlay, SwiftUI Kit, Mbient, HackerTube, Televisor and a tvOS sample guide. Most of what differed was in Swift itself, such as an alignment guide, a word list in another language or a font with its own spacing.
 
 What still differs:
 
 - Symbols are drawn by others.
+- For a font that is missing, Apple's TV draws plain Helvetica. Here it is the usual letters, in the weight that was asked for.
 - The picture behind an app is AppPath's own, with colours near Apple's.
 - A small piece of Apple's glass is clearer over something dark. Here all glass is the same.
 - A page that scrolls in steps of its own (`scrollTargetBehavior`) scrolls as any other.

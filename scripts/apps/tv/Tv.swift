@@ -532,3 +532,74 @@ struct MaterialsScreen: View {
         .ignoresSafeArea()
     }
 }
+
+struct FormPageScreen: View {
+    @State private var size = 1
+    @State private var on = true
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Quality") {
+                    Picker("Size", selection: $size) { Text("Small").tag(0); Text("Medium").tag(1) }
+                    Button("Press") {}
+                    Button("Delete", role: .destructive) {}
+                }
+                Section { Toggle("On", isOn: $on) } footer: { Text("Under it is a text that says more.") }
+                Section { Text("Text") } header: { Label("Own", systemImage: "star") }
+            }
+            .navigationTitle("Settings")
+        }
+    }
+}
+
+struct LooseFormScreen: View {
+    @State private var size = 1
+    var body: some View {
+        Form {
+            Picker("Size", selection: $size) { Text("Small").tag(0); Text("Medium").tag(1) }
+            NavigationLink("No stack") { Text("There") }
+            Button("Press") {}
+        }
+        .tint(.cyan)
+    }
+}
+
+struct QuestionScreen: View {
+    var body: some View {
+        Button("Ask") {}
+            .confirmationDialog("Remove this?", isPresented: .constant(true), titleVisibility: .visible) {
+                Button("This one", role: .destructive) {}
+                Button("All of them", role: .destructive) {}
+            } message: { Text("It does not come back.") }
+    }
+}
+
+struct ManyTabsScreen: View {
+    @State private var tab = 0
+    var body: some View {
+        TabView(selection: $tab) {
+            ForEach(0..<11, id: \.self) { n in Tab("A tab \(n)", systemImage: "star", value: n) { Text("In \(n)") } }
+        }
+    }
+}
+
+struct GuidesScreen: View {
+    func box(_ width: CGFloat, _ height: CGFloat) -> some View {
+        Color.orange.opacity(0.7).frame(width: width, height: height)
+    }
+    var body: some View {
+        VStack(spacing: 50) {
+            HStack(alignment: .bottom) {
+                box(80, 80)
+                box(60, 40).alignmentGuide(.bottom) { $0[.top] - 10 }
+                box(60, 40).alignmentGuide(.bottom) { _ in 0 }.padding(5)
+            }
+            VStack(alignment: .leading) {
+                box(200, 30)
+                box(200, 30).alignmentGuide(.leading) { $0.width / 4 }
+            }
+            box(200, 60).overlay(alignment: .bottomTrailing) { box(40, 40).alignmentGuide(.bottom) { $0[.top] - 8 } }
+            Button("Here") {}
+        }
+    }
+}

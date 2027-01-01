@@ -39,9 +39,10 @@ const fonts = {
   'Inter-Variable.ttf': '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
   'JetBrainsMono-Variable.ttf': '48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda',
 };
-// What instant/fonts.py makes of Noto Sans SC, JetBrains Mono, Nunito and Source Serif 4.
+// What instant/fonts.py makes of Noto Sans SC and KR, JetBrains Mono, Nunito and Source Serif 4.
 const packedFonts = {
   'han.ttf.gz': '588f452da1d710c1b4d6949fc70d252f5b6cad4659216a14aff05d286a1651cb',
+  'korean.ttf.gz': '24a5c4b789717355bd9975ba5fd4d56f83a1d1b0e504f759447e98e41b8424c8',
   'mono.ttf.gz': 'd5c3f93749c97abace4d48fac51afd5c8d01d3271b4fe3b8c8f86f1a276f9c28',
   'rounded.ttf.gz': '79ac91cb50f022ed2d5b3877624907f136a599227095ae8eed7e58612a109cc0',
   'serif.ttf.gz': '5b51e7c36b92c9fcd8670dfe92bb84d662cc690c5efba6ee0d3e28f0901af211',

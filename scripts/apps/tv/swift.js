@@ -102,10 +102,10 @@ export async function openSwift({
 
   // While the list at the left is open, the page beside it is out of reach.
   const aside = (part) => !!side?.open && !part.side;
-  const first = () => {
+  const first = (tabs = true) => {
     // The tab that is open, what the app prefers, and the first letter of a keyboard.
     const wanted = [
-      ({ role, node }) => role === 'tab' && node.selected,
+      ({ role, node }) => tabs && role === 'tab' && node.selected,
       ({ preferred }) => preferred,
       ({ node }) => node.path?.endsWith('/key/a'),
     ].map((is) => parts.findIndex((part) => !aside(part) && is(part)));
@@ -114,7 +114,7 @@ export async function openSwift({
     return wayInto(
       firstFocus(
         parts.map(({ box: [x, y, width], bar, ...part }) =>
-          aside(part) || (bar && screen)
+          aside(part) || (bar && screen) || (!tabs && part.role === 'tab')
             ? [Infinity, 0]
             : // A watch has no focus: there it is the highest.
               [(mirrored ? device.size[0] - x - width : x) / (on === 'tv' ? 1 : 999), y],
@@ -209,7 +209,10 @@ export async function openSwift({
         inside = { ...around, sections: [...around.sections, section] };
       }
       if (node.role === 'scrollView' || node.role === 'list')
-        inside = { ...inside, scrolls: [...inside.scrolls, { box, axes: node.axes }] };
+        inside = {
+          ...inside,
+          scrolls: [...inside.scrolls, { box, axes: node.axes, list: node.role === 'list' }],
+        };
       // The tabs may have scrolled away.
       if (node.role === 'tabBar') bars = 158;
       if (node.role === 'preferredFocus') inside = { ...inside, what: { ...inside.what, preferred: true } };
@@ -224,8 +227,10 @@ export async function openSwift({
       part.key = name + ' ' + (seen[name] = (seen[name] ?? 0) + 1);
     }
     const before = parts[focus]?.key;
-    const next = data.title || '';
-    if (next) bars += side ? 152 : 85;
+    if (data.title) bars += side ? 152 : 85;
+    // A page is its title and where it is in the navigation.
+    const deep = found.find(({ role, bar }) => role !== 'tab' && !bar)?.node.path ?? '';
+    const next = (data.title || '') + (deep.match(/[/|]screen\d*/g)?.join('') ?? '');
     if (title !== undefined && next !== title) memory.leave(title, before);
     const was = parts[focus]?.node.path;
     parts = found;
@@ -242,7 +247,8 @@ export async function openSwift({
       focus = first();
     } else if (next !== title) {
       const known = memory.find(next, names());
-      focus = known >= 0 ? known : first();
+      // A page that something else than a tab opened has the focus itself.
+      focus = known >= 0 ? known : first(!before || before.startsWith('tab '));
     } else {
       // The same thing, or what is in its place now.
       const same = names().indexOf(before);
@@ -286,13 +292,19 @@ export async function openSwift({
 
   /**
    * Scrolls as a TV does. What has the focus stays 180 points from the top and the bottom of
-   * what scrolls, and 80 from its sides. What is larger is in the middle. Up and down it goes on
+   * what scrolls, and 80 from its sides (a tab 110 from the ends of its bar). What is larger is in the middle. Up and down it goes on
    * to the end, if the focus can still be seen there and the step is a large one.
    */
   function reveal(way) {
     revealed = parts[focus].node.path;
     const [width, height] = device.size;
-    const now = () => parts[focus].box;
+    // In a list it is the row that has to be seen.
+    const row = parts[focus].scrolls.at(-1)?.list;
+    const now = () => {
+      const [x, y, w, h] = parts[focus].box;
+      const high = row ? Math.max(66, h + 12) : h;
+      return [x, y - (high - h) / 2, w, high];
+    };
     const by = (dx, dy, scroll) => {
       const { key, node } = parts[focus];
       const at = middle(now());
@@ -323,7 +335,8 @@ export async function openSwift({
       const [x, , w] = beside.box;
       const left = x <= 81 ? 0 : x;
       const right = x + w >= width - 81 ? width : x + w;
-      const dx = need(now()[0], now()[2], left + 80, right - 80);
+      const space = parts[focus].role === 'tab' ? 110 : 80;
+      const dx = need(now()[0], now()[2], left + space, right - space);
       if (Math.abs(dx) > 1) by(dx, 0, beside.box);
     }
     if (!down) return;

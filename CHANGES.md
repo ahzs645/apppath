@@ -1,5 +1,15 @@
 # Changes
 
+## More real TV apps, side by side
+
+Added on January 1, 2027. Eight open source apps were opened in Apple's tvOS 27.3 simulator and here, and AppPath was changed until they fit. Not compared with a real Apple TV, and animations are still missing.
+
+- [Forms, questions, long tab bars and side lists](scripts/apps/TV.md#compared-with-apples-tv) of a TV work and look like Apple's.
+- An app shows in its own language when it has `.strings` or `.xcstrings` files, and dates and lengths of time follow it.
+- Korean text has letters. It was boxes before.
+- Rounded letters are as thick and wide as Apple's, on the iPhone and the watch too.
+- `alignmentGuide` works everywhere.
+
 ## The remote of a TV works like Apple's
 
 Added on January 1, 2027. The same keys were pressed in Apple's tvOS 27.3 simulator and here. Not compared with a real Apple TV, and animations are still missing.

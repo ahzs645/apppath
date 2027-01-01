@@ -626,10 +626,18 @@ index 0000000..cf6c00a
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.92,210.62a8,8,0,1,1-11.84,10.76l-52-57.15a60,60,0,0,0-57.41,7.24,8,8,0,1,1-9.42-12.93A75.43,75.43,0,0,1,128,144c1.28,0,2.55,0,3.82.1L104.9,114.49A108,108,0,0,0,61,135.31,8,8,0,0,1,49.73,134,8,8,0,0,1,51,122.77a124.27,124.27,0,0,1,41.71-21.66L69.37,75.4a155.43,155.43,0,0,0-40.29,24A8,8,0,0,1,18.92,87,171.87,171.87,0,0,1,58,62.86L42.08,45.38A8,8,0,1,1,53.92,34.62ZM128,192a12,12,0,1,0,12,12A12,12,0,0,0,128,192ZM237.08,87A172.3,172.3,0,0,0,106,49.4a8,8,0,1,0,2,15.87A158.33,158.33,0,0,1,128,64a156.25,156.25,0,0,1,98.92,35.37A8,8,0,0,0,237.08,87ZM195,135.31a8,8,0,0,0,11.24-1.3,8,8,0,0,0-1.3-11.24,124.25,124.25,0,0,0-51.73-24.2A8,8,0,1,0,150,114.24,108.12,108.12,0,0,1,195,135.31Z"/></svg>
 \ No newline at end of file
 diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
-index d74bef1..f576dc6 100644
+index d74bef1..69d9e3b 100644
 --- a/crates/api/src/swiftui.swiftinterface
 +++ b/crates/api/src/swiftui.swiftinterface
-@@ -994,6 +994,10 @@ struct NavigationView: View {
+@@ -50,6 +50,7 @@ struct Color: View, ShapeStyle, Hashable {
+     init(red: Double, green: Double, blue: Double, opacity: Double = 1) {}
+     init(_ colorSpace: Color.RGBColorSpace, red: Double, green: Double, blue: Double, opacity: Double = 1) {}
+     init(white: Double, opacity: Double = 1) {}
++    init(_ colorSpace: Color.RGBColorSpace, white: Double, opacity: Double = 1) {}
+     init(hue: Double, saturation: Double, brightness: Double, opacity: Double = 1) {}
+     init(uiColor: UIColor) {}
+     init(_ uiColor: UIColor) {}
+@@ -994,6 +995,10 @@ struct NavigationView: View {
      init(@ViewBuilder content: () -> View) {}
  }
  struct NavigationSplitView: View {
@@ -640,7 +648,7 @@ index d74bef1..f576dc6 100644
      init(@ViewBuilder sidebar: () -> View, @ViewBuilder detail: () -> View) {}
      init(@ViewBuilder sidebar: () -> View, @ViewBuilder content: () -> View, @ViewBuilder detail: () -> View) {}
  }
-@@ -1027,6 +1031,11 @@ struct Tab: View {
+@@ -1027,6 +1032,11 @@ struct Tab: View {
      init(value: Any, @ViewBuilder content: () -> View, @ViewBuilder label: () -> View) {}
      init(value: Any, role: TabRole?, @ViewBuilder content: () -> View, @ViewBuilder label: () -> View) {}
  }
@@ -652,7 +660,34 @@ index d74bef1..f576dc6 100644
  enum TabRole: Hashable { case search, prominent }
  struct ToolbarItem: ToolbarContent {
      init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> View) {}
-@@ -2217,6 +2226,9 @@ extension View {
+@@ -1100,6 +1110,7 @@ struct OpenURLAction {
+ }
+ struct URL: Hashable {
+     init?(string: String) {}
++    init?(string: String, relativeTo url: URL?) {}
+     init(fileURLWithPath path: String) {}
+     var path: String { get }
+     var absoluteString: String { get }
+@@ -1339,6 +1350,7 @@ extension PrimitiveButtonStyle {
+     static var plain: PlainButtonStyle
+     static var card: CardButtonStyle
+     static var glass: GlassButtonStyle
++    static func glass(_ glass: Glass) -> GlassButtonStyle {}
+     static var glassProminent: GlassProminentButtonStyle
+ }
+ /// iOS 26 Liquid Glass material (drawn as a flat translucent fill with a hairline).
+@@ -1794,7 +1806,9 @@ struct DurationFraction: Hashable {
+     static func hide(rounded: FloatingPointRoundingRule) -> DurationFraction {}
+     static func show(length: Int, rounded: FloatingPointRoundingRule = .toNearestOrEven, increment: Double? = nil) -> DurationFraction {}
+ }
+-struct DurationFormatStyle: FormatStyle {}
++struct DurationFormatStyle: FormatStyle {
++    func locale(_ locale: Locale) -> DurationFormatStyle {}
++}
+ enum ListFormatWidth: Hashable { case standard, short, narrow }
+ enum MeasurementWidth: Hashable { case wide, abbreviated, narrow }
+ enum MeasurementUsage: Hashable { case general, asProvided, road, person, personHeight, personWeight, weather, food, workout, rainfall, snowfall, visibility, wind }
+@@ -2217,6 +2231,9 @@ extension View {
      func controlGroupStyle(_ style: ControlGroupStyle) -> some View {}
      func tabViewBottomAccessory(@ViewBuilder content: () -> View) -> some View {}
      func tabViewBottomAccessory(isEnabled: Bool, @ViewBuilder content: () -> View) -> some View {}
@@ -662,6 +697,14 @@ index d74bef1..f576dc6 100644
      func tabViewStyle(_ style: TabViewStyle) -> some View {}
      func indexViewStyle(_ style: IndexViewStyle) -> some View {}
      func navigationViewStyle(_ style: NavigationViewStyle) -> some View {}
+@@ -2307,6 +2324,7 @@ extension View {
+     func alert(_ title: String, isPresented: Binding<Bool>, @ViewBuilder actions: () -> View) -> some View {}
+     func alert(_ title: String, isPresented: Binding<Bool>, @ViewBuilder actions: () -> View, @ViewBuilder message: () -> View) -> some View {}
+     func alert(_ title: String, isPresented: Binding<Bool>, presenting data: Any?, @ViewBuilder actions: (Any) -> View, @ViewBuilder message: (Any) -> View) -> some View {}
++    func alert(_ title: String, isPresented: Binding<Bool>, presenting data: Any?, @ViewBuilder actions: (Any) -> View) -> some View {}
+     func alert(isPresented: Binding<Bool>, content: () -> Alert) -> some View {}
+     func confirmationDialog(_ title: String, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> View) -> some View {}
+     func confirmationDialog(_ title: String, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> View, @ViewBuilder message: () -> View) -> some View {}
 diff --git a/crates/engine/src/ui.rs b/crates/engine/src/ui.rs
 index 041803d..11aa403 100644
 --- a/crates/engine/src/ui.rs
@@ -709,11 +752,178 @@ index 041803d..11aa403 100644
              props: n.props.clone(),
              children,
          };
+diff --git a/crates/interp/src/call.rs b/crates/interp/src/call.rs
+index 370e6e6..3f52e25 100644
+--- a/crates/interp/src/call.rs
++++ b/crates/interp/src/call.rs
+@@ -2041,6 +2041,14 @@ impl Interp {
+             {
+                 first.src = ArgSrc::Value(self.eval(e, ctx, Some(element))?);
+             }
++            // `String(localized: "key", defaultValue: "…")`: what the files of the app say.
++            if let Some(first) = args.first()
++                && matches!((&**name, first.label.as_deref()), ("String", Some("localized")) | ("LocalizedStringResource", None))
++                && let ArgSrc::Expr(Expr { kind: ExprKind::Str(lit), .. }) = first.src
++                && let Some(text) = self.phrase(lit, span, ctx)?
++            {
++                return Ok(Value::str(&if &**name == "String" { text } else { crate::markdown::localized(&text, &[]) }));
++            }
+             return crate::stdlib::construct(self, name, args, span, ctx);
+         }
+         if self.api.get(name).is_none() {
+@@ -2068,7 +2076,17 @@ impl Interp {
+                 );
+             }
+         }
+-        self.native_call(name, "init", None, args, span, ctx, exp)
++        let made = self.native_call(name, "init", None, args, span, ctx, exp)?;
++        // `UIImage(named:)` of a picture that the project lacks. Without any picture we cannot tell.
++        if &**name == "UIImage"
++            && !self.asset_symbols.images.is_empty()
++            && let Value::Native(n) = &made
++            && n.arg("name").is_some()
++            && self.styles.as_ref().is_some_and(|s| (s.image)(&made).is_none())
++        {
++            return Ok(Value::Nil);
++        }
++        Ok(made)
+     }
+ 
+     /// `layout { content }` of a user `Layout`: a `_LayoutView` the runtime lays out with the
 diff --git a/crates/interp/src/eval.rs b/crates/interp/src/eval.rs
-index a54c8b6..2b41e6e 100644
+index a54c8b6..483b3db 100644
 --- a/crates/interp/src/eval.rs
 +++ b/crates/interp/src/eval.rs
-@@ -1068,6 +1068,8 @@ impl Interp {
+@@ -239,6 +239,11 @@ impl Interp {
+             ExprKind::Ident(name) => self.lookup_ident(name, span, ctx, exp),
+             ExprKind::SelfRef => Ok(self.self_value(ctx)),
+             ExprKind::Super => Ok(self.self_value(ctx)),
++            ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Array(_) | ExprKind::Dict(_)
++                if let Some((def, label)) = self.takes_literal(e, exp, ctx) =>
++            {
++                self.from_literal(e, &def, label, ctx)
++            }
+             ExprKind::Int(text) => self.int_literal(text, span, ctx, exp),
+             ExprKind::Float(text) => Ok(Value::Double(parse_float(text).unwrap_or(f64::NAN))),
+             ExprKind::Bool(b) => Ok(Value::Bool(*b)),
+@@ -516,12 +521,48 @@ impl Interp {
+             }
+         }
+         if localized {
++            if let Some(found) = self.phrases.as_ref().and_then(|p| p.find(&out, &values)) {
++                out = found;
++            }
+             out = crate::markdown::localized(&out, &values);
+             self.check_str(out.len(), ctx.file, span)?;
+         }
+         Ok(Value::str(&out))
+     }
+ 
++    /// What the files of the app say for the key that `lit` is, without reading Markdown in it:
++    /// `String(localized: "Hello \(name)")`. `None`: they do not have it, and nothing was run.
++    pub(crate) fn phrase(&mut self, lit: &ast::StringLit, span: Span, ctx: &Ctx) -> R<Option<String>> {
++        let Some(phrases) = self.phrases.clone() else {
++            return Ok(None);
++        };
++        let mut key = String::new();
++        let mut count = 0;
++        for seg in &lit.segments {
++            match seg {
++                StringSegment::Text(t) => key.push_str(t),
++                StringSegment::Interpolation(_) => {
++                    key.extend(crate::markdown::value_mark(count));
++                    count += 1;
++                }
++            }
++        }
++        if phrases.find(&key, &vec![String::new(); count]).is_none() {
++            return Ok(None);
++        }
++        let mut values = Vec::new();
++        for seg in &lit.segments {
++            if let StringSegment::Interpolation(args) = seg {
++                let mut value = String::new();
++                if !self.localized_value(args, span, ctx, &mut value)? {
++                    self.interpolate(args, span, ctx, &mut value)?;
++                }
++                values.push(value);
++            }
++        }
++        Ok(phrases.find(&key, &values).map(|t| crate::markdown::filled(&t, &values)))
++    }
++
+     /// An interpolation of a localized text that is not written as in a `String`: numbers, and
+     /// what a `Text` shows by itself. `false`: it is written the same.
+     fn localized_value(
+@@ -655,6 +696,59 @@ impl Interp {
+         self.construct_user(def, vec![raw], span, ctx)
+     }
+ 
++    /// The type of the project that the literal `e` makes here, and the label of its initializer:
++    /// `let size: Points = 3` with `extension Points: ExpressibleByIntegerLiteral`.
++    fn takes_literal(&self, e: &Expr, exp: Option<&Ty>, ctx: &Ctx) -> Option<(Rc<TypeDef>, &'static str)> {
++        let Ty::Named { name, .. } = exp?.unwrap_optional() else {
++            return None;
++        };
++        let def = self.find_user_type(name, ctx)?;
++        let labels: &[&'static str] = match &e.kind {
++            ExprKind::Int(_) => &["integerLiteral", "floatLiteral"],
++            ExprKind::Float(_) => &["floatLiteral"],
++            ExprKind::Bool(_) => &["booleanLiteral"],
++            ExprKind::Str(_) => &["stringLiteral", "unicodeScalarLiteral"],
++            ExprKind::Array(_) => &["arrayLiteral"],
++            _ => &["dictionaryLiteral"],
++        };
++        let label = labels.iter().find(|&&l| {
++            def.inits.iter().any(|i| i.params.first().is_some_and(|p| p.label.as_deref() == Some(l)))
++        })?;
++        Some((def, label))
++    }
++
++    fn from_literal(&mut self, e: &Expr, def: &Rc<TypeDef>, label: &str, ctx: &Ctx) -> R<Value> {
++        let span = e.span;
++        let items = match &e.kind {
++            ExprKind::Array(items) => {
++                let element = def
++                    .inits
++                    .iter()
++                    .filter_map(|i| i.params.first())
++                    .find(|p| p.label.as_deref() == Some(label))
++                    .map(|p| p.ty.clone());
++                items.iter().map(|i| self.eval(i, ctx, element.as_ref())).collect::<R<Vec<_>>>()?
++            }
++            ExprKind::Dict(pairs) => {
++                let pair = |(k, v): &(Expr, Expr)| {
++                    let (k, v) = (self.eval(k, ctx, None)?, self.eval(v, ctx, None)?);
++                    Ok(Value::tuple(vec![(None, k), (None, v)]))
++                };
++                pairs.iter().map(pair).collect::<R<Vec<_>>>()?
++            }
++            _ => vec![self.eval(e, ctx, None)?],
++        };
++        let args = items.into_iter().enumerate().map(|(i, v)| {
++            let mut arg = crate::call::CallArg::labeled(label, v, span);
++            if i > 0 {
++                arg.label = None;
++            }
++            arg
++        });
++        let args = args.collect();
++        self.construct(&TypeRef::User(Rc::clone(def)), args, span, ctx, None)
++    }
++
+     fn eval_array(&mut self, items: &[Expr], span: Span, ctx: &Ctx, exp: Option<&Ty>) -> R<Value> {
+         if let Some(Ty::Named { name, .. }) = exp.map(Ty::unwrap_optional)
+             && name != "Set"
+@@ -826,6 +920,7 @@ impl Interp {
+             }
+             "Preview" => Ok(Value::Void),
+             "warning" | "error" => Ok(Value::Void),
++            "bundle" => Ok(Value::native("Bundle", "module", None, Vec::new())),
+             // The checked literal of several macro packages (Foundation has none): the URL itself, not
+             // an optional.
+             "URL" => {
+@@ -1068,6 +1163,8 @@ impl Interp {
          }
          match self.find_user_type(name, ctx) {
              Some(def) if def.declared => TypeRef::User(def),
@@ -722,6 +932,572 @@ index a54c8b6..2b41e6e 100644
              _ => {
                  match self.find_alias(name, ctx) {
                      Some(Ty::Named { name: target, args }) if target != name => {
+diff --git a/crates/interp/src/formatters.rs b/crates/interp/src/formatters.rs
+index 0e48c66..e45cf32 100644
+--- a/crates/interp/src/formatters.rs
++++ b/crates/interp/src/formatters.rs
+@@ -722,10 +722,14 @@ impl Interp {
+         let total_i = if total.is_finite() { total as i64 } else { 0 };
+         let (h, m, s) = (total_i / 3600, total_i / 60 % 60, total_i % 60);
+         let sign = if secs < 0.0 && total_i > 0 { "-" } else { "" };
+-        let native = match style {
++        let mut native = match style {
+             Some(Value::Native(n)) => Some(Rc::clone(n)),
+             _ => None,
+         };
++        // `.units(…).locale(…)`
++        while let Some(Value::Native(under)) = native.as_ref().filter(|n| &*n.member == "locale").and_then(|n| n.recv.as_ref()) {
++            native = Some(Rc::clone(under));
++        }
+         let text = match native.as_ref().map(|n| &*n.member) {
+             Some("units") => native
+                 .as_ref()
+@@ -763,6 +767,18 @@ impl Interp {
+     }
+ }
+ 
++/// `7200` as `7,200`.
++fn thousands(digits: &str) -> String {
++    let mut out = String::new();
++    for (i, c) in digits.chars().enumerate() {
++        if i > 0 && (digits.len() - i) % 3 == 0 {
++            out.push(',');
++        }
++        out.push(c);
++    }
++    out
++}
++
+ /// `.units(allowed:width:maximumUnitCount:zeroValueUnits:fractionalPart:)` in English.
+ fn duration_units(secs: f64, style: &crate::value::NativeValue) -> String {
+     const UNITS: [(&str, f64, &str, &str, &str); 8] = [
+@@ -809,6 +825,12 @@ fn duration_units(secs: f64, style: &crate::value::NativeValue) -> String {
+     }
+     .min(9);
+     let show_zeros = named("zeroValueUnits") == "show";
++    // `valueLength: 2` and `.show(length: 2)` write 05.
++    let zeros = match style.arg("zeroValueUnits") {
++        Some(Value::Native(n)) => count(n.arg("length")).or_else(|| count(n.args.first().map(|(_, v)| v))),
++        _ => None,
++    };
++    let long = count(style.arg("valueLength")).or(zeros).unwrap_or(1).min(9);
+     let width = named("width");
+     // The whole duration in the smallest unit, rounded as it is written.
+     let last = units.last().map_or(1.0, |u| u.1);
+@@ -831,6 +853,10 @@ fn duration_units(secs: f64, style: &crate::value::NativeValue) -> String {
+         }
+         let number = format!("{n:.*}", if is_last { digits } else { 0 });
+         let one = number == "1";
++        let number = match number.split_once('.') {
++            Some((whole, part)) => format!("{}.{part}", with_int_digits(&thousands(whole), long)),
++            None => with_int_digits(&thousands(&number), long),
++        };
+         parts.push(match width.as_str() {
+             "wide" => format!("{number} {}{}", u.2, if one { "" } else { "s" }),
+             "narrow" => format!("{number}{}", u.4),
+diff --git a/crates/interp/src/foundation.rs b/crates/interp/src/foundation.rs
+index b0beaa6..811821a 100644
+--- a/crates/interp/src/foundation.rs
++++ b/crates/interp/src/foundation.rs
+@@ -234,8 +234,9 @@ fn bundle(interp: &Interp, recv: Option<&Value>, member: &str, args: &Args) -> V
+                 Value::str(&path)
+             }
+         }
+-        "localizedString" => get("value")
+-            .filter(|v| !v.is_empty())
++        "localizedString" => get("forKey")
++            .and_then(|key| interp.phrases.as_ref()?.find(&key, &[]))
++            .or_else(|| get("value").filter(|v| !v.is_empty()))
+             .or_else(|| get("forKey"))
+             .map_or(Value::str(""), |s| Value::str(&s)),
+         "urls" | "paths" => {
+diff --git a/crates/interp/src/infer.rs b/crates/interp/src/infer.rs
+index 46b7cb2..be92fc3 100644
+--- a/crates/interp/src/infer.rs
++++ b/crates/interp/src/infer.rs
+@@ -82,6 +82,36 @@ impl Interp {
+                 (Ty::Dict(_, v), [_]) => Some(Ty::Optional(v)),
+                 _ => None,
+             },
++            // `saved.flatMap { Theme(rawValue: $0) }`: what its one expression gives.
++            ExprKind::Call(call)
++                if matches!(&call.callee.kind, ExprKind::Member { name, .. } if matches!(name.name.as_str(), "map" | "flatMap"))
++                    && self.call_type(&call.callee, ctx, depth).is_none() =>
++            {
++                let ExprKind::Member { base, name } = &call.callee.kind else {
++                    return None;
++                };
++                let closure = call.trailing.first().map(|t| &t.closure).or_else(|| {
++                    call.args.first().and_then(|a| match &a.value.kind {
++                        ExprKind::Closure(c) => Some(&**c),
++                        _ => None,
++                    })
++                })?;
++                let [swiftpeek_syntax::ast::Stmt { kind: swiftpeek_syntax::ast::StmtKind::Expr(e), .. }] = closure.body.as_slice() else {
++                    return None;
++                };
++                let given = next(e)?;
++                let Some(base) = next(base) else {
++                    // Only an optional can give something that is not a sequence.
++                    let one = name.name == "flatMap" && self.is_own_type(&given, ctx);
++                    return one.then(|| Ty::Optional(Box::new(given.unwrap_optional().clone())));
++                };
++                match base {
++                    Ty::Optional(_) if name.name == "map" => Some(Ty::Optional(Box::new(given))),
++                    Ty::Optional(_) => Some(Ty::Optional(Box::new(given.unwrap_optional().clone()))),
++                    Ty::Array(_) if name.name == "map" => Some(Ty::Array(Box::new(given))),
++                    _ => None,
++                }
++            }
+             ExprKind::Call(call) => self.call_type(&call.callee, ctx, depth),
+             _ => None,
+         }
+diff --git a/crates/interp/src/interp.rs b/crates/interp/src/interp.rs
+index a1ec4b6..b2adc95 100644
+--- a/crates/interp/src/interp.rs
++++ b/crates/interp/src/interp.rs
+@@ -29,7 +29,7 @@ pub struct Limits {
+ impl Default for Limits {
+     fn default() -> Self {
+         Self {
+-            fuel: 2_000_000,
++            fuel: 8_000_000,
+             max_depth: 1_000,
+             max_calls: 200,
+             max_elements: 1 << 20,
+@@ -207,6 +207,8 @@ pub struct Interp {
+     rand48: u64,
+     /// Reads a resource file of the project (the engine itself reads no file).
+     resources: Option<ResourceReader>,
++    /// The translated texts of the app; `None`: it has no file of them.
++    pub(crate) phrases: Option<Rc<crate::phrases::Phrases>>,
+     /// Gives the numbers of colors and the sizes of images.
+     pub(crate) styles: Option<StyleReader>,
+ }
+@@ -318,6 +320,7 @@ impl Interp {
+             asset_symbols: Rc::new(AssetSymbols::default()),
+             rand48: 0x1234_abcd_330e,
+             resources: None,
++            phrases: None,
+             styles: None,
+         }
+     }
+@@ -334,6 +337,11 @@ impl Interp {
+     }
+ 
+     /// Sets how resource files are read.
++    pub fn set_phrases(&mut self, phrases: crate::phrases::Phrases) {
++        self.phrases = (!phrases.is_empty()).then(|| Rc::new(phrases));
++    }
++
++    /// Gives the interpreter the files of the bundle.
+     pub fn set_resource_reader(&mut self, reader: ResourceReader) {
+         self.resources = Some(reader);
+     }
+diff --git a/crates/interp/src/lib.rs b/crates/interp/src/lib.rs
+index 0739cc8..31ef4ae 100644
+--- a/crates/interp/src/lib.rs
++++ b/crates/interp/src/lib.rs
+@@ -41,6 +41,7 @@ mod observe;
+ mod ops;
+ mod pattern;
+ mod place;
++mod phrases;
+ mod plist;
+ mod port;
+ pub mod program;
+@@ -73,6 +74,7 @@ pub use crate::host::{EnvReads, HostRequest, Job, StateCells};
+ pub use crate::interp::{
+     AssetSymbols, Config, Interp, Limits, ReadColor, ReadImage, ResourceReader, StyleReader,
+ };
++pub use crate::phrases::{Phrase, Phrases};
+ pub use crate::port::same_shape;
+ pub use crate::program::{FileId, Program, warm_up};
+ pub use crate::value::Value;
+diff --git a/crates/interp/src/markdown.rs b/crates/interp/src/markdown.rs
+index f73ee2a..966ff3b 100644
+--- a/crates/interp/src/markdown.rs
++++ b/crates/interp/src/markdown.rs
+@@ -49,6 +49,17 @@ pub(crate) fn value_mark(i: usize) -> Option<char> {
+         .and_then(|i| char::from_u32(VALUES + i))
+ }
+ 
++/// The number of the value that `c` is the [`value_mark`] of.
++pub(crate) fn value_index(c: char) -> Option<usize> {
++    let i = u32::from(c).checked_sub(VALUES).and_then(|i| usize::try_from(i).ok())?;
++    (i < MAX_VALUES).then_some(i)
++}
++
++/// `text` with its [`value_mark`]s replaced by `values`, and nothing read as Markdown.
++pub(crate) fn filled(text: &str, values: &[String]) -> String {
++    with_values(text, values)
++}
++
+ /// The marked string of a localized text: `text` read as Markdown, then its [`value_mark`]s
+ /// replaced by `values` (whose own `*` and `_` are only characters, as on iOS).
+ pub(crate) fn localized(text: &str, values: &[String]) -> String {
+diff --git a/crates/interp/src/phrases.rs b/crates/interp/src/phrases.rs
+new file mode 100644
+index 0000000..7718113
+--- /dev/null
++++ b/crates/interp/src/phrases.rs
+@@ -0,0 +1,217 @@
++//! The translated texts of an app (`AppPath`): what its `.xcstrings` and `.strings` files say in
++//! the language of the session. The files are read by the runtime; here a key finds its text.
++
++use std::collections::BTreeMap;
++
++use crate::markdown::{value_index, value_mark};
++
++/// Stands for a value in a key, whatever its type is (`%lld`, `%@`, `%2$lf`).
++const HOLE: char = '\u{1}';
++
++/// A text in one language.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub enum Phrase {
++    /// `%lld of %@`, with its `%#@name@` parts: name, the number of its value and what it says.
++    Text(String, Vec<(String, usize, Phrase)>),
++    /// By the plural category of the first number.
++    Plural(Vec<(String, Phrase)>),
++}
++
++/// The texts of an app by key, for one language.
++#[derive(Debug, Default, Clone)]
++pub struct Phrases {
++    language: String,
++    texts: BTreeMap<String, Phrase>,
++}
++
++/// A part of a format: plain text, a value, or a named part (`%#@name@`).
++enum Part<'a> {
++    Plain(char),
++    /// The number after `%`, from 1 (`%2$@`).
++    Value(Option<usize>),
++    Named(&'a str),
++    /// `%arg`: the value of the named part it is in.
++    Own,
++}
++
++fn parts(text: &str) -> Vec<Part<'_>> {
++    let mut out = Vec::new();
++    let mut rest = text;
++    while let Some(c) = rest.chars().next() {
++        rest = rest.get(c.len_utf8()..).unwrap_or_default();
++        if c != '%' {
++            out.push(Part::Plain(c));
++            continue;
++        }
++        if let Some(r) = rest.strip_prefix('%') {
++            out.push(Part::Plain('%'));
++            rest = r;
++            continue;
++        }
++        if let Some((name, r)) = rest.strip_prefix("#@").and_then(|r| r.split_once('@')) {
++            out.push(Part::Named(name));
++            rest = r;
++            continue;
++        }
++        if let Some(r) = rest.strip_prefix("arg") {
++            out.push(Part::Own);
++            rest = r;
++            continue;
++        }
++        let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
++        let (at, spec) = match rest.get(digits..).and_then(|r| r.strip_prefix('$')) {
++            Some(r) => (rest.get(..digits).and_then(|d| d.parse().ok()), r),
++            None => (None, rest),
++        };
++        let flags = spec
++            .bytes()
++            .take_while(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+' | b'#' | b'l' | b'h' | b'q' | b'z'))
++            .count();
++        match spec.as_bytes().get(flags) {
++            Some(b'@' | b'd' | b'i' | b'u' | b'f' | b'F' | b'g' | b'e' | b'x' | b'X' | b'o' | b'c' | b's') => {
++                out.push(Part::Value(at));
++                rest = spec.get(flags + 1..).unwrap_or_default();
++            }
++            _ => out.push(Part::Plain('%')),
++        }
++    }
++    out
++}
++
++/// `key` with a [`HOLE`] for each value, from a file (`%lld`) or from the code (marks).
++fn normal(key: &str) -> String {
++    parts(key)
++        .into_iter()
++        .map(|p| match p {
++            Part::Plain(c) if value_index(c).is_none() => c,
++            _ => HOLE,
++        })
++        .collect()
++}
++
++/// The plural category of a number written for the reader (`1,234`), as in the CLDR.
++fn category(language: &str, number: &str) -> &'static str {
++    let whole = !number.contains(['.']) || language != "en";
++    let n: u64 = number.chars().filter(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0);
++    let (ten, hundred) = (n % 10, n % 100);
++    match language.split(['-', '_']).next().unwrap_or_default() {
++        "ja" | "zh" | "ko" | "th" | "vi" | "id" | "ms" => "other",
++        "fr" | "pt" if n < 2 => "one",
++        "ru" | "uk" | "sr" | "hr" | "bs" => match (ten, hundred) {
++            (1, h) if h != 11 => "one",
++            (2..=4, h) if !(12..=14).contains(&h) => "few",
++            _ => "many",
++        },
++        "pl" => match (ten, hundred) {
++            _ if n == 1 => "one",
++            (2..=4, h) if !(12..=14).contains(&h) => "few",
++            _ => "many",
++        },
++        "cs" | "sk" if (2..=4).contains(&n) => "few",
++        "ar" => match n {
++            0 => "zero",
++            1 => "one",
++            2 => "two",
++            _ if (3..=10).contains(&hundred) => "few",
++            _ if hundred >= 11 => "many",
++            _ => "other",
++        },
++        "he" if n == 2 => "two",
++        _ if n == 1 && whole => "one",
++        _ => "other",
++    }
++}
++
++impl Phrases {
++    /// No texts yet, for `language` (`en`, `pt-BR`).
++    #[must_use]
++    pub fn new(language: &str) -> Self {
++        Self { language: language.to_owned(), texts: BTreeMap::new() }
++    }
++
++    /// Adds the text of `key`. The first one of a key stays.
++    pub fn add(&mut self, key: &str, phrase: Phrase) {
++        self.texts.entry(normal(key)).or_insert(phrase);
++    }
++
++    /// `true` without any text.
++    #[must_use]
++    pub fn is_empty(&self) -> bool {
++        self.texts.is_empty()
++    }
++
++    /// The text of `key`, in which each value is its mark ([`value_mark`]); `values` choose the
++    /// plural. `None`: the files do not have it.
++    pub(crate) fn find(&self, key: &str, values: &[String]) -> Option<String> {
++        let phrase = self.texts.get(&normal(key))?;
++        let mut out = String::new();
++        self.write(phrase, values, None, &mut 0, &mut out);
++        Some(out)
++    }
++
++    fn write(&self, phrase: &Phrase, values: &[String], own: Option<usize>, next: &mut usize, out: &mut String) {
++        match phrase {
++            Phrase::Text(text, named) => {
++                for part in parts(text) {
++                    let at = match part {
++                        Part::Plain(c) => {
++                            out.push(c);
++                            continue;
++                        }
++                        Part::Named(name) => {
++                            if let Some((_, at, phrase)) = named.iter().find(|(n, _, _)| n == name) {
++                                self.write(phrase, values, Some(*at), next, out);
++                            }
++                            continue;
++                        }
++                        Part::Own => own.unwrap_or(0),
++                        Part::Value(Some(at)) => at.saturating_sub(1),
++                        Part::Value(None) => {
++                            *next += 1;
++                            *next - 1
++                        }
++                    };
++                    out.extend(value_mark(at).filter(|_| at < values.len()));
++                }
++            }
++            Phrase::Plural(forms) => {
++                let number = |v: &&String| v.chars().any(|c| c.is_ascii_digit());
++                let value = match own {
++                    Some(at) => values.get(at),
++                    None => values.iter().find(number),
++                };
++                let value = value.map_or("", String::as_str);
++                let wanted = category(&self.language, value);
++                let form = |name: &str| forms.iter().find(|(n, _)| n == name);
++                // `zero` is used for 0 where the file has it.
++                let zero = (value == "0").then(|| form("zero")).flatten();
++                if let Some((_, phrase)) = zero.or_else(|| form(wanted)).or_else(|| form("other")) {
++                    self.write(phrase, values, own, next, out);
++                }
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{Phrase, Phrases};
++    use crate::markdown::value_mark;
++
++    fn text(s: &str) -> Phrase {
++        Phrase::Text(s.to_owned(), Vec::new())
++    }
++
++    #[test]
++    fn finds_a_text_whatever_the_type_of_its_values_is() {
++        let mut p = Phrases::new("en");
++        p.add("%@ has %lld", text("%2$lld for %1$@, 100%%"));
++        p.add("n %lld", Phrase::Plural(vec![("one".into(), text("%lld thing")), ("other".into(), text("%lld things"))]));
++        let (a, b) = (value_mark(0).unwrap_or(' '), value_mark(1).unwrap_or(' '));
++        let values = ["Ann".to_owned(), "3".to_owned()];
++        assert_eq!(p.find(&format!("{a} has {b}"), &values), Some(format!("{b} for {a}, 100%")));
++        assert_eq!(p.find(&format!("n {a}"), &["1".to_owned()]), Some(format!("{a} thing")));
++        assert_eq!(p.find(&format!("n {a}"), &["1,001".to_owned()]), Some(format!("{a} things")));
++        assert_eq!(p.find("other", &[]), None);
++    }
++}
+diff --git a/crates/interp/src/prelude/drawing.swift b/crates/interp/src/prelude/drawing.swift
+index c024d47..1164190 100644
+--- a/crates/interp/src/prelude/drawing.swift
++++ b/crates/interp/src/prelude/drawing.swift
+@@ -388,7 +388,7 @@ extension Shape {
+ 
+ // MARK: - Vectors
+ 
+-struct SIMD2: Equatable, Hashable {
++struct SIMD2: Equatable, Hashable, ExpressibleByArrayLiteral {
+     var x: Double
+     var y: Double
+     static let zero = SIMD2(0, 0)
+@@ -405,8 +405,108 @@ struct SIMD2: Equatable, Hashable {
+         x = value
+         y = value
+     }
++    init(arrayLiteral values: Double...) {
++        x = values[0]
++        y = values[1]
++    }
++    subscript(index: Int) -> Double { [x, y][index] }
++    func clamped(lowerBound: SIMD2, upperBound: SIMD2) -> SIMD2 {
++        SIMD2(min(max(x, lowerBound.x), upperBound.x), min(max(y, lowerBound.y), upperBound.y))
++    }
++    func sum() -> Double { x + y }
++    static prefix func - (value: SIMD2) -> SIMD2 { SIMD2(0 - value.x, 0 - value.y) }
+     static func + (lhs: SIMD2, rhs: SIMD2) -> SIMD2 { SIMD2(lhs.x + rhs.x, lhs.y + rhs.y) }
+     static func - (lhs: SIMD2, rhs: SIMD2) -> SIMD2 { SIMD2(lhs.x - rhs.x, lhs.y - rhs.y) }
++    static func * (lhs: SIMD2, rhs: SIMD2) -> SIMD2 { SIMD2(lhs.x * rhs.x, lhs.y * rhs.y) }
++    static func / (lhs: SIMD2, rhs: SIMD2) -> SIMD2 { SIMD2(lhs.x / rhs.x, lhs.y / rhs.y) }
+     static func * (lhs: SIMD2, rhs: Double) -> SIMD2 { SIMD2(lhs.x * rhs, lhs.y * rhs) }
+     static func / (lhs: SIMD2, rhs: Double) -> SIMD2 { SIMD2(lhs.x / rhs, lhs.y / rhs) }
++    static func * (lhs: Double, rhs: SIMD2) -> SIMD2 { rhs * lhs }
++}
++
++struct SIMD3: Equatable, Hashable, ExpressibleByArrayLiteral {
++    var x: Double
++    var y: Double
++    var z: Double
++    static let zero = SIMD3(0, 0, 0)
++    static let one = SIMD3(1, 1, 1)
++    init(_ x: Double, _ y: Double, _ z: Double) {
++        self.x = x
++        self.y = y
++        self.z = z
++    }
++    init(x: Double, y: Double, z: Double) {
++        self.x = x
++        self.y = y
++        self.z = z
++    }
++    init(repeating value: Double) {
++        x = value
++        y = value
++        z = value
++    }
++    init(arrayLiteral values: Double...) {
++        x = values[0]
++        y = values[1]
++        z = values[2]
++    }
++    subscript(index: Int) -> Double { [x, y, z][index] }
++    func clamped(lowerBound: SIMD3, upperBound: SIMD3) -> SIMD3 {
++        SIMD3(min(max(x, lowerBound.x), upperBound.x), min(max(y, lowerBound.y), upperBound.y), min(max(z, lowerBound.z), upperBound.z))
++    }
++    func sum() -> Double { x + y + z }
++    static prefix func - (value: SIMD3) -> SIMD3 { SIMD3(0 - value.x, 0 - value.y, 0 - value.z) }
++    static func + (lhs: SIMD3, rhs: SIMD3) -> SIMD3 { SIMD3(lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z) }
++    static func - (lhs: SIMD3, rhs: SIMD3) -> SIMD3 { SIMD3(lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z) }
++    static func * (lhs: SIMD3, rhs: SIMD3) -> SIMD3 { SIMD3(lhs.x * rhs.x, lhs.y * rhs.y, lhs.z * rhs.z) }
++    static func / (lhs: SIMD3, rhs: SIMD3) -> SIMD3 { SIMD3(lhs.x / rhs.x, lhs.y / rhs.y, lhs.z / rhs.z) }
++    static func * (lhs: SIMD3, rhs: Double) -> SIMD3 { SIMD3(lhs.x * rhs, lhs.y * rhs, lhs.z * rhs) }
++    static func / (lhs: SIMD3, rhs: Double) -> SIMD3 { SIMD3(lhs.x / rhs, lhs.y / rhs, lhs.z / rhs) }
++    static func * (lhs: Double, rhs: SIMD3) -> SIMD3 { rhs * lhs }
++}
++
++struct SIMD4: Equatable, Hashable, ExpressibleByArrayLiteral {
++    var x: Double
++    var y: Double
++    var z: Double
++    var w: Double
++    static let zero = SIMD4(0, 0, 0, 0)
++    static let one = SIMD4(1, 1, 1, 1)
++    init(_ x: Double, _ y: Double, _ z: Double, _ w: Double) {
++        self.x = x
++        self.y = y
++        self.z = z
++        self.w = w
++    }
++    init(x: Double, y: Double, z: Double, w: Double) {
++        self.x = x
++        self.y = y
++        self.z = z
++        self.w = w
++    }
++    init(repeating value: Double) {
++        x = value
++        y = value
++        z = value
++        w = value
++    }
++    init(arrayLiteral values: Double...) {
++        x = values[0]
++        y = values[1]
++        z = values[2]
++        w = values[3]
++    }
++    subscript(index: Int) -> Double { [x, y, z, w][index] }
++    func clamped(lowerBound: SIMD4, upperBound: SIMD4) -> SIMD4 {
++        SIMD4(min(max(x, lowerBound.x), upperBound.x), min(max(y, lowerBound.y), upperBound.y), min(max(z, lowerBound.z), upperBound.z), min(max(w, lowerBound.w), upperBound.w))
++    }
++    func sum() -> Double { x + y + z + w }
++    static prefix func - (value: SIMD4) -> SIMD4 { SIMD4(0 - value.x, 0 - value.y, 0 - value.z, 0 - value.w) }
++    static func + (lhs: SIMD4, rhs: SIMD4) -> SIMD4 { SIMD4(lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z, lhs.w + rhs.w) }
++    static func - (lhs: SIMD4, rhs: SIMD4) -> SIMD4 { SIMD4(lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z, lhs.w - rhs.w) }
++    static func * (lhs: SIMD4, rhs: SIMD4) -> SIMD4 { SIMD4(lhs.x * rhs.x, lhs.y * rhs.y, lhs.z * rhs.z, lhs.w * rhs.w) }
++    static func / (lhs: SIMD4, rhs: SIMD4) -> SIMD4 { SIMD4(lhs.x / rhs.x, lhs.y / rhs.y, lhs.z / rhs.z, lhs.w / rhs.w) }
++    static func * (lhs: SIMD4, rhs: Double) -> SIMD4 { SIMD4(lhs.x * rhs, lhs.y * rhs, lhs.z * rhs, lhs.w * rhs) }
++    static func / (lhs: SIMD4, rhs: Double) -> SIMD4 { SIMD4(lhs.x / rhs, lhs.y / rhs, lhs.z / rhs, lhs.w / rhs) }
++    static func * (lhs: Double, rhs: SIMD4) -> SIMD4 { rhs * lhs }
+ }
+diff --git a/crates/interp/src/prelude/formatting.swift b/crates/interp/src/prelude/formatting.swift
+index 0fa46a3..168f29c 100644
+--- a/crates/interp/src/prelude/formatting.swift
++++ b/crates/interp/src/prelude/formatting.swift
+@@ -1,10 +1,10 @@
+ // Formatters, measurements and localization (ADR-0030). The texts are made in `formatters.rs`,
+ // `dates.rs` and `measure.rs`.
+ 
+-// Localization: no strings file is read, the key is the text.
++// Localization: `phrases.rs` has the texts of the app's files. Without one the key is the text.
+ 
+ func NSLocalizedString(_ key: String, tableName: String? = nil, bundle: Any? = nil, value: String = "", comment: String = "") -> String {
+-    value.isEmpty ? key : value
++    _phrase(key) ?? (value.isEmpty ? key : value)
+ }
+ 
+ extension String {
 diff --git a/crates/interp/src/prelude/newer.swift b/crates/interp/src/prelude/newer.swift
 index b1b0570..af2f5a5 100644
 --- a/crates/interp/src/prelude/newer.swift
@@ -740,8 +1516,296 @@ index b1b0570..af2f5a5 100644
  struct PasteButton: View {
      var _action: Any
      init(payloadType: Any, onPaste: @escaping ([Any]) -> Void) { _action = onPaste }
+diff --git a/crates/interp/src/prelude/system.swift b/crates/interp/src/prelude/system.swift
+index e9cceee..393d822 100644
+--- a/crates/interp/src/prelude/system.swift
++++ b/crates/interp/src/prelude/system.swift
+@@ -544,3 +544,78 @@ extension URL {
+     static var homeDirectory: URL { URL(fileURLWithPath: "/SwiftPeek") }
+     static var temporaryDirectory: URL { URL(fileURLWithPath: "/SwiftPeek/tmp") }
+ }
++
++// The keychain of the preview (`AppPath`): passwords are kept while the preview runs.
++typealias OSStatus = Int
++let errSecSuccess = 0
++let errSecItemNotFound = -25300
++let errSecDuplicateItem = -25299
++let errSecParam = -50
++let errSecAuthFailed = -25293
++let errSecInteractionNotAllowed = -25308
++let errSecUserCanceled = -128
++let kSecClass = "class"
++let kSecClassGenericPassword = "genp"
++let kSecClassInternetPassword = "inet"
++let kSecClassKey = "keys"
++let kSecAttrService = "svce"
++let kSecAttrAccount = "acct"
++let kSecAttrServer = "srvr"
++let kSecAttrAccessGroup = "agrp"
++let kSecAttrLabel = "labl"
++let kSecAttrGeneric = "gena"
++let kSecAttrSynchronizable = "sync"
++let kSecAttrSynchronizableAny = "syna"
++let kSecUseDataProtectionKeychain = "nleg"
++let kSecAttrAccessible = "pdmn"
++let kSecAttrAccessibleWhenUnlocked = "ak"
++let kSecAttrAccessibleAfterFirstUnlock = "ck"
++let kSecAttrAccessibleWhenUnlockedThisDeviceOnly = "aku"
++let kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly = "cku"
++let kSecValueData = "v_Data"
++let kSecReturnData = "r_Data"
++let kSecReturnAttributes = "r_Attributes"
++let kSecMatchLimit = "m_Limit"
++let kSecMatchLimitOne = "m_LimitOne"
++let kSecMatchLimitAll = "m_LimitAll"
++var _keychain: [[String: Any]] = []
++func _keychainIndex(_ query: [String: Any]) -> Int? {
++    _keychain.firstIndex { item in
++        for key in ["class", "svce", "acct", "srvr"] {
++            if let wanted = query[key], "\(wanted)" != "\(item[key] ?? "")" { return false }
++        }
++        return true
++    }
++}
++func SecItemAdd(_ query: [String: Any], _ result: Any? = nil) -> Int {
++    if _keychainIndex(query) != nil { return errSecDuplicateItem }
++    _keychain.append(query)
++    return errSecSuccess
++}
++func SecItemUpdate(_ query: [String: Any], _ changes: [String: Any]) -> Int {
++    guard let i = _keychainIndex(query) else { return errSecItemNotFound }
++    for (key, value) in changes { _keychain[i][key] = value }
++    return errSecSuccess
++}
++func SecItemDelete(_ query: [String: Any]) -> Int {
++    guard let i = _keychainIndex(query) else { return errSecItemNotFound }
++    _keychain.remove(at: i)
++    return errSecSuccess
++}
++func SecItemCopyMatching(_ query: [String: Any], _ result: inout Any?) -> Int {
++    guard let i = _keychainIndex(query) else { return errSecItemNotFound }
++    result = query[kSecReturnAttributes] == nil ? _keychain[i][kSecValueData] : _keychain[i]
++    return errSecSuccess
++}
++func SecCopyErrorMessageString(_ status: Int, _ reserved: Any?) -> String? { status == 0 ? "No error." : "Error \(status)." }
++
++// The focus of a TV moves without the app being told.
++class UIFocusSystem: NSObject {
++    static let didUpdateNotification = Notification.Name("UIFocusDidUpdateNotification")
++    static let movementDidFailNotification = Notification.Name("UIFocusMovementDidFailNotification")
++    static let focusUpdateContextUserInfoKey = "UIFocusUpdateContextKey"
++    static func focusSystem(for environment: Any) -> UIFocusSystem? { nil }
++    var focusedItem: Any? { nil }
++    func requestFocusUpdate(to environment: Any) {}
++    func updateFocusIfNeeded() {}
++}
+diff --git a/crates/interp/src/prelude/tasks.swift b/crates/interp/src/prelude/tasks.swift
+new file mode 100644
+index 0000000..6e0339f
+--- /dev/null
++++ b/crates/interp/src/prelude/tasks.swift
+@@ -0,0 +1,62 @@
++// Tasks that run together (`AppPath`). Here they run one after another when they are added, so
++// their results are in the order in which they were added.
++class _TaskGroup: Sequence, IteratorProtocol {
++    var _results: [Any] = []
++    var _at = 0
++    var isCancelled = false
++    var isEmpty: Bool { _at >= _results.count }
++    func addTask(name: String? = nil, executorPreference: Any? = nil, priority: Any? = nil, operation: () -> Any) {
++        do { _results.append(Result.success(try operation())) } catch { _results.append(Result.failure(error)) }
++    }
++    func addTaskUnlessCancelled(name: String? = nil, priority: Any? = nil, operation: () -> Any) -> Bool {
++        if isCancelled { return false }
++        addTask(operation: operation)
++        return true
++    }
++    func cancelAll() { isCancelled = true }
++    func next() -> Any? {
++        if _at >= _results.count { return nil }
++        _at += 1
++        return try (_results[_at - 1] as! Result).get()
++    }
++    func nextResult() -> Any? {
++        if _at >= _results.count { return nil }
++        _at += 1
++        return _results[_at - 1]
++    }
++    func waitForAll() { while let _ = try next() {} }
++    func makeIterator() -> Any { self }
++}
++func withTaskGroup(of type: Any? = nil, returning: Any? = nil, isolation: Any? = nil, body: (_TaskGroup) -> Any) -> Any { try body(_TaskGroup()) }
++func withThrowingTaskGroup(of type: Any? = nil, returning: Any? = nil, isolation: Any? = nil, body: (_TaskGroup) -> Any) -> Any {
++    let group = _TaskGroup()
++    let result = try body(group)
++    try group.waitForAll()
++    return result
++}
++func withDiscardingTaskGroup(returning: Any? = nil, isolation: Any? = nil, body: (_TaskGroup) -> Any) -> Any { body(_TaskGroup()) }
++func withThrowingDiscardingTaskGroup(returning: Any? = nil, isolation: Any? = nil, body: (_TaskGroup) -> Any) -> Any { try body(_TaskGroup()) }
++
++// What waits for a callback. One that has not come when the closure ends never comes here, so the
++// task ends there, as it does for any wait that is too long.
++class _Continuation {
++    var _result: Any?
++    func resume(returning value: Any? = ()) { if _result == nil { _result = Result.success(value) } }
++    func resume(throwing error: Any) { if _result == nil { _result = Result.failure(error) } }
++    func resume(with result: Any) { if _result == nil { _result = result } }
++    func resume() { resume(returning: ()) }
++}
++func _wait(_ body: (_Continuation) -> Void) -> Any {
++    let continuation = _Continuation()
++    body(continuation)
++    guard let result = continuation._result else {
++        try await Task.sleep(nanoseconds: 1_000_000_000_000_000)
++        return ()
++    }
++    return try (result as! Result).get()
++}
++func withCheckedContinuation(isolation: Any? = nil, function: String = "", _ body: (_Continuation) -> Void) -> Any { try _wait(body) }
++func withCheckedThrowingContinuation(isolation: Any? = nil, function: String = "", _ body: (_Continuation) -> Void) -> Any { try _wait(body) }
++func withUnsafeContinuation(isolation: Any? = nil, _ body: (_Continuation) -> Void) -> Any { try _wait(body) }
++func withUnsafeThrowingContinuation(isolation: Any? = nil, _ body: (_Continuation) -> Void) -> Any { try _wait(body) }
++func withTaskCancellationHandler(operation: () -> Any, onCancel handler: () -> Void, isolation: Any? = nil) -> Any { try operation() }
+diff --git a/crates/interp/src/program.rs b/crates/interp/src/program.rs
+index 0a8b38b..6e2ab58 100644
+--- a/crates/interp/src/program.rs
++++ b/crates/interp/src/program.rs
+@@ -687,8 +687,27 @@ impl Program {
+         self.types.get(name)
+     }
+ 
++    /// `DesignSystem.PreviewData`: the type that the module of the project in the folder
++    /// `DesignSystem` declares, when several modules have one of that name.
++    fn type_of_module(&self, name: &str) -> Option<&Rc<TypeDef>> {
++        let (module, rest) = name.split_once('.')?;
++        if self.types.contains_key(module) {
++            return None;
++        }
++        let (head, inner) = rest.split_once('.').map_or((rest, None), |(h, r)| (h, Some(r)));
++        let inside = |h: &&Homonym| {
++            let file = self.files.get(h.file as usize).map_or("", |f| f.key.as_str());
++            !h.private && file.split('/').any(|folder| folder == module)
++        };
++        let key = self.homonyms.types.get(head)?.iter().find(inside)?.key.to_string();
++        self.types.get(inner.map_or(key.clone(), |r| format!("{key}.{r}")).as_str())
++    }
++
+     /// The type a top-level (or dotted) name means in `file`.
+     pub(crate) fn type_in(&self, name: &str, file: FileId) -> Option<&Rc<TypeDef>> {
++        if let Some(t) = self.type_of_module(name) {
++            return Some(t);
++        }
+         if !self.homonyms.types.is_empty() {
+             let (head, rest) = name
+                 .split_once('.')
+@@ -818,7 +837,7 @@ fn array_element(written: &str, t: &ast::TypeDecl) -> Option<String> {
+ }
+ 
+ /// The interpreter prelude: several files, so that they are parsed in parallel.
+-const PRELUDE: [(&str, &str); 24] = [
++const PRELUDE: [(&str, &str); 25] = [
+     ("<prelude>/uiviews", include_str!("prelude/uiviews.swift")),
+     ("<prelude>/pickers", include_str!("prelude/pickers.swift")),
+     ("<prelude>/coredata", include_str!("prelude/coredata.swift")),
+@@ -858,6 +877,7 @@ const PRELUDE: [(&str, &str); 24] = [
+     ("<prelude>/regex", include_str!("prelude/regex.swift")),
+     ("<prelude>/uikit", include_str!("prelude/uikit.swift")),
+     ("<prelude>/newer", include_str!("prelude/newer.swift")),
++    ("<prelude>/tasks", include_str!("prelude/tasks.swift")),
+ ];
+ 
+ /// Threads that read the prelude. The syntax trees being read at the same time set the memory the
+diff --git a/crates/interp/src/stdlib.rs b/crates/interp/src/stdlib.rs
+index 8fd4a9d..425acdf 100644
+--- a/crates/interp/src/stdlib.rs
++++ b/crates/interp/src/stdlib.rs
+@@ -3046,6 +3046,8 @@ pub(crate) fn construct(
+             match &v {
+                 // `LocalizedStringKey(answer)`, `Text(.init(answer))`: the Markdown of a string.
+                 Value::Str(s) if name != "NSString" && !crate::markdown::is_marked(s) => {
++                    let found = interp.phrases.as_ref().and_then(|p| p.find(s, &[]));
++                    let s = found.as_deref().unwrap_or(s);
+                     Value::str(&crate::markdown::localized(s, &[]))
+                 }
+                 Value::Str(_) => v,
+diff --git a/crates/interp/src/stmt.rs b/crates/interp/src/stmt.rs
+index c1426cb..19e6f0a 100644
+--- a/crates/interp/src/stmt.rs
++++ b/crates/interp/src/stmt.rs
+@@ -114,6 +114,14 @@ impl Interp {
+                     let ret = ctx.ret.clone();
+                     self.eval_switch_expr(s, ctx, ret.as_deref())
+                 }
++                // `var content: some View { #if os(tvOS) … #else … #endif }`.
++                StmtKind::IfConfig(c) => {
++                    let active = active_clause(c.clauses.iter().map(|c| c.condition.as_deref()));
++                    return match active.and_then(|i| c.clauses.get(i)) {
++                        Some(clause) => self.exec_body(&clause.items, ctx),
++                        None => Ok(Value::Void),
++                    };
++                }
+                 _ => self.exec_stmts(stmts, ctx).map(|()| Value::Void),
+             },
+             _ => self.exec_stmts(stmts, ctx).map(|()| Value::Void),
+@@ -531,6 +539,17 @@ impl Interp {
+                         None if matches!(ty, Some(Ty::Optional(_))) => Value::Nil,
+                         None => Value::Void,
+                     };
++                    // `let text = try read()` of a `String?`: `text.map { … }` is that of the
++                    // optional, which the value does not tell.
++                    let ty = match (&binding.init, &value) {
++                        (
++                            Some(e),
++                            Value::Str(_) | Value::Array(_) | Value::Set(_) | Value::Dict(_) | Value::Data(_),
++                        ) if ty.is_none() => {
++                            self.static_type(e, ctx).filter(|t| matches!(t, Ty::Optional(_)))
++                        }
++                        _ => ty,
++                    };
+                     // `@Dependency(\.clock) var clock` in a function: what the wrapper holds.
+                     if wrapper.is_none()
+                         && let Some(attr) = d.attrs.iter().find(|a| {
+diff --git a/crates/interp/src/uikit.rs b/crates/interp/src/uikit.rs
+index 1f95dab..8cc92b7 100644
+--- a/crates/interp/src/uikit.rs
++++ b/crates/interp/src/uikit.rs
+@@ -21,6 +21,7 @@ pub(crate) const BUILTINS: &[&str] = &[
+     "_undrawn",
+     "_parts",
+     "_fields",
++    "_phrase",
+     "_call",
+     "_perform",
+ ];
+@@ -86,6 +87,12 @@ impl Interp {
+                 };
+                 Value::array(fields)
+             }
++            // `_phrase("key")`: what the files of the app say, or `nil`.
++            "_phrase" => {
++                let key = crate::describe::description(first);
++                let found = self.phrases.as_ref().and_then(|p| p.find(&key, &[]));
++                found.map_or(Value::Nil, |t| Value::str(&t))
++            }
+             // `_perform(target, selector, sender)`: the method a `#selector` names.
+             "_perform" => {
+                 let Some(Value::Native(selector)) = args.get(1).map(|(_, v)| v) else {
+diff --git a/crates/interp/src/url.rs b/crates/interp/src/url.rs
+index 01fc627..217ea91 100644
+--- a/crates/interp/src/url.rs
++++ b/crates/interp/src/url.rs
+@@ -79,7 +79,7 @@ pub(crate) fn absolute(n: &NativeValue) -> String {
+         );
+     }
+     let s = text("string").unwrap_or_default();
+-    match n.arg("relativeTo") {
++    match n.arg("relativeTo").or_else(|| n.arg("url")) {
+         Some(Value::Native(base)) if !s.contains("://") => join(&absolute(base), &s),
+         _ => s,
+     }
 diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
-index e8949eb..e2e5ff8 100644
+index e8949eb..2a16941 100644
 --- a/crates/layout/src/lib.rs
 +++ b/crates/layout/src/lib.rs
 @@ -38,6 +38,40 @@ pub const DEFAULT_SPACING: f32 = 8.0;
@@ -785,17 +1849,96 @@ index e8949eb..e2e5ff8 100644
  static ON_WATCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
  
  /// Chooses the space between the children of a stack for a watch, or for the other systems.
-@@ -89,6 +123,9 @@ pub enum EdgeLook {
+@@ -75,11 +109,26 @@ pub struct RowGuide {
+     pub widths: f32,
+ }
+ 
++/// Where a view says that an alignment is in it (`.alignmentGuide`): a fixed part, and parts of
++/// its width and of its height, from its top leading corner.
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub struct Guide {
++    /// The alignment across.
++    pub h: Option<HAlign>,
++    /// The alignment from top to bottom.
++    pub v: Option<VAlign>,
++    /// The fixed part, and how much of the width and of the height.
++    pub at: [f32; 3],
++}
++
+ /// What the edge of a view looks like to its neighbour in a `VStack`.
+ #[derive(Debug, Clone, Copy, PartialEq)]
+ pub enum EdgeLook {
+     /// A text of this font size.
+     Text(f32),
++    /// A text whose font is a number (`.system(size: 30)`), not a style. On a TV two of them
++    /// have nothing between them.
++    Sized(f32),
+     /// An SF Symbol.
+     Symbol,
+     /// Anything else.
+@@ -88,7 +137,15 @@ pub enum EdgeLook {
+ 
  /// The space SwiftUI leaves between two views, one above the other.
  fn look_spacing(above: EdgeLook, below: EdgeLook) -> f32 {
-     use EdgeLook::{Other, Symbol, Text};
+-    use EdgeLook::{Other, Symbol, Text};
++    use EdgeLook::{Other, Sized, Symbol, Text};
++    let plain = |look| if let Sized(size) = look { Text(size) } else { look };
++    if on_tv() && matches!((above, below), (Sized(_), Sized(_))) {
++        return 0.0;
++    }
++    let (above, below) = (plain(above), plain(below));
 +    if on_tv() {
 +        return tv_spacing(above, below);
 +    }
      match (above, below) {
          (Text(_), Text(_)) => TEXT_TEXT_SPACING,
          (Text(_), Symbol) | (Symbol, Text(_)) => 0.0,
-@@ -639,8 +676,8 @@ fn sanitize_rect(r: Rect) -> Rect {
+@@ -113,6 +170,8 @@ pub struct FlexFrame {
+     pub ideal_width: Option<f32>,
+     /// Maximum width.
+     pub max_width: Option<f32>,
++    /// As wide as what is in it, up to the maximum.
++    pub hugs: bool,
+     /// Minimum height.
+     pub min_height: Option<f32>,
+     /// Ideal height.
+@@ -349,10 +408,16 @@ pub struct Node {
+     /// frame, and what ignores it reaches under the bars, to the edges of the parent's frame
+     /// (and to the screen edges where that frame touches the outer safe area).
+     pub safe_region: bool,
++    /// On a TV, a screen with bars of its own (a stack with navigation, tabs): it stays in the
++    /// safe area of the window, also in a view that ignores it. Below the top of the window its
++    /// content starts this much lower, as its bars keep their place.
++    pub hosts: Option<f32>,
+     /// The node fills its cross axis ([`CrossFill`]).
+     pub fill: Option<CrossFill>,
+     /// Grid cell options (on the cell or a modifier wrapping it).
+     pub cell: Option<GridCell>,
++    /// Its own alignment guides.
++    pub guides: Vec<Guide>,
+ }
+ 
+ impl Node {
+@@ -366,8 +431,10 @@ impl Node {
+             ignores_safe_area: Edges::NONE,
+             extends_content: false,
+             safe_region: false,
++            hosts: None,
+             fill: None,
+             cell: None,
++            guides: Vec::new(),
+         }
+     }
+ }
+@@ -560,6 +627,7 @@ pub fn layout_detailed(
+     let full = Rect::from_origin_size(Point::default(), screen.size);
+     let mut engine = Engine::new(tree, measure, screen.scale);
+     engine.safe = Some((screen.safe_area, full));
++    engine.window = engine.safe;
+     let ignores = tree.get(root).map_or(Edges::NONE, |n| n.ignores_safe_area);
+     let area = expand(screen.safe_area, full, ignores);
+     let proposal = Proposal::size(area.size());
+@@ -639,8 +707,8 @@ fn sanitize_rect(r: Rect) -> Rect {
  /// Lengths and trailing gaps of grid tracks for the space `across` (SwiftUI's resolution:
  /// fixed tracks first, adaptive tracks expanded into as many tracks of their minimum as fit,
  /// the remaining space shared by flexible tracks within their bounds).
@@ -806,7 +1949,24 @@ index e8949eb..e2e5ff8 100644
      let pos = |v: f32| if v.is_finite() { v.max(0.0) } else { 0.0 };
      let available = across.filter(|a| a.is_finite()).map(|a| a.max(0.0));
      // Space left for an adaptive track: everything minus the other tracks' minimums.
-@@ -1078,7 +1115,7 @@ impl<'a> Engine<'a> {
+@@ -791,6 +859,8 @@ struct Engine<'a> {
+     frames: Vec<Rect>,
+     /// Safe area and full screen, when placing (views that extend their content need them).
+     safe: Option<(Rect, Rect)>,
++    /// The same of the window, for [`Node::hosts`].
++    window: Option<(Rect, Rect)>,
+     /// The bounds the next placed node's safe region can be left to ([`Node::safe_region`]).
+     region: Option<Rect>,
+     /// Size and cell placements of each `GridRow`, set when its grid is arranged.
+@@ -844,6 +914,7 @@ impl<'a> Engine<'a> {
+             stack_axis,
+             frames: vec![Rect::default(); tree.nodes.len()],
+             safe: None,
++            window: None,
+             region: None,
+             rows: HashMap::new(),
+             choices: Vec::new(),
+@@ -1078,7 +1149,7 @@ impl<'a> Engine<'a> {
      fn default_spacing(&mut self, above: NodeId, below: NodeId) -> f32 {
          for id in [above, below] {
              if matches!(self.node(id).map(|n| &n.kind), Some(Kind::Spacer { .. })) {
@@ -815,7 +1975,7 @@ index e8949eb..e2e5ff8 100644
              }
          }
          let (mut a, mut b) = (Vec::new(), Vec::new());
-@@ -1089,6 +1126,12 @@ impl<'a> Engine<'a> {
+@@ -1089,6 +1160,12 @@ impl<'a> Engine<'a> {
              .fold(0.0, f32::max)
      }
  
@@ -828,7 +1988,78 @@ index e8949eb..e2e5ff8 100644
      /// The size `id` answers for `p` (cached; may be infinite when probing flexibility).
      fn size(&mut self, id: NodeId, p: Proposal, depth: usize) -> Size {
          if depth > MAX_DEPTH {
-@@ -1765,7 +1808,7 @@ impl<'a> Engine<'a> {
+@@ -1237,7 +1314,7 @@ impl<'a> Engine<'a> {
+                     *s = self.size(c, p, d);
+                 }
+                 let places = self.aligned(children, &sizes, size, alignment, p, d);
+-                (size, places)
++                self.around_guides(children, &sizes, size, alignment, places)
+             }
+             Kind::RowSeparator {
+                 text,
+@@ -1640,9 +1717,61 @@ impl<'a> Engine<'a> {
+         let h = sizes.iter().fold(0.0f32, |a, s| a.max(s.height));
+         let size = Size::new(w, h);
+         let places = self.aligned(children, &sizes, size, alignment, p, d);
++        self.around_guides(children, &sizes, size, alignment, places)
++    }
++
++    /// A stack with depth is as large as what is in it, wherever their guides put it.
++    fn around_guides(
++        &self,
++        children: &[NodeId],
++        sizes: &[Size],
++        size: Size,
++        alignment: Alignment,
++        mut places: Vec<Placement>,
++    ) -> (Size, Vec<Placement>) {
++        let mut size = size;
++        if self.guided(children, alignment) {
++            let first = |at: &dyn Fn(&Placement) -> f32| places.iter().map(at).fold(f32::INFINITY, f32::min);
++            let (x, y) = (first(&|p| p.1.x), first(&|p| p.1.y));
++            let mut far = Point::new(0.0, 0.0);
++            for (place, s) in places.iter_mut().zip(sizes) {
++                place.1 = Point::new(place.1.x - x, place.1.y - y);
++                far = Point::new(far.x.max(place.1.x + s.width), far.y.max(place.1.y + s.height));
++            }
++            size = Size::new(far.x, far.y);
++        }
+         (size, places)
+     }
+ 
++    /// The guide of its own that `id` has for an alignment, laid out at `size`.
++    fn guide(&self, id: NodeId, h: Option<HAlign>, v: Option<VAlign>, size: Size) -> Option<f32> {
++        let (mut cur, mut size, mut before) = (id, size, 0.0);
++        for _ in 0..MAX_DEPTH {
++            let n = self.node(cur)?;
++            if let Some(g) = n.guides.iter().rev().find(|g| (h.is_some() && g.h == h) || (v.is_some() && g.v == v)) {
++                let [at, wide, high] = g.at;
++                return Some(before + at + wide * finite(size.width) + high * finite(size.height));
++            }
++            if let Kind::Padding(i) | Kind::Margin(i) = n.kind {
++                before += if h.is_some() { i.leading } else { i.top };
++                size = Size::new(size.width - i.leading - i.trailing, size.height - i.top - i.bottom);
++            }
++            match n.children.first() {
++                Some(&c) if matches!(n.kind, Kind::Passthrough | Kind::Padding(_) | Kind::Margin(_) | Kind::Overlay { .. } | Kind::Background { .. }) => cur = c,
++                _ => return None,
++            }
++        }
++        None
++    }
++
++    /// Whether a guide of a child's own moves it.
++    fn guided(&self, children: &[NodeId], alignment: Alignment) -> bool {
++        children.iter().any(|&c| {
++            self.guide(c, Some(alignment.h), None, Size::ZERO).is_some()
++                || self.guide(c, None, Some(alignment.v), Size::ZERO).is_some()
++        })
++    }
++
+     /// The grid options of `id`: on the node or down its chain of single-content wrappers.
+     fn cell(&self, id: NodeId) -> GridCell {
+         let mut cur = id;
+@@ -1765,7 +1894,7 @@ impl<'a> Engine<'a> {
          const MAX_COLUMNS: usize = 64;
          let hs = horizontal_spacing
              .filter(|v| v.is_finite())
@@ -837,7 +2068,7 @@ index e8949eb..e2e5ff8 100644
              .max(0.0);
          let vs = vertical_spacing
              .filter(|v| v.is_finite())
-@@ -1812,6 +1855,19 @@ impl<'a> Engine<'a> {
+@@ -1812,6 +1941,19 @@ impl<'a> Engine<'a> {
                  None => {}
              }
          }
@@ -857,7 +2088,7 @@ index e8949eb..e2e5ff8 100644
          let columns = columns.max(1);
          for r in &mut rows {
              if r.node.is_none()
-@@ -1900,7 +1956,7 @@ impl<'a> Engine<'a> {
+@@ -1900,7 +2042,7 @@ impl<'a> Engine<'a> {
          let n_rows = rows.len();
          let avail_h = p.height.map(|h| {
              if h.is_finite() {
@@ -866,7 +2097,7 @@ index e8949eb..e2e5ff8 100644
              } else {
                  h
              }
-@@ -1940,10 +1996,9 @@ impl<'a> Engine<'a> {
+@@ -1940,10 +2082,9 @@ impl<'a> Engine<'a> {
                      }
                  }
              }
@@ -879,7 +2110,7 @@ index e8949eb..e2e5ff8 100644
      }
  
      /// A lazy grid: resolves the track lengths across the grid, then fills lines of
-@@ -1956,16 +2011,25 @@ impl<'a> Engine<'a> {
+@@ -1956,16 +2097,25 @@ impl<'a> Engine<'a> {
          d: usize,
      ) -> (Size, Vec<Placement>) {
          let across = if g.vertical { p.width } else { p.height };
@@ -910,7 +2141,39 @@ index e8949eb..e2e5ff8 100644
              }
              let mut cells = Vec::with_capacity(line.len());
              let mut thickness = 0.0f32;
-@@ -2120,6 +2184,9 @@ impl<'a> Engine<'a> {
+@@ -2047,11 +2197,19 @@ impl<'a> Engine<'a> {
+             .zip(sizes)
+             .enumerate()
+             .map(|(i, (&c, s))| {
+-                let x = align_h(alignment.h, outer.width, s.width);
+-                let y = match &baselines {
++                let mut x = align_h(alignment.h, outer.width, s.width);
++                let mut y = match &baselines {
+                     Some(b) => top - b.get(i).copied().unwrap_or(0.0),
+                     None => align_v(alignment.v, outer.height, s.height),
+                 };
++                if let Some(at) = self.guide(c, Some(alignment.h), None, *s) {
++                    x += -align_h(alignment.h, 0.0, s.width) - at;
++                }
++                if baselines.is_none()
++                    && let Some(at) = self.guide(c, None, Some(alignment.v), *s)
++                {
++                    y += -align_v(alignment.v, 0.0, s.height) - at;
++                }
+                 (c, Point::new(x, y), cp)
+             })
+             .collect()
+@@ -2060,6 +2218,9 @@ impl<'a> Engine<'a> {
+     /// Distance from the top of `id` (laid out at `size` for `p`) to its first or last
+     /// baseline; views without text use their bottom edge.
+     fn baseline(&mut self, id: NodeId, p: Proposal, size: Size, last: bool, depth: usize) -> f32 {
++        if let Some(at) = self.guide(id, None, Some(if last { VAlign::LastBaseline } else { VAlign::FirstBaseline }), size) {
++            return at;
++        }
+         let Some(node) = self.node(id) else {
+             return size.height;
+         };
+@@ -2120,6 +2281,9 @@ impl<'a> Engine<'a> {
                      let pair = children.get(i).zip(children.get(i + 1));
                      match pair {
                          Some((&a, &b)) if axis == Axis::Vertical => self.default_spacing(a, b),
@@ -920,7 +2183,7 @@ index e8949eb..e2e5ff8 100644
                          _ => usual_spacing(),
                      }
                  })
-@@ -2180,7 +2247,8 @@ impl<'a> Engine<'a> {
+@@ -2180,7 +2344,8 @@ impl<'a> Engine<'a> {
                      let tier = if axis == Axis::Vertical && self.is_horizontal_scroll(c) {
                          2
                      } else {
@@ -930,7 +2193,61 @@ index e8949eb..e2e5ff8 100644
                      };
                      info.push(Info {
                          i,
-@@ -2447,6 +2515,17 @@ impl<'a> Engine<'a> {
+@@ -2312,6 +2477,39 @@ impl<'a> Engine<'a> {
+             places.push((c, origin, pp));
+             pos += finite(s.main(axis)) + gaps.get(i).copied().unwrap_or(0.0);
+         }
++        let mut size = size;
++        if cross_size.is_finite() && self.guided(children, alignment) {
++            // What the guides move across the stack makes it larger.
++            let (mut near, mut far) = (f32::INFINITY, f32::NEG_INFINITY);
++            for (i, place) in places.iter_mut().enumerate() {
++                let s = sizes.get(i).copied().unwrap_or_default();
++                match axis {
++                    Axis::Vertical => {
++                        if let Some(at) = self.guide(place.0, Some(alignment.h), None, s) {
++                            place.1.x += -align_h(alignment.h, 0.0, s.width) - at;
++                        }
++                        near = near.min(place.1.x);
++                        far = far.max(place.1.x + s.width);
++                    }
++                    Axis::Horizontal => {
++                        if baselines.is_none()
++                            && let Some(at) = self.guide(place.0, None, Some(alignment.v), s)
++                        {
++                            place.1.y += -align_v(alignment.v, 0.0, s.height) - at;
++                        }
++                        near = near.min(place.1.y);
++                        far = far.max(place.1.y + s.height);
++                    }
++                }
++            }
++            for place in &mut places {
++                match axis {
++                    Axis::Vertical => place.1.x -= near,
++                    Axis::Horizontal => place.1.y -= near,
++                }
++            }
++            size = Size::from_axis(axis, main, far - near);
++        }
+         (size, places)
+     }
+ 
+@@ -2322,6 +2520,13 @@ impl<'a> Engine<'a> {
+         p: Proposal,
+         d: usize,
+     ) -> (Size, Vec<Placement>) {
++        let mut p = p;
++        if f.hugs
++            && let Some(&c) = children.first()
++        {
++            let own = self.size(c, Proposal::new(None, p.height), d).width;
++            p.width = Some(p.width.map_or(own, |w| w.min(own)));
++        }
+         let clamp = |v: f32, min: Option<f32>, max: Option<f32>| {
+             let mut v = v;
+             if let Some(mx) = max {
+@@ -2447,6 +2652,17 @@ impl<'a> Engine<'a> {
          }
          let p = Proposal::size(ext.size());
          let (s, places) = self.arrange(id, p, depth);
@@ -948,6 +2265,28 @@ index e8949eb..e2e5ff8 100644
          let accepts = (s.width - ext.width).abs() < EPS && (s.height - ext.height).abs() < EPS;
          accepts.then(|| (Point::new(ext.x, ext.y), s, places))
      }
+@@ -2461,8 +2677,20 @@ impl<'a> Engine<'a> {
+         if let Some((o, s, ps)) = self.extended(id, origin, size, depth) {
+             (origin, size, places) = (o, s, ps);
+         }
+-        let frame = Rect::from_origin_size(origin, size.sanitized());
+         let outer = self.safe;
++        if let (Some(lower), Some(_), Some((safe, full))) = (self.node(id).and_then(|n| n.hosts), outer, self.window) {
++            let f = Rect::from_origin_size(origin, size.sanitized());
++            let top = if f.y > safe.y + 0.5 { f.y + lower } else { safe.y };
++            let (left, right) = (f.x.max(safe.x), f.max_x().min(safe.max_x()));
++            let inside = Rect::new(left, top, (right - left).max(0.0), (f.max_y().min(safe.max_y()) - top).max(0.0));
++            let moved = (inside.x - f.x).abs() + (inside.y - f.y).abs() + (inside.width - f.width).abs();
++            if moved + (inside.height - f.height).abs() > 0.5 {
++                let (s, ps) = self.arrange(id, Proposal::size(inside.size()), depth);
++                (origin, size, places) = (Point::new(inside.x, inside.y), s, ps);
++                self.safe = Some((safe, full));
++            }
++        }
++        let frame = Rect::from_origin_size(origin, size.sanitized());
+         let ignores = self.node(id).map_or(Edges::NONE, |n| n.ignores_safe_area);
+         // A frame that touches the safe area grows after layout (the root was proposed the
+         // whole area it ignores).
 diff --git a/crates/layout/src/tests.rs b/crates/layout/src/tests.rs
 index 46a6f00..ff4bdc7 100644
 --- a/crates/layout/src/tests.rs
@@ -967,11 +2306,65 @@ index 46a6f00..ff4bdc7 100644
      assert_eq!(t[1].0, 10.0);
  }
  
+diff --git a/crates/runtime/src/assets.rs b/crates/runtime/src/assets.rs
+index 380d6a3..067e3eb 100644
+--- a/crates/runtime/src/assets.rs
++++ b/crates/runtime/src/assets.rs
+@@ -193,6 +193,8 @@ pub struct Assets {
+     colors: BTreeMap<String, ColorSet>,
+     /// Resource files outside catalogs, by bundle path (`seed.json`, `Data/seed.json`).
+     files: BTreeMap<String, PathBuf>,
++    /// Files of translated texts (`.xcstrings`, `.strings`), those of the app first.
++    pub(crate) texts: Vec<PathBuf>,
+     fonts: Arc<FontTable>,
+     /// Font files that are not fonts (path).
+     bad_fonts: Vec<String>,
+@@ -404,6 +406,9 @@ impl Scanner<'_> {
+             self.font_files.push(e);
+             return;
+         }
++        if matches!(ext.as_str(), "xcstrings" | "strings") {
++            self.out.texts.push(e.path.clone());
++        }
+         // `Shop-Info.plist`: the `Info.plist` of the product. The first one is the target's own
+         // (an embedded extension or a package may have another).
+         if e.name.ends_with("Info.plist") {
+@@ -849,7 +854,12 @@ fn load(src: &Source, dark: bool) -> Result<ImageAsset, String> {
+             .rank(dark)
+             .cmp(&b.appearance.rank(dark))
+             .then(b.iphone.cmp(&a.iphone))
+-            .then(b.scale.total_cmp(&a.scale))
++            .then(if crate::tv::on_tv() {
++                // The screen is 1920 × 1080: one pixel for each point.
++                a.scale.total_cmp(&b.scale)
++            } else {
++                b.scale.total_cmp(&a.scale)
++            })
+             .then(a.file.cmp(&b.file))
+     });
+     let mut problem = None;
+@@ -915,9 +925,15 @@ fn provides_namespace(dir: &Path) -> bool {
+ /// The idiom of an entry is drawn on an iPhone: `Some(true)` for `iphone`, `Some(false)`
+ /// for `universal` (or none).
+ fn iphone_idiom(entry: &Json) -> Option<bool> {
++    let device = Some(match swiftpeek_syntax::ifconfig::system() {
++        "tvOS" => "tv",
++        "watchOS" => "watch",
++        _ => "iphone",
++    });
+     match entry.get("idiom").and_then(Json::as_str) {
+         None | Some("universal") => Some(false),
+-        Some("iphone") => Some(true),
++        // A TV and a watch have pictures of their own (`AppPath`).
++        Some(own) if Some(own) == device => Some(true),
+         _ => None,
+     }
+ }
 diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
-index adf4cad..4859f38 100644
+index adf4cad..0d81073 100644
 --- a/crates/runtime/src/bars.rs
 +++ b/crates/runtime/src/bars.rs
-@@ -39,15 +39,17 @@ struct ScreenParts {
+@@ -39,15 +39,19 @@ struct ScreenParts {
  }
  
  /// One tab of a `TabView`.
@@ -979,6 +2372,8 @@ index adf4cad..4859f38 100644
 +pub(crate) struct TabItem {
 +    /// The name of the `TabSection` that starts with it.
 +    pub(crate) section: Option<String>,
++    /// Whether it is in a `TabSection`.
++    pub(crate) grouped: bool,
      /// `role: .search` or `.prominent`.
      role: Option<String>,
 -    title: String,
@@ -994,7 +2389,7 @@ index adf4cad..4859f38 100644
  }
  
  impl Builder<'_> {
-@@ -212,6 +214,33 @@ impl Builder<'_> {
+@@ -212,6 +216,33 @@ impl Builder<'_> {
          }
          let back = back.filter(|_| !top.back_hidden);
          let is_list = self.is_list_content(&top.kids);
@@ -1028,7 +2423,18 @@ index adf4cad..4859f38 100644
          let mut filled = self.screen_content(top.kids, &format!("{p}/content"));
          // A push in progress: the previous screen slides away under the new one.
          if let Some((key, TransitionKind::Push, e)) = self.transition.clone()
-@@ -362,7 +391,11 @@ impl Builder<'_> {
+@@ -253,7 +284,9 @@ impl Builder<'_> {
+                 vec![prev_content, top_content],
+             );
+         }
+-        let title = top.title;
++        // The tabs of a TV have the place of a title around them.
++        let tabs = crate::tv::on_tv() && self.way_to(filled, &|n| n.name == "TabPage", 0).is_some();
++        let title = top.title.filter(|_| !tabs);
+         let subtitle = top.subtitle;
+         // No large titles in a compact vertical size class (landscape iPhone).
+         let system = swiftpeek_syntax::ifconfig::system();
+@@ -362,7 +395,11 @@ impl Builder<'_> {
          for &c in &column {
              self.bring_to_front(c);
          }
@@ -1041,7 +2447,17 @@ index adf4cad..4859f38 100644
          let mut below = false;
          if let Some(search) = low_search {
              column.push(self.floating_search(&search, &nav_env, p));
-@@ -551,7 +584,7 @@ impl Builder<'_> {
+@@ -384,6 +421,9 @@ impl Builder<'_> {
+             },
+             column,
+         );
++        if system == "tvOS" {
++            self.hosts(stack, if bar_hidden || env.above_tab_bar { 0.0 } else { 60.0 });
++        }
+         if below && b.glass.is_some() {
+             self.prop(stack, "under", "bottom".to_owned());
+         }
+@@ -551,7 +591,7 @@ impl Builder<'_> {
      }
  
      /// The content of a screen, filling the space under the bars.
@@ -1050,13 +2466,38 @@ index adf4cad..4859f38 100644
          let content = self.vstack_or_single(path, kids);
          let content = match content.first() {
              Some(&c) => c,
-@@ -1225,14 +1258,49 @@ impl Builder<'_> {
+@@ -791,6 +831,18 @@ impl Builder<'_> {
+         let row = match center {
+             Some(c) => {
+                 let c = self.padded(c, Insets::new(0.0, 80.0, 0.0, 80.0));
++                let c = if crate::tv::on_tv() {
++                    // In the middle of what reaches the edges of the screen.
++                    let wide = FlexFrame { max_width: Some(f32::INFINITY), alignment: Alignment::CENTER, ..FlexFrame::default() };
++                    let c = self.wrap(c, "TitlePlace", Kind::FlexFrame(wide), Draw::None);
++                    if let Some(node) = self.tree.nodes.get_mut(c) {
++                        node.ignores_safe_area = Edges::HORIZONTAL;
++                        node.extends_content = true;
++                    }
++                    c
++                } else {
++                    c
++                };
+                 self.overlaid(row, c, Alignment::CENTER)
+             }
+             None => row,
+@@ -1225,14 +1277,61 @@ impl Builder<'_> {
              let content = self.content_value(&c);
              self.flatten(&content, p, &mut items);
          }
 +        // What a `TabSection` has stands between the other tabs.
 +        let mut names = std::collections::BTreeMap::new();
++        let mut groups = std::collections::BTreeSet::new();
 +        let mut all = Vec::new();
++        // `if` without what it has leaves no tab.
++        let none = |v: &Value| match v {
++            Value::Native(n) => &*n.ty == "EmptyView",
++            v => matches!(v, Value::Void | Value::Nil),
++        };
 +        for (item, path) in items {
 +            let mut cur = item.clone();
 +            while let Value::Native(m) = &cur
@@ -1078,11 +2519,15 @@ index adf4cad..4859f38 100644
 +                    if let Some(c) = s.arg("content").cloned() {
 +                        let content = self.content_value(&c);
 +                        self.flatten(&content, &path, &mut all);
++                        let kept: Vec<_> = all.split_off(first).into_iter().filter(|(v, _)| !none(v)).collect();
++                        all.extend(kept);
 +                    }
++                    groups.extend(all.iter().skip(first).map(|(_, path)| path.clone()));
 +                    if let Some((_, path)) = all.get(first) {
 +                        names.insert(path.clone(), name);
 +                    }
 +                }
++                _ if crate::tv::on_tv() && none(&item) => {}
 +                _ => all.push((item, path)),
 +            }
 +        }
@@ -1090,6 +2535,7 @@ index adf4cad..4859f38 100644
          let mut out = Vec::new();
          for (item, path) in items {
 +            let section = names.get(&path).cloned();
++            let grouped = groups.contains(&path);
              if let Value::Native(t) = &item
                  && &*t.ty == "Tab"
                  && t.recv.is_none()
@@ -1097,18 +2543,20 @@ index adf4cad..4859f38 100644
                  let (title, icon, tag, content) = self.tab_of(t);
                  out.push(TabItem {
 +                    section,
++                    grouped,
                      role: member_name(t.arg("role")),
                      title,
                      icon,
-@@ -1290,6 +1358,7 @@ impl Builder<'_> {
+@@ -1290,6 +1389,8 @@ impl Builder<'_> {
                  content = base.3;
              }
              out.push(TabItem {
 +                section,
++                grouped,
                  role,
                  title,
                  icon,
-@@ -1330,7 +1399,7 @@ impl Builder<'_> {
+@@ -1330,7 +1431,7 @@ impl Builder<'_> {
      }
  
      /// Title and symbol of a `.tabItem` label (`Label`, or `Image` + `Text`).
@@ -1117,7 +2565,7 @@ index adf4cad..4859f38 100644
          match v {
              Value::Native(l) if &*l.ty == "Label" => {
                  let title = l
-@@ -1402,7 +1471,11 @@ impl Builder<'_> {
+@@ -1402,7 +1503,11 @@ impl Builder<'_> {
          let mut shown_bars = BarOpts::default();
          let mut content = Vec::new();
          let mut tab_env = env.clone();
@@ -1130,7 +2578,7 @@ index adf4cad..4859f38 100644
          for (i, it) in items.iter().enumerate() {
              let c = it.content.clone();
              let path = it.path.clone();
-@@ -1434,6 +1507,12 @@ impl Builder<'_> {
+@@ -1434,6 +1539,12 @@ impl Builder<'_> {
                  Draw::None,
              )),
          };
@@ -1143,30 +2591,40 @@ index adf4cad..4859f38 100644
          let filled = self.screen_area(content, "TabContent");
          let id = if env.page_tabs && env.page_dots_hidden {
              self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
-@@ -1455,6 +1534,8 @@ impl Builder<'_> {
+@@ -1455,7 +1566,11 @@ impl Builder<'_> {
                  (it.icon.clone(), it.title.clone(), it.path.clone(), action)
              });
              let bar = self.tv_tabs(tabs.collect(), index, env, p);
+-            self.vstack(p, vec![bar, filled], Some(0.0), HAlign::Center)
 +            let bar = self.scrolled_away(bar, filled);
 +            let filled = self.wrap(filled, "TabPage", Kind::Passthrough, Draw::None);
-             self.vstack(p, vec![bar, filled], Some(0.0), HAlign::Center)
++            let id = self.vstack(p, vec![bar, filled], Some(0.0), HAlign::Center);
++            self.hosts(id, 60.0);
++            id
          } else {
              let mut bar_env = env.clone();
+             if let Some(s) = shown_bars.tab.scheme {
 diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
-index 39a346e..1f84e8c 100644
+index 39a346e..6b462cc 100644
 --- a/crates/runtime/src/build.rs
 +++ b/crates/runtime/src/build.rs
-@@ -290,6 +290,8 @@ pub(crate) struct Env {
+@@ -290,6 +290,10 @@ pub(crate) struct Env {
      pub(crate) line_patterns: [LinePattern; 2],
      pub(crate) button_style: ButtonStyle,
      pub(crate) button_border: ButtonBorder,
 +    /// Inside a control of a TV: whether it has the focus (`AppPath`).
 +    pub(crate) pointed: bool,
++    /// How bright the plate with the focus is, in the dark look of a TV (`AppPath`).
++    pub(crate) behind: Option<f32>,
      pub(crate) image_scale: f32,
      /// The accent of the app inside a bar, whose own tint is the label color.
      pub(crate) bar_accent: Option<Color>,
-@@ -351,6 +353,13 @@ pub(crate) struct Env {
+@@ -349,8 +353,19 @@ pub(crate) struct Env {
+     pub(crate) on_submit: Option<Value>,
+     /// `focused($binding)` / `focused($binding, equals: value)`.
      pub(crate) focus: Option<(Value, Option<Value>)>,
++    /// What a tap on the views around does. A TV calls it for what has the focus (`AppPath`).
++    pub(crate) tap: Option<Value>,
      /// In the list of a `NavigationSplitView` of a TV, and what that list chooses (`AppPath`).
      pub(crate) in_split: bool,
 +    /// `.tabViewStyle(.sidebarAdaptable)`, what is over and under that list, and whether this
@@ -1176,18 +2634,21 @@ index 39a346e..1f84e8c 100644
 +    pub(crate) side_page: bool,
 +    /// The remote is in the list at the left: what is in the page looks turned off.
 +    pub(crate) out_of_reach: bool,
++    /// Beside the list of a `NavigationSplitView` on a TV, where links work.
++    pub(crate) in_detail: bool,
      pub(crate) list_choice: Option<Value>,
      /// `.defaultFocus($binding, value)`: the value that has the focus first (`AppPath`).
      pub(crate) first_focus: Option<Value>,
-@@ -431,6 +440,7 @@ impl Env {
+@@ -431,6 +446,8 @@ impl Env {
              on_material: false,
              button_style: ButtonStyle::Automatic,
              button_border: ButtonBorder::Automatic,
 +            pointed: false,
++            behind: None,
              image_scale: 1.0,
              bar_accent: None,
              in_list: false,
-@@ -441,6 +451,10 @@ impl Env {
+@@ -441,6 +458,11 @@ impl Env {
              picker_style: if crate::tv::on_tv() { PickerStyle::Automatic } else { PickerStyle::Menu },
              first_focus: None,
              in_split: false,
@@ -1195,10 +2656,29 @@ index 39a346e..1f84e8c 100644
 +            side_parts: None,
 +            side_page: false,
 +            out_of_reach: false,
++            in_detail: false,
              list_choice: None,
              toggle_style: ToggleStyle::Switch,
              rounded_fields: false,
-@@ -679,13 +693,15 @@ pub(crate) struct Builder<'a> {
+@@ -471,6 +493,7 @@ impl Env {
+             secondary_style: None,
+             on_submit: None,
+             focus: None,
++            tap: None,
+             close: None,
+             objects: Vec::new(),
+             values: None,
+@@ -533,7 +556,8 @@ impl Env {
+             ios: self.ios,
+             foreground: self.foreground.clone().filter(|_| !self.label_levels),
+             background: self.background.clone(),
+-            tint: self.accent(),
++            // What has no tint is white on a TV.
++            tint: if crate::tv::on_tv() && self.tint.or(self.app_accent).is_none() { self.color("label") } else { self.accent() },
+         }
+     }
+ 
+@@ -679,13 +703,15 @@ pub(crate) struct Builder<'a> {
      pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
      pub(crate) turning: crate::turning::Turning,
      /// What the links of a split view of a TV open, and the key of the chosen one.
@@ -1215,7 +2695,7 @@ index 39a346e..1f84e8c 100644
      /// Editable text fields, by node identity.
      pub(crate) fields: BTreeMap<String, Field>,
      pub(crate) deferred: Vec<crate::preferences::Deferred>,
-@@ -832,6 +848,7 @@ impl<'a> Builder<'a> {
+@@ -832,6 +858,7 @@ impl<'a> Builder<'a> {
              drags: crate::drag::Drags::default(),
              scrolling: crate::scrolling::Scrolling::default(),
              matched: Vec::new(),
@@ -1223,7 +2703,16 @@ index 39a346e..1f84e8c 100644
              fields: BTreeMap::new(),
              deferred: Vec::new(),
              detent: None,
-@@ -1806,10 +1823,11 @@ impl<'a> Builder<'a> {
+@@ -1793,7 +1820,7 @@ impl<'a> Builder<'a> {
+                     Some(Value::Nil) | None => e.foreground = None,
+                     Some(s) => {
+                         if let Some(f) = self.fill_of(s, env) {
+-                            e.foreground = Some(f);
++                            e.foreground = Some(crate::tv::over_plate(f, s, env.behind));
+                         }
+                     }
+                 }
+@@ -1806,10 +1833,11 @@ impl<'a> Builder<'a> {
                  true
              }
              "tint" | "accentColor" => {
@@ -1239,7 +2728,7 @@ index 39a346e..1f84e8c 100644
                  e.tint_value = first;
                  true
              }
-@@ -2005,6 +2023,7 @@ impl<'a> Builder<'a> {
+@@ -2005,6 +2033,7 @@ impl<'a> Builder<'a> {
                  e.page_tabs = e.page_down
                      || style.as_deref() == Some("page")
                      || swiftpeek_syntax::ifconfig::system() == "watchOS";
@@ -1247,7 +2736,7 @@ index 39a346e..1f84e8c 100644
                  e.page_dots_hidden = first
                      .as_ref()
                      .and_then(native)
-@@ -2150,6 +2169,16 @@ impl<'a> Builder<'a> {
+@@ -2150,6 +2179,16 @@ impl<'a> Builder<'a> {
                  };
                  true
              }
@@ -1264,7 +2753,7 @@ index 39a346e..1f84e8c 100644
              "tabViewBottomAccessory" => {
                  e.tab_accessory = match n.arg("isEnabled") {
                      Some(Value::Bool(false)) => None,
-@@ -2825,6 +2854,23 @@ impl<'a> Builder<'a> {
+@@ -2825,6 +2864,23 @@ impl<'a> Builder<'a> {
              "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
                  self.tv_focusable(env, path, |b, e| b.build(base, e, path))
              }
@@ -1288,7 +2777,81 @@ index 39a346e..1f84e8c 100644
              "defaultFocus" if crate::tv::on_tv() => {
                  let mut e = env.clone();
                  e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
-@@ -3887,6 +3933,9 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -2840,6 +2896,11 @@ impl<'a> Builder<'a> {
+                 };
+                 self.tv_command(kids, name, action, path)
+             }
++            "onTapGesture" if crate::tv::on_tv() => {
++                let mut e = env.clone();
++                e.tap = closure("action").or(e.tap);
++                self.build(base, &e, path)
++            }
+             "onTapGesture" => {
+                 let kids = self.build(base, env, path);
+                 let action = closure("action");
+@@ -3099,6 +3160,7 @@ impl<'a> Builder<'a> {
+                             min_width: f("minWidth"),
+                             ideal_width: f("idealWidth"),
+                             max_width: f("maxWidth"),
++                            hugs: false,
+                             min_height: f("minHeight"),
+                             ideal_height: f("idealHeight"),
+                             max_height: f("maxHeight"),
+@@ -3191,6 +3253,7 @@ impl<'a> Builder<'a> {
+             }
+             "background" | "overlay" => self.decoration(n, member, k, env, path),
+             "alignmentGuide" if self.separator_guide(n, k) => k,
++            "alignmentGuide" if self.own_guide(n, k) => k,
+             "rotationEffect"
+             | "rotation3DEffect"
+             | "transformEffect"
+@@ -3708,6 +3771,45 @@ impl<'a> Builder<'a> {
+         true
+     }
+ 
++    /// `.alignmentGuide(.bottom) { $0[.top] - 8 }`. A closure is a fixed part and parts of the
++    /// size, so three answers say what it is.
++    fn own_guide(&mut self, n: &NativeValue, k: NodeId) -> bool {
++        let (h, v) = match n.args.first().and_then(|(_, g)| member_name(Some(g))).as_deref() {
++            Some("leading") => (Some(HAlign::Leading), None),
++            Some("trailing") => (Some(HAlign::Trailing), None),
++            Some("top") => (None, Some(VAlign::Top)),
++            Some("bottom") => (None, Some(VAlign::Bottom)),
++            Some("firstTextBaseline") => (None, Some(VAlign::FirstBaseline)),
++            Some("lastTextBaseline") => (None, Some(VAlign::LastBaseline)),
++            Some("center") => match n.args.first() {
++                Some((_, Value::Native(g))) if g.ty.contains("Horizontal") => (Some(HAlign::Center), None),
++                Some((_, Value::Native(g))) if g.ty.contains("Vertical") => (None, Some(VAlign::Center)),
++                _ => return false,
++            },
++            _ => return false,
++        };
++        let Some((_, f)) = n.args.get(1).cloned() else {
++            return false;
++        };
++        let mut at = |width: f64, height: f64| {
++            let d = Value::native(
++                "ViewDimensions",
++                "init",
++                None,
++                vec![(Rc::from("width"), Value::Double(width)), (Rc::from("height"), Value::Double(height))],
++            );
++            number(&self.interp.call_closure(&f, vec![d]))
++        };
++        let (Some(none), Some(wide), Some(high)) = (at(0.0, 0.0), at(100.0, 0.0), at(0.0, 100.0)) else {
++            return false;
++        };
++        let at = [none, (wide - none) / 100.0, (high - none) / 100.0];
++        if let Some(node) = self.tree.nodes.get_mut(k) {
++            node.guides.push(swiftpeek_layout::Guide { h, v, at });
++        }
++        true
++    }
++
+     fn unsupported_modifier(&mut self, member: &str) {
+         self.diag(
+             "view.unsupported-modifier",
+@@ -3887,6 +3989,9 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "progressViewStyle"
                  | "controlSize"
                  | "tabViewStyle"
@@ -1298,8 +2861,16 @@ index 39a346e..1f84e8c 100644
                  | "indexViewStyle"
                  | "symbolEffect"
                  | "contentTransition"
+@@ -3943,6 +4048,7 @@ fn is_semantic_modifier(m: &str) -> bool {
+                 | "activityBackgroundTint"
+                 | "activitySystemActionForegroundColor"
+                 | "geometryGroup"
++                | "equatable"
+                 | "transaction"
+                 | "defaultAppStorage"
+                 | "allowedDynamicRange"
 diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
-index d7f826f..3068529 100644
+index d7f826f..487715e 100644
 --- a/crates/runtime/src/controls.rs
 +++ b/crates/runtime/src/controls.rs
 @@ -671,6 +671,14 @@ impl Builder<'_> {
@@ -1336,6 +2907,97 @@ index d7f826f..3068529 100644
          let kids = match (icon, env.label_style) {
              (Some(i), _) if icon_only => {
                  let title = match n.arg("title") {
+@@ -1100,12 +1113,17 @@ impl Builder<'_> {
+     pub(crate) fn picker(&mut self, n: &NativeValue, env: &Env, p: &str) -> Vec<NodeId> {
+         let chosen;
+         let env = if env.picker_style == PickerStyle::Automatic {
+-            let style = if env.in_list { PickerStyle::Navigation } else { PickerStyle::Segmented };
++            let style = if env.in_form { PickerStyle::Navigation } else { PickerStyle::Segmented };
+             chosen = Env { picker_style: style, ..env.clone() };
+             &chosen
+         } else {
+             env
+         };
++        // It leads to a page with the options, if there is a stack for it.
++        if env.picker_style == PickerStyle::Navigation && !env.disabled && self.no_stack(env) {
++            let rows = self.picker(n, &Env { disabled: true, ..env.clone() }, p);
++            return rows.into_iter().map(|id| self.turned_off(id)).collect();
++        }
+         let pointed;
+         let env = if crate::tv::on_tv() && env.picker_style != PickerStyle::Segmented {
+             pointed = self.pointed(env, p).1;
+@@ -1207,7 +1225,7 @@ impl Builder<'_> {
+                 let menu = self.hstack(
+                     &format!("{p}/menu"),
+                     vec![value, chevrons],
+-                    Some(if crate::tv::on_tv() { 68.0 } else { 4.0 }),
++                    Some(if crate::tv::on_tv() { 59.0 } else { 4.0 }),
+                     VAlign::Center,
+                 );
+                 let node = if env.in_list && crate::watch::on_watch() {
+@@ -1250,7 +1268,9 @@ impl Builder<'_> {
+                     .props
+                     .push(("selection".to_owned(), quote(&value_text)));
+                 let id = self.push(picker);
+-                if let Some(b) = &binding {
++                if let Some(b) = binding.as_ref().filter(|_| nav && crate::tv::on_tv()) {
++                    self.tv_options(&options, b, id, p);
++                } else if let Some(b) = &binding {
+                     self.make_tappable(id, Action::OpenMenu(p.to_owned()));
+                     if self.ui.menus.contains(p) {
+                         let items: Vec<crate::present::MenuItem> = options
+@@ -1276,6 +1296,51 @@ impl Builder<'_> {
+         }
+     }
+ 
++    /// A link or a picker of a TV that cannot be used, pale.
++    pub(crate) fn turned_off(&mut self, id: NodeId) -> NodeId {
++        self.prop(id, "disabled", "true".to_owned());
++        self.wrap(id, "Off", Kind::Passthrough, Draw::Opacity(0.5))
++    }
++
++    /// A link or a picker in a TV app that has no navigation around it.
++    pub(crate) fn no_stack(&self, env: &Env) -> bool {
++        crate::tv::on_tv() && !env.in_split && !env.in_detail && self.nav_ctx.is_empty()
++    }
++
++    /// The picker `id` of a TV opens a page with a row for each option.
++    fn tv_options(&mut self, options: &[PickerOption], binding: &Value, id: NodeId, p: &str) {
++        let Some(stack) = self.nav_ctx.last().map(|c| c.path.clone()) else {
++            return;
++        };
++        let arg = |name: &str, value: Value| (Rc::from(name), value);
++        let rows = options.iter().filter_map(|o| {
++            let args = vec![
++                arg("label", o.label.clone()),
++                arg("tag", o.tag.clone()?),
++                arg("selection", binding.clone()),
++                arg("stack", Value::str(&stack)),
++            ];
++            Some(Value::native("PickerOption", "init", None, args))
++        });
++        let rows = Value::array(rows.collect());
++        let page = Value::native("Form", "init", None, vec![arg("content", rows)]);
++        self.make_tappable(id, Action::Push { stack, dest: crate::interact::Dest::View(page), origin: p.to_owned() });
++    }
++
++    /// An option on the page of a TV's picker. It says nowhere which one is chosen.
++    pub(crate) fn picker_option(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++        let label = n.arg("label").cloned().unwrap_or(Value::Void);
++        let plain = Env { tint: None, tint_value: None, ..env.clone() };
++        let root = self.tv_button(&plain, p, None, |b, e| b.build(&label, e, &format!("{p}/label")));
++        let mut node = ViewNode::new(p.to_owned(), "Button", Kind::Passthrough, Draw::None);
++        node.children.push(root);
++        let id = self.push(node);
++        if let (Some(Value::Str(stack)), Some(binding), Some(value)) = (n.arg("stack"), n.arg("selection"), n.arg("tag")) {
++            self.make_tappable(id, Action::Choose { binding: binding.clone(), value: value.clone(), stack: stack.to_string() });
++        }
++        id
++    }
++
+     /// A segmented control: equal segments on a gray capsule-like track, the selected one on
+     /// a raised white segment.
+     fn segmented(
 diff --git a/crates/runtime/src/glass.rs b/crates/runtime/src/glass.rs
 index 4940cd5..f22959d 100644
 --- a/crates/runtime/src/glass.rs
@@ -1356,19 +3018,49 @@ index 4940cd5..f22959d 100644
                      _ if dark => g.blur_dark,
                      _ => g.blur,
                  },
+diff --git a/crates/runtime/src/interact.rs b/crates/runtime/src/interact.rs
+index 800a0da..0f5bd44 100644
+--- a/crates/runtime/src/interact.rs
++++ b/crates/runtime/src/interact.rs
+@@ -64,6 +64,8 @@ pub(crate) enum Action {
+         value: Value,
+         close: Option<String>,
+     },
++    /// Write a value through a binding and leave the page it was chosen on (a TV's picker).
++    Choose { binding: Value, value: Value, stack: String },
+     /// `Stepper`: add `delta` within bounds, or call `onIncrement` / `onDecrement`.
+     Step {
+         binding: Option<Value>,
 diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
-index f40def7..24773d7 100644
+index f40def7..99b4bf2 100644
 --- a/crates/runtime/src/lib.rs
 +++ b/crates/runtime/src/lib.rs
-@@ -43,6 +43,7 @@ mod screens;
+@@ -43,6 +43,8 @@ mod screens;
  mod scrolling;
  mod shadows;
  mod shapes;
 +mod side;
++mod strings;
  mod style;
  mod styles;
  mod symbol_art;
-@@ -903,6 +904,7 @@ impl Session {
+@@ -470,6 +472,7 @@ impl Session {
+         let mut interp = Interp::new(program, Config::default());
+         interp.set_asset_symbols(assets.symbols());
+         interp.set_resource_reader(assets.resource_reader());
++        interp.set_phrases(strings::read(&assets.texts, "en_US"));
+         let root = interp.eval_preview(file, preview);
+         Some((interp, root))
+     }
+@@ -505,6 +508,7 @@ impl Session {
+         sync_environment(&mut interp, &options);
+         interp.set_asset_symbols(assets.symbols());
+         interp.set_resource_reader(assets.resource_reader());
++        interp.set_phrases(strings::read(&assets.texts, options.locale.id));
+         interp.set_style_reader(style::style_reader(assets.clone(), options.ios_major()));
+         let mut text = TextSystem::new();
+         text.set_project_fonts(assets.fonts());
+@@ -903,6 +907,7 @@ impl Session {
              // The moved view's wrapper reports where it is drawn (identifiers sit on it).
              animate::report_moved(&builder.tree, &mut frames, &builder.matched);
          }
@@ -1376,7 +3068,19 @@ index f40def7..24773d7 100644
          builder.join_glass(&mut frames);
          // `ViewThatFits`: only the child that fits stays in the tree (the others are neither
          // drawn nor reported).
-@@ -2224,6 +2226,7 @@ pub fn set_system(name: &str) -> bool {
+@@ -1818,6 +1823,11 @@ impl Session {
+                 }
+                 ok
+             }
++            Action::Choose { binding, value, stack } => {
++                self.interp.write_binding(&binding, value);
++                let len = self.ui.nav.get(&stack).map_or(0, |s| s.screens.len());
++                self.pop_to(&stack, len.saturating_sub(1))
++            }
+             Action::Step {
+                 binding,
+                 delta,
+@@ -2224,6 +2234,7 @@ pub fn set_system(name: &str) -> bool {
      if known {
          swiftpeek_text::set_text_system(name);
          swiftpeek_layout::set_watch(name == "watchOS");
@@ -1385,7 +3089,7 @@ index f40def7..24773d7 100644
      known
  }
 diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
-index 33ff14b..3d8ea09 100644
+index 33ff14b..25f97b3 100644
 --- a/crates/runtime/src/list.rs
 +++ b/crates/runtime/src/list.rs
 @@ -219,6 +219,7 @@ impl Builder<'_> {
@@ -1401,7 +3105,7 @@ index 33ff14b..3d8ea09 100644
          let mut lines: Vec<RowLine> = Vec::new();
          // The footer of a plain section is one more row (iOS 27).
 -        let footer_row = (plain && m.row_line.is_some() || on_tv)
-+        let footer_row = (plain && m.row_line.is_some() || on_tv && !env.in_split)
++        let footer_row = (plain && m.row_line.is_some() || on_tv && !env.in_split && !env.in_form)
              .then_some(s.footer.as_ref())
              .flatten();
          let rows = (s.rows.iter().map(|(row, rp)| (row, rp.clone())))
@@ -1443,11 +3147,83 @@ index 33ff14b..3d8ea09 100644
          let mut caption_env = env.clone();
          caption_env.in_list = false;
          caption_env.foreground = Some(Fill::Color(env.color("secondaryLabel")));
+@@ -517,6 +531,9 @@ impl Builder<'_> {
+                 let (font, fill) = Self::tv_header(env);
+                 he.font = font;
+                 he.foreground = Some(fill);
++                if env.in_form {
++                    he.uppercase = Some(true);
++                }
+             } else if plain {
+                 he.font = FontDesc {
+                     base: Some(FontBase::Style(m.plain_header_style)),
+@@ -557,7 +574,7 @@ impl Builder<'_> {
+             let kids = self.section_part(h, &he, &format!("{p}/header"));
+             for k in kids {
+                 parts.push(if on_tv {
+-                    self.padded(k, Insets::new(0.0, inside, 0.0, inside))
++                    self.padded(k, Insets::new(0.0, inside, if env.in_form { 5.0 } else { 0.0 }, inside))
+                 } else if plain && m.row_line.is_some() {
+                     // The first header is as far from a large title as in a card list.
+                     let (top, bottom) = m.header_padding;
+@@ -595,6 +612,9 @@ impl Builder<'_> {
+                 base: Some(FontBase::Style(m.footer_style)),
+                 ..FontDesc::default()
+             };
++            if on_tv {
++                (fe.font, fe.foreground) = { let (font, fill) = Self::tv_header(env); (font, Some(fill)) };
++            }
+             if env.font.base.is_some() {
+                 fe.font = env.font;
+             }
+@@ -602,7 +622,7 @@ impl Builder<'_> {
+                 fe.foreground.clone_from(&env.foreground);
+             }
+             let kids = self.section_part(f, &fe, &format!("{p}/footer"));
+-            let (top, bottom) = m.footer_padding;
++            let (top, bottom) = if on_tv { (20.0, 3.0) } else { m.footer_padding };
+             for k in kids {
+                 parts.push(self.padded(k, Insets::new(top, inside, bottom, inside)));
+             }
+@@ -621,7 +641,15 @@ impl Builder<'_> {
+         let empty = (m.empty_header_footer * self.scale).ceil() / self.scale.max(1.0);
+         let (above, below) = if on_tv {
+             // A form starts lower.
+-            (if first { if env.in_form { 35.0 } else { 0.0 } } else { Self::tv_row_gap() }, 0.0)
++            let above = match (env.in_form, has_header, first) {
++                (true, true, true) => 7.0,
++                (true, true, false) => 28.0,
++                (true, false, true) => 35.0,
++                (true, false, false) => 28.0,
++                (false, _, true) => 0.0,
++                (_, _, false) => Self::tv_row_gap(),
++            };
++            (above, 0.0)
+         } else if plain {
+             let header = first && has_header && m.row_line.is_some();
+             (if header { PLAIN_HEADER_GAP } else { 0.0 }, 0.0)
 diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
-index 3b9d5c3..e2de884 100644
+index 3b9d5c3..59a0583 100644
 --- a/crates/runtime/src/paint.rs
 +++ b/crates/runtime/src/paint.rs
-@@ -473,6 +473,8 @@ pub(crate) struct Painter<'a> {
+@@ -215,6 +215,8 @@ pub(crate) fn layout_tree(tree: &ViewTree) -> Tree {
+         node.ignores_safe_area = n.ignores_safe_area;
+         node.extends_content = n.extends_content;
+         node.safe_region = n.safe_region;
++        node.hosts = n.hosts;
++        node.guides.clone_from(&n.guides);
+         node.fill = n.fill;
+         node.cell = n.cell;
+         t.push(node);
+@@ -399,6 +401,7 @@ impl Measure for Measurer<'_> {
+     fn look(&mut self, node: LayoutId) -> swiftpeek_layout::EdgeLook {
+         use swiftpeek_layout::EdgeLook;
+         match self.tree.get(node).map(|n| &n.draw) {
++            Some(Draw::Text(t)) if t.font.line_height.is_none() => EdgeLook::Sized(t.font.size),
+             Some(Draw::Text(t)) => EdgeLook::Text(t.font.size),
+             Some(Draw::Symbol { .. }) => EdgeLook::Symbol,
+             _ => EdgeLook::Other,
+@@ -473,6 +476,8 @@ pub(crate) struct Painter<'a> {
      pub(crate) watch: Option<(f32, Size)>,
      /// The safe area of a TV, and the size of its screen.
      pub(crate) tv: Option<(Rect, Size)>,
@@ -1456,7 +3232,7 @@ index 3b9d5c3..e2de884 100644
      /// Text nodes drawn truncated (a line limit or a frame too short for the paragraph).
      pub(crate) truncated: Vec<NodeId>,
      /// The node being painted is laid out right to left (switches, sliders and progress
-@@ -832,6 +834,7 @@ impl<'a> Painter<'a> {
+@@ -832,6 +837,7 @@ impl<'a> Painter<'a> {
              bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
              watch: crate::watch::on_watch().then_some((screen.safe_area.y, screen.size)),
              tv: crate::tv::on_tv().then_some((screen.safe_area, screen.size)),
@@ -1464,7 +3240,7 @@ index 3b9d5c3..e2de884 100644
              truncated: Vec::new(),
              rtl: false,
              redacted: false,
-@@ -911,7 +914,18 @@ impl Painter<'_> {
+@@ -911,7 +917,18 @@ impl Painter<'_> {
          if let Some(under) = self.under_inset(id) {
              self.bottoms.push(under);
          }
@@ -1483,10 +3259,23 @@ index 3b9d5c3..e2de884 100644
          self.bottoms.truncate(bottoms);
          self.rtl = outer;
          self.redacted = shown;
-@@ -968,6 +982,18 @@ impl Painter<'_> {
+@@ -968,6 +985,31 @@ impl Painter<'_> {
                  }
                  if let (swiftpeek_layout::Kind::Scroll { .. }, Some((safe, size))) = (&n.layout, self.tv) {
                      clip = crate::tv::scroll_clip(clip, safe, size);
++                    if n.name == crate::tv::TAB_SCROLL {
++                        let row = n.children.first().and_then(|&c| self.frames.get(c)).copied();
++                        let Some((around, mask)) = row.and_then(|row| crate::tv::tab_edges(f, row)) else {
++                            // All of it is there.
++                            for &c in &n.children {
++                                self.paint(c, depth + 1);
++                            }
++                            return;
++                        };
++                        clip = around;
++                        self.items.push(Item::PushEffect(Effect::Mask(vec![mask])));
++                        pops += 1;
++                    }
 +                    if matches!(n.name.as_str(), "List" | "Form") {
 +                        // A list ends at the title.
 +                        if self.tv_titled && f.y <= safe.y + 1.0 {
@@ -1502,7 +3291,7 @@ index 3b9d5c3..e2de884 100644
                  }
                  let clip = self.shape(*shape, clip);
                  self.items.push(Item::PushClip(clip));
-@@ -1502,7 +1528,7 @@ impl Painter<'_> {
+@@ -1502,7 +1544,7 @@ impl Painter<'_> {
              });
              return;
          }
@@ -1511,7 +3300,7 @@ index 3b9d5c3..e2de884 100644
              if let swiftpeek_symbols::Match::Approximate(used) = sym.matched
                  && !self.approximated_symbols.iter().any(|(u, _)| u == name)
              {
-@@ -1666,7 +1692,13 @@ impl Painter<'_> {
+@@ -1666,7 +1708,13 @@ impl Painter<'_> {
              paint: Paint::Solid(track),
          });
          let w = f.width * fraction;
@@ -1526,12 +3315,183 @@ index 3b9d5c3..e2de884 100644
              self.items.push(Item::Fill {
                  shape: Shape::RoundedRect {
                      rect: Rect::new(f.x, f.y, w, f.height),
+diff --git a/crates/runtime/src/present.rs b/crates/runtime/src/present.rs
+index 5a7b1bd..e7668f2 100644
+--- a/crates/runtime/src/present.rs
++++ b/crates/runtime/src/present.rs
+@@ -418,6 +418,11 @@ impl Builder<'_> {
+     }
+ 
+     /// A full-screen rectangle dimming what is below.
++    /// How dark a TV makes what is behind a sheet or an alert.
++    fn tv_dim(env: &Env) -> f32 {
++        if env.scheme == crate::style::Scheme::Dark { 0.48 } else { 0.2 }
++    }
++
+     fn dim(&mut self, key: &str, alpha: f32) -> NodeId {
+         let d = self.shape_node(
+             ShapeKind::Rect,
+@@ -697,7 +702,7 @@ impl Builder<'_> {
+         let mut node = ViewNode::new(format!("{key}/layer"), name, Kind::Passthrough, Draw::None);
+         node.children.push(panel);
+         let layer = self.push(node);
+-        if cover { vec![layer] } else { vec![self.dim(key, 0.5 * shown), layer] }
++        if cover { vec![layer] } else { vec![self.dim(key, Self::tv_dim(env) * shown), layer] }
+     }
+ 
+     /// A panel on glass next to what opened it. A tap beside it closes it.
+@@ -975,6 +980,14 @@ impl Builder<'_> {
+         let key = pres.key.clone();
+         let env = Self::presented_env(&pres.env);
+         let (mut buttons, fields) = self.dialog_actions(pres, &env);
++        if crate::tv::on_tv() && buttons.iter().any(|b| b.role.as_deref() == Some("destructive")) && !buttons.iter().any(|b| b.role.as_deref() == Some("cancel")) {
++            buttons.push(DialogButton {
++                title: "Cancel".to_owned(),
++                role: Some("cancel".to_owned()),
++                closure: None,
++                path: format!("{key}/cancel"),
++            });
++        }
+         if buttons.is_empty() {
+             buttons.push(DialogButton {
+                 title: "OK".to_owned(),
+@@ -983,15 +996,14 @@ impl Builder<'_> {
+                 path: format!("{key}/ok"),
+             });
+         }
++        if crate::tv::on_tv() {
++            return self.tv_ask(pres, &env, buttons, fields, "Alert");
++        }
+         let mut header = Vec::new();
+         let mut te = env.clone();
+         te.text_align = TextAlign::Center;
+         if let Some(t) = pres.title.as_deref().filter(|t| !t.is_empty()) {
+-            let (style, weight) = if crate::tv::on_tv() {
+-                (TextStyle::Callout, Some(600.0))
+-            } else {
+-                (TextStyle::Headline, None)
+-            };
++            let (style, weight) = (TextStyle::Headline, None);
+             let t = self.styled_text(
+                 t,
+                 &te,
+@@ -1013,36 +1025,7 @@ impl Builder<'_> {
+         };
+         me.foreground = Some(Fill::Color(env.color("label")));
+         me.quiet_foreground = true;
+-        if crate::tv::on_tv() {
+-            me.font.base = Some(FontBase::Style(TextStyle::Caption));
+-            me.foreground = Some(Fill::Color(env.color("secondaryLabel")));
+-        }
+         header.extend(self.message_nodes(pres, &me));
+-        if crate::tv::on_tv() {
+-            header.extend(fields);
+-            let cancel = buttons.iter().position(|b| b.role.as_deref() == Some("cancel"));
+-            let beside = buttons.len() < 3;
+-            if let Some(c) = cancel {
+-                // First of two, last of more.
+-                let b = buttons.remove(c);
+-                buttons.insert(if beside { 0 } else { buttons.len() }, b);
+-            }
+-            let width = match buttons.len() {
+-                1 => 524.0,
+-                2 => 250.0,
+-                _ => 440.0,
+-            };
+-            let mut all = Vec::new();
+-            for b in &buttons {
+-                all.push(self.dialog_button(b, &key, &env, width, 0.0, false));
+-            }
+-            let panel = self.tv_alert(header, all, beside, &env, &key);
+-            let panel = self.wrap(panel, "Alert", Kind::Passthrough, Draw::None);
+-            if let Some(t) = &pres.title {
+-                self.prop(panel, "title", crate::build::quote(t));
+-            }
+-            return vec![self.dim(&key, 0.5), panel];
+-        }
+         if crate::watch::on_watch() {
+             header.extend(fields);
+             buttons.sort_by_key(|b| b.role.as_deref() == Some("cancel"));
+@@ -1120,6 +1103,47 @@ impl Builder<'_> {
+ 
+     /// A confirmation dialog: an action sheet at the bottom of the screen, its buttons in one
+     /// group and Cancel in another.
++    /// An alert and a dialog of a TV are the same: two buttons stand side by side, the one that
++    /// cancels first, and more of them under each other, that one last.
++    fn tv_ask(&mut self, pres: &Presentation, env: &Env, mut buttons: Vec<DialogButton>, fields: Vec<NodeId>, name: &str) -> Vec<NodeId> {
++        let key = pres.key.clone();
++        let mut te = env.clone();
++        te.text_align = TextAlign::Center;
++        te.quiet_foreground = true;
++        te.foreground = Some(Fill::Color(env.color("secondaryLabel")));
++        te.font = FontDesc { base: Some(FontBase::Style(TextStyle::Caption)), ..FontDesc::default() };
++        let message = self.message_nodes(pres, &te);
++        let (style, weight) = if message.is_empty() { (TextStyle::Body, 500.0) } else { (TextStyle::Callout, 700.0) };
++        te.font = FontDesc { base: Some(FontBase::Style(style)), weight: Some(weight), ..FontDesc::default() };
++        te.foreground = Some(Fill::Color(env.color("label")));
++        let mut header = Vec::new();
++        let shown = pres.show_title || name == "Alert";
++        if let Some(t) = pres.title.as_deref().filter(|t| shown && !t.is_empty()) {
++            header.push(self.text_node(t, &te, &format!("{key}/title")));
++        }
++        header.extend(message);
++        header.extend(fields);
++        let beside = buttons.len() < 3;
++        if let Some(c) = buttons.iter().position(|b| b.role.as_deref() == Some("cancel")) {
++            let b = buttons.remove(c);
++            buttons.insert(if beside { 0 } else { buttons.len() }, b);
++        }
++        let width = if buttons.len() == 2 { 250.0 } else { 440.0 };
++        let mut all = Vec::new();
++        // The first one that is not red has the focus.
++        let safe = buttons.iter().position(|b| b.role.as_deref() != Some("destructive"));
++        for (i, b) in buttons.iter().enumerate() {
++            let cell = self.dialog_button(b, &key, env, width, 0.0, false);
++            all.push(if safe == Some(i) { self.wrap(cell, "PreferredFocus", Kind::Passthrough, Draw::None) } else { cell });
++        }
++        let panel = self.tv_alert(header, all, beside, env, &key);
++        let panel = self.wrap(panel, name, Kind::Passthrough, Draw::None);
++        if let Some(t) = &pres.title {
++            self.prop(panel, "title", crate::build::quote(t));
++        }
++        vec![self.dim(&key, Self::tv_dim(env)), panel]
++    }
++
+     fn dialog_layer(&mut self, pres: &Presentation) -> Vec<NodeId> {
+         let key = pres.key.clone();
+         let env = Self::presented_env(&pres.env);
+@@ -1137,23 +1161,8 @@ impl Builder<'_> {
+             },
+         };
+         if crate::tv::on_tv() {
+-            let mut te = env.clone();
+-            te.text_align = TextAlign::Center;
+-            te.font = FontDesc { base: Some(FontBase::Style(TextStyle::Body)), weight: Some(500.0), ..FontDesc::default() };
+-            let mut header = Vec::new();
+-            if let Some(t) = pres.title.as_deref().filter(|t| pres.show_title && !t.is_empty()) {
+-                header.push(self.text_node(t, &te, &format!("{key}/title")));
+-            }
+-            te.font.base = Some(FontBase::Style(TextStyle::Caption));
+-            te.foreground = Some(Fill::Color(env.color("secondaryLabel")));
+-            header.extend(self.message_nodes(pres, &te));
+-            let mut rows = Vec::new();
+-            for b in buttons.iter().chain([&cancel]) {
+-                rows.push(self.dialog_button(b, &key, &env, 440.0, 0.0, false));
+-            }
+-            let panel = self.tv_alert(header, rows, false, &env, &key);
+-            let panel = self.wrap(panel, "ConfirmationDialog", Kind::Passthrough, Draw::None);
+-            return vec![self.dim(&key, 0.5), panel];
++            buttons.push(cancel);
++            return self.tv_ask(pres, &env, buttons, Vec::new(), "ConfirmationDialog");
+         }
+         if crate::watch::on_watch() {
+             // As an alert, with a round button that cancels.
 diff --git a/crates/runtime/src/side.rs b/crates/runtime/src/side.rs
 new file mode 100644
-index 0000000..f4abd4d
+index 0000000..97db949
 --- /dev/null
 +++ b/crates/runtime/src/side.rs
-@@ -0,0 +1,493 @@
+@@ -0,0 +1,496 @@
 +//! The list at the left of an Apple TV: `TabView` with `.tabViewStyle(.sidebarAdaptable)` and
 +//! `NavigationSplitView` (`AppPath`). It stands over the page while the remote is in it. Then it
 +//! folds away, and a small label says what was chosen. Measured in tvOS 27's Simulator.
@@ -1784,16 +3744,18 @@ index 0000000..f4abd4d
 +                    high += 120.0;
 +                }
 +            }
-+            for (i, it) in items.iter().enumerate() {
++            // Tabs of their own come first, then the sections.
++            let (single, grouped): (Vec<_>, Vec<_>) = items.iter().enumerate().partition(|(_, it)| !it.grouped);
++            for (at, (i, it)) in single.into_iter().chain(grouped).enumerate() {
 +                let Some(id) = ids.get(i) else { continue };
-+                if let Some(heading) = &it.section {
++                if let Some(heading) = it.section.as_ref().filter(|s| !s.is_empty()) {
 +                    let e = Self::side_heading_env(env);
 +                    let text = self.text_node(heading, &e, &format!("{}/heading", it.path));
 +                    // The space after the last row is in it.
 +                    let height = if rows.is_empty() { 68.0 } else { 73.0 };
 +                    rows.push(self.side_heading(text, height, &it.path));
 +                    high += height;
-+                } else if i > 0 {
++                } else if at > 0 && it.section.is_none() {
 +                    let gap = self.spacer(&format!("{}/gap", it.path));
 +                    rows.push(self.sized(gap, None, Some(GAP)));
 +                    high += GAP;
@@ -1903,6 +3865,7 @@ index 0000000..f4abd4d
 +        e.above_tab_bar = false;
 +        e.side_page = true;
 +        e.out_of_reach = open;
++        e.in_detail = true;
 +        let mut kids = detail.map_or_else(Vec::new, |c| self.build_arg(&c, &e, p));
 +        if let Some(title) = self.nav_title.take() {
 +            let mut all = vec![self.side_title(Some(&title), Vec::new(), env, p)];
@@ -2025,11 +3988,271 @@ index 0000000..f4abd4d
 +    view: Option<Value>,
 +    chosen: bool,
 +}
+diff --git a/crates/runtime/src/strings.rs b/crates/runtime/src/strings.rs
+new file mode 100644
+index 0000000..9323e97
+--- /dev/null
++++ b/crates/runtime/src/strings.rs
+@@ -0,0 +1,194 @@
++//! Reads the translated texts of an app (`AppPath`): string catalogs (`.xcstrings`) and the older
++//! `.strings` files in `xx.lproj`, for one language and the device that is drawn.
++
++use std::path::{Path, PathBuf};
++
++use serde_json::Value as Json;
++use swiftpeek_interp::{Phrase, Phrases};
++
++/// Larger files are not read.
++const MAX_BYTES: u64 = 32 << 20;
++
++/// The languages to look for, best first: `fr_CA` → `fr-CA`, `fr`.
++fn wanted(locale: &str) -> Vec<String> {
++    let full = locale.replace('_', "-");
++    let short = full.split('-').next().unwrap_or_default().to_owned();
++    let mut out = vec![full.clone()];
++    match full.as_str() {
++        "zh-CN" | "zh-SG" => out.push("zh-Hans".to_owned()),
++        "zh-TW" | "zh-HK" => out.push("zh-Hant".to_owned()),
++        "he-IL" => out.push("iw".to_owned()),
++        _ => {}
++    }
++    out.push(short);
++    out
++}
++
++/// The name of the device in a catalog.
++fn device() -> &'static str {
++    match swiftpeek_syntax::ifconfig::system() {
++        "tvOS" => "appletv",
++        "watchOS" => "applewatch",
++        _ => "iphone",
++    }
++}
++
++fn phrase(entry: &Json) -> Option<Phrase> {
++    if let Some(variations) = entry.get("variations") {
++        if let Some(devices) = variations.get("device") {
++            return phrase(devices.get(device()).or_else(|| devices.get("other"))?);
++        }
++        let forms = variations.get("plural")?.as_object()?;
++        return Some(Phrase::Plural(forms.iter().filter_map(|(k, v)| Some((k.clone(), phrase(v)?))).collect()));
++    }
++    let text = entry.get("stringUnit")?.get("value")?.as_str()?;
++    let named = entry.get("substitutions").and_then(Json::as_object);
++    let named = named.into_iter().flatten().enumerate().filter_map(|(i, (name, v))| {
++        let at = v.get("argNum").and_then(Json::as_u64).and_then(|n| usize::try_from(n).ok());
++        Some((name.clone(), at.map_or(i, |n| n.saturating_sub(1)), phrase(v)?))
++    });
++    Some(Phrase::Text(text.to_owned(), named.collect()))
++}
++
++fn catalog(text: &str, languages: &[String], out: &mut Phrases) {
++    let Ok(json) = serde_json::from_str::<Json>(text) else {
++        return;
++    };
++    let source = json.get("sourceLanguage").and_then(Json::as_str).unwrap_or("en").to_owned();
++    for (key, entry) in json.get("strings").and_then(Json::as_object).into_iter().flatten() {
++        let Some(said) = entry.get("localizations") else {
++            continue;
++        };
++        let found = languages.iter().chain([&source]).find_map(|l| {
++            let same = |name: &String| name.eq_ignore_ascii_case(l);
++            let entry = said.as_object()?.iter().find(|(name, _)| same(name))?.1;
++            // The key is the text in the language of the source, and has no entry then.
++            phrase(entry)
++        });
++        if let Some(found) = found {
++            out.add(key, found);
++        }
++    }
++}
++
++/// A quoted or plain word of a `.strings` file, and the rest.
++fn word(s: &str) -> Option<(String, &str)> {
++    let Some(inner) = s.strip_prefix('"') else {
++        let end = s.find(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '.' | '-' | '/')))?;
++        return (end > 0).then(|| (s.get(..end).unwrap_or_default().to_owned(), s.get(end..).unwrap_or_default()));
++    };
++    let mut out = String::new();
++    let mut chars = inner.char_indices();
++    while let Some((i, c)) = chars.next() {
++        match c {
++            '"' => return Some((out, inner.get(i + 1..).unwrap_or_default())),
++            '\\' => match chars.next()?.1 {
++                'n' => out.push('\n'),
++                't' => out.push('\t'),
++                'r' => out.push('\r'),
++                'U' | 'u' => {
++                    let hex: String = chars.by_ref().take(4).map(|(_, c)| c).collect();
++                    out.extend(u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32));
++                }
++                c => out.push(c),
++            },
++            c => out.push(c),
++        }
++    }
++    None
++}
++
++/// Past the spaces and the comments.
++fn start(mut s: &str) -> &str {
++    loop {
++        s = s.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
++        if let Some(r) = s.strip_prefix("/*") {
++            s = r.split_once("*/").map_or("", |(_, r)| r);
++        } else if let Some(r) = s.strip_prefix("//") {
++            s = r.split_once('\n').map_or("", |(_, r)| r);
++        } else {
++            return s;
++        }
++    }
++}
++
++fn table(text: &str, out: &mut Phrases) {
++    let mut rest = start(text);
++    while let Some((key, r)) = word(rest) {
++        let r = start(r);
++        let value = match r.strip_prefix('=').map(start) {
++            Some(r) => word(r),
++            None => Some((key.clone(), r)),
++        };
++        let Some((value, r)) = value else { return };
++        out.add(&key, Phrase::Text(value, Vec::new()));
++        rest = start(start(r).strip_prefix(';').unwrap_or(r));
++    }
++}
++
++fn read_text(path: &Path) -> Option<String> {
++    let small = std::fs::metadata(path).ok()?.len() <= MAX_BYTES;
++    let bytes = small.then(|| std::fs::read(path).ok()).flatten()?;
++    let wide = |pair: fn([u8; 2]) -> u16| {
++        let units: Vec<u16> = bytes.chunks_exact(2).filter_map(|c| c.try_into().ok()).map(pair).collect();
++        String::from_utf16_lossy(&units)
++    };
++    Some(match bytes.get(..2) {
++        Some([0xff, 0xfe]) => wide(u16::from_le_bytes),
++        Some([0xfe, 0xff]) => wide(u16::from_be_bytes),
++        _ => String::from_utf8_lossy(&bytes).into_owned(),
++    })
++}
++
++/// The texts of `files` for `locale` (`fr_FR`). `Localizable` wins over other tables.
++pub(crate) fn read(files: &[PathBuf], locale: &str) -> Phrases {
++    let languages = wanted(locale);
++    let mut out = Phrases::new(languages.last().map_or("en", String::as_str));
++    let name = |p: &PathBuf| p.file_stem().is_some_and(|s| s == "Localizable");
++    let mut files: Vec<&PathBuf> = files.iter().filter(|p| p.file_stem().is_none_or(|s| s != "InfoPlist")).collect();
++    files.sort_by_key(|p| !name(p));
++    for path in files.iter().filter(|p| p.extension().is_some_and(|e| e == "xcstrings")) {
++        if let Some(text) = read_text(path) {
++            catalog(&text, &languages, &mut out);
++        }
++    }
++    let of = |p: &PathBuf| p.parent()?.file_name()?.to_str()?.strip_suffix(".lproj").map(str::to_owned);
++    for language in languages.iter().map(String::as_str).chain(["en", "Base"]) {
++        for path in files.iter().filter(|p| p.extension().is_some_and(|e| e == "strings")) {
++            if of(path).is_some_and(|l| l.replace('_', "-").eq_ignore_ascii_case(language))
++                && let Some(text) = read_text(path)
++            {
++                table(&text, &mut out);
++            }
++        }
++    }
++    out
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_strings_file_has_comments_and_escapes() {
++        let mut out = Phrases::new("en");
++        table("/* a */ \"a\" = \"b \\\"c\\\"\\n\"; // x\n  key.b = \"two\" ;\n", &mut out);
++        let mut same = Phrases::new("en");
++        same.add("a", Phrase::Text("b \"c\"\n".into(), Vec::new()));
++        same.add("key.b", Phrase::Text("two".into(), Vec::new()));
++        assert_eq!(format!("{out:?}"), format!("{same:?}"));
++    }
++
++    #[test]
++    fn a_catalog_gives_the_language_or_its_source() {
++        let text = r#"{"sourceLanguage":"en","strings":{
++            "a":{"localizations":{"en":{"stringUnit":{"value":"A"}},"fr":{"stringUnit":{"value":"Un"}}}},
++            "b":{"localizations":{"en":{"stringUnit":{"value":"B"}}}}, "c":{}}}"#;
++        let mut out = Phrases::new("fr");
++        catalog(text, &wanted("fr_FR"), &mut out);
++        let mut same = Phrases::new("fr");
++        same.add("a", Phrase::Text("Un".into(), Vec::new()));
++        same.add("b", Phrase::Text("B".into(), Vec::new()));
++        assert_eq!(format!("{out:?}"), format!("{same:?}"));
++    }
++}
 diff --git a/crates/runtime/src/style.rs b/crates/runtime/src/style.rs
-index b94b051..c015b3a 100644
+index b94b051..e9a8d47 100644
 --- a/crates/runtime/src/style.rs
 +++ b/crates/runtime/src/style.rs
-@@ -513,6 +513,7 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+@@ -252,6 +252,26 @@ pub fn system_color_for(name: &str, scheme: Scheme, ios: u8) -> Option<Color> {
+     system_color(name, scheme)
+ }
+ 
++/// A color of Display P3 as the nearest one of sRGB.
++fn from_p3(c: [f32; 3]) -> [f32; 3] {
++    let light = |c: f32| {
++        let c = c.clamp(0.0, 1.0);
++        if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
++    };
++    let [r, g, b] = c.map(light);
++    [
++        encoded(1.2249 * r - 0.2249 * g),
++        encoded(1.0420 * g - 0.0420 * r),
++        encoded(1.0982 * b - 0.0196 * r - 0.0786 * g),
++    ]
++}
++
++/// A part of a color in linear light as the sRGB one.
++fn encoded(c: f32) -> f32 {
++    let c = c.clamp(0.0, 1.0);
++    if c <= 0.003_130_8 { c * 12.92 } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 }
++}
++
+ /// HSB → RGB (all components in `0…1`).
+ fn hsb(h: f32, s: f32, b: f32) -> (f32, f32, f32) {
+     let h = (h.rem_euclid(1.0)) * 6.0;
+@@ -421,6 +441,7 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+         }
+     }
+     match (ty, member) {
++        (_, "accentColor") if crate::tv::on_tv() => Some(Fill::Color(cx.tint)),
+         ("Color" | "UIColor" | "ColorResource", "init") => {
+             // `Color("Brand")`, `UIColor(named: "Brand")`: a color set of the catalogs.
+             let named = match n.arg("name").or_else(|| n.arg("named")) {
+@@ -459,12 +480,23 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+             let o = arg_f(n, "opacity")
+                 .or_else(|| arg_f(n, "alpha"))
+                 .unwrap_or(1.0);
++            // `Color(.sRGBLinear, red: …)`: light itself, not what the screen is given.
++            let space = match n.arg("colorSpace") {
++                Some(Value::Native(s)) => &*s.member,
++                _ => "sRGB",
++            };
++            let linear = space == "sRGBLinear";
+             if let (Some(r), Some(g), Some(b)) =
+                 (arg_f(n, "red"), arg_f(n, "green"), arg_f(n, "blue"))
+             {
++                let [r, g, b] = match space {
++                    "sRGBLinear" => [r, g, b].map(encoded),
++                    "displayP3" => from_p3([r, g, b]),
++                    _ => [r, g, b],
++                };
+                 return Some(Fill::Color(Color::rgba(r, g, b, o).clamped()));
+             }
+-            if let Some(w) = arg_f(n, "white") {
++            if let Some(w) = arg_f(n, "white").map(|w| if linear { encoded(w) } else { w }) {
+                 return Some(Fill::Color(Color::rgba(w, w, w, o).clamped()));
+             }
+             if let (Some(h), Some(s), Some(b)) = (
+@@ -513,6 +545,7 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
              // the colors behind are saturated: fitted to flat colors under each material in
              // the iOS 27.2 Simulator (within 3 % on average).
              let (a, white, saturation) = match (cx.scheme, name) {
@@ -2037,7 +4260,7 @@ index b94b051..c015b3a 100644
                  (Scheme::Light, "ultraThinMaterial") => (0.419, 0.88, 0.9),
                  (Scheme::Light, "thinMaterial") => (0.625, 0.923, 1.4),
                  (Scheme::Light, "regularMaterial") => (0.784, 0.962, 1.5),
-@@ -520,8 +521,6 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+@@ -520,8 +553,6 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
                  (Scheme::Light, _) => (0.936, 0.968, 1.5),
                  (Scheme::Dark, "ultraThinMaterial") => (0.471, 0.28, 1.0),
                  (Scheme::Dark, "thinMaterial") => (0.608, 0.179, 1.2),
@@ -2047,7 +4270,7 @@ index b94b051..c015b3a 100644
                  (Scheme::Dark, "bar") => (0.633, 0.133, 1.5),
                  (Scheme::Dark, _) => (0.924, 0.128, 1.5),
 diff --git a/crates/runtime/src/tree.rs b/crates/runtime/src/tree.rs
-index c8ffc16..99b90fd 100644
+index c8ffc16..cbaf32b 100644
 --- a/crates/runtime/src/tree.rs
 +++ b/crates/runtime/src/tree.rs
 @@ -95,6 +95,12 @@ pub struct Behind {
@@ -2063,8 +4286,28 @@ index c8ffc16..99b90fd 100644
  impl Fill {
      /// The fill with its opacity multiplied by `o`.
      #[must_use]
+@@ -810,6 +816,10 @@ pub struct ViewNode {
+     pub extends_content: bool,
+     /// The content of a screen between its bars ([`swiftpeek_layout::Node::safe_region`]).
+     pub safe_region: bool,
++    /// [`swiftpeek_layout::Node::hosts`].
++    pub hosts: Option<f32>,
++    /// [`swiftpeek_layout::Node::guides`].
++    pub guides: Vec<swiftpeek_layout::Guide>,
+     /// Drawn over its siblings, and touched before them, wherever it stands among them (the
+     /// bars of a screen, over the content that reaches under them).
+     pub in_front: bool,
+@@ -871,6 +881,8 @@ impl ViewNode {
+             ignores_safe_area: Edges::NONE,
+             extends_content: false,
+             safe_region: false,
++            hosts: None,
++            guides: Vec::new(),
+             in_front: false,
+             fill: None,
+             cell: None,
 diff --git a/crates/runtime/src/tv.rs b/crates/runtime/src/tv.rs
-index ae6c5e7..4789e4d 100644
+index ae6c5e7..babf4ab 100644
 --- a/crates/runtime/src/tv.rs
 +++ b/crates/runtime/src/tv.rs
 @@ -7,13 +7,13 @@ use std::collections::BTreeMap;
@@ -2084,16 +4327,38 @@ index ae6c5e7..4789e4d 100644
  use crate::interact::{Action, Scope};
  use crate::style::{FontBase, FontDesc, Scheme};
  use crate::tree::{Behind, Draw, Fill, ImageDraw, NodeId, ShapeKind, UnitPoint, ViewNode};
-@@ -49,6 +49,8 @@ const TABS: (f32, f32) = (98.0, 14.0);
+@@ -49,6 +49,30 @@ const TABS: (f32, f32) = (98.0, 14.0);
  
  /// What is pointed at where nothing shines through: tabs, fields, parts of a picker.
  const LIT: Color = Color::rgba(0.92, 0.92, 0.92, 1.0);
 +/// What is pointed at without a plate of its own.
 +const SOFT: Color = Color::rgba(0.895, 0.895, 0.895, 1.0);
++/// How bright the plate of a button with the focus is over a dark screen.
++const LIT_SHOWN: f32 = 0.82;
++
++/// A color of the system (`.orange`) for a symbol or a text on the plate with the focus. In the
++/// dark look it has half of what is behind it added. A color of the app's own stays as it is.
++pub(crate) fn over_plate(fill: Fill, style: &Value, behind: Option<f32>) -> Fill {
++    const NAMES: [&str; 13] = [
++        "red", "orange", "yellow", "green", "mint", "teal", "cyan", "blue", "indigo", "purple", "pink", "brown", "gray",
++    ];
++    match (behind, style, fill) {
++        (Some(behind), Value::Native(n), Fill::Color(c)) if n.recv.is_none() && NAMES.contains(&&*n.member) => {
++            Fill::Color(plus_plate(c, Some(behind)))
++        }
++        (_, _, fill) => fill,
++    }
++}
++
++fn plus_plate(c: Color, behind: Option<f32>) -> Color {
++    let add = |v: f32| (v + behind.unwrap_or(0.0) / 2.0).min(1.0);
++    Color::rgba(add(c.r), add(c.g), add(c.b), c.a)
++}
++
  fn lit_plate(env: &Env) -> Color {
      if env.scheme == Scheme::Dark { LIT } else { Color::WHITE }
  }
-@@ -75,6 +77,42 @@ fn bright(env: &Env) -> Color {
+@@ -75,6 +99,43 @@ fn bright(env: &Env) -> Color {
      if env.scheme == Scheme::Dark { white(0.78) } else { Color::WHITE }
  }
  
@@ -2102,7 +4367,8 @@ index ae6c5e7..4789e4d 100644
 +    let dark = env.scheme == Scheme::Dark;
 +    let (tint, saturation) = match color {
 +        c if c == plate(env) => (c, if dark { 1.4 } else { 1.3 }),
-+        c if c == bright(env) && dark => (c, 4.6),
++        // More than white: white behind it stays white.
++        c if c == bright(env) && dark => (Color::rgba(1.04, 1.04, 1.04, 0.75), 3.8),
 +        c if c == bright(env) => (white(0.92), 13.0),
 +        c if c == black(0.3) || c == white(0.21) => (c, 1.2),
 +        c => return Fill::Color(c),
@@ -2136,10 +4402,33 @@ index ae6c5e7..4789e4d 100644
  /// The plate of a row in a form, and of a card: light in both looks.
  fn pale(env: &Env) -> Color {
      if env.scheme == Scheme::Dark { white(0.11) } else { white(0.3) }
-@@ -132,6 +170,27 @@ pub(crate) fn scroll_clip(f: Rect, safe: Rect, size: Size) -> Rect {
+@@ -132,6 +193,50 @@ pub(crate) fn scroll_clip(f: Rect, safe: Rect, size: Size) -> Rect {
      Rect::new(left.min(f.x), top.min(f.y), right - left.min(f.x), bottom - top.min(f.y))
  }
  
++/// What holds the tabs of the bar at the top.
++pub(crate) const TAB_SCROLL: &str = "TabScroll";
++
++/// The tabs fade at an end that more of them are behind.
++pub(crate) fn tab_edges(f: Rect, row: Rect) -> Option<(Rect, Item)> {
++    if row.width <= f.width + 1.0 {
++        return None;
++    }
++    let (left, right) = (row.x < f.x - 1.0, row.max_x() > f.max_x() + 1.0);
++    // The plate with the focus and its shadow are larger than the bar.
++    let clip = Rect::new(f.x - 60.0, f.y - 60.0, f.width + 120.0, f.height + 150.0);
++    let stop = |x: f32, shown: f32| Stop { offset: (x + 60.0) / clip.width, color: white(shown) };
++    let mut stops = Vec::new();
++    stops.extend(if left { vec![stop(0.0, 0.0), stop(25.0, 0.0), stop(87.0, 1.0)] } else { vec![stop(-60.0, 1.0)] });
++    stops.extend(if right {
++        vec![stop(f.width - 87.0, 1.0), stop(f.width - 25.0, 0.0), stop(f.width, 0.0)]
++    } else {
++        vec![stop(f.width + 60.0, 1.0)]
++    });
++    let (start, end) = (Point::new(clip.x, clip.y), Point::new(clip.max_x(), clip.y));
++    Some((clip, Item::Fill { shape: Shape::Rect(clip), paint: Paint::Linear { start, end, stops } }))
++}
++
 +/// A list fades at an edge that more of it is behind.
 +pub(crate) fn list_edges(clip: Rect, list: Rect, inside: Rect) -> Option<Item> {
 +    const FADE: f32 = 90.0;
@@ -2164,7 +4453,7 @@ index ae6c5e7..4789e4d 100644
  fn style_font(style: TextStyle, weight: Option<f32>) -> FontDesc {
      FontDesc { base: Some(FontBase::Style(style)), weight, ..FontDesc::default() }
  }
-@@ -140,6 +199,42 @@ fn rounded(radius: f32) -> ShapeKind {
+@@ -140,6 +245,42 @@ fn rounded(radius: f32) -> ShapeKind {
      ShapeKind::RoundedRect { radius, continuous: true }
  }
  
@@ -2207,15 +4496,17 @@ index ae6c5e7..4789e4d 100644
  impl Builder<'_> {
      /// Whether the remote points at the view `path`, or at the row around it.
      pub(crate) fn lit(&self, path: &str) -> bool {
-@@ -175,6 +270,7 @@ impl Builder<'_> {
+@@ -175,7 +316,9 @@ impl Builder<'_> {
              }
              self.turning.remote.bound.insert(path.to_owned(), (binding, value));
          }
 +        e.pointed = lit;
          if lit {
++            e.behind = (env.scheme == Scheme::Dark).then_some(if env.in_list { 1.0 } else { LIT_SHOWN });
              e.scheme = Scheme::Light;
              e.foreground = None;
-@@ -190,11 +286,11 @@ impl Builder<'_> {
+             e.quiet_foreground = false;
+@@ -190,11 +333,11 @@ impl Builder<'_> {
          &mut self,
          child: NodeId,
          shape: ShapeKind,
@@ -2229,7 +4520,23 @@ index ae6c5e7..4789e4d 100644
          if let Some((x, y)) = out {
              let shadow = Draw::Shadow { color: black(0.3), radius: 30.0, x: 0.0, y: 14.0 };
              back = self.wrap(back, ".shadow", Kind::Passthrough, shadow);
-@@ -239,16 +335,16 @@ impl Builder<'_> {
+@@ -217,6 +360,15 @@ impl Builder<'_> {
+         self.wrap(child, ".frame", Kind::FlexFrame(frame), Draw::None)
+     }
+ 
++    /// The tint of the app for a text on the plate with the focus.
++    fn tint_over_plate(&mut self, e: &Env) -> Color {
++        let own = e.tint_value.clone().and_then(|v| Some((self.fill_of(&v, e)?, v)));
++        match own.map(|(fill, v)| over_plate(fill, &v, e.behind)) {
++            Some(Fill::Color(c)) => c,
++            _ => e.tint.unwrap_or(Color::BLACK),
++        }
++    }
++
+     /// What a button, a link or a menu shows. `label` builds its label.
+     pub(crate) fn tv_button(
+         &mut self,
+@@ -239,17 +391,20 @@ impl Builder<'_> {
          let filled = style == ButtonStyle::Prominent && tint.is_some();
          // The color of the label, and the plate behind it.
          let (ink, back) = match (lit, tint) {
@@ -2240,6 +4547,8 @@ index ae6c5e7..4789e4d 100644
 -            (true, Some(t)) if on_plate => (Color::BLACK, t),
 +            (true, Some(t)) if on_plate => (readable(t), t),
              (true, _) if env.in_bar => (Color::BLACK, lit_plate(env)),
++            (true, Some(_)) if env.in_form && !deletes => (self.tint_over_plate(&e), bright(env)),
++            (true, _) if env.in_list && deletes => (plus_plate(e.color("red"), e.behind), bright(env)),
              (true, _) => (Color::BLACK, bright(env)),
 -            (false, Some(t)) if filled => (Color::BLACK, t),
 +            (false, Some(t)) if filled => (readable(t), t),
@@ -2248,9 +4557,16 @@ index ae6c5e7..4789e4d 100644
 -                (usual, if env.scheme == Scheme::Dark { black(0.25) } else { white(0.4) })
 +                (usual, if env.scheme == Scheme::Dark { black(0.3) } else { white(0.21) })
              }
++            (false, Some(t)) if env.in_form => (t, plate(env)),
              (false, _) => (if deletes { env.color("red") } else { usual }, plate(env)),
          };
-@@ -266,7 +362,7 @@ impl Builder<'_> {
+         let own = env.foreground.is_some() && !env.quiet_foreground;
+@@ -262,11 +417,12 @@ impl Builder<'_> {
+         // Only what is on a white plate is black.
+         if style == ButtonStyle::Card || style == ButtonStyle::Borderless && !env.in_list {
+             e.scheme = env.scheme;
++            e.behind = None;
+             if style == ButtonStyle::Borderless && !env.disabled {
                  e.foreground = if own { env.foreground.clone() } else { Some(Fill::Color(usual)) };
              }
          }
@@ -2259,7 +4575,7 @@ index ae6c5e7..4789e4d 100644
          if on_plate {
              e.text_align = swiftpeek_text::TextAlign::Center;
              if e.font.base.is_none() {
-@@ -276,6 +372,8 @@ impl Builder<'_> {
+@@ -276,6 +432,8 @@ impl Builder<'_> {
                      e.font = style_font(TextStyle::Headline, Some(500.0));
                  } else if small {
                      e.font = style_font(TextStyle::Caption, Some(500.0));
@@ -2268,7 +4584,7 @@ index ae6c5e7..4789e4d 100644
                  }
              }
              if e.font.weight.is_none() {
-@@ -291,93 +389,219 @@ impl Builder<'_> {
+@@ -291,114 +449,242 @@ impl Builder<'_> {
          match style {
              _ if on_plate && env.in_bar && self.is_symbol_only(root) => {
                  let root = self.sized(root, Some(88.0), Some(71.0));
@@ -2404,27 +4720,21 @@ index ae6c5e7..4789e4d 100644
 +            stops: stops.iter().map(|&(at, light)| (at, white(light))).collect(),
 +            start: UnitPoint { x: 0.5, y: 0.0 },
 +            end: UnitPoint { x: 0.5, y: 1.0 },
-+        };
+         };
+-        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
+-            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
 +        let light = if edges {
 +            down(&[(0.0, 0.14), (0.2, 0.075), (0.4, 0.025), (0.6, 0.0)])
 +        } else {
 +            down(&[(0.0, 0.1), (0.45, 0.02), (0.55, 0.0)])
-         };
--        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
--            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
++        };
 +        let pane = self.shape_node(shape, Some(light), &path, "Light");
 +        if edges && let Some(Draw::Shape { stroke, .. }) = self.tree.nodes.get_mut(pane).map(|n| &mut n.draw) {
 +            *stroke = Some((down(&[(0.0, 0.3), (0.3, 0.1), (1.0, 0.08)]), 3.0, true));
 +        }
 +        self.overlaid(node, pane, Alignment::CENTER)
-     }
- 
--    /// The picture of a button without a border comes nearer, and what is under it makes room.
--    fn lift_picture(&mut self, root: NodeId) -> NodeId {
--        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
--        let Some((name, parts)) = parts else { return root };
--        if name != "VStack" || parts.len() < 2 {
--            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
++    }
++
 +    /// `hoverEffect(.highlight)`: round corners, and with the focus nearer and in the light.
 +    /// A symbol (`picture` is `false`) is only nearer.
 +    pub(crate) fn highlight(&mut self, child: NodeId, env: &Env, lit: bool, picture: bool) -> NodeId {
@@ -2438,8 +4748,7 @@ index ae6c5e7..4789e4d 100644
 +            let shadow = Draw::Shadow { color: black(0.4), radius: 30.0, x: 0.0, y: 16.0 };
 +            node = self.wrap(node, ".shadow", Kind::Passthrough, shadow);
 +            node = self.nearer(node, clip, None);
-         }
--        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
++        }
 +        self.wrap(node, "Highlight", Kind::Passthrough, Draw::None)
 +    }
 +
@@ -2454,8 +4763,14 @@ index ae6c5e7..4789e4d 100644
 +            way.insert(0, id);
 +            Some(way)
 +        })
-+    }
-+
+     }
+ 
+-    /// The picture of a button without a border comes nearer, and what is under it makes room.
+-    fn lift_picture(&mut self, root: NodeId) -> NodeId {
+-        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
+-        let Some((name, parts)) = parts else { return root };
+-        if name != "VStack" || parts.len() < 2 {
+-            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
 +    /// A button without a border: its picture has the highlight, and what is under it makes room.
 +    fn picture_button(&mut self, root: NodeId, env: &Env, lit: bool) -> NodeId {
 +        let marked = self.way_to(root, &|n| n.name == "Highlight", 0);
@@ -2477,7 +4792,8 @@ index ae6c5e7..4789e4d 100644
 +                None => root = new,
 +            }
 +            way.push(new);
-+        }
+         }
+-        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
 +        // The stack around it, unless the app set its spacing.
 +        let free = |n: &ViewNode| {
 +            matches!(n.layout, Kind::Stack { axis: swiftpeek_layout::Axis::Vertical, spacing: None, .. })
@@ -2531,7 +4847,28 @@ index ae6c5e7..4789e4d 100644
      /// A switch is a button with its value at the end.
      pub(crate) fn tv_toggle(&mut self, label: Vec<NodeId>, on: bool, lit: bool, env: &Env, outer: &Env, p: &str) -> NodeId {
          let mut row = label;
-@@ -398,7 +622,7 @@ impl Builder<'_> {
+-        row.push(self.spacer(p));
++        row.push(self.push(ViewNode::new(format!("{p}/spacer"), "Spacer", Kind::Spacer { min_length: Some(60.0) }, Draw::None)));
+         let mut e = env.clone();
+         e.foreground = Some(Fill::Color(env.color("secondaryLabel")));
+         row.push(self.text_node(if on { "On" } else { "Off" }, &e, &format!("{p}/value")));
+-        let row = self.hstack(&format!("{p}/row"), row, None, VAlign::Center);
++        let row = self.hstack(&format!("{p}/row"), row, Some(0.0), VAlign::Center);
+         if env.in_list {
+-            // A row with a switch is a little higher in a list, not in a form.
+-            return self.wide(row, if env.in_form { 0.0 } else { 67.0 }, HAlign::Leading);
++            // A row with a switch is higher in a list, not in a form.
++            let more = if env.in_form { 0.0 } else { 16.0 };
++            return self.padded(row, Insets::new(more, 0.0, more, 0.0));
+         }
+-        let row = self.padded(row, Insets::new(0.0, 30.0, 0.0, 30.0));
++        let row = self.padded(row, Insets::new(15.0, 30.0, 15.0, 30.0));
+         let row = self.wide(row, 66.0, HAlign::Leading);
+-        self.on_plate(row, rounded(ROW_RADIUS), if lit { bright(outer) } else { plate(outer) }, lit.then_some(GROWS))
++        let back = through(outer, if lit { bright(outer) } else { plate(outer) });
++        self.on_plate(row, ShapeKind::RoundedRect { radius: 33.0, continuous: false }, back, lit.then_some(GROWS))
+     }
+ 
      /// A field: a dark place for the text, white with the focus.
      pub(crate) fn tv_field(&mut self, text: NodeId, lit: bool, env: &Env) -> NodeId {
          let text = self.padded(text, Insets::new(0.0, 30.0, 0.0, 30.0));
@@ -2540,7 +4877,7 @@ index ae6c5e7..4789e4d 100644
          let back = match (env.scheme, lit) {
              (_, true) => lit_plate(env),
              (Scheme::Dark, _) => black(0.3),
-@@ -446,7 +670,8 @@ impl Builder<'_> {
+@@ -446,7 +732,8 @@ impl Builder<'_> {
      pub(crate) fn tv_glass(&mut self, child: NodeId, shape: ShapeKind, env: &Env) -> NodeId {
          let path = format!("{}|glass", self.node_id(child));
          let dark = env.scheme == Scheme::Dark;
@@ -2550,7 +4887,7 @@ index ae6c5e7..4789e4d 100644
          let pane = self.shape_node(shape, Some(fill), &path, "GlassEffect");
          let edge = if dark { [0.22, 0.06, 0.1] } else { [0.8, 0.3, 0.5] };
          let [top, middle, bottom] = edge;
-@@ -474,7 +699,9 @@ impl Builder<'_> {
+@@ -474,7 +761,9 @@ impl Builder<'_> {
          let field = target.is_some_and(|t| {
              self.tree.get(t).is_some_and(|n| matches!(n.name.as_str(), "TextField" | "SecureField"))
          });
@@ -2561,7 +4898,21 @@ index ae6c5e7..4789e4d 100644
          let shape = rounded(ROW_RADIUS);
          if lit {
              let row = self.on_plate(cell, shape, Color::WHITE, Some(GROWS));
-@@ -498,7 +725,7 @@ impl Builder<'_> {
+@@ -489,16 +778,19 @@ impl Builder<'_> {
+ 
+     /// The room around what is in a row: a field fills it.
+     pub(crate) fn tv_insets(&self, content: NodeId, env: &Env) -> Insets {
+-        let field = self.only_control(content).and_then(|t| self.tree.get(t));
++        let control = self.only_control(content);
++        let field = control.and_then(|t| self.tree.get(t));
+         if field.is_some_and(|n| matches!(n.name.as_str(), "TextField" | "SecureField")) {
+             let side = if env.in_form { 20.0 } else { 0.0 };
+             return Insets::new(7.0, side, 7.0, side);
+         }
+-        Insets::new(6.0, 20.0, 6.0, 20.0)
++        // The ends of a row move with its plate.
++        let side = if control.is_some_and(|t| self.lit(&self.node_id(t))) { 16.0 } else { 20.0 };
++        Insets::new(6.0, side, 6.0, side)
      }
  
      /// The only thing in a row that can have the focus.
@@ -2570,10 +4921,46 @@ index ae6c5e7..4789e4d 100644
          for _ in 0..24 {
              let n = self.tree.get(node)?;
              if n.tappable {
-@@ -595,6 +822,25 @@ impl Builder<'_> {
+@@ -517,7 +809,8 @@ impl Builder<'_> {
+ 
+     /// The font and the color of a section's header.
+     pub(crate) fn tv_header(env: &Env) -> (FontDesc, Fill) {
+-        (style_font(TextStyle::Headline, Some(500.0)), Fill::Color(faint(env)))
++        let (style, weight) = if env.in_form { (TextStyle::Body, 400.0) } else { (TextStyle::Headline, 500.0) };
++        (style_font(style, Some(weight)), Fill::Color(faint(env)))
+     }
+ 
+     /// The title of a screen, in the middle of its bar.
+@@ -579,6 +872,18 @@ impl Builder<'_> {
+             cells.push(cell);
+         }
+         let row = self.hstack(&format!("{p}/tabBar"), cells, Some(0.0), VAlign::Center);
++        // More tabs than it has room for scroll.
++        let path = format!("{p}|tabScroll");
++        let offset = self.ui.scroll_offsets.get(&path).copied().unwrap_or((0.0, 0.0));
++        let kind = Kind::Scroll { horizontal: true, vertical: false, offset, anchor: (0.0, 0.0) };
++        let row = self.container(&path, TAB_SCROLL, kind, vec![row]);
++        if let Some(node) = self.tree.nodes.get_mut(row) {
++            node.draw = Draw::Clip(ShapeKind::Rect);
++            node.props.push(("axes".to_owned(), "horizontal".to_owned()));
++        }
++        self.register_scroll(row, crate::scrolling::ScrollEnv::default(), Insets::default());
++        let most = FlexFrame { max_width: Some(1245.0), hugs: true, ..FlexFrame::default() };
++        let row = self.wrap(row, "TabBarWidth", Kind::FlexFrame(most), Draw::None);
+         let row = self.padded(row, Insets::new(5.0, 5.0, 5.0, 5.0));
+         let bar = self.tv_glass(row, ShapeKind::Capsule, env);
+         let (height, over) = TABS;
+@@ -595,6 +900,32 @@ impl Builder<'_> {
          bar
      }
  
++    /// A screen with bars ([`swiftpeek_layout::Node::hosts`]).
++    pub(crate) fn hosts(&mut self, id: NodeId, lower: f32) {
++        if let Some(node) = self.tree.nodes.get_mut(id) {
++            node.hosts = Some(lower);
++        }
++    }
++
 +    /// The bar with the tabs moves away with what scrolls under it.
 +    pub(crate) fn scrolled_away(&mut self, bar: NodeId, page: NodeId) -> NodeId {
 +        let scrolls = |n: &ViewNode| matches!(n.layout, Kind::Scroll { vertical: true, .. });
@@ -2596,7 +4983,28 @@ index ae6c5e7..4789e4d 100644
      /// A button of an alert, `width` wide.
      pub(crate) fn tv_alert_button(&mut self, title: &str, path: &str, role: Option<&str>, width: f32, env: &Env) -> NodeId {
          let lit = self.lit(path);
-@@ -767,109 +1013,6 @@ impl Builder<'_> {
+@@ -605,9 +936,9 @@ impl Builder<'_> {
+         let red = env.color("red");
+         let (ink, back) = match (lit, deletes) {
+             (true, true) => (Color::WHITE, red),
+-            (true, false) => (Color::BLACK, Color::WHITE),
++            (true, false) => (env.tint.unwrap_or(Color::BLACK), Color::WHITE),
+             (false, true) => (red, red.with_opacity(0.2)),
+-            (false, false) => (env.color("label"), plate(env)),
++            (false, false) => (env.tint.unwrap_or_else(|| env.color("label")), plate(env)),
+         };
+         e.foreground = Some(Fill::Color(ink));
+         let text = self.text_node(title, &e, path);
+@@ -619,7 +950,7 @@ impl Builder<'_> {
+     /// The pane of an alert or a dialog in the middle of the screen.
+     pub(crate) fn tv_alert(&mut self, header: Vec<NodeId>, buttons: Vec<NodeId>, side_by_side: bool, env: &Env, key: &str) -> NodeId {
+         let mut parts = Vec::new();
+-        let wide = if side_by_side { 524.0 } else { 440.0 };
++        let wide = if buttons.len() == 2 { 524.0 } else { 440.0 };
+         if !header.is_empty() {
+             let h = self.vstack(&format!("{key}/header"), header, Some(16.0), HAlign::Center);
+             let frame = FlexFrame { max_width: Some(wide), alignment: Alignment::CENTER, ..FlexFrame::default() };
+@@ -767,109 +1098,6 @@ impl Builder<'_> {
          Some(self.wrap(all, "Sheet", Kind::Passthrough, Draw::None))
      }
  
@@ -2706,8 +5114,17 @@ index ae6c5e7..4789e4d 100644
      /// A view with `.focusable()`.
      pub(crate) fn tv_focusable(&mut self, env: &Env, path: &str, build: impl FnOnce(&mut Self, &Env) -> Vec<NodeId>) -> Vec<NodeId> {
          let id = format!("{path}|focusable");
+@@ -888,7 +1116,7 @@ impl Builder<'_> {
+         node.children.push(kid);
+         let node = self.push(node);
+         if !env.disabled {
+-            self.make_tappable(node, Action::Run { closure: None, close: None });
++            self.make_tappable(node, Action::Run { closure: env.tap.clone(), close: None });
+         }
+         vec![node]
+     }
 diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
-index f1f6086..69a2353 100644
+index f1f6086..b6c3a8f 100644
 --- a/crates/runtime/src/views.rs
 +++ b/crates/runtime/src/views.rs
 @@ -106,7 +106,11 @@ impl Builder<'_> {
@@ -2733,7 +5150,31 @@ index f1f6086..69a2353 100644
              }
              ("NavigationStack" | "NavigationView", "init") => vec![self.navigation(n, env, &p)],
              ("NavigationSplitView", _) if crate::tv::on_tv() => vec![self.tv_split(n, env, &p)],
-@@ -802,7 +807,7 @@ impl Builder<'_> {
+@@ -272,6 +277,7 @@ impl Builder<'_> {
+                 )]
+             }
+             ("NavigationLink", "init") => vec![self.navigation_link(n, env, &p)],
++            ("PickerOption", "init") => vec![self.picker_option(n, env, &p)],
+             ("TabView", "init") => vec![self.tab_view(n, env, &p)],
+             ("Tab", _) => {
+                 // A `Tab` outside a `TabView`: its content.
+@@ -768,6 +774,15 @@ impl Builder<'_> {
+ 
+     /// `NavigationLink`: its label; in a list, followed by a disclosure chevron.
+     fn navigation_link(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++        // A link of a TV that leads nowhere is off.
++        if !env.disabled && self.no_stack(env) {
++            let id = self.navigation_link(n, &Env { disabled: true, ..env.clone() }, p);
++            if env.in_list {
++                return self.turned_off(id);
++            }
++            self.prop(id, "disabled", "true".to_owned());
++            return id;
++        }
+         if crate::tv::on_tv() && !env.in_list {
+             // A link is a button.
+             let label = |b: &mut Self, e: &Env| match (n.arg("title"), n.arg("label")) {
+@@ -802,7 +817,7 @@ impl Builder<'_> {
              let mut node = ViewNode::new(p.to_owned(), "NavigationLink", Kind::Passthrough, Draw::None);
              node.children = content;
              let id = self.push(node);
@@ -3043,3 +5484,594 @@ index 369cb37..5620f96 100644
  
  /// Fixed-point unit of the stored values.
  const UNIT: f32 = 10_000.0;
+diff --git a/crates/syntax/src/diag.rs b/crates/syntax/src/diag.rs
+index 1aaf16f..bd2ece5 100644
+--- a/crates/syntax/src/diag.rs
++++ b/crates/syntax/src/diag.rs
+@@ -43,7 +43,9 @@ pub(crate) fn walk(
+         if node.is_named() {
+             out.named_nodes += 1;
+         }
+-        if node.is_missing() {
++        if node.is_missing() && is_unit(node) {
++            // `()`, which the grammar reads as a tuple without its value.
++        } else if node.is_missing() {
+             out.missing_nodes += 1;
+             out.diagnostics.push(SyntaxDiagnostic {
+                 code: SyntaxDiagnosticCode::MissingToken,
+@@ -85,6 +87,13 @@ pub(crate) fn walk(
+     }
+ }
+ 
++/// Whether the missing `node` is what the grammar wants between the parentheses of `()`.
++fn is_unit(node: tree_sitter::Node<'_>) -> bool {
++    let hole = node.parent().filter(|p| p.kind() == "bang");
++    hole.and_then(|h| h.parent())
++        .is_some_and(|t| t.kind() == "tuple_expression" && t.named_child_count() == 1)
++}
++
+ fn span(node: tree_sitter::Node<'_>) -> Span {
+     Span::new(node.start_byte(), node.end_byte())
+ }
+diff --git a/crates/syntax/src/lib.rs b/crates/syntax/src/lib.rs
+index 6e028d8..75ff037 100644
+--- a/crates/syntax/src/lib.rs
++++ b/crates/syntax/src/lib.rs
+@@ -24,6 +24,7 @@ pub mod ifconfig;
+ mod lower;
+ pub mod modules;
+ pub mod phone;
++mod newer;
+ mod postfix_if;
+ mod print;
+ mod regex_literal;
+@@ -243,6 +244,8 @@ impl ParsedFile {
+ pub fn parse_file(source: &str) -> ParsedFile {
+     let resolved = postfix_if::resolve(source);
+     let text = resolved.as_deref().unwrap_or(source);
++    let newer = newer::resolve(text);
++    let text = newer.as_deref().unwrap_or(text);
+     let masked = regex_literal::resolve(text);
+     let text = masked.as_deref().unwrap_or(text);
+     let mut tree = parse_tree(text);
+diff --git a/crates/syntax/src/lower.rs b/crates/syntax/src/lower.rs
+index 27a9d1d..8a0360a 100644
+--- a/crates/syntax/src/lower.rs
++++ b/crates/syntax/src/lower.rs
+@@ -262,9 +262,15 @@ impl<'s> Lowerer<'s> {
+             .unwrap_or("")
+     }
+ 
++    /// The name that `node` is, as written where [`crate::newer`] put another in its place.
++    fn name(&self, node: Node<'_>) -> &'s str {
++        let text = self.text(node);
++        strip_backticks(if text.ends_with('_') { self.written(node) } else { text })
++    }
++
+     fn ident(&self, node: Node<'_>) -> Ident {
+         Ident {
+-            name: strip_backticks(self.text(node)).to_owned(),
++            name: self.name(node).to_owned(),
+             span: span_of(node),
+         }
+     }
+@@ -910,11 +916,38 @@ impl<'s> Lowerer<'s> {
+         let catches = ks
+             .iter()
+             .filter(|(_, c)| c.kind() == "catch_block")
+-            .map(|(_, c)| self.catch_clause(*c))
++            .flat_map(|(_, c)| self.catch_clauses(*c))
+             .collect();
+         DoStmt { body, catches }
+     }
+ 
++    /// One clause for each error of `catch A.b, C.d {`. The grammar reads one only.
++    fn catch_clauses(&mut self, node: Node<'_>) -> Vec<CatchClause> {
++        let first = self.catch_clause(node);
++        let mut all = Vec::new();
++        if let Some(at) = first.pattern.as_ref().map(|p| p.span.start as usize)
++            && let Some((from, to)) = crate::newer::more_errors(self.original, at)
++            && let Some(rest) = self.original.get(from + 1..to)
++        {
++            // Where it is in the file, so that the spans are right.
++            let head = "do{}catch ";
++            let space = (from + 1).saturating_sub(head.len());
++            for (i, _) in std::iter::once((0, "")).chain(rest.match_indices(',').map(|(i, c)| (i + 1, c))) {
++                let one = rest.get(i..).and_then(|r| r.split(',').next()).unwrap_or_default();
++                let text = format!("{}{head}{one}{{}}", " ".repeat(space + i));
++                let Some(tree) = crate::parse_tree(&text) else { continue };
++                let mut inner = Lowerer::new(&text, self.original, self.lines);
++                let found = inner.source_file(tree.root_node()).items.into_iter().find_map(|s| match s.kind {
++                    StmtKind::Do(d) => d.catches.into_iter().next().and_then(|c| c.pattern),
++                    _ => None,
++                });
++                all.extend(found.map(|pattern| CatchClause { pattern: Some(pattern), ..first.clone() }));
++            }
++        }
++        all.insert(0, first);
++        all
++    }
++
+     fn catch_clause(&mut self, node: Node<'_>) -> CatchClause {
+         let ks = kids(node);
+         let mut pattern = None;
+@@ -1411,9 +1444,9 @@ impl<'s> Lowerer<'s> {
+     }
+ 
+     /// `.zero + x` reads as `.(zero + x)`: the operator chain under the dot, which belongs to
+-    /// its leftmost operand.
++    /// its leftmost operand. So does `-a - b`, which reads as `-(a - b)`.
+     fn dotted_chain<'t>(&self, node: Node<'t>) -> Option<Node<'t>> {
+-        if node.kind() != "prefix_expression" || self.is_rotatable_prefix(node) {
++        if node.kind() != "prefix_expression" {
+             return None;
+         }
+         let (_, target) = kids(node)
+@@ -1426,25 +1459,26 @@ impl<'s> Lowerer<'s> {
+     /// chain); `suffixes` apply to its rightmost operand.
+     fn binary_chain(&mut self, node: Node<'_>, suffixes: Vec<Node<'_>>) -> Expr {
+         enum Item<'t> {
+-            /// A chain or operand, its suffixes, and the dot in front of it.
+-            Node(Node<'t>, Vec<Node<'t>>, Option<Span>),
++            /// A chain or operand, its suffixes, and the dots and signs in front of it.
++            Node(Node<'t>, Vec<Node<'t>>, Vec<Node<'t>>),
+             Op(String),
+         }
+-        let mut operands: Vec<(Node<'_>, Vec<Node<'_>>, Option<Span>)> = Vec::new();
++        let mut operands: Vec<(Node<'_>, Vec<Node<'_>>, Vec<Node<'_>>)> = Vec::new();
+         let mut ops: Vec<String> = Vec::new();
+-        let mut work = vec![Item::Node(node, suffixes, None)];
++        let mut work = vec![Item::Node(node, suffixes, Vec::new())];
+         while let Some(item) = work.pop() {
+             match item {
+                 Item::Op(op) => ops.push(op),
+-                Item::Node(n, sfx, dot) => {
++                Item::Node(n, sfx, mut dot) => {
+                     if is_binary_kind(n.kind())
+                         && let Some((lhs, op, rhs)) = self.binary_parts(n)
+                     {
+-                        work.push(Item::Node(rhs, sfx, None));
++                        work.push(Item::Node(rhs, sfx, Vec::new()));
+                         work.push(Item::Op(op));
+                         work.push(Item::Node(lhs, Vec::new(), dot));
+                     } else if let Some(chain) = self.dotted_chain(n) {
+-                        work.push(Item::Node(chain, sfx, Some(span_of(n))));
++                        dot.push(n);
++                        work.push(Item::Node(chain, sfx, dot));
+                     } else if is_postfix_kind(n.kind())
+                         && let Some((base, mut chain)) = self.misnested_postfix(n)
+                     {
+@@ -1471,10 +1505,16 @@ impl<'s> Lowerer<'s> {
+             .into_iter()
+             .map(|(n, sfx, dot)| {
+                 let e = self.with_suffixes(n, sfx);
+-                match dot {
+-                    Some(dot) => reroot_implicit(e, dot),
+-                    None => e,
+-                }
++                dot.into_iter().rev().fold(e, |e, n| {
++                    let op = kids(n).iter().find(|(f, _)| *f == Some("operation")).map_or("", |(_, c)| self.text(*c).trim());
++                    let span = span_of(n);
++                    if op == "." {
++                        return reroot_implicit(e, span);
++                    }
++                    let (op, operand) = (op.to_owned(), Box::new(e));
++                    let span = Span::new(span.start as usize, operand.span.end as usize);
++                    Expr { kind: ExprKind::Prefix { op, operand }, span }
++                })
+             })
+             .collect();
+         join_generic_members(&mut exprs, &mut ops);
+@@ -1743,6 +1783,8 @@ impl<'s> Lowerer<'s> {
+         for (field, c) in kids(node) {
+             match field {
+                 Some("name") => label = Some(self.ident(c)),
++                // `()`, where the grammar wants a value.
++                Some("value") if c.start_byte() == c.end_byte() => {}
+                 Some("value") if c.is_named() => elems.push(TupleElem {
+                     label: label.take(),
+                     value: self.expr(c),
+@@ -2256,7 +2298,7 @@ impl<'s> Lowerer<'s> {
+     }
+ 
+     fn identifier(&mut self, node: Node<'_>) -> ExprKind {
+-        let name = strip_backticks(self.text(node));
++        let name = self.name(node);
+         if let Some(n) = name.strip_prefix('$').and_then(|n| n.parse::<u8>().ok()) {
+             self.shorthand = self.shorthand.max(n.saturating_add(1));
+         }
+diff --git a/crates/syntax/src/newer.rs b/crates/syntax/src/newer.rs
+new file mode 100644
+index 0000000..8f8169a
+--- /dev/null
++++ b/crates/syntax/src/newer.rs
+@@ -0,0 +1,239 @@
++//! Swift that the tree-sitter grammar does not read, changed before parsing into what it reads.
++//! Byte for byte, so that every span still points into the original text:
++//!
++//! - `Task<Void, Never>?.none` becomes `nil`;
++//! - `withTaskGroup(of: (Int, Result<Shelf?, Error>).self)` becomes a group of `Void`, as the type
++//!   says nothing to the interpreter;
++//! - `if await ready {`, `= unsafe value` and `indirect case` lose the word, which changes nothing
++//!   for the interpreter;
++//! - a word of the language that is a name here, such as `.toggleStyle(.switch)` or
++//!   `prefix(1).uppercased()`, ends in `_` ([`MASK`]). The names in the tree are as written;
++//! - `catch A.b, C.d {` keeps the first ([`crate::lower`] adds the others);
++//! - `#Unique<Model>([\.id])` and `#Index<Model>(…)` in a model are left out.
++
++use std::ops::Range;
++
++/// The end of the bracket that opens at `open`, past it.
++fn closed(bytes: &[u8], open: usize) -> Option<usize> {
++    let mut depth = 0usize;
++    for (i, b) in bytes.iter().enumerate().skip(open) {
++        match b {
++            b'(' | b'<' | b'[' | b'{' => depth += 1,
++            // `->` closes nothing.
++            b'>' if i > 0 && bytes.get(i - 1) == Some(&b'-') => {}
++            b')' | b'>' | b']' | b'}' => {
++                depth = depth.checked_sub(1)?;
++                if depth == 0 {
++                    return Some(i + 1);
++                }
++            }
++            b'\n' if i > open + 2000 => return None,
++            _ => {}
++        }
++    }
++    None
++}
++
++/// Where the type `Name<…>` that ends at `end` starts.
++fn type_start(source: &str, end: usize) -> Option<usize> {
++    let bytes = source.as_bytes();
++    let mut depth = 0usize;
++    let mut i = end;
++    while i > 0 {
++        i -= 1;
++        match bytes.get(i)? {
++            b'>' => depth += 1,
++            b'<' => {
++                depth = depth.checked_sub(1)?;
++                if depth == 0 {
++                    break;
++                }
++            }
++            b'\n' | b'"' => return None,
++            _ => {}
++        }
++    }
++    let name = |b: &u8| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.');
++    while i > 0 && bytes.get(i - 1).is_some_and(name) {
++        i -= 1;
++    }
++    bytes.get(i).is_some_and(u8::is_ascii_uppercase).then_some(i)
++}
++
++/// Words that are names in some places, and what stands for them there.
++pub(crate) const MASK: [(&str, &str); 8] = [
++    ("switch", "switc_"),
++    ("any", "an_"),
++    ("each", "eac_"),
++    ("open", "ope_"),
++    ("prefix", "prefi_"),
++    ("postfix", "postfi_"),
++    ("infix", "infi_"),
++    ("override", "overrid_"),
++];
++
++/// Whether `word` is a name between `before` and `after` on its line.
++fn is_name(word: &str, before: &str, after: &str) -> bool {
++    let part = |c: char| c.is_alphanumeric() || matches!(c, '_' | '`' | '$' | '@' | '#');
++    if before.ends_with(part) || after.starts_with(part) {
++        return false;
++    }
++    if before.ends_with('.') {
++        return word == "switch";
++    }
++    if word == "switch" || before.ends_with("func ") {
++        return false;
++    }
++    let value = [" as", " ==", " !=", " ??", " +", " ?", ".", ")", ",", "?."].iter().any(|w| after.starts_with(w));
++    match word {
++        "any" | "each" => value,
++        _ => value || (after.starts_with('(') && !after.starts_with("(set)")),
++    }
++}
++
++/// The line that `at` is in, before and from there.
++fn line_around(source: &str, at: usize) -> (&str, &str) {
++    let (before, after) = source.split_at_checked(at).unwrap_or((source, ""));
++    (before.rsplit('\n').next().unwrap_or_default(), after.split('\n').next().unwrap_or_default())
++}
++
++/// Whether what follows `before` on a line is neither in a string nor in a comment.
++fn in_code(before: &str) -> bool {
++    let quotes = before.matches('"').count() - before.matches("\\\"").count();
++    quotes.is_multiple_of(2) && !before.contains("//") && !before.trim_start().starts_with('*')
++}
++
++/// The errors after the first in `catch A.b, C.d {`, where `at` is the first: from the comma up to
++/// the brace.
++pub(crate) fn more_errors(source: &str, at: usize) -> Option<(usize, usize)> {
++    let (_, line) = line_around(source, at);
++    let end = line.find(" {")?;
++    let list = line.get(..end)?;
++    let mut depth = 0i32;
++    for (i, c) in list.char_indices() {
++        match c {
++            '(' | '[' | '<' => depth += 1,
++            ')' | ']' | '>' => depth -= 1,
++            ',' if depth == 0 => return Some((at + i, at + end)),
++            _ => {}
++        }
++    }
++    None
++}
++
++/// `source` in the older words, or `None` when there is nothing to change.
++pub(crate) fn resolve(source: &str) -> Option<String> {
++    let bytes = source.as_bytes();
++    let mut changes: Vec<(Range<usize>, &str)> = Vec::new();
++    for (at, word) in source.match_indices(">?.none") {
++        if let Some(start) = type_start(source, at + 1) {
++            let end = at + word.len();
++            changes.push((start..end - 3, ""));
++            changes.push((end - 3..end, "nil"));
++        }
++    }
++    for word in ["of: (", "returning: ("] {
++        for (at, _) in source.match_indices(word) {
++            let open = at + word.len() - 1;
++            let Some(end) = closed(bytes, open).filter(|&end| source.get(end..).is_some_and(|s| s.starts_with(".self"))) else {
++                continue;
++            };
++            changes.push((open..end - 4, ""));
++            changes.push((end - 4..end, "Void"));
++        }
++    }
++    for word in ["#Unique<", "#Index<"] {
++        for (at, _) in source.match_indices(word) {
++            let alone = source.get(..at).and_then(|s| s.rsplit('\n').next()).is_some_and(|s| s.trim().is_empty());
++            let end = closed(bytes, at + word.len() - 1).and_then(|end| closed(bytes, end).filter(|_| bytes.get(end) == Some(&b'(')));
++            if let Some(end) = end.filter(|_| alone) {
++                changes.push((at..end, ""));
++            }
++        }
++    }
++    // `await` before a `{` changes nothing for the interpreter.
++    for (at, word) in source.match_indices("await ") {
++        let (before, after) = line_around(source, at);
++        let start = before.trim_start();
++        let condition = ["if ", "} else if ", "guard ", "while ", "for ", "switch "].iter().any(|k| start.starts_with(k));
++        if (condition || after.trim_end().ends_with(" {")) && after.contains(" {") && !before.ends_with("for ") && !before.ends_with(char::is_alphanumeric) && in_code(before) {
++            changes.push((at..at + word.len(), ""));
++        }
++    }
++    for (at, word) in source.match_indices("= unsafe ") {
++        changes.push((at + 2..at + word.len(), ""));
++    }
++    for (at, word) in source.match_indices("indirect ") {
++        let (before, after) = line_around(source, at);
++        if in_code(before) && ["case ", "nonisolated ", "private ", "fileprivate "].iter().any(|w| after[word.len()..].starts_with(w)) {
++            changes.push((at..at + word.len(), ""));
++        }
++    }
++    for (at, _) in source.match_indices(", _version:") {
++        let (before, after) = line_around(source, at);
++        if let Some(end) = after.find(')').filter(|_| before.contains("canImport(")) {
++            changes.push((at..at + end, ""));
++        }
++    }
++    for (at, _) in source.match_indices("} catch ") {
++        if let Some((from, to)) = more_errors(source, at + 8) {
++            changes.push((from..to, ""));
++        }
++    }
++    for (word, mask) in MASK {
++        for (at, _) in source.match_indices(word) {
++            let (before, after) = line_around(source, at);
++            if is_name(word, before, &after[word.len()..]) && in_code(before) {
++                changes.push((at..at + word.len(), mask));
++            }
++        }
++    }
++    if changes.is_empty() {
++        return None;
++    }
++    changes.sort_by_key(|(r, _)| r.start);
++    let mut out = String::with_capacity(source.len());
++    let mut at = 0;
++    for (r, new) in changes {
++        if r.start < at {
++            continue;
++        }
++        out.push_str(source.get(at..r.start)?);
++        out.push_str(new);
++        for c in source.get(r.start + new.len()..r.end)?.chars() {
++            if matches!(c, '\n' | '\r') {
++                out.push(c);
++            } else {
++                out.extend(std::iter::repeat_n(' ', c.len_utf8()));
++            }
++        }
++        at = r.end;
++    }
++    out.push_str(source.get(at..)?);
++    Some(out)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::resolve;
++
++    #[test]
++    fn keeps_the_length_and_drops_what_the_grammar_does_not_read() {
++        for (source, new) in [
++            ("a = Task<Void, Never>?.none\n", "a =                     nil\n"),
++            (
++                "await withTaskGroup(of: (Int, Result<Shelf?, Error>).self) { g in }",
++                "await withTaskGroup(of:                         Void.self) { g in }",
++            ),
++            ("class A {\n  #Unique<A>([\\.id])\n  var id = 1\n}", "class A {\n                    \n  var id = 1\n}"),
++            ("a.toggleStyle(.switch)", "a.toggleStyle(.switc_)"),
++            ("var a: String { prefix(1) + \"prefix(\" }", "var a: String { prefi_(1) + \"prefix(\" }"),
++            ("do { } catch A.b, C.d { }", "do { } catch A.b      { }"),
++        ] {
++            assert_eq!(resolve(source).as_deref(), Some(new));
++        }
++        for same in ["let a: Int? = b ? c : .none", "prefix func ! (a: Int)", "switch a { }", "open(set) var a = 1", "for await a in b { }"] {
++            assert_eq!(resolve(same), None);
++        }
++    }
++}
+diff --git a/crates/syntax/src/tests.rs b/crates/syntax/src/tests.rs
+index 702f85c..1aee83e 100644
+--- a/crates/syntax/src/tests.rs
++++ b/crates/syntax/src/tests.rs
+@@ -518,3 +518,16 @@ fn columns_after_a_regex_literal_count_characters() {
+     );
+     assert_eq!(f.diagnostics.last().map(|d| d.range.end), Some(end));
+ }
++
++#[test]
++fn a_sign_belongs_to_the_first_operand() {
++    for (source, want) in [
++        ("let v = -2 - 3\n", "(- (prefix- 2) 3)"),
++        ("let v = -a.b * 2 + c\n", "(+ (* (prefix- (. a b)) 2) c)"),
++        ("let v = f(-x ?? y, -z)\n", "(?? (prefix- x) y)"),
++        ("let v = f(())\n", "(call f (tuple))"),
++    ] {
++        let dump = ast(source).dump_ast();
++        assert!(dump.contains(want), "{dump}");
++    }
++}
+diff --git a/crates/text/src/dynamic_type.rs b/crates/text/src/dynamic_type.rs
+index d5f08ef..bc36911 100644
+--- a/crates/text/src/dynamic_type.rs
++++ b/crates/text/src/dynamic_type.rs
+@@ -575,6 +575,41 @@ pub fn inter_tracking(size: f32, weight: f32) -> f32 {
+     }
+ }
+ 
++/// How much closer Apple's Chinese, Japanese and Korean fonts are than the free ones, whose
++/// letters are as wide as they are high (hangul: 0.92). Measured with Core Text of macOS 27 at 19
++/// sizes, and in the tvOS 27.3 Simulator, which has the fonts for small text up to 38 points; the
++/// weight does not change it.
++pub(crate) fn east_asian_tracking(text: &str, size: f32) -> f32 {
++    const SMALL: [[(f32, f32); 5]; 2] = [
++        [(10.0, -0.006), (17.0, -0.009), (20.0, -0.009), (22.0, -0.015), (38.0, -0.02)],
++        [(10.0, -0.035), (17.0, -0.037), (20.0, -0.037), (22.0, -0.041), (38.0, -0.045)],
++    ];
++    const LARGE: [[(f32, f32); 5]; 2] = [
++        [(20.0, -0.042), (23.0, -0.048), (34.0, -0.053), (40.0, -0.055), (48.0, -0.056)],
++        [(20.0, -0.048), (25.0, -0.052), (34.0, -0.055), (40.0, -0.056), (48.0, -0.058)],
++    ];
++    let any = |from: char, to: char| text.chars().any(|c| (from..=to).contains(&c));
++    if any('\u{ac00}', '\u{d7a3}') {
++        return -0.055 * size;
++    }
++    let japanese = any('\u{3041}', '\u{30ff}');
++    if !japanese && !any('\u{3400}', '\u{9fff}') {
++        return 0.0;
++    }
++    let large = size >= if SYSTEM.load(Ordering::Relaxed) == 1 { 39.0 } else { 20.0 };
++    let [chinese, other] = if large { LARGE } else { SMALL };
++    let table = if japanese { other } else { chinese };
++    let mut last = table.first().copied().unwrap_or_default();
++    for (at, part) in table {
++        if size <= at {
++            let t = if at > last.0 { ((size - last.0) / (at - last.0)).max(0.0) } else { 0.0 };
++            return (last.1 + (part - last.1) * t) * size;
++        }
++        last = (at, part);
++    }
++    last.1 * size
++}
++
+ /// SF Pro tracking for an arbitrary point size (`Font.system(size:)`), interpolated from
+ /// Apple's tracking table; sizes outside 6…96 pt use the nearest end.
+ #[must_use]
+diff --git a/crates/text/src/lib.rs b/crates/text/src/lib.rs
+index 8ad9d50..7d00e6c 100644
+--- a/crates/text/src/lib.rs
++++ b/crates/text/src/lib.rs
+@@ -693,6 +693,12 @@ impl TextSystem {
+         } else {
+             None
+         };
++        // The same width of a stem needs another weight in the face that stands in for it.
++        let asked = weight;
++        let weight = match spec.design {
++            Design::Rounded if designed.is_some() => rounded_weight(weight).0,
++            _ => weight,
++        };
+         let variations = if custom.is_some() {
+             format!("\"wght\" {weight}")
+         } else {
+@@ -716,7 +722,7 @@ impl TextSystem {
+         };
+         // The faces of the designs have widths of their own.
+         let calibration = match designed {
+-            Some(_) => design_tracking(spec.design, size, weight),
++            Some(_) => design_tracking(spec.design, size, asked),
+             None => calibration,
+         };
+         // SF's tracking and its calibration are not for the fallback fonts; what the program
+@@ -836,7 +842,10 @@ impl TextSystem {
+             }
+             // An emoji made of several has none: letter spacing would take it apart.
+             let own = match s.mark {
+-                Mark::Fallback => face.fallback_tracking,
++                Mark::Fallback => {
++                    face.fallback_tracking
++                        + text.get(range.clone()).map_or(0.0, |t| dynamic_type::east_asian_tracking(t, face.size))
++                }
+                 _ => 0.0,
+             };
+             b.push(StyleProperty::LetterSpacing(own), range.clone());
+@@ -1099,14 +1108,43 @@ impl TextSystem {
+ }
+ 
+ /// The space between letters that brings the face of a design to the widths of iOS's own.
+-fn design_tracking(design: Design, size: f32, _weight: f32) -> f32 {
++fn design_tracking(design: Design, size: f32, weight: f32) -> f32 {
+     match design {
+         // SF Mono's letters are 0.618 of the size wide, JetBrains Mono's 0.6.
+         Design::Monospaced => 0.018 * size,
++        Design::Rounded => {
++            const SIZES: [(f32, f32); 5] = [(12.0, 0.023), (17.0, 0.0), (20.0, -0.0039), (34.0, -0.0107), (60.0, -0.0181)];
++            (rounded_weight(weight).1 + between(&SIZES, size)) * size
++        }
+         _ => 0.0,
+     }
+ }
+ 
++/// The weight of Nunito whose stems are as thick as SF Rounded's in `weight`, and the space that
++/// makes its words as wide at 17 points, as a part of the size. Measured with Core Text in the
++/// tvOS 27.3 Simulator.
++fn rounded_weight(weight: f32) -> (f32, f32) {
++    const WEIGHTS: [(f32, f32); 8] = [(200.0, 200.0), (300.0, 315.0), (400.0, 425.0), (500.0, 610.0), (600.0, 674.0), (700.0, 754.0), (800.0, 863.0), (900.0, 953.0)];
++    const SPACES: [(f32, f32); 9] = [
++        (100.0, -0.0375), (200.0, -0.0306), (300.0, -0.0252), (400.0, -0.022), (500.0, -0.0154),
++        (600.0, -0.0102), (700.0, -0.0037), (800.0, 0.006), (900.0, 0.0147),
++    ];
++    (between(&WEIGHTS, weight), between(&SPACES, weight))
++}
++
++/// The value at `x` on the line through `points`; the nearest end outside of it.
++fn between(points: &[(f32, f32)], x: f32) -> f32 {
++    let mut last = points.first().copied().unwrap_or_default();
++    for &(at, value) in points {
++        if x <= at {
++            let t = if at > last.0 { ((x - last.0) / (at - last.0)).max(0.0) } else { 0.0 };
++            return last.1 + (value - last.1) * t;
++        }
++        last = (at, value);
++    }
++    last.1
++}
++
+ /// Vertical metrics of a line, in points.
+ #[derive(Debug, Clone, Copy)]
+ struct LineMetrics {

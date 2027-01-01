@@ -44,7 +44,7 @@ export async function createEngine(module, files = {}) {
     return JSON.parse(text.decode(new Uint8Array(exports.memory.buffer, exports.answer(), length)));
   }
   // The fonts that a text on the screen needs, and one of them as a file.
-  const fonts = ['han', 'mono', 'rounded', 'serif'];
+  const fonts = ['han', 'korean', 'mono', 'rounded', 'serif'];
   function addFont(name, file) {
     const at = exports.reserve(file.length);
     new Uint8Array(exports.memory.buffer, at, file.length).set(file);

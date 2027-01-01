@@ -130,7 +130,7 @@ Next from these:
 
 ## Still open from before
 
-- What public Swift apps still miss here. **Instant:** maps, video, real web pages, 3D charts, SpriteKit, Metal and Korean text, and animations jump to the end. **Compiled:** Objective-C in the browser, which needs one person's changed Swift compiler. [What is still missing](scripts/apps/research/samples/README.md#what-is-still-missing) says what you see now and what each would take.
+- What public Swift apps still miss here. **Instant:** maps, video, real web pages, 3D charts, SpriteKit and Metal, and animations jump to the end. **Compiled:** Objective-C in the browser, which needs one person's changed Swift compiler. [What is still missing](scripts/apps/research/samples/README.md#what-is-still-missing) says what you see now and what each would take.
 - State kept across an edit in the compiled Swift app. [Instant Swift](scripts/apps/INSTANT.md) kept our tab and search text but lost a binder we had just made.
 - Swift type errors in the instant preview, perhaps with [msf](scripts/apps/INSTANT.md#why-not-a-compiler-in-the-page).
 - The compiled TCGer screens and PGMaps' tab bar in a right to left layout.

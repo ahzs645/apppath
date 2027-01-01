@@ -31,10 +31,11 @@ fn fonts<R>(f: impl FnOnce(&mut PageFonts) -> R) -> R {
     f(fonts.get_or_insert_with(PageFonts::default))
 }
 
-/// The page's name of a font. It has none for emoji, Korean and rare symbols yet.
+/// The page's name of a font. It has none for emoji and rare symbols yet.
 const fn font_name(font: FallbackFont) -> Option<&'static str> {
     match font {
         FallbackFont::Japanese | FallbackFont::SimplifiedChinese | FallbackFont::TraditionalChinese => Some("han"),
+        FallbackFont::Korean => Some("korean"),
         FallbackFont::Monospaced => Some("mono"),
         FallbackFont::Rounded => Some("rounded"),
         FallbackFont::Serif => Some("serif"),
@@ -178,7 +179,7 @@ pub extern "C" fn reserve(len: usize) -> *mut u8 {
 pub unsafe extern "C" fn font(kind: usize, ptr: *mut u8, len: usize) {
     // SAFETY: the page passes back what `reserve` gave it.
     let bytes = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) };
-    let Some(name) = ["han", "mono", "rounded", "serif"].get(kind).copied() else { return };
+    let Some(name) = ["han", "korean", "mono", "rounded", "serif"].get(kind).copied() else { return };
     fonts(|f| {
         f.asked.remove(name);
         if !bytes.is_empty() {
