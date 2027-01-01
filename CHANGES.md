@@ -10,6 +10,7 @@ Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark
 - [The TV and the watch in 3D](scripts/apps/TV.md#the-buttons), with the live app on them.
 - [iOS 27, 26 or 18](scripts/apps/INSTANT.md#another-ios) for the instant preview, with the code that `#available` picks.
 - On an iPhone SE, the tab bar of the instant preview was cut off at the bottom with the look of iOS 26 and 27. It floats above the edge now.
+- **Edge of the dark tab bar: Bright** and **Selected tab in the dark: Lighter** did nothing in PGMaps. They work now.
 - The [instant Swift preview](scripts/apps/INSTANT.md) read every file as if it were for an iPhone. It now also reads the parts for tvOS and watchOS.
 - In the instant preview, a swipe up on a row that moves sideways now moves the page.
 

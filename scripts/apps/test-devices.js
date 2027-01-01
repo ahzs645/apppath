@@ -330,6 +330,25 @@ const checks = {
     assert.deepEqual(after, [false, '', 'false']);
     await page.close();
   },
+  // PGMaps marks a part inside the page as dark too, which must not undo these.
+  async bar() {
+    const look = async (more) => {
+      const page = await open('AppPath-Views.html?scheme=dark' + more + '#maps');
+      const found = await phoneOf(page)
+        .locator('.pg-tabs')
+        .evaluate((bar) => [
+          getComputedStyle(bar.querySelector('.pg-platter')).boxShadow,
+          getComputedStyle(bar.querySelector('.pg-selector')).getPropertyValue('--ios-selection').trim(),
+        ]);
+      await page.close();
+      return found;
+    };
+    const [usual, bright, none, light] = await Promise.all(
+      ['', '&rim=bright', '&rim=none', '&tabs=light'].map(look),
+    );
+    assert.equal(new Set([usual[0], bright[0], none[0]]).size, 3, 'The edge: ' + [usual[0], bright[0], none[0]]);
+    assert.notEqual(light[1], usual[1], 'The selected tab');
+  },
   async send() {
     const page = await open('AppPath-Views.html?location=unbc#maps');
     const where = () =>
