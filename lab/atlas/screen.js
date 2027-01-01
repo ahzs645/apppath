@@ -19,7 +19,7 @@ const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
 export const inside = (doc) => doc.querySelector('compose-component > div')?.shadowRoot || doc;
 
 // The whole phone has each of its apps in a frame that covers the screen.
-const appOn = (doc) => {
+export const appOn = (doc) => {
   const frame = doc.querySelector('.ph-window:not([aria-hidden]) .ph-inside:not([inert]) iframe');
   if (frame?.closest('[inert]')) return undefined;
   try {

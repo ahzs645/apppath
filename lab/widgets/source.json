@@ -1,0 +1,1 @@
+{"repo":"ahzs645/TCGer","path":"mobile-apps/ios/TCGer/TCGerWidgets","commit":"4a67a93699ebf881eafa8128bb114947e2b3d329","files":["BinderWidget.swift","PackOpeningShortcutWidget.swift","ScannerControlWidget.swift","ScannerShortcutWidget.swift","SharedDataReader.swift","TCGerWidgets.swift","WidgetConfigurationIntents.swift","WidgetStyle.swift","WishlistWidget.swift"]}

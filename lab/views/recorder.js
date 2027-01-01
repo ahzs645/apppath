@@ -297,6 +297,8 @@ export function pointer(view, touch) {
           view,
           clientX: at[0],
           clientY: at[1],
+          // A key has 0 here. Apps can tell them apart.
+          detail: 1,
         }),
       ),
   };

@@ -64,6 +64,8 @@ html[data-device=phone]:has(.ph-lock, .ph-centre, .ph-search) .ap-charge { fill:
 html[data-device=phone][data-shows=app][data-status-style=dark] .ap-status { color: #000 }
 html[data-device=phone][data-shows=app][data-status-style=dark] .ap-charge { fill: #fff }
 html[data-device=phone]:is([data-shows=home], [data-shows=switcher]) .ap-home { display: none }
+html[data-device=phone][data-changing] .ph-top { display: none }
+html[data-device=phone][data-changing] :is(.ap-clock, .ap-status > :not(.ap-island)) { visibility: hidden }
 html[data-device=phone][data-shows=dark] .ap-home { background: #fff }
 
 .ph-wallpaper, .ph-home, .ph-windows, .ph-search, .ph-centre, .ph-lock, .ph-lock-paper { position: absolute; inset: 0 }
@@ -72,34 +74,378 @@ html[data-device=phone][data-shows=dark] .ap-home { background: #fff }
 .ph-phone:is([data-away], :has(> .ph-search, > .ph-centre, .ph-windows[data-switching])) > .ph-wallpaper { filter: blur(24px) brightness(.72); scale: 1.12 }
 
 /* Home Screen */
-.ph-home { --icon: 62px; --side: 24px; padding: calc(var(--ap-top) + 14px) calc(var(--side) + var(--ap-right, 0px)) 0 calc(var(--side) + var(--ap-side, 0px)); color: #fff; box-sizing: border-box; touch-action: none; will-change: transform }
+.ph-home { --icon: 62px; --side: 20px; --top: calc(var(--ap-top) + 28px); --foot: calc(max(var(--ap-bottom), 12px) + 144px); color: #fff; box-sizing: border-box; touch-action: none; will-change: transform }
 .ph-phone:has(> .ph-search, > .ph-centre) > .ph-home { opacity: 0 !important; transition: opacity .2s }
-.ph-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 0; justify-items: center }
+.ph-pages { position: absolute; inset: var(--top) 0 var(--foot) }
+.ph-strip-pages { position: absolute; inset: 0 }
+.ph-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(var(--row) - 16px); gap: 16px 0; justify-items: center; align-content: start; padding: 0 calc(var(--side) + var(--ap-right, 0px)) 0 calc(var(--side) + var(--ap-side, 0px)) }
+.ph-home-inside { position: absolute; inset: 0 }
+.ph-place { position: relative; display: grid; justify-items: center; align-content: start }
+.ph-place[data-lifted] { opacity: 0 }
 .ph-app { display: grid; justify-items: center; align-content: start; gap: 5px; position: relative; width: 74px; touch-action: none }
-.ph-face { display: block; width: var(--icon, 62px); height: var(--icon, 62px); border-radius: 25%; overflow: hidden; transition: filter .12s }
+.ph-face { display: block; width: var(--icon, 62px); height: var(--icon, 62px); border-radius: 26.500%; overflow: hidden; transition: filter .12s }
 .ph-app:active .ph-face { filter: brightness(.72) }
 .ph-phone[data-panel=search] .ph-app { color: #fff }
 .ap-icon { display: block; width: 100%; height: 100% }
 .ph-label { font-size: 12px; line-height: 15px; max-width: 78px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 0 4px rgb(0 0 0 / 35%); text-align: center }
 .ph-app > b { position: absolute; top: -7px; right: 0; min-width: 24px; height: 24px; border-radius: 12px; background: #ff3b30; color: #fff; font: 500 15px/24px var(--app-font, system-ui); text-align: center }
-.ph-widget-place { grid-column: span 2; display: grid; justify-items: center; gap: 6px }
-.ph-phone .ph-widget { width: 158px; height: 158px; border-radius: 24px; overflow: hidden; background: #1c1c1e; display: grid; place-items: center }
+.ph-widget-place { width: 100%; gap: 5px }
+/* Widgets, on the phone and in the gallery. A small one is as high as two rows without
+   the name below, so they line up with the icons. Its picture is 158 points or 170. */
+.ph-phone { --w: 158px; --row: 96px }
+.ph-sheet { --w: 158px; --row: 100.500px }
+:is(.ph-phone, .ph-sheet) :is(.ph-widget, .ph-widget-size) { position: relative; box-sizing: border-box; width: var(--w); height: var(--w); max-width: 100%; flex: none }
+:is(.ph-phone, .ph-sheet) .ph-widget { border-radius: 30px; overflow: hidden; background: #1c1c1e; color: #fff; display: grid; place-items: center; font: 400 15px/20px var(--app-font, system-ui); text-align: start }
+:is(.ph-phone, .ph-sheet) :is(.ph-widget, .ph-widget-size):is([data-family=systemMedium], [data-family=systemLarge], [data-family=systemExtraLargePortrait]) { width: min(50% + var(--w), var(--w) * 2.13) }
+:is(.ph-phone, .ph-sheet) :is(.ph-widget, .ph-widget-size)[data-family=systemLarge] { height: calc(var(--w) + 2 * var(--row)) }
+:is(.ph-phone, .ph-sheet) :is(.ph-widget, .ph-widget-size)[data-family=systemExtraLargePortrait] { height: calc(var(--w) + 4 * var(--row)) }
+:is(.ph-phone, .ph-sheet) .ph-widget-size .ph-widget { width: 100% !important; height: 100% !important }
+:is(.ph-phone, .ph-sheet) .ph-widget:has(> img) { background: none }
+
+/* A stack */
+.ph-stack-faces { width: 100%; height: 100%; border-radius: 30px; overflow: hidden }
+.ph-stack-strip { height: 100%; transition: transform .42s cubic-bezier(.25,1,.35,1) }
+.ph-stack-strip > div { height: 100%; transition: scale .25s, opacity .25s }
+.ph-stack-strip > div[inert] { scale: .94; opacity: .5 }
+.ph-stack[data-turning] .ph-stack-strip > div[inert] { opacity: 1 }
+.ph-stack-dots { position: absolute; left: calc(100% + 5px); top: 50%; translate: 0 -50%; display: grid; gap: 6px; opacity: 0; transition: opacity .35s }
+.ph-stack[data-turning] .ph-stack-dots, .ph-stack-dots[data-lit] { opacity: 1 }
+.ph-stack-dots i { width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: .45 }
+.ph-stack-dots [data-now] { opacity: 1 }
+.ph-home[data-editing] .ph-stack::before { content: ""; position: absolute; inset: -3px; border-radius: 33px; border: 1px solid rgb(255 255 255 / 60%); background: rgb(255 255 255 / 14%) }
+
+/* Customize: icons and widgets that are dark, clear or in one colour. */
+.ph-home :is(.ph-face, .ph-widget) { transition: background-color .3s }
+:is([data-skin=dark], [data-skin=clear], [data-skin=tinted]) :is([data-app=photos], [data-app=clock], [data-app=notes], [data-app=controls]) .ap-icon { filter: invert(1) hue-rotate(180deg) }
+[data-skin=dark] .ap-icon:not([data-file]) { filter: brightness(.78) saturate(1.1) }
+[data-skin=dark] :is([data-app=photos], [data-app=clock], [data-app=notes], [data-app=controls]) .ap-icon { filter: invert(.89) hue-rotate(180deg) saturate(1.2) }
+.ap-icon-night, .ap-icon-glass { display: none }
+[data-skin=dark] .ap-icon-night, .ph-home:is([data-skin=clear], [data-skin=tinted]) .ap-icon-glass { display: inline }
+[data-skin=dark] .ap-icon-day:has(+ .ap-icon-night), .ph-home:is([data-skin=clear], [data-skin=tinted]) .ap-icon-day { display: none }
+.ph-home:is([data-skin=clear], [data-skin=tinted]) { --pane: rgb(255 255 255 / 17%) }
+.ph-home[data-skin=clear][data-skin-dark] { --pane: rgb(20 20 24 / 38%) }
+.ph-home[data-skin=tinted] { --pane: hsl(var(--hue) 62% 58% / calc(var(--strength) * .8)) }
+.ph-home[data-skin=tinted][data-skin-dark] { --pane: hsl(var(--hue) 55% 22% / calc(30% + var(--strength) * .6)) }
+.ph-home:is([data-skin=clear], [data-skin=tinted]) :is(.ph-face, .ph-widget, .ph-widget:has(> img)) { background: var(--pane); backdrop-filter: blur(9px) saturate(1.3); box-shadow: inset 0 0 0 .7px rgb(255 255 255 / 38%), inset 0 1px 2px rgb(255 255 255 / 25%) }
+.ph-home:is([data-skin=clear], [data-skin=tinted]) .ap-icon > .ap-icon-ground { opacity: 0 }
+.ph-home:is([data-skin=clear], [data-skin=tinted]) .ap-icon:not([data-file]) { filter: grayscale(1) brightness(1.35) contrast(1.08); opacity: .94 }
+.ph-home:is([data-skin=clear], [data-skin=tinted]) [data-app=photos] .ap-icon g rect { fill: #fff; opacity: .55; mix-blend-mode: normal !important }
+.ph-home:is([data-skin=clear], [data-skin=tinted]) [data-app=clock] .ap-icon { filter: invert(1) grayscale(1) brightness(1.35) }
+.ph-widget:is([data-skin=clear], [data-skin=tinted]) :is(.ph-paper, .ph-paper b) { background: none; color: #fff }
+.ph-widget:is([data-skin=clear], [data-skin=tinted]) .ph-dial-face .ph-plate { fill: rgb(255 255 255 / 16%) }
+.ph-widget:is([data-skin=clear], [data-skin=tinted]) .ph-dial-face text { fill: #fff }
+.ph-widget:is([data-skin=clear], [data-skin=tinted]) .ph-dial-face path { stroke: #fff }
+.ph-widget:is([data-skin=clear], [data-skin=tinted]) .ph-dial-face .ph-pin { fill: #fff }
+.ph-widget[data-kind=photos]:is([data-skin=clear], [data-skin=tinted]) img { filter: grayscale(1); opacity: .8 }
+.ph-widget[data-skin=dark] .ph-dial-face .ph-plate { fill: #2c2c2e }
+.ph-widget[data-skin=dark] .ph-dial-face text { fill: #fff }
+.ph-widget[data-skin=dark] .ph-dial-face path:not(.ph-second) { stroke: #fff }
+.ph-phone[data-dim] > .ph-wallpaper { filter: brightness(.62) }
+.ph-widget > * { min-width: 0; min-height: 0 }
 .ph-widget img { width: 100%; height: 100%; object-fit: cover; display: block }
-.ph-clock svg { width: 85%; height: 85%; display: block; margin: auto; background: #fff; border-radius: 50% }
-.ph-clock text { font: 600 10px var(--app-font, system-ui); text-anchor: middle; fill: #111 }
-.ph-clock path { stroke: #111; stroke-linecap: round }
-.ph-clock .ph-second { stroke: #ff9500 }
-.ph-clock circle { fill: #ff9500 }
-.ph-phone .ph-pill { position: absolute; left: 50%; translate: -50% 0; bottom: calc(max(var(--ap-bottom), 12px) + 100px); height: 30px; padding: 0 13px; border-radius: 15px; display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; --ios-tint: rgb(255 255 255 / 20%); color: #fff }
+.ph-widget-place .ph-widget { transition: scale .15s }
+.ph-widget-place .ph-widget:active { scale: .97 }
+.ph-dial-face, .ph-sheet .ph-dial-face { width: 85%; height: 85%; display: block; fill: none; stroke: none }
+.ph-dial-face .ph-plate { fill: #fff }
+.ph-dial-face text { font: 600 10px var(--app-font, system-ui); text-anchor: middle; fill: #111 }
+.ph-dial-face path { stroke: #111; stroke-linecap: round }
+.ph-dial-face .ph-second { stroke: #ff9500 }
+.ph-dial-face .ph-pin { fill: #ff9500 }
+.ph-dial-face[data-night] .ph-plate { fill: #3a3a3c }
+.ph-dial-face[data-night] text { fill: #fff }
+.ph-dial-face[data-night] path:not(.ph-second) { stroke: #fff }
+.ph-world { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; padding: 0 14px; box-sizing: border-box; font-size: 12px; line-height: 15px; text-align: center }
+.ph-world > span { display: grid; justify-items: center; gap: 8px; overflow-wrap: anywhere }
+.ph-world .ph-dial-face { width: 100%; height: auto }
+.ph-paper { display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; padding: 14px 16px; background: #fff; color: #111; overflow: hidden; font-size: 13px; line-height: 17px }
+.ph-paper > * { flex: none }
+.ph-paper b { margin: -14px -16px 10px; padding: 7px 16px; background: #ffcc00; font-size: 13px; color: #111 }
+.ph-paper strong { font-size: 15px; line-height: 19px; font-weight: 600; margin-bottom: 3px }
+.ph-paper span { flex: 1; min-height: 0; white-space: pre-line; opacity: .65; overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 20px), transparent) }
+[data-appearance=dark] .ph-paper { background: #1c1c1e; color: #fff }
+[data-appearance=dark] .ph-paper b { background: #3a3000; color: #ffd60a }
+:is(.ph-phone, .ph-sheet) .ph-waiting { display: grid; justify-items: center; align-content: center; gap: 8px; padding: 12px; font-size: 12px; line-height: 15px; text-align: center }
+.ph-waiting i { width: 34px; height: 34px; border-radius: 25%; overflow: hidden; animation: ph-wait 1.1s infinite alternate ease-in-out }
+.ph-waiting[data-error] i { animation: none }
+@keyframes ph-wait { from { opacity: .35 } }
+:is(.ph-phone, .ph-sheet) .ph-widget[data-family^=accessory] { width: 72px; height: 72px; border-radius: 50%; background: rgb(255 255 255 / 14%) }
+:is(.ph-phone, .ph-sheet) .ph-widget[data-family=accessoryRectangular] { width: 160px; border-radius: 12px; background: none }
+:is(.ph-phone, .ph-sheet) .ph-widget[data-family=accessoryInline] { width: 234px; height: 26px; border-radius: 0; background: none }
+.ph-widget[data-family^=accessory] .ph-dial-face { width: 88%; height: 88% }
+.ph-widget[data-family^=accessory] .ph-plate { fill: none; stroke: rgb(255 255 255 / 50%); stroke-width: 4; r: 47px }
+.ph-widget[data-family^=accessory] .ph-dial-face path { stroke: #fff }
+.ph-widget[data-family^=accessory] .ph-pin { fill: #fff }
+.ph-control { display: block }
+
+/* Changing the home screen */
+.ph-home[data-editing] .ph-place > :not(.ph-label, .ph-minus) { animation: ph-shake .26s calc(var(--turn) * -.26s) infinite alternate ease-in-out }
+.ph-home[data-editing] .ph-widget-place > .ph-widget { --by: .5deg }
+.ph-home[data-editing] .ph-face { filter: none !important }
+.ph-place[data-landing] > :is(.ph-minus, .ph-size, .ph-label) { opacity: 0; transition: none }
+.ph-place:not([data-landing]) > :is(.ph-minus, .ph-size, .ph-label) { transition: opacity .2s }
+@keyframes ph-shake { from { rotate: calc(var(--by, 1.4deg) * -1) } to { rotate: var(--by, 1.4deg) } }
+.ph-phone .ph-minus { position: absolute; z-index: 2; top: -19px; left: calc(50% - var(--half, var(--icon) / 2) - 19px); width: 44px; height: 44px }
+.ph-widget-place { --half: var(--w) / 2 }
+.ph-widget-place > .ph-minus { margin: 3px 0 0 3px }
+.ph-minus::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: rgb(214 214 218 / 82%); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 60%), 0 1px 3px rgb(0 0 0 / 18%) }
+.ph-minus::after { content: ""; position: absolute; left: 16px; right: 16px; top: 21px; height: 2.200px; border-radius: 2px; background: #111 }
+.ph-minus:active::before { background: #bbb }
+.ph-widget-place:is([data-size=systemMedium], [data-size=systemLarge], [data-size=systemExtraLargePortrait]) { --half: min(50% + var(--w), var(--w) * 2.13) / 2 }
+.ph-phone .ph-size { position: absolute; z-index: 1; left: calc(50% + var(--half) - 30px); top: calc(var(--w) - 30px); width: 44px; height: 44px; cursor: nwse-resize; touch-action: none }
+[data-size=systemLarge] > .ph-size { top: calc(var(--w) + 2 * var(--row) - 30px) }
+[data-size=systemExtraLargePortrait] > .ph-size { top: calc(var(--w) + 4 * var(--row) - 30px) }
+.ph-size svg { position: absolute; left: 2px; top: 2px; width: 34px; height: 34px; fill: none; stroke: rgb(235 235 240 / 78%); stroke-width: 7.500; stroke-linecap: round; filter: drop-shadow(0 0 .7px rgb(0 0 0 / 45%)) drop-shadow(0 1px 2px rgb(0 0 0 / 15%)) }
+.ph-edit { position: absolute; z-index: 1; inset: calc(var(--ap-top) - 43px) 35px auto; display: flex; justify-content: space-between; pointer-events: none }
+.ph-edit > :only-child { margin-left: auto }
+.ph-phone .ph-edit button { pointer-events: auto; position: relative; width: 67px; height: 28px; display: grid; place-items: center; border-radius: 14px; color: #fff; --ios-tint: rgb(255 255 255 / 20%) }
+.ph-edit button::before { content: ""; position: absolute; inset: -8px 0 }
+.ph-held { position: fixed !important; z-index: 2; margin: 0; pointer-events: none; opacity: 1 !important; scale: 1.06; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 35%)) }
+.ph-held :is(.ph-minus, .ph-size) { display: none }
+[data-onto] > :is(.ph-widget, .ph-widget-size) { scale: .9; transition: scale .2s; outline: 3px solid rgb(255 255 255 / 75%); outline-offset: 7px; border-radius: 30px }
+
+/* The App Library, after the last page */
+@property --library { syntax: "<number>"; inherits: true; initial-value: 0 }
+.ph-phone { transition: --library .42s cubic-bezier(.2, .85, .25, 1) }
+.ph-wallpaper::after { content: ""; position: absolute; inset: -40px; background: inherit; filter: blur(22px); opacity: var(--library) }
+.ph-wallpaper { overflow: hidden }
+[dir=rtl] .ph-home { --way: -1 }
+.ph-home-inside > :is(.ph-dock, .ph-pill) { transform: translateX(calc(var(--library) * -100vw * var(--way, 1))) }
+.ph-applib { position: absolute; inset: 0 0 calc(var(--foot) * -1); touch-action: pan-y; --icon: 64px }
+.ph-applib form { position: absolute; z-index: 1; top: 0; left: 0; right: 0; width: min(350px, 100% - 32px); margin: auto; display: flex; align-items: center }
+.ph-applib-field { position: relative; flex: none; width: 100%; height: 48px; border-radius: 24px; --ios-tint: rgb(255 255 255 / 11%); --ios-frost: 5px; transition: width .32s cubic-bezier(.2, .85, .25, 1); font-size: 20px }
+[data-appearance=dark] .ph-applib-field { --ios-tint: rgb(70 70 84 / 34%) }
+.ph-applib-field > span { position: absolute; top: 0; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; height: 100%; white-space: nowrap; pointer-events: none; transition: left .32s cubic-bezier(.2, .85, .25, 1), translate .32s cubic-bezier(.2, .85, .25, 1) }
+.ph-applib-field input { position: absolute; inset: 0; width: 100%; box-sizing: border-box; padding: 0 47px; border: 0; border-radius: 24px; background: none; color: #fff; outline: none; appearance: none; font: 400 19px/48px var(--app-font, system-ui); caret-color: transparent }
+.ph-applib-field input::-webkit-search-cancel-button { display: none }
+.ph-phone .ph-applib .ph-applib-field input { outline: none }
+.ph-pod > .ph-label { max-width: 164px }
+.ph-phone .ph-applib-field button { position: absolute; inset-inline-end: 2px; top: 2px; width: 44px; height: 44px; display: grid; place-items: center; color: #444 }
+.ph-applib-field button::before { content: ""; position: absolute; inset: 13px; border-radius: 50%; background: #fff }
+.ph-applib-field button svg { position: relative }
+.ph-phone .ph-applib-cancel { flex: none; margin-inline-start: 4px; padding: 0 12px; height: 48px; font-size: 16px; opacity: 0; transition: opacity .2s }
+.ph-applib[data-asked] .ph-applib-field { width: calc(100% - 68px) }
+.ph-applib[data-asked] .ph-applib-field > span { left: 16px; translate: 0 0 }
+[dir=rtl] .ph-applib[data-asked] .ph-applib-field > span { left: calc(100% - 16px); translate: -100% 0 }
+.ph-applib[data-asked] .ph-applib-field input { caret-color: #fff }
+.ph-applib[data-asked] .ph-applib-cancel { opacity: 1 }
+.ph-applib[data-open] form { opacity: 0; pointer-events: none }
+.ph-pods { position: absolute; inset: 0; padding: 80px 0 40px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; display: grid; grid-template-columns: repeat(auto-fit, 164px); justify-content: center; align-content: start; gap: 9px 21.500px; box-sizing: border-box; touch-action: pan-y; transition: opacity .25s, filter .25s }
+.ph-applib:is([data-asked], [data-open]) .ph-pods { opacity: 0; filter: blur(14px) }
+.ph-pod { display: grid; justify-items: center; gap: 5px; height: 192px; align-content: start }
+.ph-pod > div { width: 164px; height: 164px; box-sizing: border-box; border-radius: 30px; padding: 12px; display: grid; grid-template-columns: 64px 64px; grid-auto-rows: 64px; gap: 12px; --ios-tint: rgb(255 255 255 / 12%); --ios-frost: 5px }
+[data-appearance=dark] .ph-pod > div { --ios-tint: rgb(70 70 84 / 34%) }
+.ph-pod .ph-app { width: 64px; touch-action: pan-y }
+.ph-phone .ph-pod-more { display: grid; grid-template-columns: 26px 26px; gap: 6px; place-content: center; --icon: 26px }
+.ph-pod-more:active { filter: brightness(.72) }
+.ph-applib-found { position: absolute; inset: 62px 0 calc(max(var(--ap-bottom), 12px)); animation: ph-fade .25s }
+html[data-typing=true] .ph-applib-found { bottom: calc(var(--ap-keyboard, 337px)) }
+.ph-applib-list { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 10px max(28px, 50% - 173px) 10px max(28px, 50% - 173px) }
+.ph-phone .ph-applib-list button { display: flex; align-items: center; gap: 16px; width: 100%; height: 72px; font-size: 16px; position: relative; --icon: 48px; touch-action: pan-y }
+.ph-applib-list button::after { content: ""; position: absolute; inset-inline: 64px 0; bottom: 0; height: .5px; background: rgb(255 255 255 / 30%) }
+.ph-applib-list button:last-child::after { display: none }
+.ph-applib-list button:active .ph-face { filter: brightness(.72) }
+.ph-letters { position: absolute; inset-inline-end: 0; top: 18px; width: 20px; display: grid; justify-items: center; font: 600 11px/13.800px var(--app-font, system-ui); touch-action: none }
+.ph-applib-none { position: absolute; inset: 30% 30px auto; display: grid; justify-items: center; text-align: center; font-size: 16px; line-height: 24px; color: rgb(255 255 255 / 55%) }
+.ph-applib-none b { font-size: 22px; line-height: 30px; margin-top: 10px }
+.ph-pod-open { position: absolute; z-index: 1; inset: 0; overflow: auto; scrollbar-width: none; animation: ph-fade .2s; touch-action: pan-y }
+.ph-pod-open h2 { margin: 100px 31px 36px; font: 700 34px/46px var(--app-font, system-ui) }
+.ph-pod-open .ph-grid { position: relative; inset: auto; transform-origin: 0 0 }
+.ph-phone .ph-dots .ph-to-library { position: absolute; opacity: 0; pointer-events: none }
+.ph-phone .ph-dots .ph-to-library:focus-visible { position: relative; opacity: 1 }
+
+/* Search, and the dots of the pages in its place */
+.ph-phone .ph-pill { position: absolute; left: 50%; translate: -50% 0; bottom: calc(max(var(--ap-bottom), 12px) + 106px); min-width: 78px; height: 30px; border-radius: 15px; --ios-tint: rgb(255 255 255 / 20%); color: #fff; display: grid; place-items: center }
+.ph-pill > * { grid-area: 1/1; transition: opacity .25s }
+.ph-phone .ph-find { position: relative; display: flex; align-items: center; gap: 4px; padding: 0 11px; height: 30px; font-size: 13px; font-weight: 500 }
+.ph-find::before { content: ""; position: absolute; inset: -7px 0 }
+.ph-dots { display: flex; justify-content: center; pointer-events: none; opacity: 0 }
+.ph-pill:is([data-dots], :has(.ph-dots :focus-visible)) > .ph-dots { opacity: 1; pointer-events: auto }
+.ph-pill:is([data-dots], :has(.ph-dots :focus-visible)) > .ph-find { opacity: 0; pointer-events: none }
+.ph-phone .ph-dots button { position: relative; width: 14px; height: 30px; display: grid; place-items: center }
+.ph-dots button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .4 }
+.ph-dots [aria-current]::before { opacity: 1 }
+
+/* What lies over the home screen: a stack, the back of a widget, the looks and the pages */
+.ph-over { position: fixed; inset: 0; z-index: 4; outline: none; color: #fff; animation: ph-fade .25s; transition: opacity .24s }
+.ph-over[data-gone] { opacity: 0 }
+.ph-restack { backdrop-filter: blur(20px) brightness(.72) }
+.ph-restack .ph-edit { inset: calc(var(--ap-top) - 43px) 38px auto }
+.ph-restack-list { position: absolute; left: 50%; top: 33%; translate: -50% 0; width: 300px; height: 300px; border-radius: 48px; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 66px 0; --ios-tint: rgb(255 255 255 / 12%); --ios-frost: 6px; scrollbar-width: none }
+.ph-restack-list > div { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; height: 200px; outline: none; touch-action: pan-y }
+.ph-restack-list > div[data-taken] { z-index: 1; scale: 1.05; touch-action: none; filter: drop-shadow(0 8px 16px rgb(0 0 0 / 35%)) }
+.ph-restack-face { position: relative; display: grid; --w: 164px; --half: var(--w) / 2; --icon: 164px }
+.ph-restack-list:not([data-family=systemSmall]) .ph-restack-face { zoom: .7 }
+.ph-restack-list:is([data-family=systemMedium], [data-family=systemLarge], [data-family=systemExtraLargePortrait]) .ph-restack-face { width: 349px; --half: 174px }
+.ph-restack-list[data-family=systemLarge] .ph-restack-face { zoom: .46 }
+.ph-restack-list[data-family=systemExtraLargePortrait] .ph-restack-face { zoom: .3 }
+.ph-restack-face .ph-minus { left: -16px !important; top: -16px !important }
+.ph-restack-ways { position: absolute; left: 0; right: 0; bottom: calc(max(var(--ap-bottom), 12px) + 58px); display: flex; justify-content: center; gap: 20px }
+.ph-phone .ph-restack-ways button { width: 134px; display: grid; justify-items: center; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600 }
+.ph-restack-ways i { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 7px; background: rgb(255 255 255 / 22%); transition: background-color .2s }
+.ph-restack-ways [aria-checked=true] i { background: #0a7aea }
+.ph-restack-ways svg { fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round }
+.ph-restack-ways small { font-size: 12px; font-weight: 400; opacity: .8 }
+
+@property --over { syntax: "<number>"; inherits: false; initial-value: 1 }
+.ph-adjust { --over: 1; animation: none; backdrop-filter: blur(calc(var(--over) * 20px)); background: rgb(0 0 0 / calc(var(--over) * 46%)); transition: --over .3s }
+.ph-adjust[data-gone] { --over: 0; opacity: 1 }
+.ph-turn { position: absolute; left: 50%; top: 50%; width: min(349px, 100vw - 32px, 100vh - 40px); aspect-ratio: 1; translate: -50% -50%; perspective: 1100px; pointer-events: none }
+.ph-card { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: auto }
+.ph-card > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden }
+.ph-card-front > div { transform-origin: 0 0 }
+.ph-card-front > div > * { width: 100% !important; height: 100% !important; max-width: none !important }
+.ph-card-back { transform: rotateY(180deg); border-radius: 44px; background: #fff; color: #111; padding: 24px 16px 16px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; outline: none; --ap-foreground: #111 }
+[data-appearance=dark] .ph-card-back { background: #1c1c1e; color: #fff; --ap-foreground: #fff }
+.ph-card-back header { display: flex; align-items: center; gap: 10px; padding: 0 9px }
+.ph-card-back header i { width: 36px; height: 36px; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 .5px var(--rule) }
+.ph-card-back header span { font-size: 13px; line-height: 17px; color: var(--faint) }
+.ph-card-back header b { display: block; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--ap-foreground) }
+.ph-card-back > p { padding: 10px 10px 14px; font-size: 13px; line-height: 18px; color: var(--faint) }
+.ph-card-rows { border-radius: 24px; background: var(--soft); overflow: auto; flex: none; max-height: 220px }
+.ph-phone .ph-card-rows > * { display: flex; align-items: center; width: 100%; min-height: 53px; padding: 6px 17px 6px 19px; box-sizing: border-box; border-top: .5px solid var(--rule); font-size: 17px; background: none }
+.ph-phone .ph-card-rows > :first-child { border-top: 0 }
+.ph-card-row span { margin-left: auto; padding-left: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ap-tint) }
+.ph-card-list { position: absolute; z-index: 1; right: 16px; bottom: 16px; width: 250px; max-height: calc(100% - 90px); overflow: auto; border-radius: 30px; padding: 8px 0; animation: ph-grow .25s ease-out; transform-origin: 90% 50%; color: var(--ap-foreground); --ios-frost: 20px }
+.ph-phone .ph-card-list button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 42px; padding: 4px 18px 4px 14px; box-sizing: border-box; font-size: 17px }
+.ph-card-list i { width: 22px; height: 18px; flex: none }
+.ph-card-list button:active { background: var(--soft) }
+
+.ph-look-panel { position: absolute; left: 8px; right: 8px; bottom: 9px; max-width: 420px; margin: auto; box-sizing: border-box; border-radius: 46px; padding: 18px 16px 17px; outline: none; color: #fff; --ios-tint: rgb(106 104 112 / 47%); --ios-frost: 12px; animation: ph-rise .4s cubic-bezier(.2, .9, .25, 1) }
+@keyframes ph-rise { from { translate: 0 110% } }
+.ph-look-panel header { display: flex; align-items: center; justify-content: space-between }
+.ph-look-panel h2 { font: 600 17px/36px var(--app-font, system-ui) }
+.ph-phone .ph-look-panel header button { width: 44px; height: 36px; border-radius: 18px; display: grid; place-items: center }
+.ph-look-panel header [aria-pressed=true] { background: rgb(255 255 255 / 24%) }
+.ph-look-styles { display: flex; justify-content: space-between; margin-top: 35px }
+.ph-phone .ph-look-styles button { width: 88px; display: grid; justify-items: center; gap: 12px; font-size: 14px; line-height: 20px; text-align: center }
+.ph-look-styles i { width: 62px; height: 62px; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 .7px rgb(255 255 255 / 40%) }
+.ph-look-styles svg { width: 100%; height: 100%; fill: none; stroke: rgb(0 0 0 / 30%); stroke-width: .7 }
+.ph-look-styles [data-style=default] i { background: #fff }
+.ph-look-styles [data-style=dark] i { background: linear-gradient(#333, #0c0c0d) }
+.ph-look-styles [data-style=clear] i { background: rgb(255 255 255 / 18%) }
+.ph-look-styles [data-style=tinted] i { background: hsl(var(--hue) 50% 42% / calc(40% + var(--strength) * .6)) }
+.ph-look-styles :is([data-style=dark], [data-style=clear], [data-style=tinted]) svg { stroke: rgb(255 255 255 / 34%) }
+.ph-look-styles span { padding: 4px 11px; border-radius: 14px; opacity: .8 }
+.ph-look-styles [aria-checked=true] span { background: rgb(255 255 255 / 18%); font-weight: 600; opacity: 1 }
+.ph-look-modes { display: flex; justify-content: center; gap: 5px; margin: 33px 0 -8px }
+.ph-look-colour + .ph-look-modes { margin: 23px 0 4px }
+.ph-phone .ph-look-modes button { width: 67px; height: 38px; padding: 0; border-radius: 19px; font-size: 15px; text-align: center; opacity: .75 }
+.ph-phone .ph-look-modes button:first-child:nth-last-child(2), .ph-phone .ph-look-modes button:first-child:nth-last-child(2) + * { width: 122px }
+.ph-phone .ph-look-modes [aria-checked=true] { background: rgb(255 255 255 / 18%); font-weight: 600; opacity: 1 }
+.ph-look-colour { display: grid; gap: 21px; padding: 31px 12px 0 }
+.ph-look-from { display: flex; justify-content: center; gap: 30px }
+.ph-look-from i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--from, hsl(var(--hue) 62% 58%)) }
+.ph-look-from [aria-pressed=true] { box-shadow: inset 0 0 0 4px #fff }
+.ph-phone .ph-look-from button { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / 14%) }
+.ph-phone .ph-look-from button:active { background: rgb(255 255 255 / 30%) }
+.ph-look-colour input { appearance: none; -webkit-appearance: none; width: 100%; height: 33px; margin: 0; border-radius: 17px; cursor: pointer; background: linear-gradient(90deg, hsl(0 62% 58%), hsl(60 62% 58%), hsl(120 62% 58%), hsl(180 62% 58%), hsl(240 62% 58%), hsl(300 62% 58%), hsl(360 62% 58%)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%) }
+.ph-look-colour [data-key=strength] { background: linear-gradient(90deg, hsl(var(--hue) 20% 92%), hsl(var(--hue) 62% 50%)) }
+.ph-look-colour input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 33px; height: 33px; border-radius: 50%; border: 3px solid #fff; background: hsl(var(--hue) 62% 58%); box-shadow: 0 1px 4px rgb(0 0 0 / 30%) }
+.ph-look-colour input::-moz-range-thumb { width: 27px; height: 27px; border-radius: 50%; border: 3px solid #fff; background: hsl(var(--hue) 62% 58%) }
+
+.ph-phone [tabindex='-1']:focus-visible { outline: none }
+.ph-page-list .ph-page-cards { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 24px 36px; overflow: auto }
+.ph-home:has(.ph-page-list) > .ph-home-inside { visibility: hidden }
+.ph-page-card { display: grid; justify-items: center; gap: 12px }
+.ph-page-card > div { width: 140px; height: 240px; border-radius: 24px; overflow: hidden; position: relative; background: rgb(255 255 255 / 14%); box-shadow: inset 0 0 0 .7px rgb(255 255 255 / 45%); backdrop-filter: blur(6px) }
+.ph-page-card:not([data-on]) > div { opacity: .5 }
+.ph-page-card .ph-grid { inset: 0 auto auto 0; width: 402px; height: 640px; padding-top: 36px; box-sizing: border-box; transform: scale(.348); transform-origin: 0 0 }
+.ph-page-card :is(.ph-label, .ph-minus, .ph-size) { display: none }
+.ph-page-card .ph-place > * { animation: none !important }
+.ph-phone .ph-page-card button[role=checkbox] { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / 22%); box-shadow: inset 0 0 0 .7px rgb(255 255 255 / 60%); position: relative }
+.ph-page-card button[role=checkbox]::before { content: ""; position: absolute; inset: -6px }
+
+/* The gallery */
+.ph-sheet h3 { margin: 0; font: 600 20px/25px var(--app-font, system-ui) }
+.ph-shelves section { padding: 6px 16px 18px }
+.ph-shelves h3 { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px }
+.ph-shelves h3 i { width: 28px; height: 28px; border-radius: 25%; overflow: hidden }
+.ph-shelves h3 svg { width: 100%; height: 100%; stroke: none }
+.ap-sheet .ph-shelf { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 26px; background: var(--group); text-align: start; box-sizing: border-box }
+.ph-thumb { flex: none; width: 104px; height: 104px; display: grid; place-items: center; border-radius: 18px; overflow: hidden; background: rgb(118 118 128 / 26%) }
+.ph-thumb .ph-widget { zoom: .56 }
+.ap-sheet .ph-shelf:has([data-family=systemMedium]) { display: block }
+.ph-shelf:has([data-family=systemMedium]) .ph-thumb { width: 100%; height: 138px; margin-bottom: 10px }
+.ph-thumb .ph-widget[data-family=systemMedium] { width: calc(var(--w) * 2.14); max-width: none; zoom: .72 }
+.ph-thumb[data-place='Lock Screen'] .ph-widget { zoom: 1 }
+:is(.ph-thumb, .ph-stage)[data-place='Lock Screen'], :is(.ph-thumb, .ph-stage)[data-place='Control Centre'] { background: #30384f }
+.ph-about { min-width: 0; font-size: 14px; line-height: 18px; color: var(--faint) }
+.ph-about b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ap-foreground) }
+[data-appearance=dark] .ph-about b { color: #fff }
+.ph-about small { display: block; font-size: 13px; margin-top: 4px }
+.ph-control-tile { width: 76px; height: 76px; border-radius: 50%; background: rgb(255 255 255 / 15%); display: grid; place-items: center }
+.ap-sheet .ph-again { color: var(--blue); min-height: 44px; padding: 0 20px }
+.ap-sheet.ph-gallery .ap-sheet-panel { inset-block-start: max(70px, calc(var(--ap-top, 59px) + 60px)); --page: #f5f5f6 }
+[data-appearance=dark] .ap-sheet.ph-gallery .ap-sheet-panel { --page: #1c1c1e }
+.ap-sheet.ph-gallery[data-look=one] .ap-sheet-panel { inset-block-start: max(80px, calc(var(--ap-top, 59px) + 70px)) }
+.ap-sheet.ph-gallery::backdrop { background: rgb(0 0 0 / 50%) }
+.ap-sheet.ph-gallery[data-look=one]::backdrop { background: rgb(0 0 0 / 12%) }
+.ph-gallery .ap-grabber { position: absolute; z-index: 2; top: 10px; left: 50%; translate: -50% 0; margin: 0; width: 60px }
+.ph-gallery-search { position: sticky; z-index: 1; top: 30px; display: flex; align-items: center; gap: 8px; height: 46px; margin: 30px 24px 14px; padding: 0 16px; border-radius: 23px; color: var(--faint); --ios-tint: rgb(255 255 255 / 70%) }
+[data-appearance=dark] .ph-gallery-search { --ios-tint: rgb(60 60 66 / 60%) }
+.ph-gallery-search input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: none; appearance: none; font: 400 19px/24px var(--app-font, system-ui); color: var(--ap-foreground) }
+[data-appearance=dark] .ph-gallery-search input { color: #fff }
+.ph-gallery-search input::placeholder { color: var(--faint) }
+.ph-gallery-search:focus-within { outline: 2px solid var(--blue) }
+.ph-detail { display: flex; flex-direction: column; align-items: center; height: 100%; text-align: center }
+.ph-detail header { align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 20px 20px 0 21px; font-size: 15px }
+.ph-detail header i { width: 30px; height: 30px; border-radius: 26.5%; overflow: hidden }
+.ph-detail header i svg { width: 100%; height: 100%; stroke: none }
+.ph-detail header b { font-weight: 600 }
+.ap-sheet .ph-detail header button { margin-left: auto; width: 44px; height: 44px; margin-right: -9px; display: grid; place-items: center }
+.ph-detail > [aria-live] { min-height: 92px; padding: 30px 24px 0 }
+.ph-detail h3 { font: 700 28px/34px var(--app-font, system-ui) }
+.ap-sheet .ph-detail p { font-size: 16px; line-height: 21px; padding: 3px 0 0; text-wrap: balance }
+.ap-sheet .ph-detail > p { font-size: 12px; line-height: 16px; padding: 8px 20px 0 }
+.ph-slides { flex: 1; align-self: stretch; min-height: 190px; display: flex; align-items: center; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; outline: none; padding: 0 calc(50% - 132px) }
+.ph-slides:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; border-radius: 20px }
+.ph-slides > div { flex: none; width: 264px; height: 100%; display: grid; place-items: center; scroll-snap-align: center; perspective: 900px; --off: 0 }
+.ph-slides > div > div { transform: rotateY(calc(var(--off) * -26deg)) scale(calc(1 - max(var(--off), -1 * var(--off)) * .06)) }
+.ph-slides .ph-widget { --w: 170px; box-shadow: 0 22px 34px -8px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 10%); animation: ph-sway 7s infinite alternate ease-in-out }
+@keyframes ph-sway { from { transform: rotateX(-4deg) rotateY(7deg) } to { transform: rotateX(4deg) rotateY(-7deg) } }
+.ph-slides :is([data-family=systemMedium], [data-family=systemLarge], [data-family=systemExtraLargePortrait]) .ph-widget { width: 349px !important; max-width: none; margin: 0 -42px }
+.ph-slides [data-family=systemMedium] .ph-widget { zoom: .86 }
+.ph-slides [data-family=systemLarge] .ph-widget { zoom: min(.74, (100vh - 560px) / 372px) }
+.ph-slides [data-family=systemExtraLargePortrait] .ph-widget { zoom: min(.52, (100vh - 560px) / 575px) }
+.ph-slides :is([data-place='Lock Screen'], [data-place='Control Centre']) > div { padding: 36px 30px; border-radius: 36px; background: #30384f }
+.ph-slides [data-place='Lock Screen'] .ph-widget { box-shadow: none }
+.ph-slide-dots { display: flex; flex-wrap: wrap; justify-content: center; margin: 4px 0 2px }
+.ap-sheet .ph-slide-dots button { width: 17.500px; height: 24px; display: grid; place-items: center }
+.ph-slide-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .42 }
+.ph-slide-dots [aria-current]::before { opacity: 1 }
+.ap-sheet .ph-add { display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; width: calc(100% - 46px); max-width: 380px; min-height: 51px; border-radius: 26px; background: var(--app, var(--blue)); color: #fff; font-size: 16px; font-weight: 500 }
+.ap-sheet .ph-add svg { fill: none; stroke: none; width: 20px; height: 20px }
+.ap-sheet .ph-add path { stroke: var(--app, var(--blue)) }
+.ap-sheet .ph-add circle { fill: #fff }
+.ap-sheet .ph-add:disabled { background: var(--soft); color: var(--faint); cursor: default }
+.ph-gallery[data-look=one] .ap-sheet-body { display: flex; flex-direction: column }
+.ph-flight { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; filter: drop-shadow(0 18px 22px rgb(0 0 0 / 28%)) }
+.ph-flight .ph-widget { width: 100% !important; height: 100% !important; zoom: 1 !important }
 /* Clear glass: the wallpaper shows through, in light and dark. */
-html:not([data-glass=tinted]) .ph-phone .ph-dock { --ios-frost: 7px; --ios-tint: rgb(255 255 255 / 20%); --ios-ring: transparent }
+html:not([data-glass=tinted]) .ph-phone .ph-dock { --ios-frost: 7px; --ios-tint: rgb(255 255 255 / 12%); --ios-ring: transparent }
 html[data-appearance=dark]:not([data-glass=tinted]) .ph-phone .ph-dock { --ios-tint: rgb(20 20 26 / 34%) }
-.ph-dock { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 92px; border-radius: 38px; display: flex; align-items: center; justify-content: space-evenly }
-.ph-menu-layer { position: fixed; inset: 0; z-index: 5; background: rgb(0 0 0 / 22%); backdrop-filter: blur(16px); animation: ph-fade .2s }
-.ph-lifted { position: absolute; border-radius: 25%; overflow: hidden; scale: 1.08; box-shadow: 0 12px 30px rgb(0 0 0 / 35%) }
-.ph-menu { position: absolute; width: 246px; border-radius: 26px; padding: 8px 0; color: var(--ap-foreground); animation: ph-grow var(--ap-popover-time, .3s) var(--ap-popover-spring, ease-out) }
-.ph-phone .ph-menu button { display: block; width: 100%; padding: 11px 22px; box-sizing: border-box }
-.ph-menu button:active { background: var(--soft) }
+.ph-dock { position: absolute; left: 17px; right: 17px; bottom: 17px; height: 103px; border-radius: 40px; display: flex; align-items: center; justify-content: space-evenly }
+/* The menu of a long touch. What is behind it only darkens. */
+.ph-menu-layer { position: fixed; inset: 0; z-index: 5; background: rgb(0 0 0 / 20%); animation: ph-fade .2s }
+.ph-menu-layer[data-plain] { background: none }
+.ph-lifted { position: absolute; overflow: hidden; transform-origin: 50% 50% }
+.ph-lifted > * { width: 100% !important; height: 100% !important; max-width: none !important; margin: 0; animation: none !important }
+.ph-phone .ph-menu { position: absolute; width: 250px; max-height: calc(100% - 20px); box-sizing: border-box; border-radius: 34px; padding: 10px 0; color: var(--ap-foreground); outline: none; overflow: clip; --ios-frost: 14px }
+html:not([data-appearance=dark]) .ph-menu-layer:not([data-plain]) .ph-menu { --ios-tint: rgb(250 247 246 / 70%) }
+[data-appearance=dark] .ph-menu-layer:not([data-plain]) .ph-menu { --ios-tint: rgb(40 40 44 / 66%) }
+.ph-menu-layer[data-plain] .ph-menu { color: #fff; --ios-frost: 6px; --ios-tint: rgb(112 108 106 / 46%) }
+.ph-phone .ph-menu > button { display: flex; align-items: center; width: 100%; height: 42px; padding: 0 18px 0 26px; gap: 10px; box-sizing: border-box; font-size: 17px; line-height: 22px; letter-spacing: -.2px; white-space: nowrap }
+.ph-menu > button > i { width: 28px; height: 28px; flex: none }
+.ph-menu > button:active, .ph-menu > button:focus-visible { background: var(--soft) }
+.ph-phone .ph-menu > button:focus-visible { outline: none }
+.ph-menu [data-danger] { color: #e0222b }
+[data-appearance=dark] .ph-menu [data-danger] { color: #ff5a52 }
+.ph-sign { display: block }
+.ph-menu-sizes { display: flex; justify-content: space-between; padding: 0 20.500px; margin: -2.500px 0 18.500px }
+[data-up] > .ph-menu-sizes { margin: 18.500px 0 -2.500px }
+.ph-phone .ph-menu-sizes button { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center }
+.ph-menu-sizes :is([aria-checked=true], button:active) { background: rgb(0 0 0 / 15%) }
+[data-appearance=dark] .ph-menu-sizes :is([aria-checked=true], button:active) { background: rgb(255 255 255 / 20%) }
 @keyframes ph-fade { from { opacity: 0 } }
 @keyframes ph-grow { from { opacity: 0; scale: .4 } }
 
@@ -149,8 +495,9 @@ html[data-typing=true] .ph-search { bottom: var(--ap-keyboard, 337px); padding-b
 
 /* Control Centre */
 .ph-centre { padding: calc(var(--ap-top) + 4px) 22px 40px; box-sizing: border-box; color: #fff; overflow: auto; touch-action: none; outline: none !important; backdrop-filter: blur(24px) brightness(.62) saturate(1.3) }
-.ph-centre-top { display: flex; justify-content: space-between; margin-bottom: 14px }
+.ph-centre-top { display: flex; gap: 10px; margin-bottom: 14px }
 .ph-round { width: 44px; height: 44px; border-radius: 50%; display: grid !important; place-items: center; flex: none }
+.ph-centre-top > :last-child { margin-left: auto }
 .ph-centre .ph-round { background: rgb(255 255 255 / 16%) !important }
 .ph-tiles { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 76px; gap: 14px; max-width: 380px; margin: auto }
 .ph-phone .ph-tile { border-radius: 38px; background: rgb(255 255 255 / 15%); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; line-height: 18px; font-weight: 600; min-width: 0; transition: background-color .2s, color .2s }
@@ -161,8 +508,7 @@ html[data-typing=true] .ph-search { bottom: var(--ap-keyboard, 337px); padding-b
 .ph-tile small { display: block; font-weight: 400; font-size: 13px; opacity: .7 }
 .ph-tile-group { grid-column: span 2; grid-row: span 2; border-radius: 38px; background: rgb(255 255 255 / 12%); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; box-sizing: border-box }
 .ph-tile-group .ph-tile { border-radius: 50% !important }
-.ph-tall { grid-row: span 2; border-radius: 38px; overflow: hidden; display: grid; place-items: end center; padding-bottom: 20px; box-sizing: border-box; touch-action: none; cursor: ns-resize; position: relative;
-  background: linear-gradient(to top, #fff calc(var(--level) * 100%), rgb(255 255 255 / 18%) 0) }
+.ph-tall { grid-row: span 2; border-radius: 38px; overflow: hidden; display: grid; place-items: end center; padding-bottom: 20px; box-sizing: border-box; touch-action: none; cursor: ns-resize; position: relative; background: linear-gradient(to top, #fff calc(var(--level) * 100%), rgb(255 255 255 / 18%) 0) }
 .ph-tall svg { color: #fff; mix-blend-mode: difference }
 .ph-place { grid-row: span 1 }
 
@@ -170,6 +516,8 @@ html[data-typing=true] .ph-search { bottom: var(--ap-keyboard, 337px); padding-b
 .ph-lock { display: flex; flex-direction: column; align-items: center; color: #fff; padding: calc(var(--ap-top) + 22px) 14px calc(max(var(--ap-bottom), 14px) + 4px); box-sizing: border-box; outline: none !important; isolation: isolate; touch-action: none; background: #000 }
 .ph-lock-paper { z-index: -1 }
 .ph-lock-paper .ph-wallpaper { filter: brightness(.9) }
+.ph-lock-widgets { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; min-height: 44px; margin-top: 10px; max-width: 340px }
+.ph-phone .ph-lock-add { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 500; opacity: .75; text-shadow: 0 0 8px rgb(0 0 0 / 40%) }
 .ph-date { font-size: 21px; font-weight: 500; text-shadow: 0 0 10px rgb(0 0 0 / 30%) }
 .ph-time { font: 600 98px/104px var(--app-font, system-ui); letter-spacing: -3px; font-variant-numeric: tabular-nums; text-shadow: 0 0 20px rgb(0 0 0 / 20%) }
 .ph-lock footer { margin-top: auto; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; box-sizing: border-box }
@@ -207,7 +555,9 @@ html[data-typing=true] .ph-search { bottom: var(--ap-keyboard, 337px); padding-b
 .ph-tabbed { position: absolute; inset: 0 }
 .ph-page h1 { font: 700 calc(34px * min(var(--text), 1.4))/1.2 var(--app-font, system-ui); padding: 0 20px 12px; letter-spacing: .2px }
 .ph-group { margin: 0 16px 24px; max-width: 700px }
-@media (min-width: 740px) { .ph-group { margin-inline: auto } }
+@media (min-width: 740px) {
+  .ph-group { margin-inline: auto }
+}
 .ph-group > h2 { font: 600 calc(17px * var(--text))/1.3 var(--app-font, system-ui); padding: 0 16px 8px; color: var(--faint) }
 .ph-group > div { border-radius: 26px; background: var(--group); overflow: hidden }
 .ph-group > p, .ph-note { font-size: calc(13px * var(--text)); line-height: 1.38; color: var(--faint); padding: 8px 16px 0 }
@@ -274,41 +624,63 @@ html[data-typing=true] .ph-note-page .ph-scroll { padding-bottom: 350px }
 .ph-wheels { display: flex; justify-content: center; gap: 12px; padding: 80px 0 }
 .ph-wheels select { height: 52px; border-radius: 26px; border: 0; background: #1c1c1e; padding: 0 18px; font-size: 20px; color-scheme: dark }
 
-/* Wider iPhones have larger icons. The sizes are from another simulator, not from a phone. */
+/* Measured on an iPhone 17, 402 points wide. The wider ones keep its proportions. */
 @media (min-width: 390px) and (min-height: 571px) {
-  .ph-home { --icon: 64px; --side: 18px }
+  .ph-home { --icon: 64px; --side: 15.6px }
+  .ph-phone { --w: 164.5px; --row: 100.5px }
+  .ph-home[data-large] { --icon: 72px }
 }
 @media (min-width: 414px) and (min-height: 571px) {
-  .ph-home { --icon: 68px; --side: 16px }
-  .ph-grid { row-gap: 17px }
-  .ph-phone .ph-widget { width: 165px; height: 165px }
-  .ph-dock { height: 104px; border-radius: 44px }
-  .ph-phone .ph-pill { bottom: calc(max(var(--ap-bottom), 12px) + 110px) }
+  .ph-home { --icon: 68px; --side: 15px }
+  .ph-phone { --w: 176px; --row: 108px }
+  .ph-home[data-large] { --icon: 76px }
 }
 @media (max-width: 380px) {
-  .ph-grid { gap: 16px 0 }
-  .ph-phone .ph-widget { width: 140px; height: 140px }
+  .ph-home { --top: calc(var(--ap-top) + 14px) }
+  .ph-phone { --w: 148px; --row: 88px }
+  .ph-home[data-large] { --icon: 66px }
+}
+/* A phone with a button under the screen has less height. */
+@media (max-height: 700px) and (min-height: 571px) {
+  .ph-dock { height: 90px; bottom: 8px; left: 8px; right: 8px; border-radius: 34px }
+  .ph-home { --foot: 142px }
+  .ph-phone .ph-pill { bottom: 104px }
 }
 @media (max-width: 350px) {
   .ph-home { --icon: 56px; --side: 14px }
   .ph-app { width: 56px }
-  .ph-phone .ph-widget { width: 128px; height: 128px }
+  .ph-phone { --w: 128px; --row: 76px }
+  .ph-label { max-width: 66px }
+  .ph-applib { --icon: 52px }
+  .ph-pods { grid-template-columns: 140px 140px; gap: 9px 12px }
+  .ph-pod { height: 168px }
+  .ph-pod > div { width: 140px; height: 140px; grid-template-columns: 52px 52px; grid-auto-rows: 52px }
+  .ph-pod .ph-app { width: 52px }
+  .ph-phone .ph-pod-more { grid-template-columns: 22px 22px; --icon: 22px }
+  .ph-pod > .ph-label { max-width: 140px }
 }
 /* On its side the icons share the width, and a folding phone has a rail. */
 @media (max-height: 570px) and (orientation: landscape) {
-  .ph-grid { grid-template-columns: repeat(8, 1fr); gap: 12px 0 }
-  .ph-home { padding-top: 18px }
+  .ph-grid { grid-template-columns: repeat(8, minmax(0, 1fr)) }
+  .ph-home { --top: 18px; --foot: 114px; --icon: 60px }
+  .ph-phone { --w: 142px; --row: 82px }
+  .ph-edit, .ph-restack .ph-edit { inset: 8px 16px auto }
   .ph-phone .ph-pill { display: none }
   .ph-dock { max-width: 420px; margin: auto; bottom: 8px; height: 82px }
-  .ph-phone .ph-widget { width: 128px; height: 128px }
   .ph-time { font-size: 64px; line-height: 68px }
+  .ph-restack-list { top: 12px; height: 250px; padding: 30px 0 }
+  .ph-restack-ways { left: auto; right: 20px; bottom: 60px; flex-direction: column }
+  .ph-slides > div > div { zoom: .7 }
 }
 @media (min-width: 640px) and (min-height: 571px) {
-  .ph-grid { grid-template-columns: repeat(6, 1fr) }
+  .ph-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) }
   .ph-dock { max-width: 440px; margin: auto }
 }
 @media (prefers-reduced-motion: reduce) {
   .ph-wallpaper, .ph-tile, .ph-face { transition: none !important }
+  .ph-place > *, .ph-waiting i, .ph-slides .ph-widget, .ph-look-panel { animation: none !important }
+  .ph-stack-strip { transition: none }
+  .ph-phone, .ph-applib-field, .ph-applib-field > span, .ph-pods { transition: none !important }
   .ph-menu, .ph-menu-layer, .ph-search { animation: ph-fade .15s !important }
 }
 @media (forced-colors: active) {

@@ -1545,6 +1545,14 @@ dialog.ap-alert::backdrop{background:rgb(0 0 0 / 34%)}
   cursor:pointer;
   touch-action:manipulation;
 }
+/* What the home screen asks: as iOS 27.2 has it, with no blue button. */
+[data-appearance=dark] dialog.ap-alert[data-look=home]{--ios-tint:rgb(44 44 48 / 68%)}
+dialog.ap-alert[data-look=home]{--ios-tint:rgb(250 247 246 / 68%);width:min(320px,calc(100% - 42px));padding:20px 16px 16px;text-align:start}
+.ap-alert[data-look=home] :is(h2,p){margin-inline:14px}
+.ap-alert[data-look=home] p{font-size:15px;line-height:20px;letter-spacing:-.23px;margin-top:4px;opacity:.62}
+.ap-alert[data-look=home] .ap-alert-actions{margin-top:18px}
+.ap-alert[data-look=home] .ap-alert-actions button{background:var(--action);color:var(--text);font-weight:500}
+.ap-alert[data-look=home] .ap-alert-actions [data-kind=destructive]{color:var(--danger)}
 .ap-alert-actions[data-stack]{flex-direction:column}
 .ap-alert-actions[data-stack] button{white-space:normal;overflow-wrap:anywhere}
 .ap-alert-actions button[data-preferred]{background:var(--default);color:white;font-weight:600}
