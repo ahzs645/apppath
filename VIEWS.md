@@ -74,7 +74,7 @@ One panel stands on the right. The strip at the edge chooses what it shows, and 
 | Public target            | Destinations | How they are reached                                                             |
 | ------------------------ | -----------: | -------------------------------------------------------------------------------- |
 | PGMaps app and catalogue |          105 | 75 app destinations including 44 views opened from a parent, plus 30 map choices |
-| PGMaps projects          |          161 | 63 stories, 10 research packs, 1 climate map and 87 Index Lab presets            |
+| PGMaps projects          |          162 | 63 stories, 11 research packs, 1 climate map and 87 Index Lab presets            |
 | PGMaps story modes       |           63 | 62 full maps and one flat flight map                                             |
 | PGMaps chapters          |          329 | Numbered destinations across the 62 chapter readers                              |
 | TCGer iOS preview        |           80 | 36 sample screens, 15 navigation paths and 29 additional search cases            |
@@ -82,7 +82,7 @@ One panel stands on the right. The strip at the edge chooses what it shows, and 
 | TCGer instant preview    |           27 | [Sample screens](scripts/apps/INSTANT.md) drawn from the Swift source            |
 | TCGer for Android        |           14 | [Its own Compose screens](scripts/apps/ANDROID.md) with sample cards             |
 | Whole iPhone             |           36 | [Its home screen, widgets, apps and Settings](scripts/apps/PHONE.md)             |
-| **Total**                |      **887** | **658 PGMaps, 179 TCGer, 14 TCGer for Android and 36 of the phone**              |
+| **Total**                |      **888** | **659 PGMaps, 179 TCGer, 14 TCGer for Android and 36 of the phone**              |
 
 The viewer shows a higher number, because it also lists each step of the [workflows](scripts/apps/BOARD.md#workflows). A destination is an addressable starting state. Two paths can have the same pixels, and changing a query, the dataset or a map viewport can yield many more states. These counts describe the checked-in catalogue. They do not establish exhaustive coverage of either native app. A passing build checks the catalogue structure. The browser checks below exercise specific views and interactions.
 

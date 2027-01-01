@@ -1,7 +1,7 @@
 import { canOfferRideEngine, requestRideAdapter } from './ride-support.js';
 export { canOfferRideEngine };
 
-// PGMaps 3e16038e0cd08efbf9a606e65b53349031cad7f9 pins SmartImposter
+// PGMaps 1032b2d68546f44aa7ca6cf7eab6ef6da0658f36 pins SmartImposter
 // a9ecba9cd1fc8ccb413a6f0ebf91f4097f7205ca. Verify that release's
 // engine-manifest.json before trusting any of its per-file hashes.
 const base = 'https://pgmaps.ahmadjalil.com/engines/smartimposter/';
