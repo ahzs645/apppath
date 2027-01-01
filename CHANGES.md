@@ -13,7 +13,7 @@ Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark
 
 Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark, with sample apps and with Campus Hub TV. Not compared with a real Apple TV or Apple Watch, and not tested with a game controller.
 
-- [The TV](scripts/apps/TV.md) has a remote, and the focus moves with the arrows. `npm run tv -- <folder>` opens a React Native TV project, live.
+- [The TV](https://projects.ahmadjalil.com/apppath/lab/tv/) has a remote, and the focus moves with the arrows. `npm run tv -- <folder>` opens a React Native TV project, live.
 - [The watch](scripts/apps/TV.md) has eight sizes and a crown. `npm run tv -- <file.swift> --watch` opens a Swift file on it.
 - [Real apps to try on both](scripts/apps/TV.md#apps-to-try): a workout timer, film shelves, hikes, watch controls and complications, read from GitHub.
 - [The TV and the watch in 3D](scripts/apps/TV.md#the-buttons), with the live app on them.
