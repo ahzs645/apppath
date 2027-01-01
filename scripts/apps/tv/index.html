@@ -13,6 +13,7 @@
         <a data-on="tv" href="?on=tv">TV</a>
         <a data-on="watch" href="?on=watch">Watch</a>
       </nav>
+      <select id="app" aria-label="App"></select>
       <select id="device" aria-label="Size"></select>
       <button id="light" type="button"></button>
       <button id="safe" class="tv" type="button" aria-pressed="false">Safe area</button>
@@ -42,6 +43,7 @@
         Hold <kbd>Enter</kbd> to press long.
       </p>
       <p class="watch">Tap or swipe the screen. Scroll, drag the crown or use the arrows to turn it.</p>
+      <p id="from" hidden><a target="_blank" rel="noreferrer"></a><span></span></p>
       <p>An estimate, drawn by AppPath. Not compared with a real one.</p>
     </footer>
     <script type="module" src="./tv.js"></script>

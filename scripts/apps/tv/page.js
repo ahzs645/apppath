@@ -1,15 +1,25 @@
 // A TV with its remote, or a watch with its crown, and an app on it.
 //   ?on=tv | watch   ?device=watch-46   ?scheme=dark | light   ?app=/address of a project
-//   ?source=/address of Swift files   ?view=TrailView
+//   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
 import { createRemote } from './remote.js';
+import { samples } from './samples.js';
 import { screens } from './screens.js';
 import { openSwift } from './swift.js';
 
 const query = new URLSearchParams(location.search);
 const $ = (selector) => document.querySelector(selector);
 const page = document.documentElement;
-const app = query.get('app');
-const on = query.get('on') === 'watch' && !app ? 'watch' : 'tv';
+// Only an address of this site: another one could run a script here.
+const ours = (name) => {
+  const url = query.has(name) && URL.parse(query.get(name), location.href);
+  return url && url.origin === location.origin ? url.href : undefined;
+};
+const app = ours('app');
+let on = query.get('on') === 'watch' && !app ? 'watch' : 'tv';
+const known = !app && !query.has('source') && query.get('sample');
+const sample = known && Object.hasOwn(samples, known) ? known : undefined;
+// An app that is for one of the two opens there.
+if (sample && !samples[sample][on]) on = on === 'tv' ? 'watch' : 'tv';
 const named = query.get('device');
 const id =
   named?.startsWith(on === 'tv' ? 'apple-tv' : 'watch') && screens[named]
@@ -25,6 +35,8 @@ for (const link of document.querySelectorAll('nav a')) {
   const next = new URLSearchParams(query);
   next.set('on', link.dataset.on);
   next.delete('device');
+  // Another app, when this one is not for that screen.
+  if (sample && !samples[sample][link.dataset.on]) next.delete('sample');
   link.search = next;
 }
 // A React Native TV app has no watch.
@@ -37,11 +49,9 @@ Object.assign(glass.style, { width: width + 'px', height: height + 'px' });
 function fit() {
   const { clientWidth, clientHeight } = stage;
   const most = on === 'tv' ? 1 : 2;
-  const scale = Math.min(
-    most,
-    (clientWidth - device.around) / width,
-    (clientHeight - device.around) / height,
-  );
+  // Less room around it on a small screen.
+  const around = Math.min(device.around, Math.min(clientWidth, clientHeight) * 0.25);
+  const scale = Math.min(most, (clientWidth - around) / width, (clientHeight - around) / height);
   stage.style.setProperty('--scale', Math.max(0.1, scale));
   stage.style.setProperty('--width', width * scale + 'px');
   stage.style.setProperty('--height', height * scale + 'px');
@@ -92,6 +102,49 @@ for (const button of document.querySelectorAll('[data-press]')) {
   button.addEventListener('click', (event) => event.detail === 0 && (remote.down(name), remote.up(name)));
 }
 
+const apps = $('#app');
+async function fillApps() {
+  const local = await fetch('./apps.json').then(
+    (answer) => (answer.ok ? answer.json() : []),
+    () => [],
+  );
+  const group = (name, rows) => {
+    if (!rows.length) return;
+    const list = apps.appendChild(document.createElement('optgroup'));
+    list.label = name;
+    for (const [text, value] of rows) list.append(new Option(text, value));
+  };
+  const rows = (on) =>
+    Object.entries(samples)
+      .filter(([, one]) => one[on])
+      .map(([id, { name }]) => [name, `?on=${on}&sample=${id}`]);
+  const projects = local.map(({ name, address }) => [name, '?app=' + encodeURIComponent(address)]);
+  group('TV', [['Trails, by AppPath', '?on=tv'], ...rows('tv'), ...projects]);
+  group('Watch', [['Trails, by AppPath', '?on=watch'], ...rows('watch')]);
+  const here = app
+    ? '?app=' + encodeURIComponent(query.get('app'))
+    : `?on=${on}${sample ? '&sample=' + sample : ''}`;
+  // A file or a project of your own is not in the list.
+  if (query.has('source') || ![...apps.options].some(({ value }) => value === here))
+    apps.prepend(new Option('Your app', here));
+  apps.value = here;
+  if (query.has('source')) apps.selectedIndex = 0;
+}
+apps.addEventListener('change', () => {
+  const next = new URLSearchParams(apps.value);
+  if (query.get('scheme')) next.set('scheme', query.get('scheme'));
+  location.search = next;
+});
+fillApps();
+if (sample) {
+  const { name, about, repo, commit, licence, lacks } = samples[sample];
+  const link = $('#from a');
+  link.textContent = name;
+  link.href = `https://github.com/${repo}/tree/${commit}`;
+  $('#from span').textContent = `: ${about}. By ${repo.split('/')[0]}, licence ${licence}. Without ${lacks}.`;
+  $('#from').hidden = false;
+}
+
 const choose = $('#device');
 for (const [key, { name }] of Object.entries(screens))
   if (key.startsWith(on === 'tv' ? 'apple' : 'watch')) choose.append(new Option(name, key));
@@ -129,7 +182,9 @@ try {
         device,
         scheme: on === 'watch' ? 'dark' : scheme,
         crown: $('#crown'),
-        address: query.get('source'),
+        address: ours('source'),
+        sample,
+        told: (done, all) => say(`Reading from GitHub… ${done} of ${all}`),
         view: query.get('view'),
       }));
   say(shown.warning ?? '', shown.warning);

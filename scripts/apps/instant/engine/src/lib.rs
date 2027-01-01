@@ -92,6 +92,7 @@ fn state(engine: &Engine) -> Json {
         "previews": view.previews,
         "preview": view.preview,
         "fonts": fonts(|f| f.asked.iter().copied().collect::<Vec<_>>()),
+        "clock": view.clock,
         "editing": view.editing,
         "caret": view.caret.map(|r| [r.x, r.y, r.width, r.height]),
     })
@@ -113,6 +114,13 @@ fn input(engine: &mut Engine, args: &Json) -> Json {
         "end" => Input::TouchEnd(at),
         "hold" => Input::LongPress { at, seconds: f64::from(number(args, "held")) },
         "wheel" => Input::Wheel { at, dx: number(args, "dx"), dy: number(args, "dy") },
+        "crown" => Input::Crown(number(args, "by")),
+        "page" => Input::Page {
+            at,
+            vertical: args.get("vertical").and_then(Json::as_bool).unwrap_or(false),
+            forward: args.get("forward").and_then(Json::as_bool).unwrap_or(true),
+        },
+        "wait" => Input::Wait(f64::from(number(args, "ms"))),
         "text" => Input::Text(args.get("text").and_then(Json::as_str).unwrap_or_default().to_owned()),
         _ => return failed("Unknown input"),
     };
@@ -158,9 +166,12 @@ pub unsafe extern "C" fn call(ptr: *mut u8, len: usize) -> usize {
     with(|host| {
         let mut answer = match request.get("name").and_then(Json::as_str).unwrap_or_default() {
             "input" => input(&mut host.engine, &args),
-            // Which `#if os(…)` parts are read. The page calls it before it opens a file.
+            // Which `#if os(…)` parts are read, and the launch arguments. The page calls it before it opens a file.
             "system" => {
                 let name = args.get("name").and_then(Json::as_str).unwrap_or_default();
+                let words = args.get("arguments").and_then(Json::as_array).into_iter().flatten();
+                let words = words.filter_map(Json::as_str).map(str::to_owned);
+                swiftpeek_runtime::set_arguments(words.collect());
                 if swiftpeek_runtime::set_system(name) {
                     json!({ "summary": name, "data": {}, "error": false })
                 } else {

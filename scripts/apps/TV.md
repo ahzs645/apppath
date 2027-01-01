@@ -4,6 +4,22 @@ See a Swift file or a React Native TV app on a TV with a remote, and a Swift fil
 
 **It is an estimate.** Nothing here was compared with a real Apple TV or Apple Watch. Check there before you trust a detail.
 
+## Apps to try
+
+Choose one in the list at the top. Each is a real open source app, drawn from its own code. The page reads one fixed version from GitHub, and your browser keeps it.
+
+| App                | On           | What you can do                                                     | What is missing                                   |
+| ------------------ | ------------ | ------------------------------------------------------------------- | ------------------------------------------------- |
+| Trails             | TV and watch | AppPath's own small sample                                          |                                                   |
+| WODrounds          | TV and watch | Set a workout and start it. The timer runs                          | Sound, Health and the iPhone                      |
+| TVFocusKit         | TV           | Move through three shelves of films                                 | Its own focus code                                |
+| OpenHikes          | Watch        | Its sample hikes, then a recording on the next page                 | Maps, GPS and the iPhone                          |
+| WatchKit UI Sample | Watch        | Most controls, one page each. **Digital Crown** turns a number      | Maps, 3D, media, motion, haptics and its own font |
+| ComplicationKit    | Watch        | Six pages of complications. Swipe up or turn the crown              | Real watch faces                                  |
+| Campus Hub TV      | TV           | See [below](#campus-hub-tv). Only on a page that you build yourself |                                                   |
+
+They are in [samples.js](tv/samples.js). After a change there, `npm run tv:samples` lists their files again. Not here: react-watchos needs its own JavaScript engine on the watch, and SimRun, serve-sim and Baguette need a Mac.
+
 ## Your own app
 
 ```sh
@@ -28,6 +44,8 @@ Then open the address that it prints. A saved file shows at once, from its first
 
 On a watch, tap or swipe the screen. Scroll, drag the crown or press the up and down arrows to turn it.
 
+The crown changes a number with `digitalCrownRotation`, else it scrolls, else it goes to the next page. A swipe goes to the next page too.
+
 **Safe area** draws the line that a TV always shows: 60 points from the top and bottom, and 80 from the sides.
 
 ## What is right, and what is a guess
@@ -40,12 +58,20 @@ On a watch, tap or swipe the screen. Scroll, drag the crown or press the up and 
 | Watch sizes                                                                                        | 46 and 42 mm are from Apple's [specifications](https://www.apple.com/apple-watch-series-11/specs/). The Ultra and the SE are not checked |
 | Buttons, lists and bars on both, corners and safe area of a watch, the larger thing with the focus | Estimates                                                                                                                                |
 
-- **Swift:** the engine ignores `@FocusState`, `.focusable`, `onMoveCommand`, `onPlayPauseCommand` and `digitalCrownRotation`. Play or pause does nothing. Pickers, tabs and sheets look like an iPhone's. Pictures of the project are not loaded. There are no animations.
+- **Swift:** the engine ignores `@FocusState`, `.focusable`, `onMoveCommand` and `onPlayPauseCommand`. Play or pause does nothing. Pickers, sliders, steppers and sheets look like an iPhone's, and so do the tabs of a TV. Timers go on once a second. `npm run tv` doesn't load the pictures of a project. There are no animations.
 - **React Native:** it is [React Native for Web](https://github.com/necolas/react-native-web) with the TV's events, focus and `Platform.isTV`. `TVFocusGuideView` doesn't guide the focus yet. AppPath has its own stand-in for NetInfo, WebView and TCP sockets. A browser can't be a server, so a phone can't reach one that the app starts. Another package with native code may stop the build, which then shows on the TV.
 
 ## Campus Hub TV
 
-[Campus Hub](https://github.com/ahzs645/campus-hub)'s TV app was opened from its own source at `2b276bf`. Its display, toolbar and QR screen work with the remote. It has no licence, so it is not on the site. We saw two things to check on a real TV:
+[Campus Hub](https://github.com/ahzs645/campus-hub)'s TV app was opened from its own source at `2b276bf`. Its display, toolbar and QR screen work with the remote. It has no licence, so it is not on the site. To have it in the list of your own page, install its packages and give its folder:
+
+```sh
+npm run build:tv -- ../campus-hub/tv-app
+```
+
+The next full build takes it out again.
+
+We saw two things to check on a real TV:
 
 - The clock, the news line and the edges of the cards are outside the safe area.
 - The cards under **Upcoming Events** are about 54 points high, which is less than their three lines need, so the text is cut. It is 16 points or smaller. Apple's smallest for a TV is 23.
@@ -58,4 +84,4 @@ npm run test:tv -- watch
 TV_PROJECT=../campus-hub/tv-app npm run test:tv -- yours
 ```
 
-The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `reactNative`, `yourSwift` and `yours`.
+The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `sampleApps`, `reactNative`, `yourSwift` and `yours`.

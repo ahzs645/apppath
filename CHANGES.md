@@ -6,6 +6,7 @@ Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark
 
 - [The TV](scripts/apps/TV.md) has a remote, and the focus moves with the arrows. `npm run tv -- <folder>` opens a React Native TV project, live.
 - [The watch](scripts/apps/TV.md) has four sizes and a crown. `npm run tv -- <file.swift> --watch` opens a Swift file on it.
+- [Real apps to try on both](scripts/apps/TV.md#apps-to-try): a workout timer, film shelves, hikes, watch controls and complications, read from GitHub.
 - The [instant Swift preview](scripts/apps/INSTANT.md) read every file as if it were for an iPhone. It now also reads the parts for tvOS and watchOS.
 - In the instant preview, a swipe up on a row that moves sideways now moves the page.
 

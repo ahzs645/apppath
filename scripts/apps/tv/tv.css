@@ -232,6 +232,9 @@ footer {
 footer p {
   margin: 2px 0;
 }
+footer a {
+  color: inherit;
+}
 @media (max-width: 640px) {
   body {
     grid-template: 'bar' auto 'stage' minmax(0, 1fr) 'remote' auto 'foot' auto / minmax(0, 1fr);

@@ -27,6 +27,18 @@ The optional local viewer serves the [WasmDroid notice](scripts/apps/licenses/wa
 
 Map data and tiles have credits of their own. The app shows them, and the [MapLibre guide](scripts/apps/MAPLIBRE.md) lists them.
 
+## Apps that the TV and watch page reads from GitHub
+
+Nothing of them is in this repository or on the site. The [page](scripts/apps/TV.md) reads one version of each and links to it, with its name and licence.
+
+| App                                                                                                                         | Licence |
+| --------------------------------------------------------------------------------------------------------------------------- | ------- |
+| [WODrounds](https://github.com/JarlLyng/WODrounds) with its [colours and sizes](https://github.com/JarlLyng/iamjarl-design) | MIT     |
+| [TVFocusKit](https://github.com/CreatureSurvive/TVFocusKit)                                                                 | MIT     |
+| [OpenHikes](https://github.com/ZsomborRajki/OpenHikes)                                                                      | MIT     |
+| [WatchKit UI Sample](https://github.com/NAOYA-MAEDA-DEV/WatchKit-UI-Sample)                                                 | MIT     |
+| [ComplicationKit](https://github.com/halilozel1903/ComplicationKit)                                                         | MIT     |
+
 ## Code and design adapted here
 
 | Work                                                                                | Licence    | What was adapted                                                                                                                                                                                            |

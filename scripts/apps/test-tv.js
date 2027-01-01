@@ -2,9 +2,12 @@
 // It starts its own server with a small React Native TV project. TV_PROJECT also opens a
 // project of yours, and saves pictures of all of them in dist/tv.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../../src/runtimes/web.js';
 import { buildTv } from './tv/build.js';
@@ -31,10 +34,23 @@ const base = await listen(servers[0]);
 const browser = await chromium.launch({ executablePath: chromePath() });
 const errors = [];
 
+// The files of the sample apps, read from GitHub once and kept in .runtimes.
+const run = promisify(execFile);
+async function fromGitHub(route) {
+  const url = route.request().url();
+  const file = join('.runtimes/tv-samples', decodeURIComponent(new URL(url).pathname));
+  if (!existsSync(file)) {
+    mkdirSync(dirname(file), { recursive: true });
+    await run('curl', ['-sSfL', '--retry', '3', '--create-dirs', '-o', file, url]);
+  }
+  await route.fulfill({ body: await readFile(file), headers: { 'Access-Control-Allow-Origin': '*' } });
+}
+
 async function open(address, size = { width: 1280, height: 760 }, colorScheme = 'light') {
   const page = await browser.newPage({ viewport: size, colorScheme });
   page.setDefaultTimeout(15000);
   page.on('pageerror', (error) => errors.push(address + ' ' + error.message));
+  await page.route('https://raw.githubusercontent.com/**', fromGitHub);
   await page.goto(address);
   await page.locator('html[data-screen=ready]').waitFor({ timeout: 40000 });
   return page;
@@ -112,6 +128,109 @@ async function watch() {
     await page.screenshot({ path: out + '/watch-trail.png' });
     await press(page, 'Escape');
     await page.waitForFunction(() => window.appPathTV.state().title === 'Trails');
+  }
+}
+
+// Real apps from GitHub, each with something that only it has.
+async function sampleApps() {
+  const small = { width: 620, height: 760 };
+  const at = (query, size) => open(base + 'lab/tv/?' + query, size);
+  const swipe = async (page, dx, dy) => {
+    const box = await page.locator('#glass').boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx / 2, y + dy / 2);
+    await page.mouse.move(x + dx, y + dy);
+    await page.mouse.up();
+  };
+  const tap = async (page, label) => {
+    // Measured in one step, because a running clock draws the buttons again.
+    const at = await page.waitForFunction((label) => {
+      const box = document.querySelector(`.controls [aria-label="${label}"]`)?.getBoundingClientRect();
+      return box?.width ? [box.x + box.width / 2, box.y + box.height / 2] : null;
+    }, label);
+    await page.mouse.click(...(await at.jsonValue()));
+  };
+  const parts = {
+    async timerOnTv() {
+      const page = await at('on=tv&sample=wodrounds');
+      await focusIs(page, 'EMOM');
+      await page.screenshot({ path: out + '/wodrounds-tv.png' });
+      await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+      // The screen under the count-in is off, so the focus is on the only button of it.
+      await focusIs(page, 'Cancel');
+      const before = await page
+        .locator('canvas')
+        .first()
+        .evaluate((el) => el.toDataURL());
+      await page.waitForFunction(
+        (before) => document.querySelector('canvas').toDataURL() !== before,
+        before,
+        { polling: 300 },
+      );
+      await page.screenshot({ path: out + '/wodrounds-start.png' });
+      // The list goes to an app that is only for the watch.
+      await page.locator('#app').selectOption({ label: 'OpenHikes' });
+      await page.waitForURL(/on=watch&sample=hikes/);
+    },
+    async timerOnWatch() {
+      const page = await at('on=watch&sample=wodrounds', small);
+      await tap(page, 'EMOM');
+      await focusIs(page, 'Intervals');
+      await page.screenshot({ path: out + '/wodrounds-watch.png' });
+    },
+    async shelves() {
+      const page = await at('on=tv&sample=tvfocus');
+      await focusIs(page, 'Northern Lights S2 · E4');
+      await press(page, 'ArrowDown', 'ArrowRight');
+      await focusIs(page, 'Afterglow Movie · 2024');
+      await page.screenshot({ path: out + '/tvfocus.png' });
+    },
+    async hikes() {
+      const page = await at('on=watch&sample=hikes', small);
+      await page.waitForFunction(() => window.appPathTV.state().title === 'Trails');
+      assert.ok((await state(page)).parts.length >= 6, 'Its own sample hikes are in the list');
+      await page.screenshot({ path: out + '/openhikes.png' });
+      // The crown goes through the list, then to the next page.
+      for (let i = 0; i < 40 && (await state(page)).title === 'Trails'; i++) await press(page, 'ArrowDown');
+      await page.waitForFunction(() => window.appPathTV.state().title !== 'Trails');
+      await page.screenshot({ path: out + '/openhikes-record.png' });
+    },
+    async controls() {
+      // It is only for the watch, whatever the address says.
+      const page = await at('on=tv&sample=watchkit', small);
+      await tap(page, 'Text');
+      await page.waitForFunction(() => window.appPathTV.state().parts.length === 1);
+      await press(page, 'Escape');
+      await page.waitForFunction(() => window.appPathTV.state().parts.length > 20);
+      await page.screenshot({ path: out + '/watchkit.png' });
+    },
+    async faces() {
+      const page = await at('on=watch&sample=complications', small);
+      const look = () =>
+        page
+          .locator('canvas')
+          .first()
+          .evaluate((el) => el.toDataURL());
+      const first = await look();
+      const differs = (from) =>
+        page.waitForFunction((from) => document.querySelector('canvas').toDataURL() !== from, from);
+      await swipe(page, 0, -90);
+      await differs(first);
+      const second = await look();
+      await press(page, 'ArrowDown', 'ArrowDown');
+      await differs(second);
+      await page.screenshot({ path: out + '/complications.png' });
+      await press(page, 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp');
+      await page.waitForFunction((first) => document.querySelector('canvas').toDataURL() === first, first);
+    },
+  };
+  await Promise.all(Object.values(parts).map((part) => part()));
+  // An address of another site, or a script, is not opened.
+  for (const app of ['javascript:parent.hacked=1', 'https://example.com/']) {
+    const page = await at('app=' + encodeURIComponent(app), small);
+    assert.equal(await page.locator('iframe').count(), 0);
   }
 }
 
@@ -196,7 +315,7 @@ async function yours() {
 }
 
 const only = process.argv[2];
-const all = { swiftTv, watch, reactNative, yourSwift, ...(process.env.TV_PROJECT && { yours }) };
+const all = { swiftTv, watch, sampleApps, reactNative, yourSwift, ...(process.env.TV_PROJECT && { yours }) };
 try {
   for (const [name, run] of Object.entries(all)) {
     if (only && only !== name) continue;

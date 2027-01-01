@@ -47,15 +47,15 @@ Its window and VS Code extension were left out. They are for Windows.
 
 [A TV and a watch](scripts/apps/TV.md) came on January 1, 2027, for Swift source and React Native TV projects. What is still to do, the most useful first:
 
-| What                                                                                  | Why it is not in yet                                                                                          |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Compare with a real Apple TV and Apple Watch                                          | It needs a Mac with Xcode. Until then sizes of buttons, lists and the focus are estimates                     |
-| `@FocusState`, `.focusable`, `onMoveCommand`, `onExitCommand`, `digitalCrownRotation` | The engine ignores them. The focus and the crown are AppPath's own, around the engine                         |
-| Pages, wheels and a tab bar that look like a watch's or a TV's                        | They still look like an iPhone's                                                                              |
-| Expo projects for a TV                                                                | The React Native part needs Expo's packages as well. See [Expo](scripts/apps/EXPO.md)                         |
-| Complications and widgets                                                             | [WidgetKit](https://developer.apple.com/documentation/widgetkit) has its own way to draw and its own timeline |
-| A real simulator in the page                                                          | It needs a Mac that sends the picture                                                                         |
-| macOS                                                                                 | Its windows, menus and pointer have little in common with these                                               |
+| What                                                             | Why it is not in yet                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Compare with a real Apple TV and Apple Watch                     | It needs a Mac with Xcode. Until then sizes of buttons, lists and the focus are estimates                     |
+| `@FocusState`, `.focusable`, `onMoveCommand`, `onExitCommand`    | The engine ignores them. The focus and the crown are AppPath's own, around the engine                         |
+| Wheels, sliders and a tab bar that look like a watch's or a TV's | They still look like an iPhone's                                                                              |
+| Expo projects for a TV                                           | The React Native part needs Expo's packages as well. See [Expo](scripts/apps/EXPO.md)                         |
+| Complications and widgets                                        | [WidgetKit](https://developer.apple.com/documentation/widgetkit) has its own way to draw and its own timeline |
+| A real simulator in the page                                     | It needs a Mac that sends the picture                                                                         |
+| macOS                                                            | Its windows, menus and pointer have little in common with these                                               |
 
 ## Running the real app or system
 

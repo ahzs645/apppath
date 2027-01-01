@@ -31,7 +31,10 @@ export function projectAt(folder) {
   if (!existsSync(join(root, 'node_modules')))
     throw Error(`Install the project’s packages first: cd ${root} && npm install`);
   const tv = /react-native-tvos/.test(dependencies['react-native']);
-  return { root, name, entry, tv };
+  // The name that people see.
+  const about = join(root, 'app.json');
+  const title = (existsSync(about) && JSON.parse(readFileSync(about, 'utf8')).displayName) || name;
+  return { root, name, title, entry, tv };
 }
 
 const inPlace = (root) => ({

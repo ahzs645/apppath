@@ -84,6 +84,7 @@
     "expo": "node scripts/apps/expo/server.js",
     "test:phone": "node scripts/apps/test-phone.js",
     "tv": "node scripts/apps/tv/server.js",
+    "tv:samples": "node scripts/apps/tv/list-samples.js",
     "build:tv": "node scripts/apps/tv/build.js",
     "test:tv": "node scripts/apps/test-tv.js",
     "test:expo": "node scripts/apps/test-expo.js",

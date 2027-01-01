@@ -1,3 +1,60 @@
+diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
+index 109ef67..19460b2 100644
+--- a/crates/api/src/swiftui.swiftinterface
++++ b/crates/api/src/swiftui.swiftinterface
+@@ -1325,6 +1325,7 @@ struct BorderedButtonStyle: PrimitiveButtonStyle {}
+ struct BorderedProminentButtonStyle: PrimitiveButtonStyle {}
+ struct BorderlessButtonStyle: PrimitiveButtonStyle {}
+ struct PlainButtonStyle: ButtonStyle {}
++struct CardButtonStyle: PrimitiveButtonStyle {}
+ struct DefaultButtonStyle: PrimitiveButtonStyle {}
+ struct GlassButtonStyle: PrimitiveButtonStyle {}
+ struct GlassProminentButtonStyle: PrimitiveButtonStyle {}
+@@ -1334,6 +1335,7 @@ extension PrimitiveButtonStyle {
+     static var borderedProminent: BorderedProminentButtonStyle
+     static var borderless: BorderlessButtonStyle
+     static var plain: PlainButtonStyle
++    static var card: CardButtonStyle
+     static var glass: GlassButtonStyle
+     static var glassProminent: GlassProminentButtonStyle
+ }
+@@ -1495,11 +1497,13 @@ struct PageTabViewStyle: TabViewStyle {
+ }
+ struct DefaultTabViewStyle: TabViewStyle {}
+ struct SidebarAdaptableTabViewStyle: TabViewStyle {}
++struct VerticalPageTabViewStyle: TabViewStyle {}
+ extension TabViewStyle {
+     static var automatic: DefaultTabViewStyle
+     static var page: PageTabViewStyle
+     static func page(indexDisplayMode: PageTabViewStyle.IndexDisplayMode) -> PageTabViewStyle {}
+     static var sidebarAdaptable: SidebarAdaptableTabViewStyle
++    static var verticalPage: VerticalPageTabViewStyle
+ }
+ 
+ struct PageIndexViewStyle: IndexViewStyle {
+@@ -1758,7 +1762,9 @@ struct RelativeDateFormatStyle: FormatStyle {
+ }
+ struct ListFormatStyle: FormatStyle {}
+ struct ByteCountFormatStyle: FormatStyle {}
+-struct MeasurementFormatStyle: FormatStyle {}
++struct MeasurementFormatStyle: FormatStyle {
++    func locale(_ locale: Any) -> MeasurementFormatStyle {}
++}
+ 
+ extension FormatStyle {
+     static var number: NumberFormatStyle
+@@ -2449,6 +2455,11 @@ extension View {
+     func keyboardShortcut(_ key: KeyEquivalent, modifiers: EventModifiers = .command) -> some View {}
+     func keyboardShortcut(_ shortcut: KeyboardShortcut?) -> some View {}
+     func focusable(_ isFocusable: Bool = true) -> some View {}
++    func digitalCrownRotation(_ binding: Any, onChange: ((Any) -> Void)? = nil, onIdle: (() -> Void)? = nil) -> some View {}
++    func digitalCrownRotation(_ binding: Any, from minValue: Any, through maxValue: Any, by stride: Any? = nil, sensitivity: Any? = nil, isContinuous: Bool = false, isHapticFeedbackEnabled: Bool = true) -> some View {}
++    func digitalCrownRotation(_ binding: Any, from minValue: Any, through maxValue: Any, sensitivity: Any? = nil, isContinuous: Bool = false, isHapticFeedbackEnabled: Bool = true, onChange: ((Any) -> Void)? = nil, onIdle: (() -> Void)? = nil) -> some View {}
++    func digitalCrownRotation(detent binding: Any, from minValue: Any, through maxValue: Any, by stride: Any, sensitivity: Any? = nil, isContinuous: Bool = false, isHapticFeedbackEnabled: Bool = true, onChange: ((Any) -> Void)? = nil, onIdle: (() -> Void)? = nil) -> some View {}
++    func digitalCrownAccessory(_ visibility: Any) -> some View {}
+     func focusEffectDisabled(_ disabled: Bool = true) -> some View {}
+     func focusSection() -> some View {}
+     func focusScope(_ namespace: Any) -> some View {}
 diff --git a/crates/devices/src/lib.rs b/crates/devices/src/lib.rs
 index 9ff4050..786d64c 100644
 --- a/crates/devices/src/lib.rs
@@ -98,8 +155,276 @@ index 9ff4050..786d64c 100644
                  assert_eq!(d.safe_area().bottom, 0.0, "{}", d.id);
                  assert_eq!(d.top_cutout, TopCutout::None, "{}", d.id);
              }
+diff --git a/crates/engine/src/engine.rs b/crates/engine/src/engine.rs
+index 3b66ff1..5941d2e 100644
+--- a/crates/engine/src/engine.rs
++++ b/crates/engine/src/engine.rs
+@@ -2106,6 +2106,19 @@ pub enum Input {
+         /// New position.
+         to: Point,
+     },
++    /// The crown of a watch turned by points (AppPath).
++    Crown(f32),
++    /// A swipe to the next or the previous page over `at` (AppPath).
++    Page {
++        /// Position.
++        at: Point,
++        /// Up or down, not to a side.
++        vertical: bool,
++        /// To the next one.
++        forward: bool,
++    },
++    /// Time goes by, in milliseconds (AppPath).
++    Wait(f64),
+     /// The mouse wheel over `at`: positive `dy` reveals content below.
+     Wheel {
+         /// Pointer position.
+@@ -2159,6 +2172,8 @@ pub struct View {
+     pub preview: Option<usize>,
+     /// A text field has the focus (keys go to it).
+     pub editing: bool,
++    /// Something on the screen follows the clock (AppPath).
++    pub clock: bool,
+     /// The caret of the focused field (screen points), to place the IME windows.
+     pub caret: Option<Rect>,
+ }
+@@ -2185,6 +2200,14 @@ impl Slot {
+                     a.session.drag(from, to)
+                 })
+             }),
++            Input::Crown(by) => self.act(None, |a| Ok(a.session.turn_crown(by))),
++            Input::Page { at, vertical, forward } => {
++                self.act(None, |a| Ok(a.session.turn_page(at, vertical, forward)))
++            }
++            Input::Wait(ms) => self.act(None, |a| {
++                a.session.advance(ms);
++                Ok(true)
++            }),
+             Input::Wheel { at, dx, dy } => self.act(None, |a| {
+                 let to = Point::new(at.x - dx, at.y - dy);
+                 Ok(a.session.drag(at, to))
+@@ -2221,6 +2244,7 @@ impl Slot {
+             previews: a.map(|a| a.previews.clone()).unwrap_or_default(),
+             preview: a.and_then(|a| a.view.is_none().then_some(a.preview)),
+             editing: a.is_some_and(|a| a.session.focused().is_some()),
++            clock: a.is_some_and(|a| a.session.keeps_time()),
+             caret: a
+                 .filter(|a| a.session.focused().is_some())
+                 .and_then(|a| a.rendered.caret()),
+diff --git a/crates/engine/tests/turning.rs b/crates/engine/tests/turning.rs
+new file mode 100644
+index 0000000..041c0f4
+--- /dev/null
++++ b/crates/engine/tests/turning.rs
+@@ -0,0 +1,107 @@
++//! Pages, the crown and the clock of a watch (AppPath). One test, as the system is for the
++//! whole program.
++#![allow(clippy::unwrap_used)]
++use swiftpeek_engine::{Engine, Input};
++use swiftpeek_layout::Point;
++use swiftpeek_protocol::parse_request;
++
++const SOURCE: &str = r#"import SwiftUI
++struct Crown: View {
++    @State private var level = 2.0
++    var body: some View {
++        Text("level \(Int(level))").focusable()
++            .digitalCrownRotation($level, from: 0, through: 5, by: 1)
++    }
++}
++struct Clock: View {
++    @State private var start = Date()
++    var body: some View {
++        TimelineView(.periodic(from: start, by: 1)) { time in
++            Text("after \(Int(time.date.timeIntervalSince(start)))")
++        }
++    }
++}
++struct Pages: View {
++    var body: some View {
++        TabView { Text("one"); Crown(); Clock(); Words() }.tabViewStyle(.verticalPage)
++    }
++}
++struct Calm: ButtonStyle {
++    func makeBody(configuration: Configuration) -> some View { configuration.label }
++}
++struct Words: View {
++    func read() -> String {
++        do {
++            _ = try Data(contentsOf: URL(fileURLWithPath: "/none/at-all"))
++            return "read"
++        } catch CocoaError.fileReadNoSuchFile {
++            return "nothing there"
++        } catch {
++            return "another error"
++        }
++    }
++    func next(_ n: Int) -> Int {
++        let add = { (n: Int) -> Int in
++            nonisolated(unsafe) let n = n
++            return n + 1
++        }
++        return add(n)
++    }
++    var body: some View {
++        VStack {
++            Text(ProcessInfo.processInfo.arguments.joined(separator: " ") + " \(next(1))")
++            Text(read())
++            Text(Measurement(value: 10600, unit: UnitLength.meters)
++                .formatted(.measurement(width: .abbreviated, usage: .road).locale(.current)))
++            Button("Calm") {}.buttonStyle(Calm()).disabled(true)
++        }
++    }
++}
++#Preview { Pages() }
++"#;
++
++fn says(engine: &mut Engine, text: &str) -> bool {
++    let tree = engine.execute(parse_request("get_ui_tree", &serde_json::json!({})).unwrap());
++    tree.data.to_string().contains(text)
++}
++
++#[test]
++fn a_watch_turns_pages_values_and_time() {
++    swiftpeek_runtime::set_arguments(vec!["-seed".to_owned()]);
++    assert!(swiftpeek_runtime::set_system("watchOS"));
++    let folder = std::env::temp_dir().join(format!("swiftpeek-turning-{}", std::process::id()));
++    std::fs::create_dir_all(&folder).unwrap();
++    std::fs::write(folder.join("Pages.swift"), SOURCE).unwrap();
++    let mut engine = Engine::new(folder.clone());
++    let open = serde_json::json!({ "path": "Pages.swift" });
++    assert!(!engine.execute(parse_request("open_preview", &open).unwrap()).is_error);
++    let device = serde_json::json!({ "device": "watch-46" });
++    assert!(!engine.execute(parse_request("set_environment", &device).unwrap()).is_error);
++    assert!(says(&mut engine, "one"));
++    let at = Point::new(100.0, 120.0);
++    let page = |forward| Input::Page { at, vertical: true, forward };
++    // There is nothing before the first page, and none to the side.
++    engine.input(page(false));
++    engine.input(Input::Page { at, vertical: false, forward: true });
++    assert!(says(&mut engine, "one"));
++    engine.input(Input::Crown(40.0));
++    engine.input(Input::Crown(40.0));
++    assert!(says(&mut engine, "level 2"));
++    // Here the crown belongs to the value, which ends at 5.
++    engine.input(Input::Crown(25.0));
++    assert!(says(&mut engine, "level 3"));
++    engine.input(Input::Crown(500.0));
++    assert!(says(&mut engine, "level 5"));
++    assert!(!engine.view().clock);
++    engine.input(page(true));
++    assert!(says(&mut engine, "after 0"));
++    assert!(engine.view().clock);
++    engine.input(Input::Wait(3000.0));
++    assert!(says(&mut engine, "after 3"));
++    engine.input(page(true));
++    assert!(says(&mut engine, "Preview -seed 2"));
++    assert!(says(&mut engine, "nothing there"));
++    assert!(says(&mut engine, "6.6 mi"), "{}", engine.execute(parse_request("get_ui_tree", &serde_json::json!({})).unwrap()).data);
++    assert!(says(&mut engine, r#""enabled":false"#));
++    std::fs::remove_dir_all(folder).unwrap();
++}
+diff --git a/crates/interp/src/interp.rs b/crates/interp/src/interp.rs
+index d7f8af4..825b423 100644
+--- a/crates/interp/src/interp.rs
++++ b/crates/interp/src/interp.rs
+@@ -178,6 +178,8 @@ pub struct Interp {
+     pub(crate) live_preview: Option<crate::LivePreview>,
+     pub(crate) regexes: BTreeMap<(Str, Str), Rc<Result<crate::regex::Regex, String>>>,
+     pub(crate) next_ticks: i64,
++    /// A `TimelineView` asked for its date.
++    pub(crate) timelines: bool,
+     /// The publishers of `@Published` properties and of `objectWillChange` in use, by object
+     /// and name.
+     pub(crate) published: BTreeMap<(u64, Str), Value>,
+@@ -302,6 +304,7 @@ impl Interp {
+             live_preview: None,
+             regexes: BTreeMap::new(),
+             next_ticks: 0,
++            timelines: false,
+             published: BTreeMap::new(),
+             received: Vec::new(),
+             env_defaults: None,
+diff --git a/crates/interp/src/observe.rs b/crates/interp/src/observe.rs
+index dd9733e..d82ffc2 100644
+--- a/crates/interp/src/observe.rs
++++ b/crates/interp/src/observe.rs
+@@ -157,6 +157,21 @@ impl Interp {
+         self.ticks.iter().map(|t| t.left).min_by(f64::total_cmp)
+     }
+ 
++    /// A new picture: nothing in it asked for the date yet.
++    pub fn forget_timelines(&mut self) {
++        self.timelines = false;
++    }
++
++    /// One that is seen asked for it.
++    pub fn note_timeline(&mut self) {
++        self.timelines = true;
++    }
++
++    /// Whether a repeating timer runs or a `TimelineView` was drawn.
++    pub fn keeps_time(&self) -> bool {
++        self.timelines || !self.ticks.is_empty()
++    }
++
+     /// Lets `seconds` pass for the repeating timers: the closures to call, oldest timer first
+     /// (a timer ticks once, however long the step is).
+     pub fn step_ticks(&mut self, seconds: f64) -> Vec<Value> {
+diff --git a/crates/interp/src/prelude/location.swift b/crates/interp/src/prelude/location.swift
+index 2d19bcc..43f2a61 100644
+--- a/crates/interp/src/prelude/location.swift
++++ b/crates/interp/src/prelude/location.swift
+@@ -52,6 +52,7 @@ class CLLocation {
+     let timestamp: Date
+     let floor: Int? = nil
+ 
++    convenience init() { self.init(latitude: 0, longitude: 0) }
+     init(latitude: Double, longitude: Double) {
+         coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+         altitude = 0
+diff --git a/crates/interp/src/prelude/system.swift b/crates/interp/src/prelude/system.swift
+index 5f83ed2..e9cceee 100644
+--- a/crates/interp/src/prelude/system.swift
++++ b/crates/interp/src/prelude/system.swift
+@@ -42,7 +42,12 @@ struct NSError: Error {
+     }
+ }
+ 
+-struct CocoaError: Error {
++struct CocoaError: Error, Equatable {
++    // For `catch CocoaError.fileReadNoSuchFile`.
++    static var fileNoSuchFile: CocoaError { CocoaError(.fileNoSuchFile) }
++    static var fileReadNoSuchFile: CocoaError { CocoaError(.fileReadNoSuchFile) }
++    static var userCancelled: CocoaError { CocoaError(.userCancelled) }
++    static func == (a: CocoaError, b: CocoaError) -> Bool { a.code == b.code }
+     enum Code { case fileNoSuchFile, fileReadNoSuchFile, fileReadUnknown, fileReadCorruptFile, fileWriteUnknown, userCancelled }
+     var code: Code
+     var _file: String = ""
+diff --git a/crates/interp/src/program.rs b/crates/interp/src/program.rs
+index 732ef0d..0a8b38b 100644
+--- a/crates/interp/src/program.rs
++++ b/crates/interp/src/program.rs
+@@ -883,7 +883,7 @@ fn prelude() -> &'static [Arc<ParsedFile>] {
+                         while let Some(((_, source), slot)) =
+                             order.get(next.fetch_add(1, Ordering::Relaxed))
+                         {
+-                            let _ = slot.set(parse_file(source));
++                            let _ = slot.set(parse_file(&swiftpeek_syntax::ifconfig::with_arguments(source)));
+                         }
+                     });
+             }
+@@ -892,7 +892,7 @@ fn prelude() -> &'static [Arc<ParsedFile>] {
+             .iter()
+             .zip(slots)
+             .map(|((_, source), slot)| {
+-                Arc::new(slot.into_inner().unwrap_or_else(|| parse_file(source)))
++                Arc::new(slot.into_inner().unwrap_or_else(|| parse_file(&swiftpeek_syntax::ifconfig::with_arguments(source))))
+             })
+             .collect()
+     })
 diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
-index 6b00603..6676fbf 100644
+index 6b00603..a159b53 100644
 --- a/crates/runtime/src/bars.rs
 +++ b/crates/runtime/src/bars.rs
 @@ -256,7 +256,11 @@ impl Builder<'_> {
@@ -137,7 +462,17 @@ index 6b00603..6676fbf 100644
          let leading = self.hstack(
              &format!("{p}/bar/leading"),
              leading,
-@@ -741,7 +760,10 @@ impl Builder<'_> {
+@@ -710,7 +729,8 @@ impl Builder<'_> {
+         );
+         let row = self.padded(
+             row,
+-            Insets::new(0.0, b.bar_item_margin, 0.0, b.bar_item_margin),
++            // The time of a watch stays free (estimated).
++            Insets::new(0.0, b.bar_item_margin, 0.0, if on_watch { 64.0 } else { b.bar_item_margin }),
+         );
+         // iOS 26: a 44 pt item row with space below it (and above it in landscape, where
+         // the bar starts below the screen top although the safe area does not).
+@@ -741,7 +761,10 @@ impl Builder<'_> {
                      te.foreground = None;
                      te.line_limit = Some(1);
                      te.font = FontDesc {
@@ -149,7 +484,7 @@ index 6b00603..6676fbf 100644
                          ..FontDesc::default()
                      };
                      let text = self.text_node(t, &te, &format!("{p}/inlineTitle"));
-@@ -778,6 +800,9 @@ impl Builder<'_> {
+@@ -778,6 +801,9 @@ impl Builder<'_> {
      /// The back button: a chevron and the previous screen's title, in the tint color.
      fn back_button(&mut self, title: &str, env: &Env, p: &str) -> NodeId {
          let glass = self.bar().glass;
@@ -159,6 +494,133 @@ index 6b00603..6676fbf 100644
          let tint = Fill::Color(match (glass, env.tint) {
              (Some(_), None) => env.color("label"),
              _ => env.accent(),
+@@ -1028,7 +1054,7 @@ impl Builder<'_> {
+             }),
+             Draw::None,
+         );
+-        if b.glass.is_some() {
++        if b.glass.is_some() || swiftpeek_syntax::ifconfig::system() != "iOS" {
+             // iOS 26 toolbars have no background: the items float on their glass.
+             return row;
+         }
+@@ -1403,7 +1429,9 @@ impl Builder<'_> {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
+         } else if env.page_tabs {
+             let dots = self.page_dots(items.len(), index, env, p);
+-            self.overlaid(filled, dots, Alignment::new(HAlign::Center, VAlign::Bottom))
++            let side = if env.page_down { HAlign::Trailing } else { HAlign::Center };
++            let edge = if env.page_down { VAlign::Center } else { VAlign::Bottom };
++            self.overlaid(filled, dots, Alignment::new(side, edge))
+         } else if shown_bars.tab.hidden == Some(true) {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
+         } else {
+@@ -1431,6 +1459,24 @@ impl Builder<'_> {
+             node.name = "TabView".to_owned();
+         }
+         self.prop(id, "selected", index.to_string());
++        if env.page_tabs && self.hidden_tab == 0 {
++            let select = items.iter().enumerate().map(|(index, it)| Action::SelectTab {
++                key: p.to_owned(),
++                binding: binding.clone(),
++                tag: it.tag.clone(),
++                index,
++            });
++            let pages = crate::turning::Pages {
++                vertical: env.page_down,
++                index,
++                select: select.collect(),
++                scope: self.scope.clone(),
++            };
++            let id = self.node_id(id);
++            // Before the pages inside it, which are built already.
++            let at = self.turning.pages.iter().position(|(one, _)| one.starts_with(p));
++            self.turning.pages.insert(at.unwrap_or(self.turning.pages.len()), (id, pages));
++        }
+         if env.embedded && !env.page_tabs && self.bar().glass.is_some() {
+             let back = Fill::Color(env.color("systemBackground"));
+             return self.behind(id, ShapeKind::Rect, back, "TabBackground");
+@@ -1742,6 +1788,10 @@ impl Builder<'_> {
+             dots.push(self.sized(dot, Some(d), Some(d)));
+         }
+         let gap = if new { 9.7 } else { d };
++        if env.page_down {
++            let column = self.vstack(&format!("{p}/dots"), dots, Some(4.0), HAlign::Center);
++            return self.padded(column, Insets::new(0.0, 0.0, 0.0, 2.0));
++        }
+         let row = self.hstack(&format!("{p}/dots"), dots, Some(gap), VAlign::Center);
+         let row = if env.page_dots_background {
+             let (inset, fill) = match (new, light) {
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index 59b5050..e1dcca9 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -100,6 +100,8 @@ pub(crate) enum ButtonStyle {
+     Automatic,
+     /// `.plain`: the label in its own colors, no tint.
+     Plain,
++    /// `.card` of tvOS: the label on a rounded plate (AppPath).
++    Card,
+     /// `.borderless`: a tinted label without a background.
+     Borderless,
+     Bordered,
+@@ -309,6 +311,8 @@ pub(crate) struct Env {
+     /// `controlSize`: 0 mini, 1 small, 2 regular, 3 large, 4 extra large.
+     pub(crate) control_size: usize,
+     pub(crate) page_tabs: bool,
++    /// The pages are below each other (`.verticalPage` of a watch).
++    pub(crate) page_down: bool,
+     /// Inside the selected tab of a `TabView` with a tab bar (a bottom toolbar then sits
+     /// above the tab bar instead of hanging into the bottom inset).
+     pub(crate) above_tab_bar: bool,
+@@ -432,7 +436,9 @@ impl Env {
+             gauge_open: false,
+             label_style: LabelStyle::Automatic,
+             control_size: 2,
+-            page_tabs: false,
++            // A watch has no tab bar.
++            page_tabs: swiftpeek_syntax::ifconfig::system() == "watchOS",
++            page_down: false,
+             above_tab_bar: false,
+             floating_search: false,
+             page_dots_background: false,
+@@ -655,6 +661,7 @@ pub(crate) struct Builder<'a> {
+     pub(crate) gestures: crate::gesture::Gestures,
+     /// `refreshable` actions by the identity of the node they wrap.
+     pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
++    pub(crate) turning: crate::turning::Turning,
+     /// Drag sources and drop targets, by node identity.
+     pub(crate) drags: crate::drag::Drags,
+     /// Scroll views, the views that have an identity, and container-relative frames.
+@@ -794,6 +801,7 @@ impl<'a> Builder<'a> {
+             actions: BTreeMap::new(),
+             gestures: BTreeMap::new(),
+             refreshables: BTreeMap::new(),
++            turning: crate::turning::Turning::default(),
+             drags: crate::drag::Drags::default(),
+             scrolling: crate::scrolling::Scrolling::default(),
+             matched: Vec::new(),
+@@ -1869,6 +1877,8 @@ impl<'a> Builder<'a> {
+                     Some("glass") => ButtonStyle::Glass,
+                     Some("glassProminent") => ButtonStyle::GlassProminent,
+                     Some("plain") => ButtonStyle::Plain,
++                    // A TV's card is its label on a rounded plate.
++                    Some("card") => ButtonStyle::Card,
+                     Some("borderless") => ButtonStyle::Borderless,
+                     Some(_) => ButtonStyle::Automatic,
+                     None => {
+@@ -1961,7 +1971,11 @@ impl<'a> Builder<'a> {
+                 true
+             }
+             "tabViewStyle" => {
+-                e.page_tabs = member_name(first.as_ref()).as_deref() == Some("page");
++                let style = member_name(first.as_ref());
++                e.page_down = style.as_deref() == Some("verticalPage");
++                e.page_tabs = e.page_down
++                    || style.as_deref() == Some("page")
++                    || swiftpeek_syntax::ifconfig::system() == "watchOS";
+                 e.page_dots_hidden = first
+                     .as_ref()
+                     .and_then(native)
 diff --git a/crates/runtime/src/chrome.rs b/crates/runtime/src/chrome.rs
 index b366742..f8cc53f 100644
 --- a/crates/runtime/src/chrome.rs
@@ -216,7 +678,7 @@ index b366742..f8cc53f 100644
  /// after what is under it, whatever the appearance: `UIStatusBarStyle.default` since iOS 17.
  fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Item>) {
 diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
-index 189999a..e4399cb 100644
+index 189999a..3d527cf 100644
 --- a/crates/runtime/src/controls.rs
 +++ b/crates/runtime/src/controls.rs
 @@ -175,10 +175,14 @@ impl Builder<'_> {
@@ -242,22 +704,134 @@ index 189999a..e4399cb 100644
              _ => tint,
          }));
          // `Button(…).foregroundStyle(.red)`: the label takes it, whatever the button's style.
+@@ -214,7 +219,7 @@ impl Builder<'_> {
+         if matches!(style, ButtonStyle::Bordered | ButtonStyle::Prominent) {
+             label_env.text_align = swiftpeek_text::TextAlign::Center;
+         }
+-        if explicit_plain && !env.disabled {
++        if (explicit_plain || style == ButtonStyle::Card) && !env.disabled {
+             label_env.foreground = env.foreground.clone();
+         }
+         // A small bordered button draws its label in the subheadline style.
 @@ -261,6 +266,10 @@ impl Builder<'_> {
                  }),
              };
              let mut insets = m.insets.get(size).copied().unwrap_or_default();
 +            // A watch's button is as wide as its place.
-+            if system == "watchOS" {
++            if system == "watchOS" && !env.in_bar {
 +                root = self.full_width(root, HAlign::Center);
 +            }
              let shape = match env.button_border {
                  ButtonBorder::Circle => {
                      // As wide as it is high around a symbol.
+@@ -277,6 +286,11 @@ impl Builder<'_> {
+             };
+             let padded = self.padded(root, insets);
+             root = self.behind(padded, shape, fill, "ButtonBackground");
++        } else if style == ButtonStyle::Card {
++            let shape = ShapeKind::RoundedRect { radius: 20.0, continuous: true };
++            let plate = Fill::Color(env.color(self.theme.button.bordered_fill));
++            root = self.behind(root, shape, plate, "ButtonBackground");
++            root = self.wrap(root, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
+         } else if matches!(style, ButtonStyle::Glass | ButtonStyle::GlassProminent) {
+             let size = env.control_size.min(4);
+             let insets = self
+@@ -436,6 +450,9 @@ impl Builder<'_> {
+         let mut node = ViewNode::new(p.to_owned(), name, Kind::Passthrough, Draw::None);
+         node.children = kids;
+         node.tappable = !env.disabled;
++        if env.disabled {
++            node.props.push(("disabled".to_owned(), "true".to_owned()));
++        }
+         let id = self.push(node);
+         self.register_button(n, env, p);
+         id
+diff --git a/crates/runtime/src/gesture.rs b/crates/runtime/src/gesture.rs
+index 669a2da..a1ca536 100644
+--- a/crates/runtime/src/gesture.rs
++++ b/crates/runtime/src/gesture.rs
+@@ -312,6 +312,25 @@ impl Builder<'_> {
+                     Priority::Normal,
+                 )
+             }
++            "digitalCrownRotation" => {
++                let kids = self.build(base, env, path);
++                let limit = |key: &str| n.arg(key).and_then(num);
++                if let Some(binding) = n.arg("binding").filter(|b| matches!(b, Value::Binding(_)))
++                    && let Some(&node) = kids.first()
++                    && self.hidden_tab == 0
++                    && !env.disabled
++                {
++                    let crown = crate::turning::Crown {
++                        binding: binding.clone(),
++                        range: limit("minValue").zip(limit("maxValue")),
++                        step: limit("stride").filter(|s| *s > 0.0),
++                        wraps: matches!(n.arg("isContinuous"), Some(Value::Bool(true))),
++                    };
++                    let id = self.node_id(node);
++                    self.turning.crowns.push((id, crown));
++                }
++                return Some(kids);
++            }
+             "refreshable" => {
+                 let kids = self.build(base, env, path);
+                 let Some(action) = closure("action") else {
 diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
-index 0bf2a20..a38376e 100644
+index 0bf2a20..9c81fd1 100644
 --- a/crates/runtime/src/lib.rs
 +++ b/crates/runtime/src/lib.rs
-@@ -1332,11 +1332,36 @@ impl Session {
+@@ -48,6 +48,7 @@ mod styles;
+ mod symbol_art;
+ mod theme;
+ mod tree;
++mod turning;
+ mod views;
+ pub mod visible;
+ mod widget;
+@@ -383,6 +384,9 @@ pub struct Session {
+     gestures: gesture::Gestures,
+     /// `refreshable` actions of the last render by the identity of the node they wrap.
+     refreshables: BTreeMap<String, (Value, Scope)>,
++    /// Pages and values that a finger or a crown turns, and how far the crown is on its way.
++    turning: turning::Turning,
++    turned: f32,
+     /// `preferredColorScheme` of the last render.
+     preferred: Option<Scheme>,
+     /// The system chrome the program hides.
+@@ -517,6 +521,8 @@ impl Session {
+             actions: BTreeMap::new(),
+             gestures: BTreeMap::new(),
+             refreshables: BTreeMap::new(),
++            turning: turning::Turning::default(),
++            turned: 0.0,
+             preferred: None,
+             hidden_chrome: chrome::Hidden::default(),
+             touch: None,
+@@ -635,6 +641,7 @@ impl Session {
+         self.actions.clear();
+         self.gestures.clear();
+         self.refreshables.clear();
++        self.turning = turning::Turning::default();
+         self.touch = None;
+         self.drags = drag::Drags::default();
+         self.dragging = None;
+@@ -789,6 +796,7 @@ impl Session {
+         if transition.is_none() {
+             self.ui.transition = None;
+         }
++        self.interp.forget_timelines();
+         if let Some(root) = self.interp.refresh_preview() {
+             self.root = root;
+         }
+@@ -900,6 +908,7 @@ impl Session {
+         self.actions = std::mem::take(&mut builder.actions);
+         self.gestures = std::mem::take(&mut builder.gestures);
+         self.refreshables = std::mem::take(&mut builder.refreshables);
++        self.turning = std::mem::take(&mut builder.turning);
+         self.drags = std::mem::take(&mut builder.drags);
+         self.fields = std::mem::take(&mut builder.fields);
+         self.presented = builder
+@@ -1332,11 +1341,36 @@ impl Session {
              .and_then(|i| tree.get(i).map(|n| n.id.clone()))
      }
  
@@ -295,10 +869,83 @@ index 0bf2a20..a38376e 100644
              self.ui.momentum.remove(&id);
              return self.scroll(&id, from.x - to.x, from.y - to.y);
          }
-@@ -2063,3 +2088,13 @@ pub fn render_preview(
+@@ -1388,6 +1422,53 @@ impl Session {
+         }
+     }
+ 
++    /// Whether something on the screen follows the clock: a timer or a `TimelineView`.
++    #[must_use]
++    pub fn keeps_time(&self) -> bool {
++        self.interp.keeps_time()
++    }
++
++    pub(crate) fn run_action(&mut self, scope: Scope, action: Action) -> bool {
++        self.act_on("", scope, action, None)
++    }
++
++    pub(crate) fn refuel(&mut self) {
++        self.interp.refuel();
++    }
++
++    pub(crate) fn read(&mut self, binding: &Value) -> Value {
++        self.interp.read_binding(binding)
++    }
++
++    pub(crate) fn write(&mut self, binding: &Value, value: Value) -> bool {
++        self.interp.write_binding(binding, value)
++    }
++
++    pub(crate) fn middle(&self) -> Point {
++        let size = self.screen().size;
++        Point::new(size.width / 2.0, size.height / 2.0)
++    }
++
++    /// Whether the node `id` of the last render can be seen, and whether it holds a point.
++    pub(crate) fn shows(&self, id: &str) -> bool {
++        let Some((tree, _)) = self.last.as_ref() else {
++            return false;
++        };
++        (interact::visible(tree).into_iter()).any(|i| tree.get(i).is_some_and(|n| n.id == id))
++    }
++
++    pub(crate) fn holds(&self, id: &str, p: Point) -> bool {
++        let Some((tree, frames)) = self.last.as_ref() else {
++            return false;
++        };
++        interact::visible(tree).into_iter().any(|i| {
++            tree.get(i).is_some_and(|n| n.id == id)
++                && frames
++                    .get(i)
++                    .is_some_and(|f| p.x >= f.x && p.y >= f.y && p.x < f.max_x() && p.y < f.max_y())
++        })
++    }
++
+     /// Moves the virtual clock forward by `ms` milliseconds: deferred work that falls due
+     /// runs, flung scroll views decelerate, transitions progress.
+     pub fn advance(&mut self, ms: f64) {
+@@ -1657,8 +1738,11 @@ impl Session {
+         let Some(reg) = self.actions.get(id).cloned() else {
+             return false;
+         };
+-        let scope = reg.scope;
+-        match reg.action {
++        self.act_on(id, reg.scope, reg.action, at)
++    }
++
++    fn act_on(&mut self, id: &str, scope: Scope, action: Action, at: Option<Point>) -> bool {
++        match action {
+             Action::Run { closure, close } => {
+                 if let Some(c) = &close {
+                     self.close_presentation(c);
+@@ -2063,3 +2147,18 @@ pub fn render_preview(
  ) -> Option<Rendered> {
      Session::open(index, key, n, options, assets).map(|mut s| s.render())
  }
++
++/// The launch arguments of the app (AppPath). They are set before any file is read.
++pub fn set_arguments(arguments: Vec<String>) {
++    swiftpeek_syntax::ifconfig::set_arguments(arguments);
++}
 +
 +/// Chooses the system that the source is read and drawn for, by its name in `os()`: `iOS`,
 +/// `tvOS` or `watchOS` (AppPath). It is called before any file is read. `false` for another.
@@ -430,11 +1077,150 @@ index f2ea531..a06be89 100644
 +    }
      if major >= 26 { &IOS26 } else { &IOS18 }
  }
+diff --git a/crates/runtime/src/turning.rs b/crates/runtime/src/turning.rs
+new file mode 100644
+index 0000000..a8b0f3b
+--- /dev/null
++++ b/crates/runtime/src/turning.rs
+@@ -0,0 +1,123 @@
++//! What moves under a finger or a crown besides a scroll view: the pages of a `TabView`, and a
++//! value with `digitalCrownRotation` (AppPath).
++use swiftpeek_interp::Value;
++use swiftpeek_layout::Point;
++
++use crate::Session;
++use crate::interact::{Action, Scope};
++
++/// Points that the crown turns for the next page, and for one step of a value. **Estimated**.
++const PAGE: f32 = 60.0;
++const STEP: f32 = 24.0;
++
++/// The pages of a `TabView` without a tab bar.
++#[derive(Debug, Clone)]
++pub(crate) struct Pages {
++    pub(crate) vertical: bool,
++    pub(crate) index: usize,
++    /// What selects each page.
++    pub(crate) select: Vec<Action>,
++    pub(crate) scope: Scope,
++}
++
++/// A value that the crown turns.
++#[derive(Debug, Clone)]
++pub(crate) struct Crown {
++    pub(crate) binding: Value,
++    pub(crate) range: Option<(f64, f64)>,
++    pub(crate) step: Option<f64>,
++    pub(crate) wraps: bool,
++}
++
++/// What the last render has of both, outermost first.
++#[derive(Debug, Default)]
++pub(crate) struct Turning {
++    pub(crate) pages: Vec<(String, Pages)>,
++    pub(crate) crowns: Vec<(String, Crown)>,
++}
++
++impl Session {
++    /// The crown turned by `by` points: it changes the value of the view, else scrolls what is
++    /// in the middle of the screen, else goes to the next page.
++    pub fn turn_crown(&mut self, by: f32) -> bool {
++        if !by.is_finite() || by == 0.0 {
++            return false;
++        }
++        self.refuel();
++        if let Some((_, crown)) = self.turning.crowns.iter().rev().find(|(id, _)| self.shows(id)).cloned() {
++            return self.turn_value(&crown, by);
++        }
++        let middle = self.middle();
++        if self.drag(middle, Point::new(middle.x, middle.y - by)) {
++            self.turned = 0.0;
++            return true;
++        }
++        // Turning back starts again.
++        if self.turned * by < 0.0 {
++            self.turned = 0.0;
++        }
++        self.turned += by;
++        if self.turned.abs() < PAGE {
++            return false;
++        }
++        self.turned = 0.0;
++        self.turn_page(middle, true, by > 0.0)
++    }
++
++    /// Goes to the next or the previous page of the innermost pages under `at`.
++    pub fn turn_page(&mut self, at: Point, vertical: bool, forward: bool) -> bool {
++        self.refuel();
++        let found = self.turning.pages.iter().rev().find(|(id, p)| {
++            p.vertical == vertical && self.shows(id) && self.holds(id, at)
++        });
++        let Some((_, pages)) = found.cloned() else {
++            return false;
++        };
++        let next = if forward { Some(pages.index + 1) } else { pages.index.checked_sub(1) };
++        let Some(action) = next.and_then(|i| pages.select.get(i)).cloned() else {
++            return false;
++        };
++        self.run_action(pages.scope, action)
++    }
++
++    fn turn_value(&mut self, crown: &Crown, by: f32) -> bool {
++        let value = match self.read(&crown.binding) {
++            Value::Int(i) => i as f64,
++            Value::Double(d) => d,
++            _ => return false,
++        };
++        // Each step is a stop. Without one the value follows the crown.
++        self.turned += by;
++        let amount = match crown.step {
++            Some(step) => {
++                let stops = (self.turned / STEP).trunc();
++                self.turned -= stops * STEP;
++                f64::from(stops) * step
++            }
++            None => {
++                let all = std::mem::take(&mut self.turned);
++                f64::from(all / STEP) * crown.range.map_or(1.0, |(lo, hi)| (hi - lo) / 20.0)
++            }
++        };
++        if amount == 0.0 {
++            return false;
++        }
++        let mut next = value + amount;
++        if let Some((lo, hi)) = crown.range {
++            next = if crown.wraps && hi > lo {
++                lo + (next - lo).rem_euclid(hi - lo)
++            } else {
++                next.clamp(lo.min(hi), hi.max(lo))
++            };
++        }
++        if next == value {
++            return false;
++        }
++        let next = match self.read(&crown.binding) {
++            #[allow(clippy::cast_possible_truncation)]
++            Value::Int(_) => Value::Int(next.round() as i64),
++            _ => Value::Double(next),
++        };
++        self.write(&crown.binding, next)
++    }
++}
 diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
-index bb56705..3b2bb66 100644
+index bb56705..d047a6b 100644
 --- a/crates/runtime/src/views.rs
 +++ b/crates/runtime/src/views.rs
-@@ -790,14 +790,17 @@ impl Builder<'_> {
+@@ -221,6 +221,9 @@ impl Builder<'_> {
+             ("Canvas", "init") => vec![self.canvas_view(n, env, &p)],
+             ("TimelineView", "init") => {
+                 let schedule = n.arg("schedule").cloned().unwrap_or(Value::Nil);
++                if self.hidden_tab == 0 {
++                    self.interp.note_timeline();
++                }
+                 let date = self.interp.timeline_date(&schedule);
+                 let context = self
+                     .interp
+@@ -790,14 +793,17 @@ impl Builder<'_> {
          if let Some(b) = self.row.badge.take() {
              row.push(self.row_badge(&b, env, p));
          }
@@ -461,10 +1247,10 @@ index bb56705..3b2bb66 100644
              p,
              "NavigationLink",
 diff --git a/crates/syntax/src/ifconfig.rs b/crates/syntax/src/ifconfig.rs
-index d021361..2a641f3 100644
+index d021361..ace486d 100644
 --- a/crates/syntax/src/ifconfig.rs
 +++ b/crates/syntax/src/ifconfig.rs
-@@ -4,8 +4,50 @@
+@@ -4,8 +4,69 @@
  //! Apple modules, `swift(>=X)` / `compiler(>=X)` up to 6.2, `true`. Anything else is false;
  //! a condition that cannot be parsed is false.
  
@@ -484,6 +1270,25 @@ index d021361..2a641f3 100644
 +    };
 +    SYSTEM.store(u8::try_from(i).unwrap_or(0), Ordering::Relaxed);
 +    true
++}
++
++static ARGUMENTS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
++
++/// The launch arguments of the app, as a scheme in Xcode has them (AppPath). They are set
++/// before the first file is read.
++pub fn set_arguments(arguments: Vec<String>) {
++    if let Ok(mut all) = ARGUMENTS.lock() {
++        *all = arguments;
++    }
++}
++
++/// The source of `ProcessInfo` with them.
++#[must_use]
++pub fn with_arguments(source: &str) -> String {
++    let all = ARGUMENTS.lock().map(|a| a.clone()).unwrap_or_default();
++    let list = all.iter().filter(|a| !a.contains(['"', '\\', '\n']));
++    let list: String = list.map(|a| format!(", \"{a}\"")).collect();
++    source.replace("arguments: [String] = [\"Preview\"]", &format!("arguments: [String] = [\"Preview\"{list}]"))
 +}
 +
 +/// The system whose clauses are active.
@@ -515,7 +1320,7 @@ index d021361..2a641f3 100644
  /// The Swift language version SwiftPeek pretends to be.
  const SWIFT_VERSION: [u32; 3] = [6, 2, 0];
  
-@@ -201,16 +243,18 @@ impl Parser {
+@@ -201,16 +262,18 @@ impl Parser {
  fn platform(name: &str, args: &[String], ge: Option<bool>) -> bool {
      let first = args.first().map_or("", String::as_str);
      match name {
@@ -540,6 +1345,26 @@ index d021361..2a641f3 100644
          }
          "swift" | "compiler" => {
              let wanted = parse_version(first);
+diff --git a/crates/syntax/src/lib.rs b/crates/syntax/src/lib.rs
+index 0331d6f..f76eb84 100644
+--- a/crates/syntax/src/lib.rs
++++ b/crates/syntax/src/lib.rs
+@@ -244,7 +244,14 @@ pub fn parse_file(source: &str) -> ParsedFile {
+     let text = resolved.as_deref().unwrap_or(source);
+     let masked = regex_literal::resolve(text);
+     let text = masked.as_deref().unwrap_or(text);
+-    let tree = parse_tree(text);
++    let mut tree = parse_tree(text);
++    // The grammar does not know this before a `let` in a function. It changes nothing here.
++    const UNSAFE: &str = "nonisolated(unsafe)";
++    if text.contains(UNSAFE) && tree.as_ref().is_some_and(|t| t.root_node().has_error()) {
++        let plain = text.replace(UNSAFE, &" ".repeat(UNSAFE.len()));
++        tree = parse_tree(&plain);
++        return ParsedFile::from_tree(Arc::from(source), &plain, tree.as_ref());
++    }
+     ParsedFile::from_tree(Arc::from(source), text, tree.as_ref())
+ }
+ 
 diff --git a/crates/syntax/tests/systems.rs b/crates/syntax/tests/systems.rs
 new file mode 100644
 index 0000000..0389d44

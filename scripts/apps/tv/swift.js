@@ -1,7 +1,8 @@
 // Swift source on a TV or a watch, drawn by the engine of the instant preview.
 import { createEngine } from '../instant/page/engine.js';
 import { createMemory, firstFocus, nextFocus } from './focus.js';
-import sample from './Trails.swift';
+import { readSample } from './samples.js';
+import trails from './Trails.swift';
 
 const system = { tv: 'tvOS', watch: 'watchOS' };
 const presses = new Set([
@@ -26,23 +27,27 @@ async function program() {
   );
 }
 
-/** The sample, or the files that `npm run tv` found around a Swift file. */
-async function source(address) {
-  if (!address) return { files: { 'Trails.swift': sample }, open: 'Trails.swift' };
+/** AppPath's own sample, an app from GitHub, or the files that `npm run tv` found around a Swift file. */
+async function source({ address, sample, on, told }) {
+  if (sample) return readSample(sample, on, told);
+  if (!address) return { files: { 'Trails.swift': trails }, open: 'Trails.swift' };
   const response = await fetch(address);
   if (!response.ok) throw Error('The Swift files could not be read');
   return response.json();
 }
 
-export async function openSwift({ glass, on, id, device, scheme, crown, address, view }) {
+export async function openSwift({ glass, on, id, device, scheme, crown, address, sample, view, told }) {
   const canvas = glass.appendChild(document.createElement('canvas'));
   const layer = glass.appendChild(document.createElement('div'));
   layer.className = 'controls';
   const context = canvas.getContext('2d');
-  const [compiled, { files, open }] = await Promise.all([program(), source(address)]);
+  const [compiled, { files, open, arguments: words = [] }] = await Promise.all([
+    program(),
+    source({ address, sample, on, told }),
+  ]);
   const engine = await createEngine(compiled, files);
   // First of all: it decides which parts of a file are read.
-  if (engine.call('system', { name: system[on] }).error)
+  if (engine.call('system', { name: system[on], arguments: words }).error)
     throw Error('The Swift engine is older than this page. Build it again.');
   const opened = engine.call('open_preview', {
     path: '/project/' + open,
@@ -60,12 +65,34 @@ export async function openSwift({ glass, on, id, device, scheme, crown, address,
   let parts = [];
   let focus = -1;
   let title;
+  // Something on the screen follows the time.
+  let clock;
   const memory = createMemory();
   const names = () => parts.map(({ key }) => key);
 
+  // The engine names the designs of a font that a text asks for.
+  const fonts = new Set();
+  function bringFonts(names = []) {
+    for (const name of names) {
+      if (fonts.has(name)) continue;
+      fonts.add(name);
+      fetch(`../instant/fonts/${name}.ttf.gz`)
+        .then((answer) => (answer.ok ? answer.body.pipeThrough(new DecompressionStream('gzip')) : ''))
+        .then((body) => new Response(body).arrayBuffer())
+        // Without it the letters stay as they are.
+        .catch(() => new ArrayBuffer(0))
+        .then((file) => {
+          engine.addFont(name, new Uint8Array(file));
+          refresh();
+        });
+    }
+  }
+
   function look() {
     const found = [];
-    const { data } = engine.call('get_ui_tree', { include: ['frames'] });
+    const { data, state } = engine.call('get_ui_tree', { include: ['frames'] });
+    clock = state.clock;
+    bringFonts(state.fonts);
     const visit = (node) => {
       const box = node.frame;
       const control = presses.has(node.role) && node.enabled !== false;
@@ -194,7 +221,7 @@ export async function openSwift({ glass, on, id, device, scheme, crown, address,
   // A watch: a finger on the glass, and the crown.
   function turn(by) {
     if (!by) return;
-    input('wheel', [device.size[0] / 2, device.size[1] / 2], { dx: 0, dy: by });
+    input('crown', [0, 0], { by });
     crown.style.setProperty('--turned', (turned += by) + 'px');
     refresh();
   }
@@ -210,7 +237,7 @@ export async function openSwift({ glass, on, id, device, scheme, crown, address,
       if (!event.isPrimary || event.button) return;
       glass.setPointerCapture(event.pointerId);
       const at = place(event);
-      from = { at, last: at, moved: false };
+      from = { at, last: at, moved: false, used: false };
     });
     glass.addEventListener('pointermove', (event) => {
       if (!from) return;
@@ -218,14 +245,20 @@ export async function openSwift({ glass, on, id, device, scheme, crown, address,
       if (!from.moved && Math.hypot(at[0] - from.at[0], at[1] - from.at[1]) < 6) return;
       if (!from.moved) input('begin', from.at, { held: 0 });
       from.moved = true;
-      input('move', at, { fromX: from.last[0], fromY: from.last[1] });
+      from.used = input('move', at, { fromX: from.last[0], fromY: from.last[1] }).data.reacted || from.used;
       from.last = at;
       refresh();
     });
     const end = (event) => {
       if (!from) return;
-      if (from.moved) input('end', from.last);
-      else if (event.type === 'pointerup') input('tap', from.at);
+      if (from.moved) {
+        input('end', from.last);
+        // Nothing took the swipe, so it is for the next page.
+        const [dx, dy] = [from.last[0] - from.at[0], from.last[1] - from.at[1]];
+        const vertical = Math.abs(dy) > Math.abs(dx);
+        const far = vertical ? dy : dx;
+        if (!from.used && Math.abs(far) > 30) input('page', from.at, { vertical, forward: far < 0 });
+      } else if (event.type === 'pointerup') input('tap', from.at);
       from = undefined;
       refresh();
     };
@@ -248,6 +281,15 @@ export async function openSwift({ glass, on, id, device, scheme, crown, address,
   }
   look();
   draw();
+  let before = performance.now();
+  setInterval(() => {
+    const now = performance.now();
+    const ms = Math.min(5000, now - before);
+    before = now;
+    if (!clock || document.hidden) return;
+    input('wait', [0, 0], { ms });
+    refresh();
+  }, 1000);
   const wrong = engine
     .call('get_diagnostics', {})
     .data.diagnostics?.find(({ severity }) => severity === 'error');
