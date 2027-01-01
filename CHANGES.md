@@ -1,5 +1,16 @@
 # Changes
 
+## The remote of a TV works like Apple's
+
+Added on January 1, 2027. The same keys were pressed in Apple's tvOS 27.3 simulator and here. Not compared with a real Apple TV, and animations are still missing.
+
+- [The focus](scripts/apps/TV.md#compared-with-apples-tv) goes where Apple's goes, and a page scrolls as far. Both were guesses before.
+- Tabs in a list at the side, `TabSection` and `NavigationSplitView` open, fold away and choose as on Apple's TV.
+- `focusSection` works, and a picker is one thing for the focus.
+- Materials and glass have a TV's strength. They were an iPhone's.
+- Small and large buttons, and buttons with more lines, have Apple's sizes and corners.
+- `npm run tv` shows the pictures of your project.
+
 ## A TV that looks like Apple's, and BC Power
 
 Added on January 1, 2027. [Compared with Apple's tvOS 27.3 simulator](scripts/apps/TV.md#compared-with-apples-tv) on a Mac, in dark and light. Not compared with a real Apple TV, and not while something moves.

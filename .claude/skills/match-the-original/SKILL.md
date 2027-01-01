@@ -48,6 +48,7 @@ node $M dist/tv-apple/apple-tv-List.apple.png h:300 v:400 b:80,200,900,400 p:500
 `h:` and `v:` list the runs of colour along a row or a column, `b:` finds the box of what is drawn in an area, and `p:` is one pixel. Do the same for our picture and compare.
 
 - Look for one rule that explains many numbers, such as "a row is 66 high plus 14 between". One rule fixes ten screens. Ten numbers fix one.
+- Let the screen tell you its sizes. Put `onGeometryChange` around a control and write the numbers beside it. One picture then gives exact sizes for 20 controls, in both. Leave enough room, as Apple squeezes a stack that is too high.
 - See-through layers: measure over two backgrounds and solve for colour and strength. One pixel cannot tell them apart.
 - Text that is off by a little everywhere is a font size or line height. Fix it in the text table, not in each view.
 - Draw again after each change and look at all probes, not only the one you changed.
@@ -57,6 +58,10 @@ node $M dist/tv-apple/apple-tv-List.apple.png h:300 v:400 b:80,200,900,400 p:500
 Do the same steps in both and compare the result, not only the first picture: what is selected first, where Back goes, what a hold shows, and what has the focus after an alert closes. Write these as tests with words, such as "the focus is on Cancel". They find faults that pictures miss.
 
 For an iPhone simulator use the device tools, so the person can watch.
+
+They don't list a TV. There, a small UI test can press Apple's remote: `XCUIRemote.shared.press(.down)`. Let it wait for commands in a file, so you start it once. Set `PreferredScreenCaptureFormat` to `screenshots` in its `.xctestrun` file. If not, it records a video all the time and fills the disk.
+
+To find a rule for movement or scrolling, let the app write where each thing is after every key. Then change one size at a time until the rule breaks.
 
 ## 6. Show that nothing else changed
 

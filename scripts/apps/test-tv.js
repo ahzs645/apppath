@@ -618,6 +618,32 @@ struct Split: View {
         } detail: { Button("Walk \\(chosen ?? 0)") {} }
     }
 }
+struct Side: View {
+    var body: some View {
+        TabView {
+            Tab("Home", systemImage: "house") { Button("In home") {} }
+            TabSection("Library") {
+                Tab("Films", systemImage: "film") {
+                    NavigationStack { NavigationLink("A film") { Button("Play") {} }.navigationTitle("Films") }
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+    }
+}
+struct Sections: View {
+    var body: some View {
+        VStack(spacing: 60) {
+            HStack { Button("Left") {}; Spacer(); Button("Right") {} }.frame(width: 1400)
+            HStack { Button("Low") {}; Spacer() }.frame(width: 1400).focusSection()
+        }
+    }
+}
+struct Long: View {
+    var body: some View {
+        ScrollView { VStack(spacing: 40) { ForEach(0..<14) { n in Button("Row \\(n)") {} } } }
+    }
+}
 `;
   const show = (view, scheme = 'dark') =>
     open(base + `lab/tv/?on=tv&scheme=${scheme}&source=/controls.json&view=${view}`);
@@ -692,6 +718,9 @@ struct Split: View {
     },
     async picker() {
       const page = await show('Pick');
+      // It is nearer to the top left corner than the button, as on Apple's TV.
+      await focusIs(page, 'Lookout');
+      await press(page, 'ArrowUp');
       await focusIs(page, 'Trail 1');
       await press(page, 'ArrowDown');
       // The way in leads to what is chosen, and the focus chooses.
@@ -720,7 +749,56 @@ struct Split: View {
       await focusIs(page, 'Trail 1');
       await press(page, 'ArrowDown', 'Enter');
       await has(page, 'Walk 2');
+      // The list folds away, and Back brings it again with the focus on its first row.
+      await focusIs(page, 'Walk 2');
       await page.screenshot({ path: out + '/tv-split.png' });
+      await press(page, 'Escape');
+      await focusIs(page, 'Trail 1');
+      await press(page, 'ArrowRight');
+      await focusIs(page, 'Walk 2');
+      await press(page, 'ArrowLeft');
+      await focusIs(page, 'Trail 1');
+    },
+    async side() {
+      const page = await show('Side');
+      await focusIs(page, 'Home');
+      // Another tab opens with Select only, and what is beside the list is out of reach.
+      await press(page, 'ArrowDown');
+      await focusIs(page, 'Films');
+      await press(page, 'Enter');
+      await focusIs(page, 'A film');
+      await page.screenshot({ path: out + '/tv-side.png' });
+      await press(page, 'Enter');
+      await focusIs(page, 'Play');
+      // Back leaves the pushed page first, then opens the list.
+      await press(page, 'Escape');
+      await focusIs(page, 'A film');
+      await press(page, 'Escape');
+      await focusIs(page, 'Films');
+      await page.screenshot({ path: out + '/tv-side-open.png' });
+      await press(page, 'ArrowUp', 'Enter');
+      await focusIs(page, 'In home');
+    },
+    async sections() {
+      const page = await show('Sections');
+      await focusIs(page, 'Left');
+      await press(page, 'ArrowRight');
+      await focusIs(page, 'Right');
+      // Nothing is straight below it. The section is as wide as the row, so it takes the move.
+      await press(page, 'ArrowDown');
+      await focusIs(page, 'Low');
+    },
+    async scrolls() {
+      const page = await show('Long');
+      const top = () => page.locator('[data-focused]').evaluate(({ style }) => parseFloat(style.top));
+      await focusIs(page, 'Row 0');
+      // As in Apple's simulator: what has the focus stays 180 points from the bottom.
+      for (const row of [8, 10]) {
+        await press(page, ...Array(row === 8 ? 8 : 2).fill('ArrowDown'));
+        await focusIs(page, 'Row ' + row);
+        const at = await top();
+        assert(Math.abs(at - 834) < 6, `Row ${row} is at ${at}, and on Apple's at 834`);
+      }
     },
   };
   await Promise.all(Object.values(parts).map((part) => part()));

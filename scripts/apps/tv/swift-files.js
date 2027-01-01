@@ -4,6 +4,9 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const skipped = /^(?:\..*|node_modules|Pods|Carthage|DerivedData|build|Tests|.*UITests|.*Tests)$/;
 const wanted = (name) => /\.(?:swift|pbxproj|xcstrings|strings)$/.test(name) || name === 'Contents.json';
+// Its pictures go along, up to 80 MB of them.
+const picture = (path) => /\.imageset\/[^/]+\.(?:png|jpe?g|pdf|svg)$/i.test(path.replaceAll('\\', '/'));
+const room = 80 * 2 ** 20;
 const most = 3000;
 
 /** The folder of the project: the nearest one above with a project in it, or the file's own. */
@@ -28,7 +31,7 @@ export function swiftAt(path) {
       if (skipped.test(entry.name)) continue;
       const at = join(folder, entry.name);
       if (entry.isDirectory()) visit(at);
-      else if (entry.isFile() && wanted(entry.name)) list.push(at);
+      else if (entry.isFile() && (wanted(entry.name) || picture(at))) list.push(at);
       if (list.length > most) throw Error(`${root} has more than ${most} files. Choose a smaller project.`);
     }
   };
@@ -37,11 +40,16 @@ export function swiftAt(path) {
   return {
     root,
     name: basename(file),
-    wanted: (at) => wanted(basename(at)),
-    read: () =>
-      JSON.stringify({
-        open: name(file),
-        files: Object.fromEntries(list.filter(existsSync).map((at) => [name(at), readFileSync(at, 'utf8')])),
-      }),
+    wanted: (at) => wanted(basename(at)) || picture(at),
+    read() {
+      const files = {};
+      const pictures = {};
+      let used = 0;
+      for (const at of list.filter(existsSync)) {
+        if (!picture(at)) files[name(at)] = readFileSync(at, 'utf8');
+        else if ((used += statSync(at).size) < room) pictures[name(at)] = readFileSync(at, 'base64');
+      }
+      return JSON.stringify({ open: name(file), files, pictures });
+    },
   };
 }

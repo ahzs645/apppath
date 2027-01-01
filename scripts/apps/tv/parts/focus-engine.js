@@ -51,7 +51,7 @@ function press(name) {
   if (!now) return;
   if (name === 'select') now.click();
   else if (['up', 'down', 'left', 'right'].includes(name)) {
-    const next = nextFocus(boxOf(now), all.map(boxOf), name);
+    const next = nextFocus(all.indexOf(now), all.map(boxOf), name);
     if (next >= 0) give(all[next]);
   }
 }

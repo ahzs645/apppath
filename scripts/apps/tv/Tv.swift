@@ -476,3 +476,59 @@ struct OwnStyleScreen: View {
         }
     }
 }
+
+struct SideTabsScreen: View {
+    var body: some View {
+        TabView {
+            Tab("Home", systemImage: "house") { Text("Home") }
+            TabSection("Library") {
+                Tab("Films", systemImage: "star") { Text("Films") }
+                Tab("A longer name of a tab", systemImage: "heart") { Text("Long") }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .tabViewSidebarHeader { Label("Somebody", systemImage: "star.fill") }
+        .tabViewSidebarFooter { Text("Version 1") }
+    }
+}
+
+struct SplitTitleScreen: View {
+    @State private var chosen: Int? = 2
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $chosen) {
+                Section("Near") {
+                    ForEach(1..<5) { n in Label("Trail \(n)", systemImage: "star").tag(n) }
+                }
+            }
+            .navigationTitle("Trails")
+        } detail: {
+            VStack { Button("Walk") {}; Button("Other") {} }.navigationTitle("Detail")
+        }
+    }
+}
+
+struct MaterialsScreen: View {
+    private let backs: [Color] = [.black, Color(white: 0.5), .white, .blue, .red]
+    private let box = RoundedRectangle(cornerRadius: 20)
+    private var clear: some View { Color.clear.frame(width: 300, height: 110) }
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<5) { n in
+                ZStack {
+                    backs[n]
+                    VStack(spacing: 20) {
+                        clear.background(.ultraThinMaterial, in: box)
+                        clear.background(.thinMaterial, in: box)
+                        clear.background(.regularMaterial, in: box)
+                        clear.background(.thickMaterial, in: box)
+                        clear.background(.ultraThickMaterial, in: box)
+                        clear.glassEffect(.regular, in: box)
+                        clear.glassEffect(.clear, in: box)
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+}

@@ -62,7 +62,7 @@ The crown changes a number with `digitalCrownRotation`, else it scrolls, else it
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Size of the TV and its safe area, text sizes on both                    | Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/typography)                                                                                                                                                                                                                                        |
 | Which parts of a file are read                                          | `#if os(tvOS)`, `os(watchOS)`, `canImport` and `targetEnvironment`, as in Swift. The list of modules that a system lacks is short                                                                                                                                                                                                                     |
-| Where the focus goes                                                    | First what Apple's simulator has it on. The moves are a guess: the nearest thing straight ahead, then what is beside it. Going back, or closing an alert, finds what had it                                                                                                                                                                           |
+| Where the focus goes                                                    | Measured in Apple's simulator with its remote: what is first, each move, and how far a page scrolls. Right to left is a guess                                                                                                                                                                                                                         |
 | Right to left                                                           | Apple's [guide for a TV in Hebrew](https://support.apple.com/he-il/guide/tv/atvbe55a4b4e/tvos) starts its rows at the right. Apple says nothing of the time on a watch. Pictures of a [chat app in Hebrew](https://apps.apple.com/il/app/id310633997?l=he&platform=watch) have it at the left. That a swipe for the next page turns around is a guess |
 | Watch sizes                                                             | Eight, from Apple's [comparison of watches](https://www.apple.com/watch/compare/): every watch that watchOS 27 runs on. Half of its pixels is its size in points                                                                                                                                                                                      |
 | The watch in 3D                                                         | The case has Apple's sizes in millimetres. Its shape, strap and crown are adapted from [threejs-iphone-18](https://github.com/zhuba-Ahhh/threejs-iphone-18) (MIT), which builds them in code. No model file of Apple's is in it                                                                                                                       |
@@ -71,7 +71,7 @@ The crown changes a number with `digitalCrownRotation`, else it scrolls, else it
 | Corners of a watch                                                      | Estimates. The one of 46 mm fits the simulator's                                                                                                                                                                                                                                                                                                      |
 | Buttons, lists, bars, alerts and the focus of a TV                      | Measured in [Apple's simulator](#compared-with-apples-tv)                                                                                                                                                                                                                                                                                             |
 
-- **Swift:** on a TV, `@FocusState`, `defaultFocus`, `.focusable`, `onMoveCommand`, `onExitCommand` and `onPlayPauseCommand` work. `focusSection` does nothing yet. Timers go on once a second. `npm run tv` doesn't load the pictures of a project. There are no animations.
+- **Swift:** on a TV, `@FocusState`, `defaultFocus`, `.focusable`, `onMoveCommand`, `onExitCommand` and `onPlayPauseCommand` work. `focusSection` takes a move that has nothing straight ahead. Timers go on once a second. `npm run tv` sends the pictures of a project too. There are no animations.
 - **React Native:** it is [React Native for Web](https://github.com/necolas/react-native-web) with the TV's events, focus and `Platform.isTV`. `TVFocusGuideView` doesn't guide the focus yet. AppPath has its own stand-in for NetInfo, WebView and TCP sockets. A browser can't be a server, so a phone can't reach one that the app starts. Another package with native code may stop the build, which then shows on the TV.
 
 ## Compared with Apple's watch
@@ -101,17 +101,27 @@ It opens each screen in Apple's simulator, draws the same code here, and puts bo
 
 ## Compared with Apple's TV
 
-On January 1, 2027, [35 small screens](tv/Tv.swift) were put next to Apple's tvOS 27.3 simulator, in dark and light, and AppPath's were changed until they fit. Titles, tabs, rows, buttons, cards, fields, alerts, sheets and the search keyboard are within a few points of Apple's, on a screen of 1920 by 1080. What has the focus first is the same on all 35.
+On January 1, 2027, [38 small screens](tv/Tv.swift) were put next to Apple's tvOS 27.3 simulator, in dark and light, and AppPath's were changed until they fit. Titles, tabs, rows, buttons, cards, fields, alerts, sheets and the search keyboard are within a few points of Apple's, on a screen of 1920 by 1080. What has the focus first is the same on all 38.
+
+Then the same keys were pressed on both, in 40 more layouts: rows, lists, tabs, pickers, split views and long pages. The focus goes where Apple's goes, and a page stops at the same place. Apple's rules, as we measured them:
+
+- What has the focus stays 180 points from the top and bottom of the screen, and 80 from its sides.
+- A step of more than about 115 points goes on to the end of the page, if the focus can still be seen there.
+- A picker is one thing for the focus. It opens on what is chosen.
+- A side list, of tabs or of a split view, opens with Left, Back or Up at the top. Select chooses and folds it away. Moving in it chooses nothing.
+- A button is at least 66 points high, a small one 50 and a large one 85. Its corners are half of that, also when it is higher.
 
 What still differs:
 
 - Symbols are drawn by others.
 - The picture behind an app is AppPath's own, with colours near Apple's.
-- Over a strong colour, Apple's white plate takes some of that colour. Here it stays white.
+- A small piece of Apple's glass is clearer over something dark. Here all glass is the same.
+- A page that scrolls in steps of its own (`scrollTargetBehavior`) scrolls as any other.
+- A long row sometimes goes on to its end on Apple's TV. We don't know when.
 - Apple puts a soft light on a card with the focus.
 - The simulator draws every alert dark. So how an alert looks in light is a guess.
 - The keyboard for a text field is placed like the one of a search. Apple's was not measured.
-- How the side list of a `NavigationSplitView` folds away is a guess. So is that an arrow also moves the focus when a view listens to it.
+- That an arrow also moves the focus when a view listens to it is a guess.
 - There are no animations, and nothing was compared while it moves.
 - Right to left and the larger text of tvOS 27 were not compared.
 

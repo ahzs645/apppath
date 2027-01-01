@@ -47,7 +47,10 @@ async function source({ address, sample, on, told }) {
   if (!address) return { files: { 'Trails.swift': trails }, open: 'Trails.swift' };
   const response = await fetch(address);
   if (!response.ok) throw Error('The Swift files could not be read');
-  return response.json();
+  const { pictures = {}, ...project } = await response.json();
+  for (const [path, text] of Object.entries(pictures))
+    project.files[path] = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+  return project;
 }
 
 export async function openSwift({
@@ -97,19 +100,36 @@ export async function openSwift({
   // It opened as large as a phone. What it does first, such as a scroll, is for this screen.
   engine.call('reset_state');
 
-  const first = () =>
-    wayInto(
+  // While the list at the left is open, the page beside it is out of reach.
+  const aside = (part) => !!side?.open && !part.side;
+  const first = () => {
+    // The tab that is open, what the app prefers, and the first letter of a keyboard.
+    const wanted = [
+      ({ role, node }) => role === 'tab' && node.selected,
+      ({ preferred }) => preferred,
+      ({ node }) => node.path?.endsWith('/key/a'),
+    ].map((is) => parts.findIndex((part) => !aside(part) && is(part)));
+    // The buttons of the bar come after what is on the screen.
+    const screen = on === 'tv' && parts.some((part) => !part.bar && !aside(part));
+    return wayInto(
       firstFocus(
-        mirrored
-          ? parts.map(({ box: [x, ...rest] }) => [-x - rest[1], ...rest])
-          : parts.map(({ box }) => box),
-        // The tab that is open, and the first letter of a keyboard.
-        parts.findIndex(({ role, node }) => role === 'tab' && node.selected) >= 0
-          ? parts.findIndex(({ role, node }) => role === 'tab' && node.selected)
-          : parts.findIndex(({ node }) => node.path?.endsWith('/key/a')),
+        parts.map(({ box: [x, y, width], bar, ...part }) =>
+          aside(part) || (bar && screen)
+            ? [Infinity, 0]
+            : // A watch has no focus: there it is the highest.
+              [(mirrored ? device.size[0] - x - width : x) / (on === 'tv' ? 1 : 999), y],
+        ),
+        wanted.find((at) => at >= 0),
       ),
     );
+  };
   let parts = [];
+  // What an arrow finds as one thing: the tabs, a screen, and what the app names a section.
+  let sections = [];
+  // The list at the left: open, with what is in it, or folded away. `path` is the view's.
+  let side;
+  // Where the bars at the top end.
+  let bars = 60;
   let focus = -1;
   let title;
   // Something on the screen follows the time.
@@ -155,17 +175,49 @@ export async function openSwift({
     clock = state.clock;
     editing = state.editing;
     bringFonts(state.fonts);
-    const visit = (node) => {
+    let groups = [];
+    side = undefined;
+    bars = 60;
+    const visit = (node, around) => {
       const box = node.frame;
       // Only what is in the alert or the sheet on top can have the focus.
-      if (on === 'tv' && panes.has(node.role)) ((found = []), open++);
+      if (on === 'tv' && panes.has(node.role)) ((found = []), (groups = []), open++);
       // Each part of a picker can have the focus.
       const parts = node.role === 'picker' && node.children?.some(({ role }) => role === 'segment');
       const control = presses.has(node.role) && node.enabled !== false && !parts;
-      if (control && box) found.push({ box, role: node.role, label: node.label || node.value || '', node });
-      else node.children?.forEach(visit);
+      if (control && box) {
+        for (const section of around.sections) section.has.push(found.length);
+        found.push({
+          box,
+          role: node.role,
+          label: node.label || node.value || '',
+          node,
+          scrolls: around.scrolls,
+          ...around.what,
+        });
+        return;
+      }
+      let inside = around;
+      if (node.role === 'sidePane' || node.role === 'sideClosed') {
+        side = { path: node.path.replace(/\|(pane|closed)$/, ''), open: node.role === 'sidePane' };
+        bars = 120;
+        if (side.open) inside = { ...inside, what: { ...inside.what, side: true } };
+      }
+      if (parts || ['focusSection', 'tabBar', 'navigationBar'].includes(node.role)) {
+        const section = { box, has: [], one: parts };
+        groups.push(section);
+        inside = { ...around, sections: [...around.sections, section] };
+      }
+      if (node.role === 'scrollView' || node.role === 'list')
+        inside = { ...inside, scrolls: [...inside.scrolls, { box, axes: node.axes }] };
+      // The tabs may have scrolled away.
+      if (node.role === 'tabBar') bars = 158;
+      if (node.role === 'preferredFocus') inside = { ...inside, what: { ...inside.what, preferred: true } };
+      if (node.role === 'navigationBar') inside = { ...inside, what: { ...inside.what, bar: true } };
+      node.children?.forEach((child) => visit(child, inside));
     };
-    data.elements?.forEach(visit);
+    data.elements?.forEach((node) => visit(node, { sections: [], scrolls: [], what: {} }));
+    sections = groups;
     const seen = {};
     for (const part of found) {
       const name = part.role + ' ' + part.label;
@@ -173,6 +225,7 @@ export async function openSwift({
     }
     const before = parts[focus]?.key;
     const next = data.title || '';
+    if (next) bars += side ? 152 : 85;
     if (title !== undefined && next !== title) memory.leave(title, before);
     const was = parts[focus]?.node.path;
     parts = found;
@@ -221,47 +274,89 @@ export async function openSwift({
     layer.replaceChildren(...rows);
   }
   let waiting;
+  // What was scrolled to already.
+  let revealed;
   const refresh = () => {
     look();
+    if (on === 'tv' && parts[focus] && parts[focus].node.path !== revealed) reveal();
     waiting ??= requestAnimationFrame(() => ((waiting = undefined), draw()));
   };
   const middle = ([x, y, width, height]) => [x + width / 2, y + height / 2];
   const input = (kind, [x, y], more) => engine.call('input', { kind, x, y, ...more });
 
-  /** Scrolls until the focused thing is where a TV shows everything. */
-  function reveal() {
-    for (let i = 0; i < 6; i++) {
-      const { box } = parts[focus];
-      const [width, height] = device.size;
-      const over = (at, size, most, edge) =>
-        at < edge ? at - edge : at + size > most - edge ? at + size - most + edge : 0;
-      const dx = over(box[0], box[2], width, 80);
-      const dy = over(box[1], box[3], height, 60);
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      const [x, y] = middle(box);
-      const { key } = parts[focus];
-      const { path } = parts[focus].node;
-      input('wheel', [Math.min(width - 90, Math.max(90, x)), Math.min(height - 70, Math.max(70, y))], {
-        dx,
-        dy,
-      });
+  /**
+   * Scrolls as a TV does. What has the focus stays 180 points from the top and the bottom of
+   * what scrolls, and 80 from its sides. What is larger is in the middle. Up and down it goes on
+   * to the end, if the focus can still be seen there and the step is a large one.
+   */
+  function reveal(way) {
+    revealed = parts[focus].node.path;
+    const [width, height] = device.size;
+    const now = () => parts[focus].box;
+    const by = (dx, dy, scroll) => {
+      const { key, node } = parts[focus];
+      const at = middle(now());
+      const [x, y, w, h] = scroll;
+      input(
+        'wheel',
+        [Math.min(x + w - 2, Math.max(x + 2, at[0])), Math.min(y + h - 2, Math.max(y + 2, at[1]))],
+        {
+          dx,
+          dy,
+        },
+      );
       look(false);
-      const same = parts.findIndex(({ node }) => node.path === path);
+      const same = parts.findIndex((part) => part.node.path === node.path);
       focus = Math.max(0, same >= 0 ? same : names().indexOf(key));
-      const [nx, ny] = parts[focus].box;
-      // It is at the end already.
-      if (nx === box[0] && ny === box[1]) return;
+    };
+    /** How far to go along an axis, so that `box` is well inside `from` to `to`. */
+    const need = (at, size, from, to) =>
+      size > to - from
+        ? at + size / 2 - (from + to) / 2
+        : at < from
+          ? at - from
+          : Math.max(0, at + size - to);
+    const { scrolls } = parts[focus];
+    const beside = scrolls.findLast(({ axes }) => axes);
+    const down = scrolls.findLast(({ axes }) => axes !== 'horizontal');
+    if (beside) {
+      const [x, , w] = beside.box;
+      const left = x <= 81 ? 0 : x;
+      const right = x + w >= width - 81 ? width : x + w;
+      const dx = need(now()[0], now()[2], left + 80, right - 80);
+      if (Math.abs(dx) > 1) by(dx, 0, beside.box);
     }
+    if (!down) return;
+    const [, y, , h] = down.box;
+    // Under a bar it goes on behind the bar.
+    const top = y <= bars + 1 ? 0 : y;
+    const bottom = y + h >= height - 61 ? height : y + h;
+    const dy = need(now()[1], now()[3], top + 180, bottom - 180);
+    if (Math.abs(dy) <= 1) return;
+    const before = now()[1];
+    if (!top && bottom === height && ((way === 'up' && dy < -115) || (way === 'down' && dy > 115))) {
+      by(0, dy < 0 ? -1e5 : 1e5, down.box);
+      if (now()[1] >= Math.max(60, y) - 1 && now()[1] + now()[3] <= height - 59) return;
+      by(0, dy - (before - now()[1]), down.box);
+    } else by(0, dy, down.box);
   }
   const command = (name, side = '') => engine.call('input', { kind: 'command', name, side }).data.reacted;
   const openTab = () => parts.findIndex(({ role, node }) => role === 'tab' && node.selected);
+  /** The tabs are at the top of the page, which may have scrolled. */
+  function toTabs() {
+    const { role, box } = parts[focus];
+    if (role !== 'tab' || box[1] > 40) return;
+    input('wheel', middle([0, 0, ...device.size]), { dx: 0, dy: -1e5 });
+    look(false);
+  }
   function back() {
     if (editing) return engine.call('press_key', { key: 'escape' });
     if (on === 'tv' && command('exit')) return;
     if (engine.call('navigate_back').data.reacted) return;
+    if (side) return side.open || turnSide(true);
     // At the first screen of a tab it goes up to the tabs.
     const tab = on === 'tv' ? openTab() : -1;
-    if (tab >= 0) ((focus = tab), point());
+    if (tab >= 0) ((focus = tab), point(), toTabs());
   }
   const act = {
     playPause() {
@@ -271,7 +366,11 @@ export async function openSwift({
       if (keys) input('tap', middle(keys.box));
     },
     select() {
-      if (parts[focus]) input('tap', middle(parts[focus].box));
+      if (!parts[focus]) return;
+      const leads = side?.open && parts[focus].side && ['tab', 'link'].includes(parts[focus].role);
+      input('tap', middle(parts[focus].box));
+      // What was chosen in the list at the left has the focus then.
+      if (leads) turnSide(false);
     },
     menu: back,
     longSelect() {
@@ -286,22 +385,37 @@ export async function openSwift({
     const open = parts.findIndex((part) => beside(part) && part.node.selected);
     return open < 0 ? to : open;
   }
+  /** Opens the list at the left, or folds it away. The focus goes along. */
+  function turnSide(open) {
+    engine.call('input', { kind: 'focus', path: side.path + (open ? '|side' : '|page') });
+    look(false);
+    focus = first();
+    point();
+    look(false);
+  }
   function press(name) {
     if (['up', 'down', 'left', 'right'].includes(name)) {
       if (on === 'watch') return turn(name === 'up' ? -40 : name === 'down' ? 40 : 0);
       // A view can listen to the arrows, such as a slider that the app draws.
       if (command('move', name)) look();
+      const within = side?.open && parts[focus]?.side;
       let next = parts[focus]
         ? nextFocus(
-            parts[focus].box,
-            parts.map(({ box }) => box),
+            focus,
+            parts.map((part) => (within && aside(part) ? [-1e6, -1e6, 0, 0] : part.box)),
             name,
+            within ? [] : sections,
           )
         : first();
+      if (next < 0 && side && (within ? name === 'right' : name === 'left' || name === 'up'))
+        turnSide(!side.open);
       if (next < 0) return refresh();
       if (parts[focus]?.role !== parts[next].role) next = wayInto(next);
       focus = next;
-      reveal();
+      point();
+      look(false);
+      toTabs();
+      reveal(name);
       point();
     } else act[name]?.();
     refresh();
@@ -374,7 +488,7 @@ export async function openSwift({
     });
     for (const kind of ['pointerup', 'pointercancel']) crown.addEventListener(kind, () => (y = undefined));
   }
-  look();
+  refresh();
   draw();
   let before = performance.now();
   setInterval(() => {

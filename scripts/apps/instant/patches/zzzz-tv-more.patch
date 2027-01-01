@@ -1,0 +1,3045 @@
+diff --git a/assets/symbols/lucide/image-off.svg b/assets/symbols/lucide/image-off.svg
+new file mode 100644
+index 0000000..0e4e55c
+--- /dev/null
++++ b/assets/symbols/lucide/image-off.svg
+@@ -0,0 +1,20 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-image-off"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <line x1="2" x2="22" y1="2" y2="22" />
++  <path d="M10.41 10.41a2 2 0 1 1-2.83-2.83" />
++  <line x1="13.5" x2="6" y1="13.5" y2="21" />
++  <line x1="18" x2="21" y1="12" y2="15" />
++  <path d="M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59" />
++  <path d="M21 15V5a2 2 0 0 0-2-2H9" />
++</svg>
+diff --git a/assets/symbols/lucide/layers-2.svg b/assets/symbols/lucide/layers-2.svg
+new file mode 100644
+index 0000000..6307496
+--- /dev/null
++++ b/assets/symbols/lucide/layers-2.svg
+@@ -0,0 +1,16 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-layers-2"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <path d="M13 13.74a2 2 0 0 1-2 0L2.5 8.87a1 1 0 0 1 0-1.74L11 2.26a2 2 0 0 1 2 0l8.5 4.87a1 1 0 0 1 0 1.74z" />
++  <path d="m20 14.285 1.5.845a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74l1.5-.845" />
++</svg>
+diff --git a/assets/symbols/lucide/list-end.svg b/assets/symbols/lucide/list-end.svg
+new file mode 100644
+index 0000000..4406319
+--- /dev/null
++++ b/assets/symbols/lucide/list-end.svg
+@@ -0,0 +1,19 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-list-end"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <path d="M16 5H3" />
++  <path d="M16 12H3" />
++  <path d="M9 19H3" />
++  <path d="m16 16-3 3 3 3" />
++  <path d="M21 5v12a2 2 0 0 1-2 2h-6" />
++</svg>
+diff --git a/assets/symbols/lucide/list-start.svg b/assets/symbols/lucide/list-start.svg
+new file mode 100644
+index 0000000..da51340
+--- /dev/null
++++ b/assets/symbols/lucide/list-start.svg
+@@ -0,0 +1,19 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-list-start"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <path d="M3 5h6" />
++  <path d="M3 12h13" />
++  <path d="M3 19h13" />
++  <path d="m16 8-3-3 3-3" />
++  <path d="M21 19V7a2 2 0 0 0-2-2h-6" />
++</svg>
+diff --git a/assets/symbols/lucide/monitor-off.svg b/assets/symbols/lucide/monitor-off.svg
+new file mode 100644
+index 0000000..52aa2bc
+--- /dev/null
++++ b/assets/symbols/lucide/monitor-off.svg
+@@ -0,0 +1,19 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-monitor-off"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <path d="M12 17v4" />
++  <path d="M17 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 1.184-1.826" />
++  <path d="m2 2 20 20" />
++  <path d="M8 21h8" />
++  <path d="M8.656 3H20a2 2 0 0 1 2 2v10a2 2 0 0 1-.293 1.042" />
++</svg>
+diff --git a/assets/symbols/lucide/rectangle-ellipsis.svg b/assets/symbols/lucide/rectangle-ellipsis.svg
+new file mode 100644
+index 0000000..76709d0
+--- /dev/null
++++ b/assets/symbols/lucide/rectangle-ellipsis.svg
+@@ -0,0 +1,18 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-rectangle-ellipsis"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <rect width="20" height="12" x="2" y="6" rx="2" />
++  <path d="M12 12h.01" />
++  <path d="M17 12h.01" />
++  <path d="M7 12h.01" />
++</svg>
+diff --git a/assets/symbols/lucide/search-x.svg b/assets/symbols/lucide/search-x.svg
+new file mode 100644
+index 0000000..c6c1055
+--- /dev/null
++++ b/assets/symbols/lucide/search-x.svg
+@@ -0,0 +1,18 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-search-x"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <path d="m13.5 8.5-5 5" />
++  <path d="m8.5 8.5 5 5" />
++  <circle cx="11" cy="11" r="8" />
++  <path d="m21 21-4.3-4.3" />
++</svg>
+diff --git a/assets/symbols/lucide/text-quote.svg b/assets/symbols/lucide/text-quote.svg
+new file mode 100644
+index 0000000..31368de
+--- /dev/null
++++ b/assets/symbols/lucide/text-quote.svg
+@@ -0,0 +1,18 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-text-quote"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <path d="M17 5H3" />
++  <path d="M21 12H8" />
++  <path d="M21 19H8" />
++  <path d="M3 12v7" />
++</svg>
+diff --git a/assets/symbols/lucide/user-x.svg b/assets/symbols/lucide/user-x.svg
+new file mode 100644
+index 0000000..33754a5
+--- /dev/null
++++ b/assets/symbols/lucide/user-x.svg
+@@ -0,0 +1,18 @@
++<!-- @license lucide-static v1.91.0 - ISC -->
++<svg
++  class="lucide lucide-user-x"
++  xmlns="http://www.w3.org/2000/svg"
++  width="24"
++  height="24"
++  viewBox="0 0 24 24"
++  fill="none"
++  stroke="currentColor"
++  stroke-width="2"
++  stroke-linecap="round"
++  stroke-linejoin="round"
++>
++  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
++  <circle cx="9" cy="7" r="4" />
++  <line x1="17" x2="22" y1="8" y2="13" />
++  <line x1="22" x2="17" y1="8" y2="13" />
++</svg>
+diff --git a/assets/symbols/phosphor/bold/atom-bold.svg b/assets/symbols/phosphor/bold/atom-bold.svg
+new file mode 100644
+index 0000000..3cdd061
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/atom-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M219.23,159.2a196.66,196.66,0,0,0-18-31.2,196.66,196.66,0,0,0,18-31.2c11.84-26.31,11.69-47.48-.43-59.6s-33.29-12.27-59.6-.43a196.66,196.66,0,0,0-31.2,18,196.66,196.66,0,0,0-31.2-18c-26.31-11.84-47.48-11.69-59.6.43s-12.27,33.29-.43,59.6a196.66,196.66,0,0,0,18,31.2,196.66,196.66,0,0,0-18,31.2c-11.84,26.31-11.69,47.48.43,59.6h0C43.33,224.93,51.78,228,62,228c10,0,21.77-2.92,34.76-8.77a196.66,196.66,0,0,0,31.2-18,196.66,196.66,0,0,0,31.2,18c13,5.85,24.74,8.77,34.76,8.77,10.26,0,18.71-3.07,24.84-9.2h0C230.92,206.68,231.07,185.51,219.23,159.2Zm-17.41-105c5.25,5.26,1.79,26-16,53.78-5.61-6.66-11.65-13.25-18.07-19.67S154.7,75.83,148,70.22C175.82,52.39,196.56,48.93,201.82,54.18ZM171.24,128a288.6,288.6,0,0,1-20.51,22.73A288.6,288.6,0,0,1,128,171.24a288.6,288.6,0,0,1-22.73-20.51A288.6,288.6,0,0,1,84.76,128,298.55,298.55,0,0,1,128,84.76a286.83,286.83,0,0,1,22.73,20.51A286.83,286.83,0,0,1,171.24,128ZM54.18,54.18c1.46-1.45,4.1-2.24,7.75-2.24,9.53,0,25.94,5.39,46,18.28-6.66,5.61-13.25,11.65-19.67,18.07S75.83,101.3,70.22,108C52.39,80.18,48.93,59.44,54.18,54.18Zm0,147.64c-5.25-5.26-1.79-26,16-53.78,5.61,6.66,11.65,13.25,18.07,19.67s13,12.46,19.67,18.07C80.18,203.61,59.44,207.07,54.18,201.82Zm147.64,0c-5.26,5.25-26,1.79-53.78-16,6.66-5.61,13.25-11.65,19.67-18.07s12.46-13,18.07-19.67C203.61,175.82,207.07,196.56,201.82,201.82ZM144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/baby-bold.svg b/assets/symbols/phosphor/bold/baby-bold.svg
+new file mode 100644
+index 0000000..3b9fbda
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/baby-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M92,144a16,16,0,1,1,16-16A16,16,0,0,1,92,144Zm72-32a16,16,0,1,0,16,16A16,16,0,0,0,164,112Zm-14.4,49.85a41,41,0,0,1-43.2,0,12,12,0,1,0-12.8,20.3,65,65,0,0,0,68.8,0,12,12,0,1,0-12.8-20.3ZM236,128A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84.08,84.08,0,0,0-82-83.95c-9.46,14.2-10,27.28-10,28A8,8,0,0,0,136,72a12,12,0,0,1,24,0,32,32,0,0,1-64,0c0-.63.1-10.48,5-23.52A84,84,0,1,0,212,128Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/calendar-bold.svg b/assets/symbols/phosphor/bold/calendar-bold.svg
+new file mode 100644
+index 0000000..92c8146
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/calendar-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Zm60-80v56a12,12,0,0,1-24,0V143.32a12,12,0,0,1-9.37-22l16-8A12,12,0,0,1,112,124Zm61.49,33.88L163.9,168H168a12,12,0,0,1,0,24H136a12,12,0,0,1-8.71-20.25L155.45,142a4,4,0,0,0,.55-2,4,4,0,0,0-7.47-2,12,12,0,0,1-20.78-12A28,28,0,0,1,180,140a27.77,27.77,0,0,1-5.64,16.86A10.63,10.63,0,0,1,173.49,157.88Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/cell-signal-full-bold.svg b/assets/symbols/phosphor/bold/cell-signal-full-bold.svg
+new file mode 100644
+index 0000000..9acf87e
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/cell-signal-full-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M172,72V200a12,12,0,0,1-24,0V72a12,12,0,0,1,24,0Zm28-52a12,12,0,0,0-12,12V200a12,12,0,0,0,24,0V32A12,12,0,0,0,200,20Zm-80,80a12,12,0,0,0-12,12v88a12,12,0,0,0,24,0V112A12,12,0,0,0,120,100ZM80,140a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V152A12,12,0,0,0,80,140ZM40,180a12,12,0,0,0-12,12v8a12,12,0,0,0,24,0v-8A12,12,0,0,0,40,180Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/checkerboard-bold.svg b/assets/symbols/phosphor/bold/checkerboard-bold.svg
+new file mode 100644
+index 0000000..eeffadc
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/checkerboard-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,48a20,20,0,0,0-20-20H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20Zm-35,68L140,63V52h11l53,53v11ZM140,97l19,19H140ZM204,71,185,52h19ZM116,52V68h0v48H52V52ZM105,204,52,151V140H63l53,53v11Zm11-45L97,140h19ZM52,185l19,19H52Zm88,19V188h0V140h64v64Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/copy-simple-bold.svg b/assets/symbols/phosphor/bold/copy-simple-bold.svg
+new file mode 100644
+index 0000000..44a6ec6
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/copy-simple-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M180,64H40A12,12,0,0,0,28,76V216a12,12,0,0,0,12,12H180a12,12,0,0,0,12-12V76A12,12,0,0,0,180,64ZM168,204H52V88H168ZM228,40V180a12,12,0,0,1-24,0V52H76a12,12,0,0,1,0-24H216A12,12,0,0,1,228,40Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/device-mobile-speaker-bold.svg b/assets/symbols/phosphor/bold/device-mobile-speaker-bold.svg
+new file mode 100644
+index 0000000..b2525a4
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/device-mobile-speaker-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M176,12H80A28,28,0,0,0,52,40V216a28,28,0,0,0,28,28h96a28,28,0,0,0,28-28V40A28,28,0,0,0,176,12Zm4,204a4,4,0,0,1-4,4H80a4,4,0,0,1-4-4V40a4,4,0,0,1,4-4h96a4,4,0,0,1,4,4ZM164,64a12,12,0,0,1-12,12H104a12,12,0,0,1,0-24h48A12,12,0,0,1,164,64Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/film-slate-bold.svg b/assets/symbols/phosphor/bold/film-slate-bold.svg
+new file mode 100644
+index 0000000..af33a74
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/film-slate-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,100H132.92l78.14-20.63a12,12,0,0,0,8.52-14.75l-8.16-30a19.94,19.94,0,0,0-24.3-13.95L34.79,60.87a19.74,19.74,0,0,0-12.14,9.27,19.48,19.48,0,0,0-1.95,15L28,112v88a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V112A12,12,0,0,0,216,100ZM124.89,61.91l18.29,10.56-25.95,6.85L98.94,68.76Zm64.45-17,3.91,14.35-17.13,4.52L157.83,53.21ZM66,77.46,84.29,88l-35.4,9.35L45,83ZM204,196H52V124H204Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/frame-corners-bold.svg b/assets/symbols/phosphor/bold/frame-corners-bold.svg
+new file mode 100644
+index 0000000..b55d7d3
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/frame-corners-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M140,88a12,12,0,0,1,12-12h32a12,12,0,0,1,12,12v32a12,12,0,0,1-24,0V100H152A12,12,0,0,1,140,88ZM72,180h32a12,12,0,0,0,0-24H84V136a12,12,0,0,0-24,0v32A12,12,0,0,0,72,180ZM236,56V200a20,20,0,0,1-20,20H40a20,20,0,0,1-20-20V56A20,20,0,0,1,40,36H216A20,20,0,0,1,236,56Zm-24,4H44V196H212Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/globe-x-bold.svg b/assets/symbols/phosphor/bold/globe-x-bold.svg
+new file mode 100644
+index 0000000..68c0797
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/globe-x-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20a108,108,0,0,0,0,216,12,12,0,0,0,7.49-21.37h0c-.25-.2-17.55-14.39-27.9-42.63H128a12,12,0,0,0,0-24H101.48a135.88,135.88,0,0,1,0-40h53A133.77,133.77,0,0,1,156,128a12,12,0,0,0,24,0,159,159,0,0,0-1.25-20h30.82A83.49,83.49,0,0,1,212,128a12,12,0,0,0,24,0A108.12,108.12,0,0,0,128,20ZM97.79,49.64A140.82,140.82,0,0,0,82.29,84H56.48A84.46,84.46,0,0,1,97.79,49.64Zm0,156.72A84.46,84.46,0,0,1,56.48,172H82.29A140.82,140.82,0,0,0,97.79,206.36ZM77.25,148H46.43a83.52,83.52,0,0,1,0-40H77.25a160.63,160.63,0,0,0,0,40Zm30.34-64a116.61,116.61,0,0,1,10-20.77A107.75,107.75,0,0,1,128,49a113.2,113.2,0,0,1,20.39,35Zm66.12,0a140.82,140.82,0,0,0-15.5-34.36A84.46,84.46,0,0,1,199.52,84Zm50.78,92.49L209,192l15.52,15.51a12,12,0,0,1-17,17L192,209l-15.51,15.52a12,12,0,0,1-17-17L175,192l-15.52-15.51a12,12,0,0,1,17-17L192,175l15.51-15.52a12,12,0,0,1,17,17Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/grid-four-bold.svg b/assets/symbols/phosphor/bold/grid-four-bold.svg
+new file mode 100644
+index 0000000..6e61610
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/grid-four-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,36H56A20,20,0,0,0,36,56V200a20,20,0,0,0,20,20H200a20,20,0,0,0,20-20V56A20,20,0,0,0,200,36Zm-4,80H140V60h56ZM116,60v56H60V60ZM60,140h56v56H60Zm80,56V140h56v56Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/lock-key-bold.svg b/assets/symbols/phosphor/bold/lock-key-bold.svg
+new file mode 100644
+index 0000000..3df9b9a
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/lock-key-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Zm-76-92a32,32,0,0,0-12,61.66V180a12,12,0,0,0,24,0v-6.34A32,32,0,0,0,128,112Zm0,24a8,8,0,1,1-8,8A8,8,0,0,1,128,136Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/queue-bold.svg b/assets/symbols/phosphor/bold/queue-bold.svg
+new file mode 100644
+index 0000000..116da76
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/queue-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M28,64A12,12,0,0,1,40,52H216a12,12,0,0,1,0,24H40A12,12,0,0,1,28,64Zm104,52H40a12,12,0,0,0,0,24h92a12,12,0,0,0,0-24Zm0,64H40a12,12,0,0,0,0,24h92a12,12,0,0,0,0-24Zm120-20a12,12,0,0,1-5.64,10.18l-64,40A12,12,0,0,1,164,200V120a12,12,0,0,1,18.36-10.18l64,40A12,12,0,0,1,252,160Zm-34.64,0L188,141.65v36.7Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/screencast-bold.svg b/assets/symbols/phosphor/bold/screencast-bold.svg
+new file mode 100644
+index 0000000..46912e2
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/screencast-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,60V196a20,20,0,0,1-20,20H172a12,12,0,0,1,0-24h36V64H48v4a12,12,0,0,1-24,0V60A20,20,0,0,1,44,40H212A20,20,0,0,1,232,60ZM36,176a12,12,0,0,0,0,24,4,4,0,0,1,4,4,12,12,0,0,0,24,0A28,28,0,0,0,36,176Zm0-40a12,12,0,0,0,0,24,44.05,44.05,0,0,1,44,44,12,12,0,0,0,24,0A68.07,68.07,0,0,0,36,136Zm0-40a12,12,0,0,0,0,24,84.09,84.09,0,0,1,84,84,12,12,0,0,0,24,0A108.12,108.12,0,0,0,36,96Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/sliders-horizontal-bold.svg b/assets/symbols/phosphor/bold/sliders-horizontal-bold.svg
+new file mode 100644
+index 0000000..8112fd2
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/sliders-horizontal-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M40,92H70.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24H137.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24Zm64-24A12,12,0,1,1,92,80,12,12,0,0,1,104,68Zm112,96H201.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24h94.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24Zm-48,24a12,12,0,1,1,12-12A12,12,0,0,1,168,188Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/television-bold.svg b/assets/symbols/phosphor/bold/television-bold.svg
+new file mode 100644
+index 0000000..a9fac1b
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/television-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,60H157l27.52-27.52a12,12,0,0,0-17-17L128,55,88.49,15.51a12,12,0,0,0-17,17L99,60H40A20,20,0,0,0,20,80V200a20,20,0,0,0,20,20H216a20,20,0,0,0,20-20V80A20,20,0,0,0,216,60ZM44,84h84V196H44ZM212,196H152V84h60Zm-44-80a16,16,0,1,1,16,16A16,16,0,0,1,168,116Zm32,48a16,16,0,1,1-16-16A16,16,0,0,1,200,164Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/bold/wifi-slash-bold.svg b/assets/symbols/phosphor/bold/wifi-slash-bold.svg
+new file mode 100644
+index 0000000..04d44dd
+--- /dev/null
++++ b/assets/symbols/phosphor/bold/wifi-slash-bold.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216.88,207.93a12,12,0,1,1-17.76,16.14L147.78,167.6a56.06,56.06,0,0,0-52.71,7.1,12,12,0,0,1-14.14-19.4,79.35,79.35,0,0,1,41.92-15.12L103.51,118.9a104.18,104.18,0,0,0-40.06,19.55,12,12,0,0,1-14.9-18.81A128.46,128.46,0,0,1,85.61,99.21l-17.31-19a151.14,151.14,0,0,0-36.68,22.28A12,12,0,1,1,16.39,83.91a175.52,175.52,0,0,1,35-22.38L39.12,48.07A12,12,0,1,1,56.88,31.93ZM128,188a16,16,0,1,0,16,16A16,16,0,0,0,128,188Zm64.55-49.55a12,12,0,0,0,14.9-18.81A127.27,127.27,0,0,0,170,99.05a12,12,0,0,0-7.87,22.67A103.62,103.62,0,0,1,192.55,138.45Zm47.06-54.54A176.33,176.33,0,0,0,128,44c-3.94,0-7.93.13-11.86.39a12,12,0,1,0,1.59,24c3.4-.23,6.86-.34,10.27-.34a152.24,152.24,0,0,1,96.38,34.46,12,12,0,1,0,15.23-18.55Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/atom-fill.svg b/assets/symbols/phosphor/fill/atom-fill.svg
+new file mode 100644
+index 0000000..5b2b02a
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/atom-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M196.12,128c24.65-34.61,37.22-70.38,19.74-87.86S162.61,35.23,128,59.88C93.39,35.23,57.62,22.66,40.14,40.14S35.23,93.39,59.88,128c-24.65,34.61-37.22,70.38-19.74,87.86h0c5.63,5.63,13.15,8.14,21.91,8.14,18.47,0,42.48-11.17,66-27.88C151.47,212.83,175.47,224,194,224c8.76,0,16.29-2.52,21.91-8.14h0C233.34,198.38,220.77,162.61,196.12,128Zm8.43-76.55c7.64,7.64,2.48,32.4-18.52,63.28a300.33,300.33,0,0,0-21.19-23.57A302.47,302.47,0,0,0,141.27,70C172.15,49,196.91,43.81,204.55,51.45Zm-153.1,0c2.2-2.21,5.83-3.35,10.62-3.35C73.89,48.1,92.76,55,114.72,70A304,304,0,0,0,91.16,91.16,300.33,300.33,0,0,0,70,114.73C49,83.85,43.81,59.09,51.45,51.45Zm0,153.1C43.81,196.91,49,172.15,70,141.27a300.33,300.33,0,0,0,21.19,23.57A304.18,304.18,0,0,0,114.73,186C83.85,207,59.09,212.19,51.45,204.55ZM128,140a12,12,0,1,1,12-12A12,12,0,0,1,128,140Zm76.55,64.56c-7.64,7.65-32.4,2.48-63.28-18.52a304.18,304.18,0,0,0,23.57-21.19A300.33,300.33,0,0,0,186,141.27C207,172.15,212.19,196.91,204.55,204.55Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/baby-fill.svg b/assets/symbols/phosphor/fill/baby-fill.svg
+new file mode 100644
+index 0000000..1db1579
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/baby-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M134.16,24.1a4,4,0,0,0-3.56,1.81C120.3,41.48,120,55.79,120,56a8,8,0,0,0,9.68,7.79A8.24,8.24,0,0,0,136,55.68,8,8,0,0,1,144.8,48a8.14,8.14,0,0,1,7.2,8.23,24,24,0,0,1-48-.27c0-.63.09-10.78,5.44-24a4,4,0,0,0-4.59-5.39A104.16,104.16,0,0,0,24.07,131.66C26,186.72,71.23,231,126.32,231.9a104,104,0,0,0,7.84-207.8ZM80,127.91a12,12,0,1,1,12,12A12,12,0,0,1,80,127.91Zm80.27,54.77a61,61,0,0,1-64.54,0,8,8,0,0,1,8.54-13.54,45,45,0,0,0,47.46,0,8,8,0,0,1,8.54,13.54ZM164,139.91a12,12,0,1,1,12-12A12,12,0,0,1,164,139.91Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/calendar-fill.svg b/assets/symbols/phosphor/fill/calendar-fill.svg
+new file mode 100644
+index 0000000..16990b9
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/calendar-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM112,184a8,8,0,0,1-16,0V132.94l-4.42,2.22a8,8,0,0,1-7.16-14.32l16-8A8,8,0,0,1,112,120Zm56-8a8,8,0,0,1,0,16H136a8,8,0,0,1-6.4-12.8l28.78-38.37A8,8,0,1,0,145.07,132a8,8,0,1,1-13.85-8A24,24,0,0,1,176,136a23.76,23.76,0,0,1-4.84,14.45L152,176ZM48,80V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/cell-signal-full-fill.svg b/assets/symbols/phosphor/fill/cell-signal-full-fill.svg
+new file mode 100644
+index 0000000..676b50f
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/cell-signal-full-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40V200a16,16,0,0,1-16,16H32A16,16,0,0,1,20.7,188.68l160-160A16,16,0,0,1,208,40Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/checkerboard-fill.svg b/assets/symbols/phosphor/fill/checkerboard-fill.svg
+new file mode 100644
+index 0000000..9a25fb5
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/checkerboard-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,176H128V128H48V48h80v80h80v80Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/copy-simple-fill.svg b/assets/symbols/phosphor/fill/copy-simple-fill.svg
+new file mode 100644
+index 0000000..43d31c8
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/copy-simple-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M192,72V216a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V72a8,8,0,0,1,8-8H184A8,8,0,0,1,192,72Zm24-40H72a8,8,0,0,0,0,16H208V184a8,8,0,0,0,16,0V40A8,8,0,0,0,216,32Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/device-mobile-speaker-fill.svg b/assets/symbols/phosphor/fill/device-mobile-speaker-fill.svg
+new file mode 100644
+index 0000000..71dc14b
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/device-mobile-speaker-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM160,64H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/film-slate-fill.svg b/assets/symbols/phosphor/fill/film-slate-fill.svg
+new file mode 100644
+index 0000000..6733bd5
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/film-slate-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,104H102.09L210,75.51a8,8,0,0,0,5.68-9.84l-8.16-30a15.93,15.93,0,0,0-19.42-11.13L35.81,64.74a15.75,15.75,0,0,0-9.7,7.4,15.51,15.51,0,0,0-1.55,12L32,111.56c0,.14,0,.29,0,.44v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V112A8,8,0,0,0,216,104ZM192.16,40l6,22.07L164.57,71,136.44,54.72ZM77.55,70.27l28.12,16.24-59.6,15.73-6-22.08Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/frame-corners-fill.svg b/assets/symbols/phosphor/fill/frame-corners-fill.svg
+new file mode 100644
+index 0000000..736d0ef
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/frame-corners-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM88,192H56a8,8,0,0,1-8-8V152a8,8,0,0,1,16,0v24H88a8,8,0,0,1,0,16Zm120-88a8,8,0,0,1-16,0V80H168a8,8,0,0,1,0-16h32a8,8,0,0,1,8,8Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/globe-x-fill.svg b/assets/symbols/phosphor/fill/globe-x-fill.svg
+new file mode 100644
+index 0000000..ebca76d
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/globe-x-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24a104,104,0,0,0,0,208,8,8,0,0,0,5-14.21l0,0c-1.12-.91-20.88-17.32-31.06-49.77h26a8,8,0,0,0,0-16H98.08a140.17,140.17,0,0,1,0-48h59.88A138,138,0,0,1,160,128a8,8,0,0,0,16,0,154.7,154.7,0,0,0-1.84-24h38.51A87.61,87.61,0,0,1,216,128a8,8,0,0,0,16,0A104.11,104.11,0,0,0,128,24ZM102,88a115.11,115.11,0,0,1,26-45,115.27,115.27,0,0,1,26,45Zm68.75,0a135.28,135.28,0,0,0-22.3-45.6,88.29,88.29,0,0,1,58,45.6Zm50.95,85.66L203.31,192l18.35,18.34a8,8,0,0,1-11.32,11.32L192,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L180.69,192l-18.35-18.34a8,8,0,0,1,11.32-11.32L192,180.69l18.34-18.35a8,8,0,0,1,11.32,11.32Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/grid-four-fill.svg b/assets/symbols/phosphor/fill/grid-four-fill.svg
+new file mode 100644
+index 0000000..cb356fd
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/grid-four-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,56v60a4,4,0,0,1-4,4H136V44a4,4,0,0,1,4-4h60A16,16,0,0,1,216,56ZM116,40H56A16,16,0,0,0,40,56v60a4,4,0,0,0,4,4h76V44A4,4,0,0,0,116,40Zm96,96H136v76a4,4,0,0,0,4,4h60a16,16,0,0,0,16-16V140A4,4,0,0,0,212,136ZM40,140v60a16,16,0,0,0,16,16h60a4,4,0,0,0,4-4V136H44A4,4,0,0,0,40,140Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/lock-key-fill.svg b/assets/symbols/phosphor/fill/lock-key-fill.svg
+new file mode 100644
+index 0000000..493dec6
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/lock-key-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-72,78.63V184a8,8,0,0,1-16,0V158.63a24,24,0,1,1,16,0ZM160,80H96V56a32,32,0,0,1,64,0Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/queue-fill.svg b/assets/symbols/phosphor/fill/queue-fill.svg
+new file mode 100644
+index 0000000..1c9671c
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/queue-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM64,72H192a8,8,0,0,1,0,16H64a8,8,0,0,1,0-16Zm40,112H64a8,8,0,0,1,0-16h40a8,8,0,0,1,0,16Zm0-48H64a8,8,0,0,1,0-16h40a8,8,0,0,1,0,16Zm92.44,22.66-48,32A8,8,0,0,1,144,192a8,8,0,0,1-8-8V120a8,8,0,0,1,12.44-6.66l48,32a8,8,0,0,1,0,13.32Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/screencast-fill.svg b/assets/symbols/phosphor/fill/screencast-fill.svg
+new file mode 100644
+index 0000000..b532076
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/screencast-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M56,208a8,8,0,0,1-8.24,8A8.28,8.28,0,0,1,40,207.76,8,8,0,0,0,32.24,200,8.28,8.28,0,0,1,24,192.24,8,8,0,0,1,32,184,24,24,0,0,1,56,208ZM32,152a8,8,0,0,0-8,8.65A8.17,8.17,0,0,0,32.24,168,40,40,0,0,1,72,207.76,8.17,8.17,0,0,0,79.36,216,8,8,0,0,0,88,208,56.06,56.06,0,0,0,32,152Zm0-32a8,8,0,0,0-8,8.6,8.22,8.22,0,0,0,8.3,7.4A72.08,72.08,0,0,1,104,207.68a8.22,8.22,0,0,0,7.4,8.3,8,8,0,0,0,8.6-8A88.1,88.1,0,0,0,32,120ZM216,40H40A16,16,0,0,0,24,56v44.08a4,4,0,0,0,4.15,4A104.11,104.11,0,0,1,135.93,211.85a4,4,0,0,0,4,4.15H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/sliders-horizontal-fill.svg b/assets/symbols/phosphor/fill/sliders-horizontal-fill.svg
+new file mode 100644
+index 0000000..bebe1ec
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/sliders-horizontal-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M32,80a8,8,0,0,1,8-8H77.17a28,28,0,0,1,53.66,0H216a8,8,0,0,1,0,16H130.83a28,28,0,0,1-53.66,0H40A8,8,0,0,1,32,80Zm184,88H194.83a28,28,0,0,0-53.66,0H40a8,8,0,0,0,0,16H141.17a28,28,0,0,0,53.66,0H216a8,8,0,0,0,0-16Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/television-fill.svg b/assets/symbols/phosphor/fill/television-fill.svg
+new file mode 100644
+index 0000000..2ea7928
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/television-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A16,16,0,0,0,24,80V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64Zm0,136H160V80h56V200Zm-16-84a12,12,0,1,1-12-12A12,12,0,0,1,200,116Zm0,48a12,12,0,1,1-12-12A12,12,0,0,1,200,164Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/fill/wifi-slash-fill.svg b/assets/symbols/phosphor/fill/wifi-slash-fill.svg
+new file mode 100644
+index 0000000..89b8143
+--- /dev/null
++++ b/assets/symbols/phosphor/fill/wifi-slash-fill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.92,210.62a8,8,0,1,1-11.84,10.76l-33.67-37-28.1,33.88A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,188.26,188.26,0,0,1,46.6,50.35l-4.29-4.72a8.22,8.22,0,0,1,.13-11.38,8,8,0,0,1,11.48.37Zm34-129.71a15.93,15.93,0,0,0-6.17-10.81A186.67,186.67,0,0,0,128,32a191,191,0,0,0-42.49,4.75,4,4,0,0,0-2,6.59L186,156.07a4,4,0,0,0,6-.14L244.35,92.8A15.65,15.65,0,0,0,247.89,80.91Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/atom.svg b/assets/symbols/phosphor/regular/atom.svg
+new file mode 100644
+index 0000000..b3efd59
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/atom.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M196.12,128c24.65-34.61,37.22-70.38,19.74-87.86S162.61,35.23,128,59.88C93.39,35.23,57.62,22.66,40.14,40.14S35.23,93.39,59.88,128c-24.65,34.61-37.22,70.38-19.74,87.86h0c5.63,5.63,13.15,8.14,21.91,8.14,18.48,0,42.48-11.17,66-27.88C151.47,212.83,175.47,224,194,224c8.76,0,16.29-2.52,21.91-8.14h0C233.34,198.38,220.77,162.61,196.12,128Zm8.43-76.55c7.64,7.64,2.48,32.4-18.52,63.28a300.33,300.33,0,0,0-21.19-23.57A300.33,300.33,0,0,0,141.27,70C172.15,49,196.91,43.8,204.55,51.45ZM176.29,128a289.14,289.14,0,0,1-22.76,25.53A289.14,289.14,0,0,1,128,176.29a289.14,289.14,0,0,1-25.53-22.76A289.14,289.14,0,0,1,79.71,128,298.62,298.62,0,0,1,128,79.71a289.14,289.14,0,0,1,25.53,22.76A289.14,289.14,0,0,1,176.29,128ZM51.45,51.45c2.2-2.21,5.83-3.35,10.62-3.35C73.89,48.1,92.76,55,114.72,70A304,304,0,0,0,91.16,91.16,300.33,300.33,0,0,0,70,114.73C49,83.85,43.81,59.09,51.45,51.45Zm0,153.1C43.81,196.91,49,172.15,70,141.27a300.33,300.33,0,0,0,21.19,23.57A304.18,304.18,0,0,0,114.73,186C83.85,207,59.09,212.2,51.45,204.55Zm153.1,0c-7.64,7.65-32.4,2.48-63.28-18.52a304.18,304.18,0,0,0,23.57-21.19A300.33,300.33,0,0,0,186,141.27C207,172.15,212.19,196.91,204.55,204.55ZM140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/baby.svg b/assets/symbols/phosphor/regular/baby.svg
+new file mode 100644
+index 0000000..27d2211
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/baby.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M92,140a12,12,0,1,1,12-12A12,12,0,0,1,92,140Zm72-24a12,12,0,1,0,12,12A12,12,0,0,0,164,116Zm-12.27,45.23a45,45,0,0,1-47.46,0,8,8,0,0,0-8.54,13.54,61,61,0,0,0,64.54,0,8,8,0,0,0-8.54-13.54ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88.11,88.11,0,0,0-84.09-87.91C120.32,56.38,120,71.88,120,72a8,8,0,0,0,16,0,8,8,0,0,1,16,0,24,24,0,0,1-48,0c0-.73.13-14.3,8.46-30.63A88,88,0,1,0,216,128Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/calendar.svg b/assets/symbols/phosphor/regular/calendar.svg
+new file mode 100644
+index 0000000..791b714
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/calendar.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-96-88v64a8,8,0,0,1-16,0V132.94l-4.42,2.22a8,8,0,0,1-7.16-14.32l16-8A8,8,0,0,1,112,120Zm59.16,30.45L152,176h16a8,8,0,0,1,0,16H136a8,8,0,0,1-6.4-12.8l28.78-38.37A8,8,0,1,0,145.07,132a8,8,0,1,1-13.85-8A24,24,0,0,1,176,136,23.76,23.76,0,0,1,171.16,150.45Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/cell-signal-full.svg b/assets/symbols/phosphor/regular/cell-signal-full.svg
+new file mode 100644
+index 0000000..c005f14
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/cell-signal-full.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M168,72V200a8,8,0,0,1-16,0V72a8,8,0,0,1,16,0Zm32-48a8,8,0,0,0-8,8V200a8,8,0,0,0,16,0V32A8,8,0,0,0,200,24Zm-80,80a8,8,0,0,0-8,8v88a8,8,0,0,0,16,0V112A8,8,0,0,0,120,104ZM80,144a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V152A8,8,0,0,0,80,144ZM40,184a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-8A8,8,0,0,0,40,184Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/checkerboard.svg b/assets/symbols/phosphor/regular/checkerboard.svg
+new file mode 100644
+index 0000000..e825374
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/checkerboard.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm-12.69,88L136,60.69V48h12.69L208,107.32V120ZM136,83.31,172.69,120H136Zm72,1.38L171.31,48H208ZM120,48v72H48V48ZM107.31,208,48,148.69V136H60.69L120,195.31V208ZM120,172.69,83.31,136H120Zm-72-1.38L84.69,208H48ZM208,208H136V136h72v72Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/copy-simple.svg b/assets/symbols/phosphor/regular/copy-simple.svg
+new file mode 100644
+index 0000000..87778b1
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/copy-simple.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M184,64H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H184a8,8,0,0,0,8-8V72A8,8,0,0,0,184,64Zm-8,144H48V80H176ZM224,40V184a8,8,0,0,1-16,0V48H72a8,8,0,0,1,0-16H216A8,8,0,0,1,224,40Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/device-mobile-speaker.svg b/assets/symbols/phosphor/regular/device-mobile-speaker.svg
+new file mode 100644
+index 0000000..6bbefca
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/device-mobile-speaker.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16Zm8,200a8,8,0,0,1-8,8H80a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h96a8,8,0,0,1,8,8ZM168,56a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,56Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/film-slate.svg b/assets/symbols/phosphor/regular/film-slate.svg
+new file mode 100644
+index 0000000..182d25e
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/film-slate.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,104H102.09L210,75.51a8,8,0,0,0,5.68-9.84l-8.16-30a15.93,15.93,0,0,0-19.42-11.13L35.81,64.74a15.75,15.75,0,0,0-9.7,7.4,15.51,15.51,0,0,0-1.55,12L32,111.56c0,.14,0,.29,0,.44v88a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V112A8,8,0,0,0,216,104ZM192.16,40l6,22.07-22.62,6L147.42,51.83Zm-66.69,17.6,28.12,16.24-36.94,9.75L88.53,67.37Zm-79.4,44.62-6-22.08,26.5-7L94.69,89.4ZM208,200H48V120H208v80Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/frame-corners.svg b/assets/symbols/phosphor/regular/frame-corners.svg
+new file mode 100644
+index 0000000..e61580a
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/frame-corners.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,80v32a8,8,0,0,1-16,0V88H160a8,8,0,0,1,0-16h32A8,8,0,0,1,200,80ZM96,168H72V144a8,8,0,0,0-16,0v32a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16ZM232,56V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM216,200V56H40V200H216Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/globe-x.svg b/assets/symbols/phosphor/regular/globe-x.svg
+new file mode 100644
+index 0000000..71b3f90
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/globe-x.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24a104,104,0,0,0,0,208,8,8,0,0,0,5-14.23h0c-1.12-.91-20.88-17.32-31.06-49.77h26a8,8,0,0,0,0-16H98.08a140.17,140.17,0,0,1,0-48h59.88A138,138,0,0,1,160,128a8,8,0,0,0,16,0,154.7,154.7,0,0,0-1.84-24h38.51A87.61,87.61,0,0,1,216,128a8,8,0,0,0,16,0A104.11,104.11,0,0,0,128,24ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4Zm0,171.2a88.29,88.29,0,0,1-58-45.6H85.29A135.28,135.28,0,0,0,107.59,213.6ZM81.84,152H43.33a88.15,88.15,0,0,1,0-48H81.84a157.44,157.44,0,0,0,0,48ZM102,88a115.11,115.11,0,0,1,26-45,115.27,115.27,0,0,1,26,45Zm68.75,0a135.28,135.28,0,0,0-22.3-45.6,88.29,88.29,0,0,1,58,45.6Zm50.95,85.66L203.31,192l18.35,18.34a8,8,0,0,1-11.32,11.32L192,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L180.69,192l-18.35-18.34a8,8,0,0,1,11.32-11.32L192,180.69l18.34-18.35a8,8,0,0,1,11.32,11.32Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/grid-four.svg b/assets/symbols/phosphor/regular/grid-four.svg
+new file mode 100644
+index 0000000..5b17814
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/grid-four.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,80H136V56h64ZM120,56v64H56V56ZM56,136h64v64H56Zm144,64H136V136h64v64Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/lock-key.svg b/assets/symbols/phosphor/regular/lock-key.svg
+new file mode 100644
+index 0000000..02ce716
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/lock-key.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/queue.svg b/assets/symbols/phosphor/regular/queue.svg
+new file mode 100644
+index 0000000..91a0103
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/queue.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm104,56H40a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Zm0,64H40a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Zm112-24a8,8,0,0,1-3.76,6.78l-64,40A8,8,0,0,1,168,200V120a8,8,0,0,1,12.24-6.78l64,40A8,8,0,0,1,248,160Zm-23.09,0L184,134.43v51.14Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/screencast.svg b/assets/symbols/phosphor/regular/screencast.svg
+new file mode 100644
+index 0000000..c21a837
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/screencast.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,56V200a16,16,0,0,1-16,16H144a8,8,0,0,1,0-16h72V56H40V96a8,8,0,0,1-16,0V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM32,184a8,8,0,0,0,0,16,8,8,0,0,1,8,8,8,8,0,0,0,16,0A24,24,0,0,0,32,184Zm0-32a8,8,0,0,0,0,16,40,40,0,0,1,40,40,8,8,0,0,0,16,0A56.06,56.06,0,0,0,32,152Zm0-32a8,8,0,0,0,0,16,72.08,72.08,0,0,1,72,72,8,8,0,0,0,16,0A88.1,88.1,0,0,0,32,120Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/sliders-horizontal.svg b/assets/symbols/phosphor/regular/sliders-horizontal.svg
+new file mode 100644
+index 0000000..4aa2aa3
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/sliders-horizontal.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/television.svg b/assets/symbols/phosphor/regular/television.svg
+new file mode 100644
+index 0000000..90a6321
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/television.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,64H147.31l34.35-34.34a8,8,0,1,0-11.32-11.32L128,60.69,85.66,18.34A8,8,0,0,0,74.34,29.66L108.69,64H40A16,16,0,0,0,24,80V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64ZM40,80H144V200H40ZM216,200H160V80h56V200Zm-16-84a12,12,0,1,1-12-12A12,12,0,0,1,200,116Zm0,48a12,12,0,1,1-12-12A12,12,0,0,1,200,164Z"/></svg>
+\ No newline at end of file
+diff --git a/assets/symbols/phosphor/regular/wifi-slash.svg b/assets/symbols/phosphor/regular/wifi-slash.svg
+new file mode 100644
+index 0000000..cf6c00a
+--- /dev/null
++++ b/assets/symbols/phosphor/regular/wifi-slash.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.92,210.62a8,8,0,1,1-11.84,10.76l-52-57.15a60,60,0,0,0-57.41,7.24,8,8,0,1,1-9.42-12.93A75.43,75.43,0,0,1,128,144c1.28,0,2.55,0,3.82.1L104.9,114.49A108,108,0,0,0,61,135.31,8,8,0,0,1,49.73,134,8,8,0,0,1,51,122.77a124.27,124.27,0,0,1,41.71-21.66L69.37,75.4a155.43,155.43,0,0,0-40.29,24A8,8,0,0,1,18.92,87,171.87,171.87,0,0,1,58,62.86L42.08,45.38A8,8,0,1,1,53.92,34.62ZM128,192a12,12,0,1,0,12,12A12,12,0,0,0,128,192ZM237.08,87A172.3,172.3,0,0,0,106,49.4a8,8,0,1,0,2,15.87A158.33,158.33,0,0,1,128,64a156.25,156.25,0,0,1,98.92,35.37A8,8,0,0,0,237.08,87ZM195,135.31a8,8,0,0,0,11.24-1.3,8,8,0,0,0-1.3-11.24,124.25,124.25,0,0,0-51.73-24.2A8,8,0,1,0,150,114.24,108.12,108.12,0,0,1,195,135.31Z"/></svg>
+\ No newline at end of file
+diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
+index d74bef1..f576dc6 100644
+--- a/crates/api/src/swiftui.swiftinterface
++++ b/crates/api/src/swiftui.swiftinterface
+@@ -994,6 +994,10 @@ struct NavigationView: View {
+     init(@ViewBuilder content: () -> View) {}
+ }
+ struct NavigationSplitView: View {
++    init(columnVisibility: Binding<Any>, @ViewBuilder sidebar: () -> View, @ViewBuilder detail: () -> View) {}
++    init(columnVisibility: Binding<Any>, @ViewBuilder sidebar: () -> View, @ViewBuilder content: () -> View, @ViewBuilder detail: () -> View) {}
++    init(preferredCompactColumn: Binding<Any>, @ViewBuilder sidebar: () -> View, @ViewBuilder detail: () -> View) {}
++    init(columnVisibility: Binding<Any>, preferredCompactColumn: Binding<Any>, @ViewBuilder sidebar: () -> View, @ViewBuilder detail: () -> View) {}
+     init(@ViewBuilder sidebar: () -> View, @ViewBuilder detail: () -> View) {}
+     init(@ViewBuilder sidebar: () -> View, @ViewBuilder content: () -> View, @ViewBuilder detail: () -> View) {}
+ }
+@@ -1027,6 +1031,11 @@ struct Tab: View {
+     init(value: Any, @ViewBuilder content: () -> View, @ViewBuilder label: () -> View) {}
+     init(value: Any, role: TabRole?, @ViewBuilder content: () -> View, @ViewBuilder label: () -> View) {}
+ }
++struct TabSection: View {
++    init(@ViewBuilder content: () -> View) {}
++    init(_ title: String, @ViewBuilder content: () -> View) {}
++    init(@ViewBuilder content: () -> View, @ViewBuilder header: () -> View) {}
++}
+ enum TabRole: Hashable { case search, prominent }
+ struct ToolbarItem: ToolbarContent {
+     init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> View) {}
+@@ -2217,6 +2226,9 @@ extension View {
+     func controlGroupStyle(_ style: ControlGroupStyle) -> some View {}
+     func tabViewBottomAccessory(@ViewBuilder content: () -> View) -> some View {}
+     func tabViewBottomAccessory(isEnabled: Bool, @ViewBuilder content: () -> View) -> some View {}
++    func tabViewSidebarHeader(@ViewBuilder content: () -> View) -> some View {}
++    func tabViewSidebarFooter(@ViewBuilder content: () -> View) -> some View {}
++    func tabViewSidebarBottomBar(@ViewBuilder content: () -> View) -> some View {}
+     func tabViewStyle(_ style: TabViewStyle) -> some View {}
+     func indexViewStyle(_ style: IndexViewStyle) -> some View {}
+     func navigationViewStyle(_ style: NavigationViewStyle) -> some View {}
+diff --git a/crates/engine/src/ui.rs b/crates/engine/src/ui.rs
+index 041803d..11aa403 100644
+--- a/crates/engine/src/ui.rs
++++ b/crates/engine/src/ui.rs
+@@ -247,6 +247,13 @@ impl Snapshot {
+         if let Some((_, g)) = e.props.iter().find(|(k, _)| k == "gestures") {
+             m.insert("gestures".into(), Json::from(g.as_str()));
+         }
++        // The remote of a TV scrolls: it needs to know which way each view does (`AppPath`).
++        if include.frames
++            && swiftpeek_syntax::ifconfig::system() == "tvOS"
++            && let Some((_, axes)) = e.props.iter().find(|(k, _)| k == "axes")
++        {
++            m.insert("axes".into(), Json::from(axes.trim_matches('"')));
++        }
+         if !e.enabled {
+             m.insert("enabled".into(), Json::Bool(false));
+         }
+@@ -493,6 +500,10 @@ impl Builder<'_> {
+             }
+             "NavigationBar" => return Class::Container("navigationBar"),
+             "TabBar" => return Class::Container("tabBar"),
++            "SidePane" => return Class::Container("sidePane"),
++            "SideClosed" => return Class::Container("sideClosed"),
++            "FocusSection" | "TabPage" | "TitledPage" => return Class::Container("focusSection"),
++            "PreferredFocus" => return Class::Container("preferredFocus"),
+             "TabView" => return Class::Container("tabView"),
+             "List" | "Form" => return Class::Container("list"),
+             "ScrollView" => return Class::Container("scrollView"),
+@@ -581,7 +592,7 @@ impl Builder<'_> {
+             {
+                 r.text_of(id)
+             }
+-            "list" | "scrollView" | "tabView" | "tabBar" | "navigationBar" | "group"
++            "list" | "scrollView" | "tabView" | "tabBar" | "navigationBar" | "sidePane" | "sideClosed" | "focusSection" | "preferredFocus" | "group"
+             | "section" | "menu" => String::new(),
+             _ => {
+                 let t = r.text_of(id);
+@@ -642,7 +653,7 @@ impl Builder<'_> {
+             accessibility_hidden: self.a11y_hidden,
+             symbol_label,
+             source: n.source.as_ref().map(swiftpeek_runtime::SourceLoc::short),
+-            path: (n.tappable && self.session.has_remote()).then(|| n.id.clone()),
++            path: ((n.tappable || n.name.starts_with("Side")) && self.session.has_remote()).then(|| n.id.clone()),
+             props: n.props.clone(),
+             children,
+         };
+diff --git a/crates/interp/src/eval.rs b/crates/interp/src/eval.rs
+index a54c8b6..2b41e6e 100644
+--- a/crates/interp/src/eval.rs
++++ b/crates/interp/src/eval.rs
+@@ -1068,6 +1068,8 @@ impl Interp {
+         }
+         match self.find_user_type(name, ctx) {
+             Some(def) if def.declared => TypeRef::User(def),
++            // `Self` in an extension of a type of the system.
++            Some(def) if name == "Self" && &*def.name != name => self.type_ref(&def.name, ctx),
+             _ => {
+                 match self.find_alias(name, ctx) {
+                     Some(Ty::Named { name: target, args }) if target != name => {
+diff --git a/crates/interp/src/prelude/newer.swift b/crates/interp/src/prelude/newer.swift
+index b1b0570..af2f5a5 100644
+--- a/crates/interp/src/prelude/newer.swift
++++ b/crates/interp/src/prelude/newer.swift
+@@ -486,13 +486,6 @@ struct GlassEffectTransition: Hashable {
+     static let materialize = GlassEffectTransition(_name: "materialize")
+ }
+ 
+-struct TabSection: View {
+-    var _content: Any
+-    init(_ title: Any, @ViewBuilder content: () -> Any) { _content = content() }
+-    init(@ViewBuilder content: () -> Any, @ViewBuilder header: () -> Any) { _content = content() }
+-    var body: some View { _content }
+-}
+-
+ struct PasteButton: View {
+     var _action: Any
+     init(payloadType: Any, onPaste: @escaping ([Any]) -> Void) { _action = onPaste }
+diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
+index e8949eb..e2e5ff8 100644
+--- a/crates/layout/src/lib.rs
++++ b/crates/layout/src/lib.rs
+@@ -38,6 +38,40 @@ pub const DEFAULT_SPACING: f32 = 8.0;
+ /// Simulator; AppPath).
+ pub const WATCH_SPACING: f32 = 5.0;
+ 
++static ON_TV: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Chooses the spacing and the widths of stacks for a TV, or for the other systems (`AppPath`).
++pub fn set_tv(on: bool) {
++    ON_TV.store(on, std::sync::atomic::Ordering::Relaxed);
++}
++
++fn on_tv() -> bool {
++    ON_TV.load(std::sync::atomic::Ordering::Relaxed)
++}
++
++/// What SwiftUI answers on tvOS 27.3 for the space between two views, one above the other
++/// (`ViewSpacing.distance(to:along:)`). The sizes between 25 and 76 points are on a line.
++fn tv_spacing(above: EdgeLook, below: EdgeLook) -> f32 {
++    use EdgeLook::{Other, Symbol, Text};
++    match (above, below) {
++        (Text(_), Text(size)) if size >= 60.0 => 6.0,
++        (Text(_), Text(size)) if size < 27.0 => 3.0,
++        (Text(_), Text(_)) => 2.0,
++        (Text(_), Symbol) | (Symbol, Text(_)) => 0.0,
++        (Text(size), Other) => 0.62 * size,
++        (Other, Text(size)) => 0.374 * size - 0.1,
++        (Symbol, Other) => 5.0,
++        (Other, Symbol) => 4.0,
++        _ => 24.0,
++    }
++}
++
++/// The space between two views beside each other on a TV.
++const TV_BESIDE: f32 = 60.0;
++/// The space between the columns of a `LazyVGrid` on a TV. Those of a `Grid` are [`TV_BESIDE`]
++/// apart, and so are the rows and the columns of a `LazyHGrid`.
++const TV_COLUMNS: f32 = 24.0;
++
+ static ON_WATCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ 
+ /// Chooses the space between the children of a stack for a watch, or for the other systems.
+@@ -89,6 +123,9 @@ pub enum EdgeLook {
+ /// The space SwiftUI leaves between two views, one above the other.
+ fn look_spacing(above: EdgeLook, below: EdgeLook) -> f32 {
+     use EdgeLook::{Other, Symbol, Text};
++    if on_tv() {
++        return tv_spacing(above, below);
++    }
+     match (above, below) {
+         (Text(_), Text(_)) => TEXT_TEXT_SPACING,
+         (Text(_), Symbol) | (Symbol, Text(_)) => 0.0,
+@@ -639,8 +676,8 @@ fn sanitize_rect(r: Rect) -> Rect {
+ /// Lengths and trailing gaps of grid tracks for the space `across` (SwiftUI's resolution:
+ /// fixed tracks first, adaptive tracks expanded into as many tracks of their minimum as fit,
+ /// the remaining space shared by flexible tracks within their bounds).
+-fn resolve_tracks(tracks: &[Track], across: Option<f32>) -> Vec<(f32, f32)> {
+-    let gap = |t: &Track| t.spacing.unwrap_or(DEFAULT_SPACING).max(0.0);
++fn resolve_tracks(tracks: &[Track], across: Option<f32>, beside: f32) -> Vec<(f32, f32)> {
++    let gap = |t: &Track| t.spacing.unwrap_or(beside).max(0.0);
+     let pos = |v: f32| if v.is_finite() { v.max(0.0) } else { 0.0 };
+     let available = across.filter(|a| a.is_finite()).map(|a| a.max(0.0));
+     // Space left for an adaptive track: everything minus the other tracks' minimums.
+@@ -1078,7 +1115,7 @@ impl<'a> Engine<'a> {
+     fn default_spacing(&mut self, above: NodeId, below: NodeId) -> f32 {
+         for id in [above, below] {
+             if matches!(self.node(id).map(|n| &n.kind), Some(Kind::Spacer { .. })) {
+-                return DEFAULT_SPACING;
++                return if on_tv() { 0.0 } else { DEFAULT_SPACING };
+             }
+         }
+         let (mut a, mut b) = (Vec::new(), Vec::new());
+@@ -1089,6 +1126,12 @@ impl<'a> Engine<'a> {
+             .fold(0.0, f32::max)
+     }
+ 
++    /// The space between two rows of a grid of a TV: the largest one that its columns ask for.
++    fn row_spacing(&mut self, above: &[NodeId], below: &[NodeId]) -> f32 {
++        let pairs = above.iter().zip(below);
++        pairs.map(|(&a, &b)| self.default_spacing(a, b)).fold(0.0, f32::max)
++    }
++
+     /// The size `id` answers for `p` (cached; may be infinite when probing flexibility).
+     fn size(&mut self, id: NodeId, p: Proposal, depth: usize) -> Size {
+         if depth > MAX_DEPTH {
+@@ -1765,7 +1808,7 @@ impl<'a> Engine<'a> {
+         const MAX_COLUMNS: usize = 64;
+         let hs = horizontal_spacing
+             .filter(|v| v.is_finite())
+-            .unwrap_or(DEFAULT_SPACING)
++            .unwrap_or(if on_tv() { TV_BESIDE } else { DEFAULT_SPACING })
+             .max(0.0);
+         let vs = vertical_spacing
+             .filter(|v| v.is_finite())
+@@ -1812,6 +1855,19 @@ impl<'a> Engine<'a> {
+                 None => {}
+             }
+         }
++        // On a TV the views over each other say how far the rows are apart, as in a stack.
++        let gaps: Vec<f32> = (1..rows.len())
++            .map(|i| {
++                if !on_tv() || vertical_spacing.is_some() {
++                    return vs;
++                }
++                let cells = |r: Option<&Row>| -> Vec<NodeId> {
++                    r.map_or_else(Vec::new, |r| r.cells.iter().map(|c| c.0).collect())
++                };
++                let (above, below) = (cells(rows.get(i - 1)), cells(rows.get(i)));
++                self.row_spacing(&above, &below)
++            })
++            .collect();
+         let columns = columns.max(1);
+         for r in &mut rows {
+             if r.node.is_none()
+@@ -1900,7 +1956,7 @@ impl<'a> Engine<'a> {
+         let n_rows = rows.len();
+         let avail_h = p.height.map(|h| {
+             if h.is_finite() {
+-                (h - vs * n_rows.saturating_sub(1) as f32).max(0.0)
++                (h - gaps.iter().sum::<f32>()).max(0.0)
+             } else {
+                 h
+             }
+@@ -1940,10 +1996,9 @@ impl<'a> Engine<'a> {
+                     }
+                 }
+             }
+-            y += h + vs;
++            y += h + gaps.get(i).copied().unwrap_or(0.0);
+         }
+-        let height = if n_rows == 0 { 0.0 } else { y - vs };
+-        (Size::new(total_w.max(0.0), height.max(0.0)), places)
++        (Size::new(total_w.max(0.0), y.max(0.0)), places)
+     }
+ 
+     /// A lazy grid: resolves the track lengths across the grid, then fills lines of
+@@ -1956,16 +2011,25 @@ impl<'a> Engine<'a> {
+         d: usize,
+     ) -> (Size, Vec<Placement>) {
+         let across = if g.vertical { p.width } else { p.height };
+-        let tracks = resolve_tracks(&g.tracks, across);
++        let beside = match (on_tv(), g.vertical) {
++            (true, true) => TV_COLUMNS,
++            (true, false) => TV_BESIDE,
++            _ => DEFAULT_SPACING,
++        };
++        let tracks = resolve_tracks(&g.tracks, across, beside);
+         let n = tracks.len().max(1);
+-        let line_spacing = g.spacing.unwrap_or(DEFAULT_SPACING).max(0.0);
++        let lines: Vec<&[NodeId]> = children.chunks(n).collect();
+         let mut places = Vec::with_capacity(children.len());
+         let mut along = 0.0f32;
+         let total_across =
+             tracks.iter().map(|t| t.0 + t.1).sum::<f32>() - tracks.last().map_or(0.0, |t| t.1);
+-        for (line_index, line) in children.chunks(n).enumerate() {
+-            if line_index > 0 {
+-                along += line_spacing;
++        for (line_index, &line) in lines.iter().enumerate() {
++            if let Some(above) = line_index.checked_sub(1).and_then(|i| lines.get(i)) {
++                along += match g.spacing {
++                    Some(spacing) => spacing.max(0.0),
++                    None if on_tv() && g.vertical => self.row_spacing(above, line),
++                    None => beside,
++                };
+             }
+             let mut cells = Vec::with_capacity(line.len());
+             let mut thickness = 0.0f32;
+@@ -2120,6 +2184,9 @@ impl<'a> Engine<'a> {
+                     let pair = children.get(i).zip(children.get(i + 1));
+                     match pair {
+                         Some((&a, &b)) if axis == Axis::Vertical => self.default_spacing(a, b),
++                        Some((&a, &b)) if on_tv() => {
++                            if self.is_spacer(a) || self.is_spacer(b) { 0.0 } else { TV_BESIDE }
++                        }
+                         _ => usual_spacing(),
+                     }
+                 })
+@@ -2180,7 +2247,8 @@ impl<'a> Engine<'a> {
+                     let tier = if axis == Axis::Vertical && self.is_horizontal_scroll(c) {
+                         2
+                     } else {
+-                        u8::from(flex.is_finite() && !self.is_spacer(c))
++                        // On a TV the others share, as in Apple's catalogue of films.
++                        u8::from((flex.is_finite() || on_tv()) && !self.is_spacer(c))
+                     };
+                     info.push(Info {
+                         i,
+@@ -2447,6 +2515,17 @@ impl<'a> Engine<'a> {
+         }
+         let p = Proposal::size(ext.size());
+         let (s, places) = self.arrange(id, p, depth);
++        if on_tv() && s.width + EPS >= ext.width && s.height + EPS >= ext.height {
++            // A picture that fills the screen is larger than it. It keeps its place over it.
++            let at = |from: f32, size: f32, safe: f32, room: f32, start: f32, whole: f32, now: f32| {
++                let over = size - room;
++                let share = if over > EPS { ((safe - from) / over).clamp(0.0, 1.0) } else { 0.5 };
++                start - share * (now - whole)
++            };
++            let x = at(frame.x, frame.width, safe.x, safe.width, ext.x, ext.width, s.width);
++            let y = at(frame.y, frame.height, safe.y, safe.height, ext.y, ext.height, s.height);
++            return Some((Point::new(x, y), s, places));
++        }
+         let accepts = (s.width - ext.width).abs() < EPS && (s.height - ext.height).abs() < EPS;
+         accepts.then(|| (Point::new(ext.x, ext.y), s, places))
+     }
+diff --git a/crates/layout/src/tests.rs b/crates/layout/src/tests.rs
+index 46a6f00..ff4bdc7 100644
+--- a/crates/layout/src/tests.rs
++++ b/crates/layout/src/tests.rs
+@@ -993,12 +993,12 @@ fn grid_mixes_fixed_and_flexible_tracks() {
+             spacing: None,
+         },
+     ];
+-    let t = resolve_tracks(&tracks, Some(400.0));
++    let t = resolve_tracks(&tracks, Some(400.0), DEFAULT_SPACING);
+     assert_eq!(t[0], (50.0, 10.0));
+     assert_eq!(t[1], (100.0, 10.0));
+     assert_eq!(t[2], (230.0, 0.0));
+     // Unspecified width: minimums.
+-    let t = resolve_tracks(&tracks, None);
++    let t = resolve_tracks(&tracks, None, DEFAULT_SPACING);
+     assert_eq!(t[1].0, 10.0);
+ }
+ 
+diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
+index adf4cad..4859f38 100644
+--- a/crates/runtime/src/bars.rs
++++ b/crates/runtime/src/bars.rs
+@@ -39,15 +39,17 @@ struct ScreenParts {
+ }
+ 
+ /// One tab of a `TabView`.
+-struct TabItem {
++pub(crate) struct TabItem {
++    /// The name of the `TabSection` that starts with it.
++    pub(crate) section: Option<String>,
+     /// `role: .search` or `.prominent`.
+     role: Option<String>,
+-    title: String,
+-    icon: Option<String>,
+-    tag: Option<Value>,
++    pub(crate) title: String,
++    pub(crate) icon: Option<String>,
++    pub(crate) tag: Option<Value>,
+     badge: Option<String>,
+     content: Value,
+-    path: String,
++    pub(crate) path: String,
+ }
+ 
+ impl Builder<'_> {
+@@ -212,6 +214,33 @@ impl Builder<'_> {
+         }
+         let back = back.filter(|_| !top.back_hidden);
+         let is_list = self.is_list_content(&top.kids);
++        // Beside a list of tabs the title stands right over the content, also of a small one.
++        let beside = env.side_page && top.search.is_none() && top.bars.nav.hidden != Some(true)
++            && (top.title.is_some() || !top.toolbar.is_empty());
++        if beside {
++            let mut buttons = Vec::new();
++            for t in &top.toolbar {
++                let mut e = env.clone();
++                e.side_page = false;
++                (e.objects, e.values) = t.around.clone();
++                buttons.extend(self.build_arg(&t.content, &e, &t.path));
++            }
++            let bar = self.side_title(top.title.as_deref(), buttons, env, p);
++            let content = self.vstack_or_single(&format!("{p}/content"), top.kids);
++            let content = content.first().copied().unwrap_or(bar);
++            let content = self.wrap(content, "SidePage", Kind::Passthrough, Draw::None);
++            let kind = Kind::Stack {
++                axis: swiftpeek_layout::Axis::Vertical,
++                alignment: Alignment::CENTER,
++                spacing: Some(0.0),
++            };
++            let all = self.container(p, "NavigationStack", kind, vec![bar, content]);
++            self.bring_to_front(bar);
++            if let Some(title) = &top.title {
++                self.prop(all, "title", crate::build::quote(title));
++            }
++            return self.screen_area(all, "Content");
++        }
+         let mut filled = self.screen_content(top.kids, &format!("{p}/content"));
+         // A push in progress: the previous screen slides away under the new one.
+         if let Some((key, TransitionKind::Push, e)) = self.transition.clone()
+@@ -362,7 +391,11 @@ impl Builder<'_> {
+         for &c in &column {
+             self.bring_to_front(c);
+         }
+-        column.push(filled);
++        column.push(if system == "tvOS" {
++            self.wrap(filled, "TitledPage", Kind::Passthrough, Draw::None)
++        } else {
++            filled
++        });
+         let mut below = false;
+         if let Some(search) = low_search {
+             column.push(self.floating_search(&search, &nav_env, p));
+@@ -551,7 +584,7 @@ impl Builder<'_> {
+     }
+ 
+     /// The content of a screen, filling the space under the bars.
+-    fn screen_content(&mut self, kids: Vec<NodeId>, path: &str) -> NodeId {
++    pub(crate) fn screen_content(&mut self, kids: Vec<NodeId>, path: &str) -> NodeId {
+         let content = self.vstack_or_single(path, kids);
+         let content = match content.first() {
+             Some(&c) => c,
+@@ -1225,14 +1258,49 @@ impl Builder<'_> {
+             let content = self.content_value(&c);
+             self.flatten(&content, p, &mut items);
+         }
++        // What a `TabSection` has stands between the other tabs.
++        let mut names = std::collections::BTreeMap::new();
++        let mut all = Vec::new();
++        for (item, path) in items {
++            let mut cur = item.clone();
++            while let Value::Native(m) = &cur
++                && let Some(recv) = m.recv.clone()
++            {
++                cur = recv;
++            }
++            match &cur {
++                Value::Native(s) if &*s.ty == "TabSection" => {
++                    let name = match (s.arg("title"), s.arg("header").cloned()) {
++                        (Some(t), _) => text_of_value(self.interp, &t.clone()),
++                        (_, Some(header)) => {
++                            let header = self.content_value(&header);
++                            self.tab_label(&header).0
++                        }
++                        _ => String::new(),
++                    };
++                    let first = all.len();
++                    if let Some(c) = s.arg("content").cloned() {
++                        let content = self.content_value(&c);
++                        self.flatten(&content, &path, &mut all);
++                    }
++                    if let Some((_, path)) = all.get(first) {
++                        names.insert(path.clone(), name);
++                    }
++                }
++                _ => all.push((item, path)),
++            }
++        }
++        let items = all;
+         let mut out = Vec::new();
+         for (item, path) in items {
++            let section = names.get(&path).cloned();
+             if let Value::Native(t) = &item
+                 && &*t.ty == "Tab"
+                 && t.recv.is_none()
+             {
+                 let (title, icon, tag, content) = self.tab_of(t);
+                 out.push(TabItem {
++                    section,
+                     role: member_name(t.arg("role")),
+                     title,
+                     icon,
+@@ -1290,6 +1358,7 @@ impl Builder<'_> {
+                 content = base.3;
+             }
+             out.push(TabItem {
++                section,
+                 role,
+                 title,
+                 icon,
+@@ -1330,7 +1399,7 @@ impl Builder<'_> {
+     }
+ 
+     /// Title and symbol of a `.tabItem` label (`Label`, or `Image` + `Text`).
+-    fn tab_label(&mut self, v: &Value) -> (String, Option<String>) {
++    pub(crate) fn tab_label(&mut self, v: &Value) -> (String, Option<String>) {
+         match v {
+             Value::Native(l) if &*l.ty == "Label" => {
+                 let title = l
+@@ -1402,7 +1471,11 @@ impl Builder<'_> {
+         let mut shown_bars = BarOpts::default();
+         let mut content = Vec::new();
+         let mut tab_env = env.clone();
+-        tab_env.above_tab_bar = !env.page_tabs;
++        tab_env.above_tab_bar = !env.page_tabs && !env.side_tabs;
++        tab_env.side_page = env.side_tabs;
++        tab_env.side_tabs = false;
++        tab_env.out_of_reach |= env.side_tabs && self.side_open(&items, p);
++        tab_env.side_parts = None;
+         for (i, it) in items.iter().enumerate() {
+             let c = it.content.clone();
+             let path = it.path.clone();
+@@ -1434,6 +1507,12 @@ impl Builder<'_> {
+                 Draw::None,
+             )),
+         };
++        if env.side_tabs && shown_bars.tab.hidden != Some(true) {
++            let page = self.side_page(vec![content], &format!("{p}/selected"), &items.get(index).map_or_else(String::new, |it| it.path.clone()));
++            let id = self.side_tabs(&items, index, binding.as_ref(), page, env, p);
++            self.prop(id, "selected", index.to_string());
++            return id;
++        }
+         let filled = self.screen_area(content, "TabContent");
+         let id = if env.page_tabs && env.page_dots_hidden {
+             self.vstack(p, vec![filled], Some(0.0), HAlign::Center)
+@@ -1455,6 +1534,8 @@ impl Builder<'_> {
+                 (it.icon.clone(), it.title.clone(), it.path.clone(), action)
+             });
+             let bar = self.tv_tabs(tabs.collect(), index, env, p);
++            let bar = self.scrolled_away(bar, filled);
++            let filled = self.wrap(filled, "TabPage", Kind::Passthrough, Draw::None);
+             self.vstack(p, vec![bar, filled], Some(0.0), HAlign::Center)
+         } else {
+             let mut bar_env = env.clone();
+diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
+index 39a346e..1f84e8c 100644
+--- a/crates/runtime/src/build.rs
++++ b/crates/runtime/src/build.rs
+@@ -290,6 +290,8 @@ pub(crate) struct Env {
+     pub(crate) line_patterns: [LinePattern; 2],
+     pub(crate) button_style: ButtonStyle,
+     pub(crate) button_border: ButtonBorder,
++    /// Inside a control of a TV: whether it has the focus (`AppPath`).
++    pub(crate) pointed: bool,
+     pub(crate) image_scale: f32,
+     /// The accent of the app inside a bar, whose own tint is the label color.
+     pub(crate) bar_accent: Option<Color>,
+@@ -351,6 +353,13 @@ pub(crate) struct Env {
+     pub(crate) focus: Option<(Value, Option<Value>)>,
+     /// In the list of a `NavigationSplitView` of a TV, and what that list chooses (`AppPath`).
+     pub(crate) in_split: bool,
++    /// `.tabViewStyle(.sidebarAdaptable)`, what is over and under that list, and whether this
++    /// is a page beside such a list.
++    pub(crate) side_tabs: bool,
++    pub(crate) side_parts: Option<crate::side::SideParts>,
++    pub(crate) side_page: bool,
++    /// The remote is in the list at the left: what is in the page looks turned off.
++    pub(crate) out_of_reach: bool,
+     pub(crate) list_choice: Option<Value>,
+     /// `.defaultFocus($binding, value)`: the value that has the focus first (`AppPath`).
+     pub(crate) first_focus: Option<Value>,
+@@ -431,6 +440,7 @@ impl Env {
+             on_material: false,
+             button_style: ButtonStyle::Automatic,
+             button_border: ButtonBorder::Automatic,
++            pointed: false,
+             image_scale: 1.0,
+             bar_accent: None,
+             in_list: false,
+@@ -441,6 +451,10 @@ impl Env {
+             picker_style: if crate::tv::on_tv() { PickerStyle::Automatic } else { PickerStyle::Menu },
+             first_focus: None,
+             in_split: false,
++            side_tabs: false,
++            side_parts: None,
++            side_page: false,
++            out_of_reach: false,
+             list_choice: None,
+             toggle_style: ToggleStyle::Switch,
+             rounded_fields: false,
+@@ -679,13 +693,15 @@ pub(crate) struct Builder<'a> {
+     pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
+     pub(crate) turning: crate::turning::Turning,
+     /// What the links of a split view of a TV open, and the key of the chosen one.
+-    pub(crate) split: Option<(String, Vec<Value>)>,
++    pub(crate) split: Option<(String, Vec<crate::side::SideLink>)>,
+     /// Drag sources and drop targets, by node identity.
+     pub(crate) drags: crate::drag::Drags,
+     /// Scroll views, the views that have an identity, and container-relative frames.
+     pub(crate) scrolling: crate::scrolling::Scrolling,
+     /// Views with `matchedGeometryEffect`, in build order.
+     pub(crate) matched: Vec<crate::animate::Matched>,
++    /// What the focus of a TV makes larger.
++    pub(crate) grown: Vec<crate::tv::Grown>,
+     /// Editable text fields, by node identity.
+     pub(crate) fields: BTreeMap<String, Field>,
+     pub(crate) deferred: Vec<crate::preferences::Deferred>,
+@@ -832,6 +848,7 @@ impl<'a> Builder<'a> {
+             drags: crate::drag::Drags::default(),
+             scrolling: crate::scrolling::Scrolling::default(),
+             matched: Vec::new(),
++            grown: Vec::new(),
+             fields: BTreeMap::new(),
+             deferred: Vec::new(),
+             detent: None,
+@@ -1806,10 +1823,11 @@ impl<'a> Builder<'a> {
+                 true
+             }
+             "tint" | "accentColor" => {
+-                e.tint = first
+-                    .as_ref()
+-                    .and_then(|c| self.color_of(c, env))
+-                    .or(env.tint);
++                e.tint = match &first {
++                    // `.tint(nil)` is no tint, seen on a TV.
++                    Some(Value::Nil) if crate::tv::on_tv() => None,
++                    c => c.as_ref().and_then(|c| self.color_of(c, env)).or(env.tint),
++                };
+                 e.tint_value = first;
+                 true
+             }
+@@ -2005,6 +2023,7 @@ impl<'a> Builder<'a> {
+                 e.page_tabs = e.page_down
+                     || style.as_deref() == Some("page")
+                     || swiftpeek_syntax::ifconfig::system() == "watchOS";
++                e.side_tabs = style.as_deref() == Some("sidebarAdaptable") && crate::tv::on_tv();
+                 e.page_dots_hidden = first
+                     .as_ref()
+                     .and_then(native)
+@@ -2150,6 +2169,16 @@ impl<'a> Builder<'a> {
+                 };
+                 true
+             }
++            "tabViewSidebarHeader" | "tabViewSidebarFooter" | "tabViewSidebarBottomBar" => {
++                let parts = e.side_parts.get_or_insert_default();
++                let content = n.arg("content").cloned();
++                if &*n.member == "tabViewSidebarHeader" {
++                    parts.header = content;
++                } else {
++                    parts.footer = content;
++                }
++                true
++            }
+             "tabViewBottomAccessory" => {
+                 e.tab_accessory = match n.arg("isEnabled") {
+                     Some(Value::Bool(false)) => None,
+@@ -2825,6 +2854,23 @@ impl<'a> Builder<'a> {
+             "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
+                 self.tv_focusable(env, path, |b, e| b.build(base, e, path))
+             }
++            "hoverEffect" if crate::tv::on_tv() && !matches!(first, Some(Value::Func(_))) => {
++                let kids = self.build(base, env, path);
++                let Some(&kid) = self.vstack_or_single(&format!("{path}/hover"), kids).first() else {
++                    return Some(Vec::new());
++                };
++                vec![self.highlight(kid, env, env.pointed, true)]
++            }
++            "focusSection" | "prefersDefaultFocus"
++                if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) =>
++            {
++                let kids = self.build(base, env, path);
++                let Some(&kid) = self.vstack_or_single(&format!("{path}/{member}"), kids).first() else {
++                    return Some(Vec::new());
++                };
++                let name = if member == "focusSection" { "FocusSection" } else { "PreferredFocus" };
++                vec![self.wrap(kid, name, Kind::Passthrough, Draw::None)]
++            }
+             "defaultFocus" if crate::tv::on_tv() => {
+                 let mut e = env.clone();
+                 e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
+@@ -3887,6 +3933,9 @@ fn is_semantic_modifier(m: &str) -> bool {
+                 | "progressViewStyle"
+                 | "controlSize"
+                 | "tabViewStyle"
++                | "tabViewSidebarHeader"
++                | "tabViewSidebarFooter"
++                | "tabViewSidebarBottomBar"
+                 | "indexViewStyle"
+                 | "symbolEffect"
+                 | "contentTransition"
+diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
+index d7f826f..3068529 100644
+--- a/crates/runtime/src/controls.rs
++++ b/crates/runtime/src/controls.rs
+@@ -671,6 +671,14 @@ impl Builder<'_> {
+     /// `Label`: icon and title (in a list, the icon sits in a fixed column and takes the
+     /// tint).
+     pub(crate) fn label(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++        // In the list at the left of a TV it is small, and as wide as the list.
++        let side;
++        let env = if env.in_split && crate::tv::on_tv() {
++            side = Self::side_env(env, env.pointed);
++            &side
++        } else {
++            env
++        };
+         let title = match n.arg("title") {
+             Some(Value::Str(s)) => self.text_node(&s.clone(), env, &format!("{p}/title")),
+             Some(other) => {
+@@ -692,6 +700,8 @@ impl Builder<'_> {
+         let mut icon_env = env.clone();
+         if env.in_bar {
+             icon_env.image_scale = if env.icon_only() { crate::watch::bar_icon(1.3) } else { 1.0 };
++        } else if env.in_split && crate::tv::on_tv() {
++            icon_env.image_scale = 1.0;
+         } else if row_label {
+             // A list row's label icon is drawn at the large scale (rows of a `Label` are
+             // 27 pt high in the iOS 18 Simulator).
+@@ -723,6 +733,9 @@ impl Builder<'_> {
+             _ => None,
+         };
+         let icon_only = env.icon_only();
++        if env.in_split && crate::tv::on_tv() && !icon_only {
++            return self.side_label(icon, title, p);
++        }
+         let kids = match (icon, env.label_style) {
+             (Some(i), _) if icon_only => {
+                 let title = match n.arg("title") {
+diff --git a/crates/runtime/src/glass.rs b/crates/runtime/src/glass.rs
+index 4940cd5..f22959d 100644
+--- a/crates/runtime/src/glass.rs
++++ b/crates/runtime/src/glass.rs
+@@ -68,6 +68,7 @@ impl Builder<'_> {
+             (GlassKind::Identity, _) => Color::CLEAR,
+             (GlassKind::Clear, false) => g.clear_light,
+             (GlassKind::Clear, true) => g.clear_dark,
++            (GlassKind::Regular, _) if crate::tv::on_tv() => crate::tv::glass_look(env).0,
+             (GlassKind::Regular, false) => g.fill_light,
+             (GlassKind::Regular, true) => g.fill_dark,
+         };
+@@ -87,6 +88,7 @@ impl Builder<'_> {
+                 opacity: 1.0,
+                 blur: match kind {
+                     GlassKind::Clear => g.clear_blur,
++                    _ if crate::tv::on_tv() => crate::tv::glass_look(env).1,
+                     _ if dark => g.blur_dark,
+                     _ => g.blur,
+                 },
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index f40def7..24773d7 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -43,6 +43,7 @@ mod screens;
+ mod scrolling;
+ mod shadows;
+ mod shapes;
++mod side;
+ mod style;
+ mod styles;
+ mod symbol_art;
+@@ -903,6 +904,7 @@ impl Session {
+             // The moved view's wrapper reports where it is drawn (identifiers sit on it).
+             animate::report_moved(&builder.tree, &mut frames, &builder.matched);
+         }
++        builder.grow_focused(&frames);
+         builder.join_glass(&mut frames);
+         // `ViewThatFits`: only the child that fits stays in the tree (the others are neither
+         // drawn nor reported).
+@@ -2224,6 +2226,7 @@ pub fn set_system(name: &str) -> bool {
+     if known {
+         swiftpeek_text::set_text_system(name);
+         swiftpeek_layout::set_watch(name == "watchOS");
++        swiftpeek_layout::set_tv(name == "tvOS");
+     }
+     known
+ }
+diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
+index 33ff14b..3d8ea09 100644
+--- a/crates/runtime/src/list.rs
++++ b/crates/runtime/src/list.rs
+@@ -219,6 +219,7 @@ impl Builder<'_> {
+             bottom: bottom + around.bottom,
+             ..around
+         };
++        let around = if env.in_split { Insets::new(20.0, 18.0, 16.0, 19.0) } else { around };
+         let padded = self.padded(column, around);
+         let offset = self.ui.scroll_offsets.get(p).copied().unwrap_or((0.0, 0.0));
+         let scroll = self.container(
+@@ -336,7 +337,7 @@ impl Builder<'_> {
+         let mut see_through = false;
+         let mut lines: Vec<RowLine> = Vec::new();
+         // The footer of a plain section is one more row (iOS 27).
+-        let footer_row = (plain && m.row_line.is_some() || on_tv)
++        let footer_row = (plain && m.row_line.is_some() || on_tv && !env.in_split)
+             .then_some(s.footer.as_ref())
+             .flatten();
+         let rows = (s.rows.iter().map(|(row, rp)| (row, rp.clone())))
+@@ -346,7 +347,7 @@ impl Builder<'_> {
+             self.row = defaults.clone();
+             let lit;
+             let built = if i < s.rows.len() && env.in_split && self.lit(rp) {
+-                lit = Env { scheme: crate::style::Scheme::Light, ..env.clone() };
++                lit = Env { scheme: crate::style::Scheme::Light, pointed: true, ..env.clone() };
+                 self.build(row, &lit, rp)
+             } else if i < s.rows.len() {
+                 self.build(row, env, rp)
+@@ -356,7 +357,8 @@ impl Builder<'_> {
+             let opts = std::mem::take(&mut self.row);
+             for (j, node) in built.into_iter().enumerate() {
+                 if env.in_split {
+-                    cells.push(self.split_row(node, rp, env));
++                    let tag = crate::side::row_tag(row).or_else(|| self.implicit_tag(rp));
++                    cells.push(self.split_row(node, tag, env));
+                     backed.push(true);
+                     continue;
+                 }
+@@ -507,6 +509,18 @@ impl Builder<'_> {
+             self.wrap(card, ".clipShape", Kind::Passthrough, Draw::Clip(shape))
+         };
+         let mut parts = Vec::new();
++        if on_tv && env.in_split {
++            // The list at the left of a TV shows no footer.
++            if let Some(h) = &s.header {
++                let he = Self::side_heading_env(env);
++                let kids = self.section_part(h, &he, &format!("{p}/header"));
++                if let Some(&title) = self.vstack_or_single(&format!("{p}/header"), kids).first() {
++                    parts.push(self.side_heading(title, 68.0, p));
++                }
++            }
++            parts.push(body);
++            return self.vstack(p, parts, Some(0.0), HAlign::Leading);
++        }
+         let mut caption_env = env.clone();
+         caption_env.in_list = false;
+         caption_env.foreground = Some(Fill::Color(env.color("secondaryLabel")));
+diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
+index 3b9d5c3..e2de884 100644
+--- a/crates/runtime/src/paint.rs
++++ b/crates/runtime/src/paint.rs
+@@ -473,6 +473,8 @@ pub(crate) struct Painter<'a> {
+     pub(crate) watch: Option<(f32, Size)>,
+     /// The safe area of a TV, and the size of its screen.
+     pub(crate) tv: Option<(Rect, Size)>,
++    /// On a screen of a TV with a title.
++    pub(crate) tv_titled: bool,
+     /// Text nodes drawn truncated (a line limit or a frame too short for the paragraph).
+     pub(crate) truncated: Vec<NodeId>,
+     /// The node being painted is laid out right to left (switches, sliders and progress
+@@ -832,6 +834,7 @@ impl<'a> Painter<'a> {
+             bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
+             watch: crate::watch::on_watch().then_some((screen.safe_area.y, screen.size)),
+             tv: crate::tv::on_tv().then_some((screen.safe_area, screen.size)),
++            tv_titled: false,
+             truncated: Vec::new(),
+             rtl: false,
+             redacted: false,
+@@ -911,7 +914,18 @@ impl Painter<'_> {
+         if let Some(under) = self.under_inset(id) {
+             self.bottoms.push(under);
+         }
++        let tv = (self.tv, self.tv_titled);
++        if let Some((safe, _)) = &mut self.tv
++            && let Some(name @ ("TabPage" | "TitledPage" | "SidePage")) = self.tree.get(id).map(|n| n.name.as_str())
++        {
++            // What scrolls goes on behind the bar.
++            let top = self.frames.get(id).map_or(safe.y, |f| f.y).max(safe.y);
++            self.tv_titled = name == "TitledPage" && top > safe.y + 1.0;
++            safe.height -= top - safe.y;
++            safe.y = top;
++        }
+         self.paint_node(id, depth);
++        (self.tv, self.tv_titled) = tv;
+         self.bottoms.truncate(bottoms);
+         self.rtl = outer;
+         self.redacted = shown;
+@@ -968,6 +982,18 @@ impl Painter<'_> {
+                 }
+                 if let (swiftpeek_layout::Kind::Scroll { .. }, Some((safe, size))) = (&n.layout, self.tv) {
+                     clip = crate::tv::scroll_clip(clip, safe, size);
++                    if matches!(n.name.as_str(), "List" | "Form") {
++                        // A list ends at the title.
++                        if self.tv_titled && f.y <= safe.y + 1.0 {
++                            clip.height -= f.y - clip.y;
++                            clip.y = f.y;
++                        }
++                        let inside = n.children.first().and_then(|&c| self.frames.get(c)).copied();
++                        if let Some(mask) = inside.and_then(|inside| crate::tv::list_edges(clip, f, inside)) {
++                            self.items.push(Item::PushEffect(Effect::Mask(vec![mask])));
++                            pops += 1;
++                        }
++                    }
+                 }
+                 let clip = self.shape(*shape, clip);
+                 self.items.push(Item::PushClip(clip));
+@@ -1502,7 +1528,7 @@ impl Painter<'_> {
+             });
+             return;
+         }
+-        if let Some(sym) = swiftpeek_symbols::resolve(name, weight >= 590.0) {
++        if let Some(sym) = swiftpeek_symbols::resolve(name, weight >= if self.tv.is_some() { 490.0 } else { 590.0 }) {
+             if let swiftpeek_symbols::Match::Approximate(used) = sym.matched
+                 && !self.approximated_symbols.iter().any(|(u, _)| u == name)
+             {
+@@ -1666,7 +1692,13 @@ impl Painter<'_> {
+             paint: Paint::Solid(track),
+         });
+         let w = f.width * fraction;
+-        if w > 0.0 {
++        if w > 0.0 && crate::tv::on_tv() {
++            // What is done ends straight on a TV.
++            let done = Shape::RoundedRect { rect: f, radius: r, continuous: false };
++            self.items.push(Item::PushClip(Shape::Rect(Rect::new(f.x, f.y, w, f.height))));
++            self.items.push(Item::Fill { shape: done, paint: Paint::Solid(tint) });
++            self.items.push(Item::Pop);
++        } else if w > 0.0 {
+             self.items.push(Item::Fill {
+                 shape: Shape::RoundedRect {
+                     rect: Rect::new(f.x, f.y, w, f.height),
+diff --git a/crates/runtime/src/side.rs b/crates/runtime/src/side.rs
+new file mode 100644
+index 0000000..f4abd4d
+--- /dev/null
++++ b/crates/runtime/src/side.rs
+@@ -0,0 +1,493 @@
++//! The list at the left of an Apple TV: `TabView` with `.tabViewStyle(.sidebarAdaptable)` and
++//! `NavigationSplitView` (`AppPath`). It stands over the page while the remote is in it. Then it
++//! folds away, and a small label says what was chosen. Measured in tvOS 27's Simulator.
++
++use swiftpeek_interp::Value;
++use swiftpeek_interp::value::NativeValue;
++use swiftpeek_layout::{Alignment, Edges, FlexFrame, HAlign, Insets, Kind, VAlign};
++use swiftpeek_render::Color;
++use swiftpeek_text::TextStyle;
++
++use crate::bars::TabItem;
++use crate::build::{Builder, Env};
++use crate::interact::Action;
++use crate::style::{FontBase, FontDesc, Scheme};
++use crate::tree::{Draw, Fill, NodeId, ShapeKind, ViewNode};
++
++/// The list: where it is from the corner of the safe area, and its width and largest height.
++const PANE: (f32, f32, f32) = (-44.0, 357.0, 1010.0);
++/// A row, and the space between two tabs.
++const ROW: f32 = 66.0;
++const GAP: f32 = 10.0;
++/// How much lower a page beside such a list starts.
++const LOWER: f32 = 60.0;
++/// The title of such a page: it stands over the content and not at the top of the screen.
++const TITLE: f32 = 152.0;
++
++/// The header and the footer of the list, from `tabViewSidebarHeader` and `…Footer`.
++#[derive(Debug, Clone, Default)]
++pub(crate) struct SideParts {
++    pub(crate) header: Option<Value>,
++    pub(crate) footer: Option<Value>,
++}
++
++const fn white(opacity: f32) -> Color {
++    Color::rgba(1.0, 1.0, 1.0, opacity)
++}
++const fn black(opacity: f32) -> Color {
++    Color::rgba(0.0, 0.0, 0.0, opacity)
++}
++
++fn font(weight: f32) -> FontDesc {
++    FontDesc { base: Some(FontBase::Style(TextStyle::Caption)), weight: Some(weight), ..FontDesc::default() }
++}
++
++fn flex(height: Option<f32>, alignment: Alignment) -> FlexFrame {
++    FlexFrame {
++        max_width: Some(f32::INFINITY),
++        min_height: height,
++        max_height: height,
++        alignment,
++        ..FlexFrame::default()
++    }
++}
++
++const TOP_LEFT: Alignment = Alignment::new(HAlign::Leading, VAlign::Top);
++
++impl Builder<'_> {
++    /// The color and the font of a label in the list.
++    pub(crate) fn side_env(env: &Env, lit: bool) -> Env {
++        let mut e = env.clone();
++        e.font = font(500.0);
++        e.foreground = Some(Fill::Color(match (lit, env.scheme) {
++            (true, _) => Color::BLACK,
++            (_, Scheme::Dark) => white(0.8),
++            _ => black(0.65),
++        }));
++        e.quiet_foreground = true;
++        e.scheme = if lit { Scheme::Light } else { env.scheme };
++        e
++    }
++
++    /// An icon and a title, as wide as the list.
++    pub(crate) fn side_label(&mut self, icon: Option<NodeId>, title: NodeId, path: &str) -> NodeId {
++        let icon = match icon {
++            Some(icon) => icon,
++            None => self.spacer(&format!("{path}/noIcon")),
++        };
++        let icon = self.sized(icon, Some(40.0), Some(0.0));
++        let all = self.hstack(path, vec![icon, title], Some(13.0), VAlign::Center);
++        let all = self.padded(all, Insets::new(0.0, 13.0, 0.0, 13.0));
++        let frame = FlexFrame { min_height: Some(ROW), ..flex(None, Alignment::new(HAlign::Leading, VAlign::Center)) };
++        self.wrap(all, "SideLabel", Kind::FlexFrame(frame), Draw::None)
++    }
++
++    /// The plate of a whole row: white with the remote on it, pale when it is the chosen one.
++    pub(crate) fn side_plate(&mut self, row: NodeId, lit: bool, chosen: bool, env: &Env) -> NodeId {
++        if lit {
++            let shape = ShapeKind::RoundedRect { radius: 37.0, continuous: true };
++            let row = self.on_plate(row, shape, Color::WHITE, Some((4.0, 4.0)));
++            self.to_front(row);
++            row
++        } else if chosen {
++            let fill = white(if env.scheme == Scheme::Dark { 0.12 } else { 0.3 });
++            self.on_plate(row, ShapeKind::RoundedRect { radius: 33.0, continuous: true }, fill, None)
++        } else {
++            row
++        }
++    }
++
++    /// The name of a group of rows, `height` high.
++    pub(crate) fn side_heading(&mut self, title: NodeId, height: f32, path: &str) -> NodeId {
++        let text = self.padded(title, Insets::new(height - 47.0, 15.0, 0.0, 15.0));
++        let frame = flex(Some(height), TOP_LEFT);
++        let _ = path;
++        self.wrap(text, "SideHeading", Kind::FlexFrame(frame), Draw::None)
++    }
++
++    pub(crate) fn side_heading_env(env: &Env) -> Env {
++        let mut e = env.clone();
++        e.font = FontDesc { base: Some(FontBase::Style(TextStyle::Caption2)), weight: Some(600.0), ..FontDesc::default() };
++        e.foreground = Some(Fill::Color(if env.scheme == Scheme::Dark { white(0.34) } else { black(0.34) }));
++        e.quiet_foreground = true;
++        e.in_list = false;
++        e
++    }
++
++    /// The list on its pane, over the dark page. `tall`: it always has its full height.
++    pub(crate) fn side_pane(&mut self, list: NodeId, tall: bool, env: &Env, p: &str) -> Vec<NodeId> {
++        let (x, width, height) = PANE;
++        let shade = black(if env.scheme == Scheme::Dark { 0.302 } else { 0.3 });
++        let dim = self.shape_node(ShapeKind::Rect, Some(Fill::Color(shade)), &format!("{p}/dim"), "Dim");
++        if let Some(n) = self.tree.nodes.get_mut(dim) {
++            n.ignores_safe_area = Edges::ALL;
++        }
++        let pane = self.sized(list, Some(width), tall.then_some(height));
++        let shape = ShapeKind::RoundedRect { radius: 56.0, continuous: true };
++        let pane = self.wrap(pane, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++        let pane = self.tv_glass(pane, shape, env);
++        let mut node = ViewNode::new(format!("{p}|pane"), "SidePane", Kind::Passthrough, Draw::None);
++        node.children.push(pane);
++        let pane = self.push(node);
++        let pane = self.wrap(pane, "SidePlace", Kind::FlexFrame(flex(Some(height), TOP_LEFT)), Draw::None);
++        let pane = self.wrap(pane, ".offset", Kind::Offset { x, y: -1.0 }, Draw::None);
++        vec![dim, pane]
++    }
++
++    /// What is left of the list: an arrow and the label of what was chosen. Without a label
++    /// nothing can be seen, but the list still opens.
++    pub(crate) fn side_closed(&mut self, label: Option<(Option<NodeId>, NodeId)>, page: Option<NodeId>, env: &Env, p: &str) -> NodeId {
++        let path = format!("{p}|closed");
++        let mut node = ViewNode::new(path.clone(), "SideClosed", Kind::Passthrough, Draw::None);
++        if let Some((icon, title)) = label {
++            let mut kids = Vec::new();
++            if let Some(icon) = icon {
++                kids.push(self.sized(icon, Some(28.0), Some(0.0)));
++            }
++            kids.push(title);
++            let text = self.hstack(&format!("{path}/label"), kids, Some(21.0), VAlign::Center);
++            let text = self.padded(text, Insets::new(0.0, 15.0, 0.0, 21.0));
++            let pill = self.sized(text, None, Some(59.0));
++            let pill = match env.scheme {
++                Scheme::Dark => pill,
++                _ => self.on_plate(pill, ShapeKind::Capsule, white(0.5), None),
++            };
++            let pill = self.tv_glass(pill, ShapeKind::Capsule, env);
++            let mut e = env.clone();
++            e.foreground = Some(Fill::Color(env.color("label")));
++            let arrow = Self::symbol_env(&e, 29.0, Some(900.0));
++            let arrow = self.symbol_node("chevron.left", &arrow, &format!("{path}/arrow"), e.foreground.clone());
++            let arrow = self.wrap(arrow, ".scaleEffect", Kind::Passthrough, Draw::Scale { x: 0.7, y: 1.0, anchor: (0.5, 0.5) });
++            let arrow = self.sized(arrow, Some(10.0), Some(28.0));
++            node.children.push(self.hstack(&format!("{path}/all"), vec![arrow, pill], Some(4.0), VAlign::Center));
++        } else {
++            node.children.push(self.spacer(&path));
++        }
++        let pill = self.push(node);
++        let pill = self.wrap(pill, "SidePlace", Kind::FlexFrame(flex(Some(960.0), TOP_LEFT)), Draw::None);
++        let pill = self.wrap(pill, ".offset", Kind::Offset { x: -43.0, y: -11.0 }, Draw::None);
++        match page {
++            // A list goes on under it.
++            Some(page) if self.way_to(page, &|n| matches!(n.name.as_str(), "List" | "Form"), 0).is_none() => {
++                self.scrolled_away(pill, page)
++            }
++            _ => {
++                self.to_front(pill);
++                pill
++            }
++        }
++    }
++
++    /// The label of `side_closed`.
++    pub(crate) fn side_closed_env(env: &Env) -> Env {
++        let mut e = env.clone();
++        e.font = FontDesc { base: Some(FontBase::Style(TextStyle::Body)), weight: Some(700.0), ..FontDesc::default() };
++        e.foreground = Some(Fill::Color(env.color("label")));
++        e.line_limit = Some(1);
++        e
++    }
++
++    /// The page beside the list.
++    pub(crate) fn side_page(&mut self, kids: Vec<NodeId>, name: &str, p: &str) -> NodeId {
++        // Without the small label a page that was pushed has the whole screen.
++        let lower = if self.pushed_in(p) { 0.0 } else { LOWER };
++        let page = self.screen_content(kids, name);
++        let page = self.wrap(page, "TabPage", Kind::Passthrough, Draw::None);
++        if let Some(n) = self.tree.nodes.get_mut(page) {
++            n.safe_region = true;
++        }
++        self.padded(page, Insets::new(lower, 0.0, 0.0, 0.0))
++    }
++
++    /// The title and the buttons of a page beside the list.
++    pub(crate) fn side_title(&mut self, title: Option<&str>, buttons: Vec<NodeId>, env: &Env, p: &str) -> NodeId {
++        let mut e = env.clone();
++        e.font = FontDesc { base: Some(FontBase::Size(75.5)), weight: Some(700.0), ..FontDesc::default() };
++        e.foreground = Some(Fill::Color(if env.scheme == Scheme::Dark { white(0.5) } else { black(0.66) }));
++        e.line_limit = Some(1);
++        let text = self.text_node(title.unwrap_or(""), &e, &format!("{p}/sideTitle"));
++        let text = self.wrap(text, ".offset", Kind::Offset { x: 0.0, y: 19.0 }, Draw::None);
++        let text = self.wrap(text, ".frame", Kind::FlexFrame(flex(None, Alignment::CENTER)), Draw::None);
++        let mut row = vec![text];
++        if !buttons.is_empty() {
++            let buttons = self.hstack(&format!("{p}/sideButtons"), buttons, Some(60.0), VAlign::Center);
++            row.push(self.wrap(buttons, ".offset", Kind::Offset { x: 0.0, y: 36.0 }, Draw::None));
++        }
++        let row = self.hstack(&format!("{p}/sideBar"), row, Some(0.0), VAlign::Center);
++        self.wrap(row, "NavigationBar", Kind::FlexFrame(flex(Some(TITLE), Alignment::CENTER)), Draw::None)
++    }
++
++    /// Whether a screen was pushed in the page `path`.
++    fn pushed_in(&self, path: &str) -> bool {
++        self.ui.nav.iter().any(|(k, s)| k.starts_with(path) && !s.screens.is_empty())
++    }
++
++    /// Whether the remote is in the list of tabs.
++    pub(crate) fn side_open(&self, items: &[TabItem], p: &str) -> bool {
++        self.ui.remote.as_ref().is_none_or(|r| {
++            *r == format!("{p}|side") || items.iter().any(|it| r.strip_suffix("/tabItem") == Some(&it.path))
++        })
++    }
++
++    /// `TabView` with a list at the left.
++    pub(crate) fn side_tabs(&mut self, items: &[TabItem], index: usize, binding: Option<&Value>, page: NodeId, env: &Env, p: &str) -> NodeId {
++        let ids: Vec<String> = items.iter().map(|it| format!("{}/tabItem", it.path)).collect();
++        let open = self.side_open(items, p);
++        let mut layers = vec![page];
++        if open {
++            let parts = env.side_parts.clone().unwrap_or_default();
++            let mut rows = Vec::new();
++            let mut high = 36.0;
++            if let Some(header) = &parts.header {
++                let mut e = env.clone();
++                e.in_split = true;
++                let kids = self.build_arg(header, &e, &format!("{p}/sideHeader"));
++                let kids = self.vstack_or_single(&format!("{p}/sideHeader"), kids);
++                if let Some(&one) = kids.first() {
++                    let label = self.is_side_label(one);
++                    let one = self.wrap(one, ".frame", Kind::FlexFrame(flex(None, Alignment::CENTER)), Draw::None);
++                    rows.push(self.padded(one, Insets::new(0.0, 0.0, if label { 57.0 } else { 44.0 }, 0.0)));
++                    high += 120.0;
++                }
++            }
++            for (i, it) in items.iter().enumerate() {
++                let Some(id) = ids.get(i) else { continue };
++                if let Some(heading) = &it.section {
++                    let e = Self::side_heading_env(env);
++                    let text = self.text_node(heading, &e, &format!("{}/heading", it.path));
++                    // The space after the last row is in it.
++                    let height = if rows.is_empty() { 68.0 } else { 73.0 };
++                    rows.push(self.side_heading(text, height, &it.path));
++                    high += height;
++                } else if i > 0 {
++                    let gap = self.spacer(&format!("{}/gap", it.path));
++                    rows.push(self.sized(gap, None, Some(GAP)));
++                    high += GAP;
++                }
++                let lit = self.lit(id);
++                let mut e = Self::side_env(env, lit);
++                if !lit && env.scheme == Scheme::Dark {
++                    e.foreground = Some(Fill::Color(white(0.72)));
++                }
++                let icon = it.icon.as_ref().map(|icon| {
++                    let s = Self::symbol_env(&e, 24.0, Some(500.0));
++                    self.symbol_node(icon, &s, &format!("{}/tabIcon", it.path), e.foreground.clone())
++                });
++                let title = self.text_node(&it.title, &e, &format!("{}/tabTitle", it.path));
++                let row = self.side_label(icon, title, &format!("{}/tab", it.path));
++                let row = self.side_plate(row, lit, i == index, env);
++                let mut node = ViewNode::new(id.clone(), "TabItem", Kind::Passthrough, Draw::None);
++                node.children.push(row);
++                node.props.push((String::new(), crate::build::quote(&it.title)));
++                if i == index {
++                    node.props.push(("selected".to_owned(), "true".to_owned()));
++                }
++                let row = self.push(node);
++                self.make_tappable(row, Action::SelectTab { key: p.to_owned(), binding: binding.cloned(), tag: it.tag.clone(), index: i });
++                if lit {
++                    self.to_front(row);
++                }
++                rows.push(row);
++                high += ROW;
++            }
++            if let Some(footer) = &parts.footer {
++                let mut e = env.clone();
++                e.in_split = true;
++                let kids = self.build_arg(footer, &e, &format!("{p}/sideFooter"));
++                if let Some(&one) = self.vstack_or_single(&format!("{p}/sideFooter"), kids).first() {
++                    let one = self.wrap(one, ".frame", Kind::FlexFrame(flex(None, Alignment::CENTER)), Draw::None);
++                    rows.push(self.padded(one, Insets::new(43.0, 0.0, 0.0, 0.0)));
++                    high += 80.0;
++                }
++            }
++            let list = self.vstack(&format!("{p}/sideRows"), rows, Some(0.0), HAlign::Leading);
++            let list = self.padded(list, Insets::new(20.0, 18.0, 16.0, 19.0));
++            let tall = high > PANE.2;
++            let list = if tall { self.side_scroll(list, &format!("{p}|sideScroll")) } else { list };
++            layers.extend(self.side_pane(list, tall, env, p));
++        } else {
++            let it = items.get(index).filter(|it| !self.pushed_in(&it.path));
++            let label = it.map(|it| {
++                let e = Self::side_closed_env(env);
++                let path = format!("{p}|closed");
++                let icon = it.icon.as_ref().map(|icon| {
++                    let s = Self::symbol_env(&e, 25.0, Some(500.0));
++                    self.symbol_node(icon, &s, &format!("{path}/icon"), e.foreground.clone())
++                });
++                (icon, self.text_node(&it.title, &e, &format!("{path}/title")))
++            });
++            layers.push(self.side_closed(label, Some(page), env, p));
++        }
++        self.container(p, "TabView", Kind::ZStack { alignment: Alignment::CENTER }, layers)
++    }
++
++    /// A list that is higher than its pane.
++    fn side_scroll(&mut self, list: NodeId, path: &str) -> NodeId {
++        let offset = self.ui.scroll_offsets.get(path).copied().unwrap_or((0.0, 0.0));
++        let kind = Kind::Scroll { horizontal: false, vertical: true, offset, anchor: (0.0, 0.0) };
++        let scroll = self.container(path, "ScrollView", kind, vec![list]);
++        self.register_scroll(scroll, crate::scrolling::ScrollEnv::default(), Insets::default());
++        scroll
++    }
++
++    /// Whether `node` is a `Label` of the list, alone or in a button.
++    pub(crate) fn is_side_label(&self, node: NodeId) -> bool {
++        self.way_to(node, &|n| n.name == "SideLabel", 0).is_some()
++    }
++
++    /// `NavigationSplitView`.
++    pub(crate) fn tv_split(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
++        let side = format!("{p}/sidebar");
++        let remote = self.ui.remote.clone();
++        let inside = |r: &str| r.strip_prefix(&side).is_some_and(|rest| rest.starts_with(['/', '|', ':']));
++        let open = match &remote {
++            Some(r) => inside(r) || *r == format!("{p}|side"),
++            None => {
++                let shown = n.arg("columnVisibility").cloned().map(|b| self.interp.read_binding(&b));
++                shown.is_none_or(|v| !self.interp.describe_value(&v).ends_with("detailOnly"))
++            }
++        };
++        let links = format!("{p}/links");
++        let chosen = self.ui.tabs.get(&links).copied().unwrap_or(0);
++        // The list is built first: its links say what can be beside it.
++        let outer = self.split.replace((links, Vec::new()));
++        let mut e = env.clone();
++        e.in_split = true;
++        e.above_tab_bar = false;
++        let parts = (self.nav_title.take(), std::mem::take(&mut self.toolbar));
++        let list = n.arg("sidebar").cloned().map_or_else(Vec::new, |c| self.build_arg(&c, &e, &side));
++        let found = std::mem::replace(&mut self.split, outer).map_or_else(Vec::new, |(_, found)| found);
++        let opened = match chosen.checked_sub(1) {
++            Some(i) => found.iter().filter(|l| l.view.is_some()).nth(i),
++            None => None,
++        };
++        let detail = opened.and_then(|l| l.view.clone()).or_else(|| n.arg("detail").cloned());
++        let named = opened.or_else(|| found.iter().find(|l| l.chosen)).map(|l| l.link.clone());
++        self.nav_title = None;
++        self.toolbar.clear();
++        let mut e = env.clone();
++        e.above_tab_bar = false;
++        e.side_page = true;
++        e.out_of_reach = open;
++        let mut kids = detail.map_or_else(Vec::new, |c| self.build_arg(&c, &e, p));
++        if let Some(title) = self.nav_title.take() {
++            let mut all = vec![self.side_title(Some(&title), Vec::new(), env, p)];
++            all.append(&mut kids);
++            kids = vec![self.vstack(&format!("{p}/titled"), all, Some(0.0), HAlign::Center)];
++        }
++        (self.nav_title, self.toolbar) = parts;
++        let page = self.side_page(kids, &format!("{p}/detail"), p);
++        let mut layers = vec![page];
++        if open {
++            let list = self.vstack_or_single(&format!("{p}/list"), list).first().copied();
++            let list = list.unwrap_or_else(|| self.spacer(&format!("{p}/list")));
++            layers.extend(self.side_pane(list, true, env, p));
++        } else {
++            let label = named.filter(|_| !self.pushed_in(p)).map(|link| {
++                let (title, icon) = match (link.arg("title"), link.arg("label").cloned()) {
++                    (Some(title), _) => (crate::rich::text_of_value(self.interp, &title.clone()), None),
++                    (_, Some(label)) => {
++                        let label = self.content_value(&label);
++                        self.tab_label(&label)
++                    }
++                    _ => (String::new(), None),
++                };
++                let e = Self::side_closed_env(env);
++                let path = format!("{p}|closed");
++                let icon = icon.map(|icon| {
++                    let s = Self::symbol_env(&e, 25.0, Some(500.0));
++                    self.symbol_node(&icon, &s, &format!("{path}/icon"), e.foreground.clone())
++                });
++                (icon, self.text_node(&title, &e, &format!("{path}/title")))
++            });
++            layers.push(self.side_closed(label, Some(page), env, p));
++        }
++        self.container(p, "NavigationSplitView", Kind::ZStack { alignment: Alignment::CENTER }, layers)
++    }
++
++    /// What a row of the list of a split view does: it chooses a value, or what is beside.
++    pub(crate) fn split_action(&mut self, n: &NativeValue, env: &Env, p: &str) -> Option<Action> {
++        if env.disabled || !env.in_split {
++            return None;
++        }
++        let mut link = SideLink { path: p.to_owned(), link: n.clone(), view: None, chosen: false };
++        if let (Some(binding), Some(value)) = (env.list_choice.clone(), n.arg("value").cloned()) {
++            let now = self.interp.read_binding(&binding);
++            link.chosen = self.interp.describe_value(&now) == self.interp.describe_value(&value);
++            if let Some((_, found)) = &mut self.split {
++                found.push(link);
++            }
++            return Some(Action::Set { binding, value, close: None });
++        }
++        link.view = Some(n.arg("destination").cloned()?);
++        let (key, found) = self.split.as_mut()?;
++        let index = found.iter().filter(|l| l.view.is_some()).count() + 1;
++        link.chosen = self.ui.tabs.get(key) == Some(&index);
++        found.push(link);
++        Some(Action::SelectTab { key: key.clone(), binding: None, tag: None, index })
++    }
++
++    /// A row of that list. A label fills it, other rows are large and have a plate that fits.
++    pub(crate) fn split_row(&mut self, node: NodeId, tag: Option<Value>, env: &Env) -> NodeId {
++        let mut target = self.only_control(node);
++        let mut node = node;
++        // Without a link only its color says that a row has the focus.
++        let mut plain = false;
++        if target.is_none()
++            && let (Some(binding), Some(value)) = (env.list_choice.clone(), tag)
++        {
++            node = self.wrap(node, "Button", Kind::Passthrough, Draw::None);
++            self.make_tappable(node, Action::Set { binding, value, close: None });
++            target = Some(node);
++            plain = true;
++        }
++        let high = FlexFrame { min_height: Some(ROW), ..flex(None, Alignment::new(HAlign::Leading, VAlign::Center)) };
++        let inner = target.and_then(|t| self.tree.get(t)).and_then(|n| n.children.first().copied());
++        let (Some(target), Some(inner)) = (target, inner) else {
++            return self.wrap(node, "SideRow", Kind::FlexFrame(high), Draw::None);
++        };
++        let id = self.node_id(target);
++        let lit = self.lit(&id);
++        let chosen = self.split.as_ref().is_some_and(|(_, found)| found.iter().any(|l| l.chosen && l.path == id));
++        let row = if plain {
++            inner
++        } else if self.is_side_label(inner) {
++            self.side_plate(inner, lit, chosen, env)
++        } else if lit {
++            self.on_plate(inner, ShapeKind::RoundedRect { radius: 22.0, continuous: true }, Color::WHITE, Some((5.0, 4.0)))
++        } else if chosen {
++            self.on_plate(inner, ShapeKind::RoundedRect { radius: 22.0, continuous: true }, white(0.12), None)
++        } else {
++            inner
++        };
++        let row = self.wrap(row, "SideRow", Kind::FlexFrame(high), Draw::None);
++        if let Some(n) = self.tree.nodes.get_mut(target) {
++            n.children = vec![row];
++        }
++        node
++    }
++}
++
++/// The `.tag(…)` of a row.
++pub(crate) fn row_tag(row: &Value) -> Option<Value> {
++    let mut at = row.clone();
++    for _ in 0..32 {
++        let Value::Native(m) = &at else { return None };
++        if &*m.member == "tag" {
++            return m.args.first().map(|a| a.1.clone());
++        }
++        let next = m.recv.clone()?;
++        at = next;
++    }
++    None
++}
++
++/// A link in the list of a split view.
++#[derive(Debug, Clone)]
++pub(crate) struct SideLink {
++    path: String,
++    link: NativeValue,
++    /// What it shows beside the list.
++    view: Option<Value>,
++    chosen: bool,
++}
+diff --git a/crates/runtime/src/style.rs b/crates/runtime/src/style.rs
+index b94b051..c015b3a 100644
+--- a/crates/runtime/src/style.rs
++++ b/crates/runtime/src/style.rs
+@@ -513,6 +513,7 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+             // the colors behind are saturated: fitted to flat colors under each material in
+             // the iOS 27.2 Simulator (within 3 % on average).
+             let (a, white, saturation) = match (cx.scheme, name) {
++                _ if crate::tv::on_tv() => crate::tv::material(name, cx.scheme),
+                 (Scheme::Light, "ultraThinMaterial") => (0.419, 0.88, 0.9),
+                 (Scheme::Light, "thinMaterial") => (0.625, 0.923, 1.4),
+                 (Scheme::Light, "regularMaterial") => (0.784, 0.962, 1.5),
+@@ -520,8 +521,6 @@ pub(crate) fn fill(v: &Value, cx: &StyleCtx<'_>, issues: &mut Vec<StyleIssue>) -
+                 (Scheme::Light, _) => (0.936, 0.968, 1.5),
+                 (Scheme::Dark, "ultraThinMaterial") => (0.471, 0.28, 1.0),
+                 (Scheme::Dark, "thinMaterial") => (0.608, 0.179, 1.2),
+-                // Measured in the tvOS 27.3 Simulator.
+-                (Scheme::Dark, "regularMaterial") if crate::tv::on_tv() => (0.45, 0.05, 1.6),
+                 (Scheme::Dark, "regularMaterial") => (0.745, 0.155, 1.4),
+                 (Scheme::Dark, "bar") => (0.633, 0.133, 1.5),
+                 (Scheme::Dark, _) => (0.924, 0.128, 1.5),
+diff --git a/crates/runtime/src/tree.rs b/crates/runtime/src/tree.rs
+index c8ffc16..99b90fd 100644
+--- a/crates/runtime/src/tree.rs
++++ b/crates/runtime/src/tree.rs
+@@ -95,6 +95,12 @@ pub struct Behind {
+     pub lens: f32,
+ }
+ 
++impl From<Color> for Fill {
++    fn from(color: Color) -> Self {
++        Self::Color(color)
++    }
++}
++
+ impl Fill {
+     /// The fill with its opacity multiplied by `o`.
+     #[must_use]
+diff --git a/crates/runtime/src/tv.rs b/crates/runtime/src/tv.rs
+index ae6c5e7..4789e4d 100644
+--- a/crates/runtime/src/tv.rs
++++ b/crates/runtime/src/tv.rs
+@@ -7,13 +7,13 @@ use std::collections::BTreeMap;
+ use std::sync::{Arc, LazyLock};
+ 
+ use swiftpeek_interp::Value;
+-use swiftpeek_interp::value::NativeValue;
+ use swiftpeek_layout::{Alignment, Edges, FlexFrame, HAlign, Insets, Kind, Rect, Size, VAlign};
+-use swiftpeek_render::{Color, Image};
++use swiftpeek_layout::Point;
++use swiftpeek_render::{Affine, Color, Image, Item, Paint, Shape, Stop};
+ use swiftpeek_text::TextStyle;
+ 
+ use crate::Session;
+-use crate::build::{Builder, ButtonStyle, Env};
++use crate::build::{Builder, ButtonBorder, ButtonStyle, Env};
+ use crate::interact::{Action, Scope};
+ use crate::style::{FontBase, FontDesc, Scheme};
+ use crate::tree::{Behind, Draw, Fill, ImageDraw, NodeId, ShapeKind, UnitPoint, ViewNode};
+@@ -49,6 +49,8 @@ const TABS: (f32, f32) = (98.0, 14.0);
+ 
+ /// What is pointed at where nothing shines through: tabs, fields, parts of a picker.
+ const LIT: Color = Color::rgba(0.92, 0.92, 0.92, 1.0);
++/// What is pointed at without a plate of its own.
++const SOFT: Color = Color::rgba(0.895, 0.895, 0.895, 1.0);
+ fn lit_plate(env: &Env) -> Color {
+     if env.scheme == Scheme::Dark { LIT } else { Color::WHITE }
+ }
+@@ -75,6 +77,42 @@ fn bright(env: &Env) -> Color {
+     if env.scheme == Scheme::Dark { white(0.78) } else { Color::WHITE }
+ }
+ 
++/// A plate of a button: the colors behind it shine through, and are stronger than they are.
++fn through(env: &Env, color: Color) -> Fill {
++    let dark = env.scheme == Scheme::Dark;
++    let (tint, saturation) = match color {
++        c if c == plate(env) => (c, if dark { 1.4 } else { 1.3 }),
++        c if c == bright(env) && dark => (c, 4.6),
++        c if c == bright(env) => (white(0.92), 13.0),
++        c if c == black(0.3) || c == white(0.21) => (c, 1.2),
++        c => return Fill::Color(c),
++    };
++    Fill::Material { tint, opacity: 1.0, blur: Behind { blur: 20.0, saturation, dim: 0.0, lens: 0.0 } }
++}
++
++/// A TV's materials: how much of the tint covers what is behind, how light the tint is, and how
++/// much the colors behind are saturated. Fitted to black, grey, white, blue and red under each in
++/// the tvOS 27.3 Simulator.
++pub(crate) fn material(name: &str, scheme: Scheme) -> (f32, f32, f32) {
++    match (scheme, name) {
++        (Scheme::Dark, "ultraThinMaterial") => (0.08, 0.0, 1.31),
++        (Scheme::Dark, "thinMaterial") => (0.318, 0.0, 1.4),
++        (Scheme::Dark, "regularMaterial") => (0.5, 0.0, 1.59),
++        (Scheme::Dark, _) => (0.816, 0.019, 1.51),
++        (Scheme::Light, "ultraThinMaterial") => (0.06, 1.63, 1.31),
++        (Scheme::Light, "thinMaterial") => (0.3, 1.124, 1.79),
++        (Scheme::Light, "regularMaterial") => (0.4, 1.294, 1.57),
++        (Scheme::Light, _) => (0.65, 0.83, 1.38),
++    }
++}
++
++/// The glass of a TV: of `glassEffect`, the tab bar and the list at the side.
++pub(crate) fn glass_look(env: &Env) -> (Color, Behind) {
++    let (a, light, saturation) =
++        if env.scheme == Scheme::Dark { (0.58, 0.13, 2.08) } else { (0.415, 1.153, 1.6) };
++    (Color::rgba(light, light, light, a), Behind { blur: 20.0, saturation, dim: 0.0, lens: 0.0 })
++}
++
+ /// The plate of a row in a form, and of a card: light in both looks.
+ fn pale(env: &Env) -> Color {
+     if env.scheme == Scheme::Dark { white(0.11) } else { white(0.3) }
+@@ -132,6 +170,27 @@ pub(crate) fn scroll_clip(f: Rect, safe: Rect, size: Size) -> Rect {
+     Rect::new(left.min(f.x), top.min(f.y), right - left.min(f.x), bottom - top.min(f.y))
+ }
+ 
++/// A list fades at an edge that more of it is behind.
++pub(crate) fn list_edges(clip: Rect, list: Rect, inside: Rect) -> Option<Item> {
++    const FADE: f32 = 90.0;
++    let gone = |over: f32| 1.0 - (over / 30.0).clamp(0.0, 1.0);
++    let (top, bottom) = (gone(list.y - inside.y), gone(inside.max_y() - list.max_y()));
++    if top >= 1.0 && bottom >= 1.0 || clip.height < FADE * 2.0 {
++        return None;
++    }
++    let part = FADE / clip.height;
++    let stop = |offset: f32, shown: f32| Stop { offset, color: white(shown) };
++    let y = clip.y;
++    Some(Item::Fill {
++        shape: Shape::Rect(clip),
++        paint: Paint::Linear {
++            start: Point::new(clip.x, y),
++            end: Point::new(clip.x, y + clip.height),
++            stops: vec![stop(0.0, top), stop(part, 1.0), stop(1.0 - part, 1.0), stop(1.0, bottom)],
++        },
++    })
++}
++
+ fn style_font(style: TextStyle, weight: Option<f32>) -> FontDesc {
+     FontDesc { base: Some(FontBase::Style(style)), weight, ..FontDesc::default() }
+ }
+@@ -140,6 +199,42 @@ fn rounded(radius: f32) -> ShapeKind {
+     ShapeKind::RoundedRect { radius, continuous: true }
+ }
+ 
++/// Something that the focus makes larger: how much depends on its size, known after the layout.
++#[derive(Debug)]
++pub(crate) struct Grown {
++    /// Its [`Draw::Scale`].
++    scale: NodeId,
++    /// Its shape, whose corners stay as round as they are.
++    shapes: Vec<NodeId>,
++    /// What is under it and makes room.
++    under: Vec<NodeId>,
++}
++
++/// How much longer the longest side of a picture or a card is with the focus.
++const LONGER: f32 = 40.0;
++/// How much more space there is under what the app gave a highlight, when nobody set it, and
++/// under a symbol.
++const UNDER: f32 = 12.0;
++/// A `Divider`, in the dark and in the light.
++pub(crate) const LINE: (Color, Color) = (Color::rgba(1.0, 1.0, 1.0, 0.105), Color::rgba(0.0, 0.0, 0.0, 0.215));
++
++/// The label on a plate of the color `plate`: white, unless that is too light.
++fn readable(plate: Color) -> Color {
++    let linear = |c: f32| if c <= 0.04 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) };
++    let light = 0.2126 * linear(plate.r) + 0.7152 * linear(plate.g) + 0.0722 * linear(plate.b);
++    if light > 0.33 { Color::BLACK } else { Color::WHITE }
++}
++
++/// The shape of a button: what the app chose, or else `usual`.
++fn border(env: &Env, usual: ShapeKind) -> ShapeKind {
++    match env.button_border {
++        ButtonBorder::Automatic => usual,
++        ButtonBorder::Capsule => ShapeKind::Capsule,
++        ButtonBorder::Circle => ShapeKind::Circle,
++        ButtonBorder::Rounded(radius) => rounded(radius.unwrap_or(20.0)),
++    }
++}
++
+ impl Builder<'_> {
+     /// Whether the remote points at the view `path`, or at the row around it.
+     pub(crate) fn lit(&self, path: &str) -> bool {
+@@ -175,6 +270,7 @@ impl Builder<'_> {
+             }
+             self.turning.remote.bound.insert(path.to_owned(), (binding, value));
+         }
++        e.pointed = lit;
+         if lit {
+             e.scheme = Scheme::Light;
+             e.foreground = None;
+@@ -190,11 +286,11 @@ impl Builder<'_> {
+         &mut self,
+         child: NodeId,
+         shape: ShapeKind,
+-        fill: Color,
++        fill: impl Into<Fill>,
+         out: Option<(f32, f32)>,
+     ) -> NodeId {
+         let path = format!("{}|plate", self.node_id(child));
+-        let mut back = self.shape_node(shape, Some(Fill::Color(fill)), &path, "ButtonBackground");
++        let mut back = self.shape_node(shape, Some(fill.into()), &path, "ButtonBackground");
+         if let Some((x, y)) = out {
+             let shadow = Draw::Shadow { color: black(0.3), radius: 30.0, x: 0.0, y: 14.0 };
+             back = self.wrap(back, ".shadow", Kind::Passthrough, shadow);
+@@ -239,16 +335,16 @@ impl Builder<'_> {
+         let filled = style == ButtonStyle::Prominent && tint.is_some();
+         // The color of the label, and the plate behind it.
+         let (ink, back) = match (lit, tint) {
+-            _ if env.disabled => (env.color("tertiaryLabel"), plate(env)),
++            _ if env.disabled || env.out_of_reach => (env.color("tertiaryLabel"), plate(env)),
+             (true, Some(_)) if deletes && on_plate => (Color::WHITE, env.color("red")),
+             (true, Some(t)) if filled => (t, bright(env)),
+-            (true, Some(t)) if on_plate => (Color::BLACK, t),
++            (true, Some(t)) if on_plate => (readable(t), t),
+             (true, _) if env.in_bar => (Color::BLACK, lit_plate(env)),
+             (true, _) => (Color::BLACK, bright(env)),
+-            (false, Some(t)) if filled => (Color::BLACK, t),
++            (false, Some(t)) if filled => (readable(t), t),
+             (false, Some(t)) if on_plate => (t, t.with_opacity(if deletes { 0.2 } else { 0.19 })),
+             (false, _) if env.button_style == ButtonStyle::Glass => {
+-                (usual, if env.scheme == Scheme::Dark { black(0.25) } else { white(0.4) })
++                (usual, if env.scheme == Scheme::Dark { black(0.3) } else { white(0.21) })
+             }
+             (false, _) => (if deletes { env.color("red") } else { usual }, plate(env)),
+         };
+@@ -266,7 +362,7 @@ impl Builder<'_> {
+                 e.foreground = if own { env.foreground.clone() } else { Some(Fill::Color(usual)) };
+             }
+         }
+-        let small = env.control_size <= 1;
++        let (small, large) = (env.control_size <= 1, env.control_size >= 3);
+         if on_plate {
+             e.text_align = swiftpeek_text::TextAlign::Center;
+             if e.font.base.is_none() {
+@@ -276,6 +372,8 @@ impl Builder<'_> {
+                     e.font = style_font(TextStyle::Headline, Some(500.0));
+                 } else if small {
+                     e.font = style_font(TextStyle::Caption, Some(500.0));
++                } else if large {
++                    e.font = style_font(TextStyle::Callout, Some(500.0));
+                 }
+             }
+             if e.font.weight.is_none() {
+@@ -291,93 +389,219 @@ impl Builder<'_> {
+         match style {
+             _ if on_plate && env.in_bar && self.is_symbol_only(root) => {
+                 let root = self.sized(root, Some(88.0), Some(71.0));
+-                self.on_plate(root, ShapeKind::Capsule, back, out)
++                self.on_plate(root, ShapeKind::Capsule, through(env, back), out)
+             }
+             _ if on_plate => {
+-                let (y, x) = match (env.in_bar, small) {
+-                    (true, _) => (12.5, 34.0),
+-                    (_, true) => (9.0, 30.0),
+-                    _ => (15.0, 30.0),
++                // A button is at least as high as with one line. Its corners are half of that, also
++                // when it is higher.
++                let (y, x, least) = match env.in_bar {
++                    true => (12.5, 34.0, 0.0),
++                    _ if small => (10.0, 30.0, 50.0),
++                    _ if large => (24.0, 30.0, 85.0),
++                    _ => (15.0, 30.0, 66.0),
+                 };
+-                let root = self.padded(root, Insets::new(y, x, y, x));
+-                self.on_plate(root, ShapeKind::Capsule, back, out)
++                // A circle is as large as the label allows, and what is outside is cut off.
++                let round = env.button_border == ButtonBorder::Circle;
++                let root = self.padded(root, if round { Insets::new(y, y, y, y) } else { Insets::new(y, x, y, x) });
++                let root = self.wrap(
++                    root,
++                    ".frame",
++                    Kind::FlexFrame(FlexFrame { min_height: Some(least), alignment: Alignment::CENTER, ..FlexFrame::default() }),
++                    Draw::None,
++                );
++                let root = if round { self.wrap(root, ".clipShape", Kind::Passthrough, Draw::Clip(ShapeKind::Circle)) } else { root };
++                let usual = if env.in_bar { ShapeKind::Capsule } else { ShapeKind::RoundedRect { radius: least / 2.0, continuous: false } };
++                self.on_plate(root, border(env, usual), through(env, back), out)
+             }
+             ButtonStyle::Card => {
+-                let (shape, back) = (rounded(20.0), if lit { white(0.27) } else { pale(env) });
++                let (shape, back) = (border(env, rounded(20.0)), if lit { white(0.27) } else { pale(env) });
+                 let back = if env.scheme == Scheme::Light && lit { white(0.8) } else { back };
+-                let root = self.wrap(root, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
+-                let root = self.on_plate(root, shape, back, lit.then_some((0.0, 0.0)));
+-                self.nearer(root, lit)
++                let clip = self.wrap(root, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++                let root = self.on_plate(clip, shape, back, lit.then_some((0.0, 0.0)));
++                if lit {
++                    let plate = self.tree.get(root).and_then(|n| n.children.get(1).copied());
++                    let root = self.shining(root, shape, false);
++                    self.nearer(root, clip, plate)
++                } else {
++                    root
++                }
++            }
++            ButtonStyle::Plain if lit => {
++                let out = if env.button_border == ButtonBorder::Circle { (19.0, 19.0) } else { (34.0, 19.0) };
++                self.on_plate(root, border(env, rounded(40.0)), SOFT, Some(out))
+             }
+-            ButtonStyle::Plain if lit => self.on_plate(root, rounded(30.0), LIT, Some((34.0, 19.0))),
+             // In a row with others the button has a plate of its own.
+             _ if env.in_list && env.in_row && lit => {
+                 self.on_plate(root, rounded(20.0), bright(env), Some((16.0, 10.0)))
+             }
+-            ButtonStyle::Borderless if lit && !env.in_list => self.lift_picture(root),
++            // A stack keeps its space from a button, also when that is only text.
++            ButtonStyle::Plain if !env.in_list => self.padded(root, Insets::new(0.001, 0.0, 0.001, 0.0)),
++            ButtonStyle::Borderless if !env.in_list => self.picture_button(root, env, lit),
+             _ => root,
+         }
+     }
+ 
+-    /// A card with the focus is larger, over what is beside it.
+-    fn nearer(&mut self, node: NodeId, lit: bool) -> NodeId {
+-        if !lit {
+-            return node;
+-        }
++    /// What has the focus is larger, over what is beside it. `shape` and `plate` are its corners.
++    fn nearer(&mut self, node: NodeId, shape: NodeId, plate: Option<NodeId>) -> NodeId {
+         let draw = Draw::Scale { x: 1.1, y: 1.1, anchor: (0.5, 0.5) };
+         let node = self.wrap(node, "Focused", Kind::Passthrough, draw);
+         self.to_front(node);
++        let shapes = std::iter::once(shape).chain(plate).collect();
++        self.grown.push(Grown { scale: node, shapes, under: Vec::new() });
+         node
+     }
+ 
+-    fn to_front(&mut self, node: NodeId) {
++    /// The size of what has the focus, now that the layout is known.
++    pub(crate) fn grow_focused(&mut self, frames: &[Rect]) {
++        for Grown { scale, shapes, under } in std::mem::take(&mut self.grown) {
++            let Some(frame) = frames.get(scale).filter(|f| f.width.max(f.height) > 1.0) else { continue };
++            let by = 1.0 + LONGER / frame.width.max(frame.height);
++            let down = frame.height * (by - 1.0) / 2.0;
++            if let Some(n) = self.tree.nodes.get_mut(scale) {
++                n.draw = Draw::Scale { x: by, y: by, anchor: (0.5, 0.5) };
++            }
++            for shape in shapes {
++                // The plate is in its shadow.
++                let mut at = shape;
++                for _ in 0..4 {
++                    let Some(n) = self.tree.nodes.get_mut(at) else { break };
++                    match &mut n.draw {
++                        Draw::Clip(ShapeKind::RoundedRect { radius, .. })
++                        | Draw::Shape { shape: ShapeKind::RoundedRect { radius, .. }, .. } => {
++                            *radius /= by;
++                            break;
++                        }
++                        _ => match n.children.first() {
++                            Some(&child) => at = child,
++                            None => break,
++                        },
++                    }
++                }
++            }
++            for one in under {
++                if let Some(n) = self.tree.nodes.get_mut(one) {
++                    n.draw = Draw::Transform { matrix: Affine::translate(0.0, down), anchor: (0.5, 0.5) };
++                }
++            }
++        }
++    }
++
++    pub(crate) fn to_front(&mut self, node: NodeId) {
+         if let Some(n) = self.tree.nodes.get_mut(node) {
+             n.in_front = true;
+         }
+     }
+ 
+-    fn holds_picture(&self, id: NodeId, depth: usize) -> bool {
+-        let Some(n) = self.tree.get(id).filter(|_| depth < 24) else {
+-            return false;
++    /// Light from above on what has the focus, and on the edges of a picture.
++    fn shining(&mut self, node: NodeId, shape: ShapeKind, edges: bool) -> NodeId {
++        let path = format!("{}|light", self.node_id(node));
++        let down = |stops: &[(f32, f32)]| Fill::Linear {
++            stops: stops.iter().map(|&(at, light)| (at, white(light))).collect(),
++            start: UnitPoint { x: 0.5, y: 0.0 },
++            end: UnitPoint { x: 0.5, y: 1.0 },
++        };
++        let light = if edges {
++            down(&[(0.0, 0.14), (0.2, 0.075), (0.4, 0.025), (0.6, 0.0)])
++        } else {
++            down(&[(0.0, 0.1), (0.45, 0.02), (0.55, 0.0)])
+         };
+-        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
+-            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
++        let pane = self.shape_node(shape, Some(light), &path, "Light");
++        if edges && let Some(Draw::Shape { stroke, .. }) = self.tree.nodes.get_mut(pane).map(|n| &mut n.draw) {
++            *stroke = Some((down(&[(0.0, 0.3), (0.3, 0.1), (1.0, 0.08)]), 3.0, true));
++        }
++        self.overlaid(node, pane, Alignment::CENTER)
+     }
+ 
+-    /// The picture of a button without a border comes nearer, and what is under it makes room.
+-    fn lift_picture(&mut self, root: NodeId) -> NodeId {
+-        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
+-        let Some((name, parts)) = parts else { return root };
+-        if name != "VStack" || parts.len() < 2 {
+-            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
++    /// `hoverEffect(.highlight)`: round corners, and with the focus nearer and in the light.
++    /// A symbol (`picture` is `false`) is only nearer.
++    pub(crate) fn highlight(&mut self, child: NodeId, env: &Env, lit: bool, picture: bool) -> NodeId {
++        let shape = border(env, rounded(20.0));
++        let clip = if picture { self.wrap(child, ".clipShape", Kind::Passthrough, Draw::Clip(shape)) } else { child };
++        let mut node = clip;
++        if lit {
++            if picture {
++                node = self.shining(node, shape, true);
++            }
++            let shadow = Draw::Shadow { color: black(0.4), radius: 30.0, x: 0.0, y: 16.0 };
++            node = self.wrap(node, ".shadow", Kind::Passthrough, shadow);
++            node = self.nearer(node, clip, None);
+         }
+-        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
++        self.wrap(node, "Highlight", Kind::Passthrough, Draw::None)
++    }
++
++    /// The way from `id` down to the first node that `is` true for, with both ends.
++    pub(crate) fn way_to(&self, id: NodeId, is: &dyn Fn(&ViewNode) -> bool, depth: usize) -> Option<Vec<NodeId>> {
++        let n = self.tree.get(id).filter(|_| depth < 40)?;
++        if is(n) {
++            return Some(vec![id]);
++        }
++        n.children.iter().find_map(|&c| {
++            let mut way = self.way_to(c, is, depth + 1)?;
++            way.insert(0, id);
++            Some(way)
++        })
++    }
++
++    /// A button without a border: its picture has the highlight, and what is under it makes room.
++    fn picture_button(&mut self, root: NodeId, env: &Env, lit: bool) -> NodeId {
++        let marked = self.way_to(root, &|n| n.name == "Highlight", 0);
++        let mut more = UNDER;
++        let (mut root, mut way) = (root, marked.unwrap_or_default());
++        if way.is_empty() {
++            let image = self.way_to(root, &|n| matches!(n.draw, Draw::Image { .. }), 0);
++            let picture = image.is_some();
++            let found = image.or_else(|| self.way_to(root, &|n| matches!(n.draw, Draw::Symbol { .. }), 0));
++            let Some(found) = found else { return root };
++            if picture {
++                more = 0.0;
++            }
++            way = found;
++            let Some(old) = way.pop() else { return root };
++            let new = self.highlight(old, env, lit, picture);
++            match way.last().and_then(|&up| self.tree.nodes.get_mut(up)) {
++                Some(up) => up.children.iter_mut().filter(|c| **c == old).for_each(|c| *c = new),
++                None => root = new,
++            }
++            way.push(new);
++        }
++        // The stack around it, unless the app set its spacing.
++        let free = |n: &ViewNode| {
++            matches!(n.layout, Kind::Stack { axis: swiftpeek_layout::Axis::Vertical, spacing: None, .. })
++        };
++        let stack = (0..way.len().saturating_sub(1)).rev().find(|&i| way.get(i).and_then(|&n| self.tree.get(n)).is_some_and(free));
++        let Some((stack, &part)) = stack.and_then(|i| Some((*way.get(i)?, way.get(i + 1)?))) else {
++            return root;
++        };
++        let parts = self.tree.get(stack).map(|n| n.children.clone()).unwrap_or_default();
++        let Some(at) = parts.iter().position(|&c| c == part).filter(|at| at + 1 < parts.len()) else {
+             return root;
+         };
++        // A stack that the app made only has more space.
++        let moves = lit && self.node_id(stack).ends_with("/content");
+         let mut kids = Vec::new();
++        let mut under = Vec::new();
+         for (i, &part) in parts.iter().enumerate() {
+             kids.push(match i.cmp(&at) {
+                 std::cmp::Ordering::Less => part,
+-                std::cmp::Ordering::Equal => self.lifted(part),
+-                std::cmp::Ordering::Greater => {
+-                    self.wrap(part, ".offset", Kind::Offset { x: 0.0, y: 10.0 }, Draw::None)
++                std::cmp::Ordering::Equal => self.padded(part, Insets::new(0.0, 0.0, more, 0.0)),
++                std::cmp::Ordering::Greater if moves => {
++                    let moved = self.wrap(part, "Under", Kind::Passthrough, Draw::None);
++                    under.push(moved);
++                    moved
+                 }
++                std::cmp::Ordering::Greater => part,
+             });
+         }
+-        if let Some(n) = self.tree.nodes.get_mut(root) {
++        if let Some(n) = self.tree.nodes.get_mut(stack) {
+             n.children = kids;
+         }
++        let lifted = self.way_to(part, &|n| n.name == "Focused", 0).and_then(|way| way.last().copied());
++        if let Some(grown) = self.grown.iter_mut().find(|g| Some(g.scale) == lifted) {
++            grown.under = under;
++        }
+         root
+     }
+ 
+-    fn lifted(&mut self, picture: NodeId) -> NodeId {
+-        let shape = rounded(18.0);
+-        let node = self.wrap(picture, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
+-        let shadow = Draw::Shadow { color: black(0.4), radius: 30.0, x: 0.0, y: 16.0 };
+-        let node = self.wrap(node, ".shadow", Kind::Passthrough, shadow);
+-        self.nearer(node, true)
+-    }
+-
+     /// A switch is a button with its value at the end.
+     pub(crate) fn tv_toggle(&mut self, label: Vec<NodeId>, on: bool, lit: bool, env: &Env, outer: &Env, p: &str) -> NodeId {
+         let mut row = label;
+@@ -398,7 +622,7 @@ impl Builder<'_> {
+     /// A field: a dark place for the text, white with the focus.
+     pub(crate) fn tv_field(&mut self, text: NodeId, lit: bool, env: &Env) -> NodeId {
+         let text = self.padded(text, Insets::new(0.0, 30.0, 0.0, 30.0));
+-        let text = self.wide(text, 70.0, HAlign::Leading);
++        let text = self.wide(text, 72.0, HAlign::Leading);
+         let back = match (env.scheme, lit) {
+             (_, true) => lit_plate(env),
+             (Scheme::Dark, _) => black(0.3),
+@@ -446,7 +670,8 @@ impl Builder<'_> {
+     pub(crate) fn tv_glass(&mut self, child: NodeId, shape: ShapeKind, env: &Env) -> NodeId {
+         let path = format!("{}|glass", self.node_id(child));
+         let dark = env.scheme == Scheme::Dark;
+-        let fill = Fill::Material { tint: if dark { black(0.12) } else { white(0.6) }, opacity: 1.0, blur: Behind { blur: 20.0, saturation: 1.2, dim: 0.0, lens: 0.0 } };
++        let (tint, blur) = glass_look(env);
++        let fill = Fill::Material { tint, opacity: 1.0, blur };
+         let pane = self.shape_node(shape, Some(fill), &path, "GlassEffect");
+         let edge = if dark { [0.22, 0.06, 0.1] } else { [0.8, 0.3, 0.5] };
+         let [top, middle, bottom] = edge;
+@@ -474,7 +699,9 @@ impl Builder<'_> {
+         let field = target.is_some_and(|t| {
+             self.tree.get(t).is_some_and(|n| matches!(n.name.as_str(), "TextField" | "SecureField"))
+         });
+-        let lit = !field && target.is_some_and(|t| self.lit(&self.node_id(t)));
++        // A view with `.focusable()` shows its focus itself.
++        let own = target.is_some_and(|t| self.tree.get(t).is_some_and(|n| n.name == "Focusable"));
++        let lit = !field && !own && target.is_some_and(|t| self.lit(&self.node_id(t)));
+         let shape = rounded(ROW_RADIUS);
+         if lit {
+             let row = self.on_plate(cell, shape, Color::WHITE, Some(GROWS));
+@@ -498,7 +725,7 @@ impl Builder<'_> {
+     }
+ 
+     /// The only thing in a row that can have the focus.
+-    fn only_control(&self, mut node: NodeId) -> Option<NodeId> {
++    pub(crate) fn only_control(&self, mut node: NodeId) -> Option<NodeId> {
+         for _ in 0..24 {
+             let n = self.tree.get(node)?;
+             if n.tappable {
+@@ -595,6 +822,25 @@ impl Builder<'_> {
+         bar
+     }
+ 
++    /// The bar with the tabs moves away with what scrolls under it.
++    pub(crate) fn scrolled_away(&mut self, bar: NodeId, page: NodeId) -> NodeId {
++        let scrolls = |n: &ViewNode| matches!(n.layout, Kind::Scroll { vertical: true, .. });
++        let titled = self.way_to(page, &|n| matches!(n.name.as_str(), "TitledPage" | "SidePage"), 0).is_some();
++        let found = self.way_to(page, &scrolls, 0).and_then(|way| way.last().copied());
++        let by = match found.and_then(|id| self.tree.get(id)).map(|n| &n.layout) {
++            // Under a title it is only gone.
++            Some(Kind::Scroll { offset, .. }) if titled => if offset.1 > 1.0 { 200.0 } else { 0.0 },
++            Some(Kind::Scroll { offset, .. }) => offset.1.clamp(0.0, 400.0),
++            _ => 0.0,
++        };
++        if by <= 0.0 {
++            return bar;
++        }
++        let bar = self.wrap(bar, "TabBarMoved", Kind::Offset { x: 0.0, y: -by }, Draw::None);
++        self.to_front(bar);
++        bar
++    }
++
+     /// A button of an alert, `width` wide.
+     pub(crate) fn tv_alert_button(&mut self, title: &str, path: &str, role: Option<&str>, width: f32, env: &Env) -> NodeId {
+         let lit = self.lit(path);
+@@ -767,109 +1013,6 @@ impl Builder<'_> {
+         Some(self.wrap(all, "Sheet", Kind::Passthrough, Draw::None))
+     }
+ 
+-    /// `NavigationSplitView`: the list is a pane over the screen at its left while the remote
+-    /// is in it. Apple's folds it away then. What is left of it is AppPath's guess: a button.
+-    pub(crate) fn tv_split(&mut self, n: &NativeValue, env: &Env, p: &str) -> NodeId {
+-        let side = format!("{p}/sidebar");
+-        let inside = |r: &str| r.strip_prefix(&side).is_some_and(|rest| rest.starts_with(['/', '|', ':']));
+-        let open = self.ui.remote.as_deref().is_none_or(inside);
+-        let links = format!("{p}/links");
+-        let chosen = self.ui.tabs.get(&links).copied().unwrap_or(0);
+-        // The list is built first: its links say what can be beside it.
+-        let outer = self.split.replace((links, Vec::new()));
+-        let mut e = env.clone();
+-        e.in_split = true;
+-        e.above_tab_bar = false;
+-        let parts = (self.nav_title.take(), std::mem::take(&mut self.toolbar));
+-        let list = n.arg("sidebar").cloned().map_or_else(Vec::new, |c| self.build_arg(&c, &e, &side));
+-        let (title, _) = (self.nav_title.take(), std::mem::replace(&mut self.toolbar, parts.1));
+-        self.nav_title = parts.0;
+-        let found = std::mem::replace(&mut self.split, outer).map_or_else(Vec::new, |(_, dests)| dests);
+-        let detail = match chosen.checked_sub(1).and_then(|i| found.get(i)) {
+-            Some(view) => Some(view.clone()),
+-            None => n.arg("detail").cloned(),
+-        };
+-        let mut e = env.clone();
+-        e.above_tab_bar = false;
+-        let kids = detail.map_or_else(Vec::new, |c| self.build_arg(&c, &e, p));
+-        let all = |b: &mut Self, kids: Vec<NodeId>, name: &str, alignment: Alignment| {
+-            let one = b.vstack_or_single(&format!("{p}/{name}"), kids).first().copied();
+-            let one = one.unwrap_or_else(|| b.spacer(&format!("{p}/{name}")));
+-            let frame = FlexFrame {
+-                max_width: Some(f32::INFINITY),
+-                max_height: Some(f32::INFINITY),
+-                alignment,
+-                ..FlexFrame::default()
+-            };
+-            b.wrap(one, "SplitPart", Kind::FlexFrame(frame), Draw::None)
+-        };
+-        let detail = all(self, kids, "detail", Alignment::CENTER);
+-        let detail = self.padded(detail, Insets::new(60.0, 0.0, 0.0, 0.0));
+-        let mut layers = vec![detail];
+-        let corner = Alignment::new(HAlign::Leading, VAlign::Top);
+-        if open {
+-            let shade = black(if env.scheme == Scheme::Dark { 0.35 } else { 0.3 });
+-            let dim = self.shape_node(ShapeKind::Rect, Some(Fill::Color(shade)), &format!("{p}/dim"), "Dim");
+-            if let Some(n) = self.tree.nodes.get_mut(dim) {
+-                n.ignores_safe_area = Edges::ALL;
+-            }
+-            layers.push(dim);
+-            let list = all(self, list, "list", corner);
+-            let list = self.padded(list, Insets::new(29.0, 19.0, 19.0, 19.0));
+-            let pane = self.sized(list, Some(355.0), Some(1008.0));
+-            let pane = self.tv_glass(pane, rounded(56.0), env);
+-            let pane = self.wrap(pane, ".offset", Kind::Offset { x: -44.0, y: -2.0 }, Draw::None);
+-            layers.push(all(self, vec![pane], "pane", corner));
+-        } else {
+-            let path = format!("{side}/open");
+-            let title = title.unwrap_or_else(|| "Menu".to_owned());
+-            let mut small = env.clone();
+-            small.focus = None;
+-            small.button_style = ButtonStyle::Automatic;
+-            let root = self.tv_button(&small, &path, None, |b, e| {
+-                let icon = b.symbol_node("sidebar.left", e, &format!("{path}/icon"), None);
+-                let text = b.text_node(&title, e, &format!("{path}/title"));
+-                vec![b.hstack(&format!("{path}/label"), vec![icon, text], Some(14.0), VAlign::Center)]
+-            });
+-            let mut node = ViewNode::new(path, "Button", Kind::Passthrough, Draw::None);
+-            node.children.push(root);
+-            let button = self.push(node);
+-            self.make_tappable(button, Action::Run { closure: None, close: None });
+-            layers.push(all(self, vec![button], "pane", corner));
+-        }
+-        self.container(p, "NavigationSplitView", Kind::ZStack { alignment: Alignment::CENTER }, layers)
+-    }
+-
+-    /// What a row of the list of a split view does: it chooses a value, or what is beside.
+-    pub(crate) fn split_action(&mut self, n: &NativeValue, env: &Env) -> Option<Action> {
+-        if env.disabled || !env.in_split {
+-            return None;
+-        }
+-        if let (Some(binding), Some(value)) = (env.list_choice.clone(), n.arg("value")) {
+-            return Some(Action::Set { binding, value: value.clone(), close: None });
+-        }
+-        let view = n.arg("destination").cloned()?;
+-        let (key, found) = self.split.as_mut()?;
+-        found.push(view);
+-        Some(Action::SelectTab { key: key.clone(), binding: None, tag: None, index: found.len() })
+-    }
+-
+-    /// A row of that list: large, on a plate that fits it.
+-    pub(crate) fn split_row(&mut self, node: NodeId, path: &str, env: &Env) -> NodeId {
+-        let mut target = self.only_control(node);
+-        let mut node = node;
+-        if target.is_none()
+-            && let (Some(binding), Some(value)) = (env.list_choice.clone(), self.implicit_tag(path))
+-        {
+-            node = self.wrap(node, "Button", Kind::Passthrough, Draw::None);
+-            self.make_tappable(node, Action::Set { binding, value, close: None });
+-            target = Some(node);
+-        }
+-        let lit = target.is_some_and(|t| self.lit(&self.node_id(t)));
+-        let plate = if lit { self.on_plate(node, rounded(22.0), Color::WHITE, Some((5.0, 4.0))) } else { node };
+-        self.padded(plate, Insets::new(0.0, 0.0, 20.0, 0.0))
+-    }
+-
+     /// A view with `.focusable()`.
+     pub(crate) fn tv_focusable(&mut self, env: &Env, path: &str, build: impl FnOnce(&mut Self, &Env) -> Vec<NodeId>) -> Vec<NodeId> {
+         let id = format!("{path}|focusable");
+diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
+index f1f6086..69a2353 100644
+--- a/crates/runtime/src/views.rs
++++ b/crates/runtime/src/views.rs
+@@ -106,7 +106,11 @@ impl Builder<'_> {
+                 vec![self.push(node)]
+             }
+             ("Divider", _) => {
+-                let c = env.color("separator");
++                let c = match (crate::tv::on_tv(), env.scheme) {
++                    (true, style::Scheme::Dark) => crate::tv::LINE.0,
++                    (true, style::Scheme::Light) => crate::tv::LINE.1,
++                    _ => env.color("separator"),
++                };
+                 vec![self.push(ViewNode::new(p, "Divider", Kind::Divider, Draw::Divider(c)))]
+             }
+             ("Image", _) => vec![self.image(n, env, path)],
+@@ -162,7 +166,8 @@ impl Builder<'_> {
+                 if let Some(f) = n.arg("footer").cloned() {
+                     kids.extend(self.section_part(&f, env, &format!("{p}/footer")));
+                 }
+-                self.vstack_or_single(&p, kids)
++                // They are views of the stack around it. Only compared on a TV.
++                if crate::tv::on_tv() { kids } else { self.vstack_or_single(&p, kids) }
+             }
+             ("NavigationStack" | "NavigationView", "init") => vec![self.navigation(n, env, &p)],
+             ("NavigationSplitView", _) if crate::tv::on_tv() => vec![self.tv_split(n, env, &p)],
+@@ -802,7 +807,7 @@ impl Builder<'_> {
+             let mut node = ViewNode::new(p.to_owned(), "NavigationLink", Kind::Passthrough, Draw::None);
+             node.children = content;
+             let id = self.push(node);
+-            if let Some(a) = self.split_action(n, env) {
++            if let Some(a) = self.split_action(n, env, p) {
+                 self.make_tappable(id, a);
+             }
+             return id;
+diff --git a/crates/symbols/data/more-metrics.txt b/crates/symbols/data/more-metrics.txt
+new file mode 100644
+index 0000000..b5992c9
+--- /dev/null
++++ b/crates/symbols/data/more-metrics.txt
+@@ -0,0 +1,195 @@
++# The same numbers for more names, from `UIImage(systemName:)` at 100 points in the tvOS 27.3
++# Simulator (AppPath). Numbers only, no artwork.
++s 4k.tv 14700 11600 2300
++s airplay.video 13800 11800 2700
++s angle 13400 10100 1500
++s app.badge 11800 12400 1900
++s appletv 12200 11600 2200
++s appletv.fill 12200 11600 2200
++s appletvremote.gen4 7000 12600 2800
++s appletvremote.gen4.fill 6500 12600 2800
++s arrow.down.circle.dotted 11800 11700 2300
++s arrow.triangle.2.circlepath.icloud 14100 10300 1200
++s arrow.up.forward 9700 9100 1000
++s arrow.up.trash 10900 12700 2400
++s aspectratio 14000 10800 1900
++s atom 12400 13600 3300
++s backward.end.alt 16500 9300 1100
++s backward.end.alt.fill 18100 9300 1100
++s backward.frame.fill 12900 9300 1100
++s beach.umbrella 12200 13500 3200
++s beach.umbrella.fill 12200 13500 3200
++s bed.double.circle 11800 11800 2400
++s bed.double.circle.fill 11800 11800 2400
++s bell.badge.fill 11200 12800 2500
++s blinds.horizontal.closed 12900 11800 2400
++s blinds.horizontal.open 12900 11800 2400
++s burst 14700 13800 3300
++s burst.fill 14300 13400 3200
++s button.horizontal 14000 10600 1800
++s calendar.day.timeline.right 14700 10900 1900
++s capsule 14400 11200 2100
++s cellularbars 14900 10300 1600
++s character.bubble 13200 11900 2700
++s character.bubble.fill 13200 12000 2800
++s chart.dots.scatter 12900 10900 1900
++s checkerboard.rectangle 14000 10800 1900
++s chevron.left.forwardslash.chevron.right 16100 11200 2000
++s circle.dotted 11800 11700 2300
++s circle.grid.3x3 12500 11400 2200
++s circle.grid.3x3.fill 12500 11400 2200
++s circle.grid.cross 13200 13400 3200
++s circle.grid.cross.fill 13200 13400 3200
++s circle.hexagongrid 12300 11500 2200
++s circle.hexagongrid.fill 12300 11500 2200
++s circle.hexagonpath 12300 11500 2200
++s circle.hexagonpath.fill 12300 11500 2200
++s cloud.sun.rain.fill 14800 15600 4200
++s cursorarrow.motionlines 12200 13700 3200
++s curtains.closed 14800 12200 2400
++s cylinder.split.1x2 10800 12100 2500
++s cylinder.split.1x2.fill 10800 12100 2500
++s dial.high 13400 11900 2400
++s dial.low 13400 11900 2400
++s dial.low.fill 13400 11900 2400
++s dial.medium 13400 11900 2400
++s dock.rectangle 14000 10800 1900
++s document.on.clipboard 12400 14100 3500
++s drop.halffull 8500 11700 2300
++s drop.triangle 12300 11100 2000
++s drop.triangle.fill 12300 11100 2000
++s envelope.badge 15000 11800 1600
++s envelope.badge.fill 15000 11800 1600
++s eraser 12000 11900 2400
++s eraser.fill 11900 11800 2300
++s exclamationmark.arrow.circlepath 11900 11800 2400
++s exclamationmark.arrow.triangle.2.circlepath 12100 11800 2400
++s exclamationmark.lock 9500 11400 2000
++s exclamationmark.lock.fill 9500 11400 2000
++s exclamationmark.magnifyingglass 11800 11500 2200
++s fan.fill 12900 12300 2600
++s figure.2.and.child.holdinghands 17200 13100 3100
++s figure.child 10000 12600 2800
++s figure.cooldown 11000 13700 3300
++s figure.core.training 17100 7000 0
++s figure.dance 8800 14200 3500
++s figure.flexibility 13000 11800 2400
++s figure.highintensity.intervaltraining 9800 13900 3300
++s figure.indoor.cycle 10300 13300 3100
++s figure.mind.and.body 12900 10900 1900
++s figure.run.circle 11800 11800 2400
++s figure.run.circle.fill 11800 11800 2400
++s figure.strengthtraining.functional 10900 12500 2700
++s figure.strengthtraining.traditional 14100 13700 3300
++s figure.walk.motion 14400 13300 3200
++s figure.yoga 12600 12700 2800
++s film.stack 12900 13400 3600
++s film.stack.fill 12900 13400 3600
++s flask 11400 12100 2500
++s forward.end.alt 16500 9300 1100
++s forward.end.alt.fill 18100 9300 1100
++s gauge.with.dots.needle.67percent 11800 11800 2400
++s gauge.with.dots.needle.bottom.50percent 11800 11800 2400
++s gauge.with.needle 11800 11800 2400
++s homepod 10300 11900 2400
++s homepod.and.homepodmini 15300 14000 3800
++s homepod.fill 10300 11900 2400
++s info.circle.text.page 10700 12300 2600
++s info.circle.text.page.fill 10700 12300 2600
++s iphone.radiowaves.left.and.right 17500 12200 2500
++s light.beacon.max 14000 11700 1700
++s light.beacon.max.fill 14000 11700 1700
++s light.max 14100 8400 600
++s light.min 13500 8300 600
++s lightbulb.2 12400 12600 2700
++s lightbulb.2.fill 12500 13100 2700
++s lightbulb.max 14000 15300 2300
++s lightbulb.max.fill 14000 15300 2300
++s lightbulb.min 12600 14600 2300
++s lightbulb.min.fill 12600 14600 2300
++s link.badge.plus 13300 13100 3100
++s lock.square.stack 11200 14000 3800
++s lock.square.stack.fill 11200 14000 3800
++s lock.trianglebadge.exclamationmark 11100 13000 3600
++s lock.trianglebadge.exclamationmark.fill 11500 13000 3600
++s lungs 15400 11300 2100
++s lungs.fill 15400 11300 2100
++s macbook 16500 9800 1400
++s memories 12000 11800 2400
++s menubar.rectangle 14000 10800 1900
++s minus.forwardslash.plus 11700 11100 2000
++s movieclapper 13900 13000 2200
++s movieclapper.fill 13900 13000 2200
++s music.microphone 12000 12000 2100
++s person.badge.key 12100 12700 3700
++s person.badge.key.fill 12100 12600 3700
++s person.badge.shield.checkmark 12200 13200 4200
++s person.crop.rectangle.stack 12900 13400 3600
++s person.fill.xmark 14400 10600 1800
++s person.slash.fill 11300 13000 2900
++s photo.on.rectangle.angled 14900 12200 2300
++s photo.slash 14000 14000 3400
++s pip.enter 15100 12100 2500
++s play.rectangle.on.rectangle 14600 11700 2300
++s play.rectangle.on.rectangle.fill 14700 12400 3000
++s play.square.stack 11200 14000 3800
++s play.square.stack.fill 11200 14000 3800
++s play.tv 14700 11600 2300
++s play.tv.fill 14700 11600 2200
++s plus.rectangle.on.rectangle 14600 11700 2300
++s plus.square.on.square 12800 12100 2500
++s plus.viewfinder 12000 11400 2200
++s point.3.connected.trianglepath.dotted 12900 10400 1600
++s questionmark.folder 13500 10800 1800
++s rectangle.3.group 16200 10700 1800
++s rectangle.3.group.fill 16000 10700 1800
++s rectangle.3.offgrid 16200 10700 1800
++s rectangle.3.offgrid.fill 16000 10700 1800
++s rectangle.bottomhalf.inset.filled 14000 10800 1900
++s rectangle.compress.vertical 13000 13900 3400
++s rectangle.expand.vertical 13400 13500 3200
++s rectangle.grid.2x2 13300 10800 1900
++s rectangle.grid.2x2.fill 13300 10800 1900
++s rectangle.leadinghalf.inset.filled 14000 10800 1900
++s rectangle.portrait.on.rectangle.portrait.angled 12800 14200 3400
++s rectangle.split.1x2 14000 10800 1900
++s rectangle.split.2x1 14000 10800 1900
++s rectangle.stack.badge.plus 14300 14000 4100
++s scribble.variable 12400 12100 2000
++s shareplay 16400 10200 1400
++s sidebar.trailing 14000 10800 1900
++s slider.horizontal.2.square 11400 10800 1900
++s slider.horizontal.below.rectangle 11800 11900 2800
++s sparkle.magnifyingglass 11800 11500 2200
++s sparkles.rectangle.stack 12900 13400 3600
++s sparkles.rectangle.stack.fill 12900 13400 3600
++s sparkles.tv 14700 11600 2300
++s speaker.minus.fill 14500 10500 1700
++s speaker.plus.fill 14300 10500 1700
++s square.and.arrow.up.on.square 13200 15600 3400
++s square.and.arrow.up.on.square.fill 13200 14900 3400
++s square.and.arrow.up.trianglebadge.exclamationmark 12900 15400 4200
++s square.fill.on.square 12800 12100 2500
++s square.grid.3x1.below.line.grid.1x2 13000 12100 2500
++s square.grid.3x2 16300 10800 1900
++s square.on.square.intersection.dashed 12800 12100 2500
++s square.stack.3d.down.forward 12100 15200 4700
++s square.stack.3d.down.right 12100 15200 4700
++s square.topthird.inset.filled 11400 10800 1900
++s sun.horizon 15000 9800 1000
++s sun.horizon.fill 15000 9800 1000
++s sunset.fill 15100 12800 3300
++s swirl.circle.righthalf.filled 11800 11800 2400
++s terminal 14000 10800 1900
++s terminal.fill 14000 10800 1900
++s text.line.first.and.arrowtriangle.forward 14200 11400 1600
++s text.line.last.and.arrowtriangle.forward 14200 11400 2700
++s text.quote 12300 10300 1600
++s text.word.spacing 12300 10300 1600
++s thermometer.high 7600 12700 2800
++s tv.badge.wifi 16600 12500 3200
++s tv.slash 14700 13600 2600
++s wallet.bifold 14100 11900 2400
++s wallet.bifold.fill 13900 11900 2400
++s waveform.path 14000 13200 3100
++s wifi.slash 13300 12100 1800
+diff --git a/crates/symbols/mapping.txt b/crates/symbols/mapping.txt
+index c2f2a9b..2bcb662 100644
+--- a/crates/symbols/mapping.txt
++++ b/crates/symbols/mapping.txt
+@@ -192,7 +192,7 @@ line.horizontal.3.decrease.circle   ph funnel
+ slider.horizontal.3                 lu sliders-horizontal
+ slider.vertical.3                   ph sliders
+ ellipsis                            ph dots-three
+-ellipsis.rectangle                  ph dots-three-outline
++ellipsis.rectangle                  lu rectangle-ellipsis
+ list.bullet                         ph list-bullets
+ list.number                         ph list-numbers
+ list.dash                           ph list-dashes
+@@ -784,7 +784,7 @@ circle.grid.cross                   ph circles-four
+ circle.grid.cross.fill              ph circles-four fill
+ waveform.path                       ph waveform
+ chart.dots.scatter                  ph chart-line
+-text.quote                          ph quotes
++text.quote                          lu text-quote
+ wallet.bifold                       ph wallet
+ wallet.bifold.fill                  ph wallet fill
+ rectangle.3.group                   ph squares-four
+@@ -861,3 +861,64 @@ square.grid.3x2                     lu grid-3x2
+ square.on.square.intersection.dashed ph intersect-square
+ square.grid.3x1.below.line.grid.1x2 lu layout-panel-top
+ app.badge                           ph notification
++
++# Films, series and what else apps for a TV show (AppPath)
++wifi.slash                              ph wifi-slash
++movieclapper                            ph film-slate
++film.stack                              ph film-strip
++eye.slash                               ph eye-slash
++appletv                                 ph television-simple
++text.line.last.and.arrowtriangle.forward lu list-end
++text.line.first.and.arrowtriangle.forward lu list-start
++play.square.stack                       ph queue
++tv.slash                                lu monitor-off
++square.stack.3d.down.forward            lu layers-2
++square.stack.3d.down.right              lu layers-2
++play.tv                                 ph monitor-play
++sparkles.tv                             ph monitor-play
++4k.tv                                   ph television
++tv.badge.wifi                           ph screencast
++airplay.video                           ph airplay
++homepod                                 ph speaker-hifi
++homepod.and.homepodmini                 ph speaker-hifi
++play.rectangle.on.rectangle             ph monitor-play
++person.badge.shield.checkmark           ph shield-check
++exclamationmark.magnifyingglass         lu search-x
++sparkle.magnifyingglass                 ph magnifying-glass-plus
++exclamationmark.arrow.triangle.2.circlepath ph arrows-clockwise
++exclamationmark.arrow.circlepath        ph arrow-clockwise
++atom                                    ph atom
++arrow.down.circle.dotted                ph arrow-circle-down
++shareplay                               ph users-three
++photo.slash                             lu image-off
++network.slash                           ph globe-x
++music.microphone                        ph microphone-stage
++memories                                ph clock-counter-clockwise
++gauge.with.needle                       ph gauge
++gauge.with.dots.needle.67percent        ph gauge
++forward.end.alt                         ph skip-forward
++backward.end.alt                        ph skip-back
++backward.frame.fill                     ph skip-back fill
++exclamationmark.lock                    ph lock-key
++arrow.up.forward                        ph arrow-up-right
++video.slash                             ph video-camera-slash
++speaker.plus.fill                       ph speaker-high fill
++speaker.minus.fill                      ph speaker-low fill
++slider.horizontal.2.square              ph sliders-horizontal
++rectangle.grid.2x2                      ph grid-four
++plus.viewfinder                         ph frame-corners
++plus.square.on.square                   ph copy-simple
++pip.enter                               ph picture-in-picture
++person.slash.fill                       lu user-x
++person.fill.xmark                       ph user-minus fill
++link.badge.plus                         ph link
++person.crop.rectangle.stack             ph user-rectangle
++figure.child                            ph baby
++cursorarrow.motionlines                 ph cursor-click
++checkerboard.rectangle                  ph checkerboard
++cellularbars                            ph cell-signal-full
++calendar.day.timeline.right             ph calendar
++appletvremote.gen4                      ph device-mobile-speaker
++info.circle.text.page                   ph article
++arrow.triangle.2.circlepath.icloud      ph arrows-clockwise
++macbook                                 ph laptop
+diff --git a/crates/symbols/src/metrics.rs b/crates/symbols/src/metrics.rs
+index 369cb37..5620f96 100644
+--- a/crates/symbols/src/metrics.rs
++++ b/crates/symbols/src/metrics.rs
+@@ -10,7 +10,7 @@
+ use std::sync::OnceLock;
+ 
+ /// The compiled table (see `xtask/src/symbols.rs`, `metrics_text`).
+-static TEXT: &str = include_str!("../data/metrics.txt");
++static TEXT: &str = concat!(include_str!("../data/metrics.txt"), "\n", include_str!("../data/more-metrics.txt"));
+ 
+ /// Fixed-point unit of the stored values.
+ const UNIT: f32 = 10_000.0;

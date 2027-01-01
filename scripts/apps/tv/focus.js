@@ -1,46 +1,79 @@
 // Where a remote's arrow goes. A TV has no pointer: one thing has the focus, and an arrow
-// moves it to the nearest thing on that side. A box is [x, y, width, height].
+// moves it to the nearest thing straight ahead. What is only beside is never reached: then the
+// focus stays. Measured with the remote of Apple's Simulator. A box is [x, y, width, height].
 
-const sides = {
-  left: (from, to) => [from[0] - (to[0] + to[2]), 0],
-  right: (from, to) => [to[0] - (from[0] + from[2]), 0],
-  up: (from, to) => [from[1] - (to[1] + to[3]), 1],
-  down: (from, to) => [to[1] - (from[1] + from[3]), 1],
-};
 const middle = (box, axis) => box[axis] + box[axis + 2] / 2;
-/** How much two boxes miss each other by along an axis. 0 when they face each other. */
-const missed = (a, b, axis) =>
-  Math.max(0, Math.max(a[axis], b[axis]) - Math.min(a[axis] + a[axis + 2], b[axis] + b[axis + 2]));
+const shared = (a, b, axis) =>
+  Math.min(a[axis] + a[axis + 2], b[axis] + b[axis + 2]) - Math.max(a[axis], b[axis]);
+/** How far `b` is: first along the way of the arrow, and then to the side. */
+const apart = (a, b, axis) =>
+  Math.round(Math.max(0, -shared(a, b, axis))) * 1e4 + Math.max(0, -shared(a, b, 1 - axis));
 
-/** The place in `boxes` that an arrow leads to from `from`, or -1 if nothing is there. */
-export function nextFocus(from, boxes, way) {
-  let best = -1;
-  let least = Infinity;
-  boxes.forEach((box, i) => {
-    const [gap, axis] = sides[way](from, box);
-    const ahead = (middle(box, axis) - middle(from, axis)) * (way === 'left' || way === 'up' ? -1 : 1);
-    // What overlaps a little, such as cards that touch, still counts. What is beside does not.
-    if (ahead <= 1 || gap < -Math.min(from[axis + 2], box[axis + 2]) / 2) return;
-    const across = 1 - axis;
-    const off = missed(from, box, across);
-    const aside = Math.abs(middle(box, across) - middle(from, across));
-    // What faces it comes first, however far. Only then what is beside.
-    const cost = Math.max(0, gap) + (off ? 1e5 + off * 3 : aside * 0.05);
-    if (cost < least) [least, best] = [cost, i];
-  });
-  return best;
+/** How good `to` is for an arrow from `from`: less is better. Infinity when it is not ahead. */
+function cost(from, to, way) {
+  const axis = way === 'left' || way === 'right' ? 0 : 1;
+  const gap = -shared(from, to, axis);
+  const ahead = (middle(to, axis) - middle(from, axis)) * (way === 'left' || way === 'up' ? -1 : 1);
+  // What overlaps a little, such as cards that touch, still counts.
+  if (ahead <= 1 || gap < -Math.min(from[axis + 2], to[axis + 2]) / 2) return Infinity;
+  const across = 1 - axis;
+  const both = shared(from, to, across);
+  if (both <= 0.5) return Infinity;
+  // Of things as near as each other: the one before the middle of this one.
+  const at = middle(from, across);
+  const off = Math.max(0, to[across] - at, at - to[across] - to[across + 2]);
+  const whole = both > to[across + 2] - 1;
+  return Math.max(0, gap) * 1e4 + off * (whole ? 0.5 : 1);
 }
 
-/** What has the focus when a screen opens: what it prefers, or the first from the top left. */
-export function firstFocus(boxes, preferred = -1) {
-  if (preferred >= 0) return preferred;
+const least = (list, value) => {
   let best = -1;
-  boxes.forEach(([x, y], i) => {
-    if (best < 0 || y < boxes[best][1] - 8 || (Math.abs(y - boxes[best][1]) <= 8 && x < boxes[best][0]))
-      best = i;
+  let found = Infinity;
+  list.forEach((one, i) => {
+    const now = value(one, i);
+    if (now < found) [found, best] = [now, i];
   });
   return best;
+};
+
+/**
+ * The place in `boxes` that an arrow leads to from `boxes[at]`, or -1 if nothing is there.
+ * A section, `{ box, has }` with places in `boxes`, is found as one large thing. The way into it
+ * leads to what is nearest in it. With `one`, such as a picker, it is one large thing from the
+ * inside as well: an arrow goes on from its edge.
+ */
+export function nextFocus(at, boxes, way, sections = []) {
+  const whole = sections.find(({ one, has }) => one && has.includes(at));
+  const inside =
+    whole &&
+    least(boxes, (box, i) => (i !== at && whole.has.includes(i) ? cost(boxes[at], box, way) : Infinity));
+  if (inside >= 0) return inside;
+  const from = whole?.box ?? boxes[at];
+  const closed = sections.filter(({ has }) => has.length && !has.includes(at));
+  const outer = closed.filter(
+    (one) =>
+      !closed.some(
+        (other) => other.has.length > one.has.length && one.has.every((i) => other.has.includes(i)),
+      ),
+  );
+  const targets = [
+    ...boxes.map((box, i) => ({ box, to: i })).filter(({ to }) => !outer.some(({ has }) => has.includes(to))),
+    ...outer,
+  ];
+  const target =
+    targets[
+      least(targets, ({ box, to }) =>
+        to === at || whole?.has.includes(to) ? Infinity : cost(from, box, way),
+      )
+    ];
+  if (!target) return -1;
+  const axis = way === 'left' || way === 'right' ? 0 : 1;
+  return target.to ?? target.has[least(target.has, (i) => apart(from, boxes[i], axis))];
 }
+
+/** What has the focus when a screen opens: what it prefers, or the nearest to the top left. */
+export const firstFocus = (boxes, preferred = -1) =>
+  preferred >= 0 ? preferred : least(boxes, ([x, y]) => Math.hypot(x, y));
 
 /** Remembers what had the focus on each screen, so that going back finds it again. */
 export function createMemory() {
