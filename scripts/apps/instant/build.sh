@@ -12,7 +12,7 @@ git -C "$dir" cat-file -e "$ref^{commit}" 2>/dev/null ||
 git -C "$dir" checkout -q --force --detach "$ref"
 # A patch can add files, which a second build would trip over.
 git -C "$dir" clean -qfd
-# In the order of their names: z-ios-27.patch changes what the others made.
+# In the order of their names: the ones with a z change what the others made.
 git -C "$dir" apply --whitespace=nowarn "$root"/scripts/apps/instant/patches/*.patch
 # The patch adds names of symbols and their free icons: pack them into the table again.
 (cd "$dir" && cargo run -q -p xtask -- symbols)

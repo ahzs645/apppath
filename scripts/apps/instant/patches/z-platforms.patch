@@ -1,0 +1,695 @@
+diff --git a/crates/devices/src/lib.rs b/crates/devices/src/lib.rs
+index 9ff4050..786d64c 100644
+--- a/crates/devices/src/lib.rs
++++ b/crates/devices/src/lib.rs
+@@ -708,7 +708,62 @@ pub const IPHONE_DUO_INNER: DeviceProfile = duo(
+     Insets::new(20.0, 0.0, 34.0, 77.0),
+ );
+ 
+-const ALL_PORTRAIT: [DeviceProfile; 10] = [
++const HIG: Source = Source {
++    covers: "tvOS: 1920 × 1080 pt, content 60 pt from the top and bottom and 80 pt from the sides. \
++             Apple Watch: Series 11 pixels are from Apple's specifications. The other sizes, the \
++             safe area and the corners are not checked",
++    url: "https://developer.apple.com/design/human-interface-guidelines/layout",
++};
++
++/// A screen without a status bar, a cutout or a home indicator.
++const fn other(
++    id: &'static str,
++    name: &'static str,
++    (width, height): (f32, f32),
++    scale: u8,
++    pixels: (u32, u32),
++    safe: Insets,
++    corner: f32,
++) -> DeviceProfile {
++    let p = island_phone(id, name, Size { width, height }, pixels, safe, safe, 0.0, &[HIG]);
++    DeviceProfile {
++        scale,
++        status_bar_height: 0.0,
++        // A watch's title is beside the time.
++        navigation_bar_top: if width < 300.0 { 4.0 } else { safe.top },
++        display_corner_radius: corner,
++        display_corner_radius_confidence: Confidence::Estimated,
++        top_cutout: TopCutout::None,
++        home: HomeAffordance::HomeButton,
++        ..p
++    }
++}
++
++const WATCH_SAFE: Insets = Insets::new(28.0, 2.0, 8.0, 2.0);
++/// Apple TV, as an app sees it on an HD and a 4K TV.
++pub const APPLE_TV: DeviceProfile = other(
++    "apple-tv",
++    "Apple TV",
++    (1920.0, 1080.0),
++    1,
++    (1920, 1080),
++    Insets::new(60.0, 80.0, 60.0, 80.0),
++    0.0,
++);
++/// Apple Watch Series 10 and 11, large.
++pub const WATCH_46: DeviceProfile =
++    other("watch-46", "Apple Watch 46mm", (208.0, 248.0), 2, (416, 496), WATCH_SAFE, 52.0);
++/// Apple Watch Series 10 and 11, small.
++pub const WATCH_42: DeviceProfile =
++    other("watch-42", "Apple Watch 42mm", (187.0, 223.0), 2, (374, 446), WATCH_SAFE, 47.0);
++/// Apple Watch Ultra 3.
++pub const WATCH_49: DeviceProfile =
++    other("watch-49", "Apple Watch Ultra 49mm", (211.0, 257.0), 2, (422, 514), WATCH_SAFE, 54.0);
++/// Apple Watch SE, small.
++pub const WATCH_40: DeviceProfile =
++    other("watch-40", "Apple Watch 40mm", (162.0, 197.0), 2, (324, 394), WATCH_SAFE, 28.0);
++
++const ALL_PORTRAIT: [DeviceProfile; 15] = [
+     IPHONE_16_PRO,
+     IPHONE_SE_3,
+     IPHONE_16E,
+@@ -719,6 +774,11 @@ const ALL_PORTRAIT: [DeviceProfile; 10] = [
+     IPHONE_15_PLUS,
+     IPHONE_DUO_COVER,
+     IPHONE_DUO_INNER,
++    APPLE_TV,
++    WATCH_46,
++    WATCH_42,
++    WATCH_49,
++    WATCH_40,
+ ];
+ 
+ /// All built-in profiles, portrait; the first one is the default.
+@@ -839,7 +899,9 @@ mod tests {
+ 
+     #[test]
+     fn landscape_profiles_turn_the_portrait_ones() {
+-        assert_eq!(ALL.len(), ALL_LANDSCAPE.len());
++        // A TV and a watch do not turn. They are at the end of the list.
++        let phones = ALL.iter().filter(|d| d.id.starts_with("iphone"));
++        assert_eq!(phones.count(), ALL_LANDSCAPE.len());
+         for (p, l) in ALL.iter().zip(ALL_LANDSCAPE) {
+             assert_eq!((p.id, p.orientation), (l.id, Orientation::Portrait));
+             assert_eq!(l.orientation, Orientation::Landscape);
+@@ -908,7 +970,7 @@ mod tests {
+     #[test]
+     fn home_button_devices_have_no_bottom_inset() {
+         for d in every_profile() {
+-            if d.home == HomeAffordance::HomeButton {
++            if d.home == HomeAffordance::HomeButton && d.id.starts_with("iphone") {
+                 assert_eq!(d.safe_area().bottom, 0.0, "{}", d.id);
+                 assert_eq!(d.top_cutout, TopCutout::None, "{}", d.id);
+             }
+diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
+index 6b00603..6676fbf 100644
+--- a/crates/runtime/src/bars.rs
++++ b/crates/runtime/src/bars.rs
+@@ -256,7 +256,11 @@ impl Builder<'_> {
+         let title = top.title;
+         let subtitle = top.subtitle;
+         // No large titles in a compact vertical size class (landscape iPhone).
+-        let inline = top.inline || self.compact_height;
++        let system = swiftpeek_syntax::ifconfig::system();
++        // AppPath draws a small title on a TV and a watch. A large one would fill a watch.
++        let inline = top.inline || self.compact_height || system != "iOS";
++        // The remote has the back button of a TV.
++        let back = back.filter(|_| system != "tvOS");
+         let (top_items, bottom): (Vec<ToolbarEntry>, Vec<ToolbarEntry>) = top
+             .toolbar
+             .into_iter()
+@@ -689,6 +693,21 @@ impl Builder<'_> {
+             }
+         }
+         leading.extend(leading_title);
++        // A watch has its title at the start, across from the time.
++        let on_watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
++        let title = if let (true, true, Some(t)) = (on_watch, principal.is_empty(), title) {
++            let mut te = env.clone();
++            te.foreground = None;
++            te.line_limit = Some(1);
++            te.font = FontDesc {
++                base: Some(FontBase::Style(TextStyle::Headline)),
++                ..FontDesc::default()
++            };
++            leading.push(self.text_node(t, &te, &format!("{p}/inlineTitle")));
++            None
++        } else {
++            title
++        };
+         let leading = self.hstack(
+             &format!("{p}/bar/leading"),
+             leading,
+@@ -741,7 +760,10 @@ impl Builder<'_> {
+                     te.foreground = None;
+                     te.line_limit = Some(1);
+                     te.font = FontDesc {
+-                        base: Some(FontBase::Style(TextStyle::Headline)),
++                        base: Some(FontBase::Style(match swiftpeek_syntax::ifconfig::system() {
++                            "tvOS" => TextStyle::Title3,
++                            _ => TextStyle::Headline,
++                        })),
+                         ..FontDesc::default()
+                     };
+                     let text = self.text_node(t, &te, &format!("{p}/inlineTitle"));
+@@ -778,6 +800,9 @@ impl Builder<'_> {
+     /// The back button: a chevron and the previous screen's title, in the tint color.
+     fn back_button(&mut self, title: &str, env: &Env, p: &str) -> NodeId {
+         let glass = self.bar().glass;
++        // The title of the screen before is too long for a watch.
++        let on_watch = swiftpeek_syntax::ifconfig::system() == "watchOS";
++        let title = if on_watch { "" } else { title };
+         let tint = Fill::Color(match (glass, env.tint) {
+             (Some(_), None) => env.color("label"),
+             _ => env.accent(),
+diff --git a/crates/runtime/src/chrome.rs b/crates/runtime/src/chrome.rs
+index b366742..f8cc53f 100644
+--- a/crates/runtime/src/chrome.rs
++++ b/crates/runtime/src/chrome.rs
+@@ -30,6 +30,9 @@ pub(crate) fn draw(
+     if device.status_bar_height > 0.0 && !hidden.status {
+         status_bar(device, text, items);
+     }
++    if swiftpeek_syntax::ifconfig::system() == "watchOS" && !hidden.status {
++        watch_time(device, text, items);
++    }
+     items.extend(cutout(device));
+     if let HomeAffordance::HomeIndicator { frame, .. } = device.home
+         && !hidden.home
+@@ -86,6 +89,41 @@ const INDICATOR: Color = Color::rgba(0.3, 0.3, 0.3, 1.0);
+ /// Corner radius of the lower corners of a notch. **Estimated**.
+ const NOTCH_RADIUS: f32 = 20.0;
+ 
++/// The time of a watch, at the top right, as far from the side as the round corner asks.
++/// **Estimated** (AppPath).
++fn watch_time(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Item>) {
++    let spec = FontSpec {
++        size: 16.0,
++        weight: 500.0,
++        line_height: None,
++        ..FontSpec::default()
++    };
++    let l = text.layout("10:09", &spec, TextOptions::default());
++    let ox = device.screen.width - device.display_corner_radius * 0.42 - l.width;
++    let oy = 16.0 - l.height / 2.0;
++    for run in &l.runs {
++        items.push(Item::Glyphs {
++            run: GlyphRun {
++                font: run.font.clone(),
++                size: run.size,
++                coords: run.coords.clone(),
++                skew: run.skew,
++                color: run.color,
++                glyphs: run
++                    .glyphs
++                    .iter()
++                    .map(|g| Glyph {
++                        id: g.id,
++                        x: ox + g.x,
++                        y: oy + g.y,
++                    })
++                    .collect(),
++            },
++            paint: Paint::Solid(Color::WHITE),
++        });
++    }
++}
++
+ /// The time, signal bars and battery, on both sides of the cutout. Each side is black or white
+ /// after what is under it, whatever the appearance: `UIStatusBarStyle.default` since iOS 17.
+ fn status_bar(device: &DeviceProfile, text: &mut TextSystem, items: &mut Vec<Item>) {
+diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
+index 189999a..e4399cb 100644
+--- a/crates/runtime/src/controls.rs
++++ b/crates/runtime/src/controls.rs
+@@ -175,10 +175,14 @@ impl Builder<'_> {
+         };
+         // `.plain` keeps the label's own colors; automatic buttons in lists and bars and
+         // `.borderless` ones tint it.
++        let system = swiftpeek_syntax::ifconfig::system();
++        let elsewhere = system != "iOS";
+         let explicit_plain = env.button_style == ButtonStyle::Plain;
+         let style = match env.button_style {
+             ButtonStyle::Automatic if env.in_list || env.in_bar => ButtonStyle::Plain,
+             ButtonStyle::Borderless => ButtonStyle::Plain,
++            // On a TV and a watch a button has a background, with its label in black or white.
++            ButtonStyle::Automatic if elsewhere => ButtonStyle::Bordered,
+             other => other,
+         };
+         // On a glass bar `.borderedProminent` fills the glass itself (iOS 27).
+@@ -199,6 +203,7 @@ impl Builder<'_> {
+             _ if fills => Color::WHITE,
+             ButtonStyle::Prominent | ButtonStyle::GlassProminent => Color::WHITE,
+             ButtonStyle::Glass => env.color("label"),
++            ButtonStyle::Bordered if elsewhere && !destructive => env.color("label"),
+             _ => tint,
+         }));
+         // `Button(…).foregroundStyle(.red)`: the label takes it, whatever the button's style.
+@@ -261,6 +266,10 @@ impl Builder<'_> {
+                 }),
+             };
+             let mut insets = m.insets.get(size).copied().unwrap_or_default();
++            // A watch's button is as wide as its place.
++            if system == "watchOS" {
++                root = self.full_width(root, HAlign::Center);
++            }
+             let shape = match env.button_border {
+                 ButtonBorder::Circle => {
+                     // As wide as it is high around a symbol.
+diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
+index 0bf2a20..a38376e 100644
+--- a/crates/runtime/src/lib.rs
++++ b/crates/runtime/src/lib.rs
+@@ -1332,11 +1332,36 @@ impl Session {
+             .and_then(|i| tree.get(i).map(|n| n.id.clone()))
+     }
+ 
++    /// The innermost scroll view under `p` that has room on the axis of the movement, such as
++    /// the page around a row of cards that moves sideways. Else the innermost one.
++    fn scroll_view_for(&self, p: Point, dx: f32, dy: f32) -> Option<String> {
++        let (tree, frames) = self.last.as_ref()?;
++        let fits = |n: &&ViewNode| {
++            self.ui
++                .scroll_limits
++                .get(&n.id)
++                .is_some_and(|&(mx, my)| if dy.abs() > dx.abs() { my > 0.0 } else { mx > 0.0 })
++        };
++        interact::visible(tree)
++            .into_iter()
++            .rev()
++            .filter(|&i| {
++                frames
++                    .get(i)
++                    .is_some_and(|f| p.x >= f.x && p.y >= f.y && p.x < f.max_x() && p.y < f.max_y())
++            })
++            .filter_map(|i| tree.get(i))
++            .filter(|n| matches!(n.layout, Kind::Scroll { .. }))
++            .find(fits)
++            .map(|n| n.id.clone())
++            .or_else(|| self.scroll_view_at(p))
++    }
++
+     /// Drags a finger from `from` to `to` (points): scrolls the scroll view under `from`
+     /// (stopping its momentum); a swipe from the leading edge of the screen goes back.
+     /// `false` if nothing moved.
+     pub fn drag(&mut self, from: Point, to: Point) -> bool {
+-        if let Some(id) = self.scroll_view_at(from) {
++        if let Some(id) = self.scroll_view_for(from, from.x - to.x, from.y - to.y) {
+             self.ui.momentum.remove(&id);
+             return self.scroll(&id, from.x - to.x, from.y - to.y);
+         }
+@@ -2063,3 +2088,13 @@ pub fn render_preview(
+ ) -> Option<Rendered> {
+     Session::open(index, key, n, options, assets).map(|mut s| s.render())
+ }
++
++/// Chooses the system that the source is read and drawn for, by its name in `os()`: `iOS`,
++/// `tvOS` or `watchOS` (AppPath). It is called before any file is read. `false` for another.
++pub fn set_system(name: &str) -> bool {
++    let known = swiftpeek_syntax::ifconfig::set_system(name);
++    if known {
++        swiftpeek_text::set_text_system(name);
++    }
++    known
++}
+diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
+index 8d6662f..2c182bc 100644
+--- a/crates/runtime/src/list.rs
++++ b/crates/runtime/src/list.rs
+@@ -417,9 +417,24 @@ impl Builder<'_> {
+                 });
+             }
+         }
+-        self.row_lines(&mut cells, &lines, env, style, (first && !has_header, inside));
+         let card_fill = Fill::Color(env.color("secondarySystemGroupedBackground"));
+-        if see_through && !plain {
++        // On a watch and a TV every row is a card of its own.
++        let apart = !plain && swiftpeek_syntax::ifconfig::system() != "iOS";
++        if apart {
++            let shape = ShapeKind::RoundedRect {
++                radius: m.card_radius,
++                continuous: true,
++            };
++            for (cell, own) in cells.iter_mut().zip(&backed) {
++                if !own {
++                    *cell = self.behind(*cell, shape, card_fill.clone(), "RowBackground");
++                }
++                *cell = self.wrap(*cell, ".clipShape", Kind::Passthrough, Draw::Clip(shape));
++            }
++        } else {
++            self.row_lines(&mut cells, &lines, env, style, (first && !has_header, inside));
++        }
++        if see_through && !plain && !apart {
+             for (cell, backed) in cells.iter_mut().zip(backed) {
+                 if !backed {
+                     *cell = self.behind(*cell, ShapeKind::Rect, card_fill.clone(), "RowBackground");
+@@ -432,11 +447,11 @@ impl Builder<'_> {
+             Kind::Stack {
+                 axis: Axis::Vertical,
+                 alignment: Alignment::new(HAlign::Leading, VAlign::Center),
+-                spacing: Some(0.0),
++                spacing: Some(if apart { 4.0 } else { 0.0 }),
+             },
+             cells,
+         );
+-        let body = if plain {
++        let body = if plain || apart {
+             rows
+         } else {
+             let radius = if style == ListStyle::Grouped {
+diff --git a/crates/runtime/src/theme.rs b/crates/runtime/src/theme.rs
+index f2ea531..a06be89 100644
+--- a/crates/runtime/src/theme.rs
++++ b/crates/runtime/src/theme.rs
+@@ -557,6 +557,60 @@ pub(crate) const IOS18: Theme = Theme {
+ /// `iphone-17-pro-max.json`, `iphone-air.json`). Values marked "screenshot" are still pixel
+ /// measurements of Stage 13c (±0.33 pt): paint that no frame records. What is not listed is
+ /// unchanged.
++/// A TV (AppPath): **estimates**, besides what the guidelines say about text and the safe area.
++pub(crate) const TV: Theme = Theme {
++    list: ListMetrics {
++        margin_wide: 0.0,
++        row_min_height: 66.0,
++        card_radius: 20.0,
++        header_uppercase: false,
++        ..IOS18.list
++    },
++    button: ButtonMetrics {
++        insets: [Insets::new(15.0, 40.0, 15.0, 40.0); 5],
++        capsule: true,
++        ..IOS18.button
++    },
++    bar: BarMetrics {
++        nav_bar_height: 80.0,
++        bar_item_margin: 0.0,
++        ..IOS18.bar
++    },
++    ..IOS18
++};
++
++/// A watch (AppPath): **estimates**. Each row of a list is a card of its own, and the title is
++/// in one line with the time.
++pub(crate) const WATCH: Theme = Theme {
++    list: ListMetrics {
++        content_inset: 12.0,
++        first_section: (4.0, 4.0),
++        empty_header_footer: 6.0,
++        margin_wide: 4.0,
++        margin_compact: 4.0,
++        card_radius: 14.0,
++        card_inset: Some(12.0),
++        row_min_height: 44.0,
++        header_padding: (8.0, 4.0),
++        header_uppercase: false,
++        icon_spacing: 8.0,
++        icon_width: 24.0,
++        ..IOS18.list
++    },
++    button: ButtonMetrics {
++        insets: [Insets::new(11.0, 12.0, 11.0, 12.0); 5],
++        capsule: true,
++        ..IOS18.button
++    },
++    bar: BarMetrics {
++        nav_bar_height: 24.0,
++        bar_item_margin: 18.0,
++        bar_item_spacing: 4.0,
++        ..IOS18.bar
++    },
++    ..IOS18
++};
++
+ pub(crate) const IOS26: Theme = Theme {
+     // Rows of 52 pt (text 15.83 pt from the edges, a `Color` 22 pt high, a `Label` as high as
+     // its title) in cards of radius 26 (screenshot); the layout margin is 16 pt up to the
+@@ -668,5 +722,10 @@ pub(crate) const IOS26: Theme = Theme {
+ 
+ /// The theme of an iOS major: Liquid Glass from iOS 26, the iOS 17 / 18 look before.
+ pub(crate) fn for_ios(major: u8) -> &'static Theme {
++    match swiftpeek_syntax::ifconfig::system() {
++        "tvOS" => return &TV,
++        "watchOS" => return &WATCH,
++        _ => {}
++    }
+     if major >= 26 { &IOS26 } else { &IOS18 }
+ }
+diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
+index bb56705..3b2bb66 100644
+--- a/crates/runtime/src/views.rs
++++ b/crates/runtime/src/views.rs
+@@ -790,14 +790,17 @@ impl Builder<'_> {
+         if let Some(b) = self.row.badge.take() {
+             row.push(self.row_badge(&b, env, p));
+         }
+-        let chevron_env = Self::symbol_env(env, 13.0, Some(600.0));
+-        let fill = Fill::Color(env.color("tertiaryLabel"));
+-        row.push(self.symbol_node(
+-            env.chevron(true),
+-            &chevron_env,
+-            &format!("{p}/chevron"),
+-            Some(fill),
+-        ));
++        // A row of a watch has no arrow.
++        if swiftpeek_syntax::ifconfig::system() != "watchOS" {
++            let chevron_env = Self::symbol_env(env, 13.0, Some(600.0));
++            let fill = Fill::Color(env.color("tertiaryLabel"));
++            row.push(self.symbol_node(
++                env.chevron(true),
++                &chevron_env,
++                &format!("{p}/chevron"),
++                Some(fill),
++            ));
++        }
+         let id = self.container(
+             p,
+             "NavigationLink",
+diff --git a/crates/syntax/src/ifconfig.rs b/crates/syntax/src/ifconfig.rs
+index d021361..2a641f3 100644
+--- a/crates/syntax/src/ifconfig.rs
++++ b/crates/syntax/src/ifconfig.rs
+@@ -4,8 +4,50 @@
+ //! Apple modules, `swift(>=X)` / `compiler(>=X)` up to 6.2, `true`. Anything else is false;
+ //! a condition that cannot be parsed is false.
+ 
++use std::sync::atomic::{AtomicU8, Ordering};
++
+ use crate::modules::{ModuleSupport, module_info};
+ 
++/// The systems that a condition can be read for, by their name in `os()`.
++const SYSTEMS: [&str; 3] = ["iOS", "tvOS", "watchOS"];
++static SYSTEM: AtomicU8 = AtomicU8::new(0);
++
++/// Chooses the system whose clauses are active (AppPath). Files that were read before keep
++/// their clauses, so it is called first. `false` for a name that is not in the list.
++pub fn set_system(name: &str) -> bool {
++    let Some(i) = SYSTEMS.iter().position(|s| *s == name) else {
++        return false;
++    };
++    SYSTEM.store(u8::try_from(i).unwrap_or(0), Ordering::Relaxed);
++    true
++}
++
++/// The system whose clauses are active.
++#[must_use]
++pub fn system() -> &'static str {
++    SYSTEMS
++        .get(usize::from(SYSTEM.load(Ordering::Relaxed)))
++        .copied()
++        .unwrap_or("iOS")
++}
++
++/// Whether the SDK of the system lacks a module that iOS has. Not a whole list: the modules
++/// that shared source asks about most.
++fn is_missing(module: &str) -> bool {
++    match system() {
++        "tvOS" => matches!(
++            module,
++            "ActivityKit" | "ARKit" | "CoreMotion" | "HealthKit" | "MessageUI" | "SafariServices"
++                | "VisionKit" | "WatchConnectivity" | "WatchKit" | "WebKit" | "WidgetKit"
++        ),
++        "watchOS" => matches!(
++            module,
++            "ActivityKit" | "ARKit" | "MessageUI" | "SafariServices" | "VisionKit" | "WebKit"
++        ),
++        _ => false,
++    }
++}
++
+ /// The Swift language version SwiftPeek pretends to be.
+ const SWIFT_VERSION: [u32; 3] = [6, 2, 0];
+ 
+@@ -201,16 +243,18 @@ impl Parser {
+ fn platform(name: &str, args: &[String], ge: Option<bool>) -> bool {
+     let first = args.first().map_or("", String::as_str);
+     match name {
+-        "os" => first == "iOS",
++        "os" => first == system(),
+         "arch" => first == "arm64",
+         "targetEnvironment" => first == "simulator",
+         "canImport" => {
+             let module = first.split('.').next().unwrap_or("");
+-            module_info(module).support != ModuleSupport::Unknown
+-                || matches!(
+-                    module,
+-                    "Darwin" | "os" | "OSLog" | "CoreGraphics" | "QuartzCore" | "UIKit" | "Swift"
+-                )
++            !is_missing(module)
++                && (module_info(module).support != ModuleSupport::Unknown
++                    || (module == "WatchKit" && system() == "watchOS")
++                    || matches!(
++                        module,
++                        "Darwin" | "os" | "OSLog" | "CoreGraphics" | "QuartzCore" | "UIKit" | "Swift"
++                    ))
+         }
+         "swift" | "compiler" => {
+             let wanted = parse_version(first);
+diff --git a/crates/syntax/tests/systems.rs b/crates/syntax/tests/systems.rs
+new file mode 100644
+index 0000000..0389d44
+--- /dev/null
++++ b/crates/syntax/tests/systems.rs
+@@ -0,0 +1,24 @@
++//! The system is chosen for the whole program, so this test has a program of its own.
++use swiftpeek_syntax::ifconfig::{is_active, set_system, system};
++
++#[test]
++fn a_condition_follows_the_system() {
++    for (name, ios, tv, watch, widgets, uikit) in [
++        ("iOS", true, false, false, true, true),
++        ("tvOS", false, true, false, false, true),
++        ("watchOS", false, false, true, true, true),
++    ] {
++        assert!(set_system(name));
++        assert_eq!(system(), name);
++        assert_eq!(is_active("os(iOS)"), ios);
++        assert_eq!(is_active("os(tvOS)"), tv);
++        assert_eq!(is_active("os(watchOS)"), watch);
++        assert_eq!(is_active("os(iOS) || os(tvOS)"), ios || tv);
++        assert_eq!(is_active("canImport(WidgetKit)"), widgets);
++        assert_eq!(is_active("canImport(WatchKit)"), watch);
++        assert_eq!(is_active("canImport(UIKit)"), uikit);
++        assert!(!is_active("os(macOS)"));
++    }
++    assert!(!set_system("macOS"));
++    assert_eq!(system(), "watchOS");
++}
+diff --git a/crates/text/src/dynamic_type.rs b/crates/text/src/dynamic_type.rs
+index 198d855..8adbfc5 100644
+--- a/crates/text/src/dynamic_type.rs
++++ b/crates/text/src/dynamic_type.rs
+@@ -6,8 +6,75 @@
+ //! the tracking table for SF Pro. The default category, `large`, keeps the HIG tracking of
+ //! each style; the other categories take the SF Pro tracking of their point size.
+ 
++use std::sync::atomic::{AtomicU8, Ordering};
++
+ use crate::{Design, FontSpec};
+ 
++/// Whose text sizes are used: 0 iOS, 1 tvOS, 2 watchOS (AppPath).
++static SYSTEM: AtomicU8 = AtomicU8::new(0);
++
++/// Chooses the text sizes of a system by its name in `os()`.
++pub fn set_text_system(name: &str) {
++    let system = match name {
++        "tvOS" => 1,
++        "watchOS" => 2,
++        _ => 0,
++    };
++    SYSTEM.store(system, Ordering::Relaxed);
++}
++
++/// `(size, weight, leading)` of the other systems, in the order of [`TextStyle::ALL`] (HIG,
++/// Typography, "tvOS built-in text styles", checked 2026-12-31). The table has no large
++/// title or footnote, so they take the size of the style next to them.
++const TV: [(f32, f32, f32); 11] = [
++    (76.0, 500.0, 96.0),
++    (76.0, 500.0, 96.0),
++    (57.0, 500.0, 66.0),
++    (48.0, 500.0, 56.0),
++    (38.0, 500.0, 46.0),
++    (29.0, 500.0, 36.0),
++    (31.0, 500.0, 38.0),
++    (38.0, 400.0, 46.0),
++    (25.0, 500.0, 32.0),
++    (25.0, 500.0, 32.0),
++    (23.0, 500.0, 30.0),
++];
++
++/// Sizes of watchOS from `xSmall` to `xxxLarge` (HIG, "watchOS Dynamic Type sizes"). A line is
++/// 2.5 points higher than its text. The table has no callout or subheadline, which take the
++/// body and the first caption, and no `medium`, which is halfway here. Its rows for the accessibility sizes are not in yet.
++const WATCH: [[f32; 11]; 7] = [
++    [30.0, 28.0, 24.0, 17.0, 14.0, 14.0, 14.0, 13.0, 11.0, 13.0, 12.0],
++    [32.0, 30.0, 26.0, 18.0, 15.0, 15.0, 15.0, 14.0, 12.0, 14.0, 13.0],
++    [34.0, 32.0, 27.0, 18.5, 15.5, 15.5, 15.5, 14.5, 12.5, 14.5, 13.5],
++    [36.0, 34.0, 28.0, 19.0, 16.0, 16.0, 16.0, 15.0, 13.0, 15.0, 14.0],
++    [40.0, 38.0, 30.0, 20.0, 17.0, 17.0, 17.0, 16.0, 14.0, 16.0, 15.0],
++    [41.0, 39.0, 31.0, 21.0, 18.0, 18.0, 18.0, 17.0, 15.0, 17.0, 16.0],
++    [42.0, 40.0, 32.0, 22.0, 19.0, 19.0, 19.0, 18.0, 16.0, 18.0, 17.0],
++];
++
++/// The font of a style on tvOS or watchOS, or `None` on iOS.
++fn elsewhere(style: TextStyle, size: DynamicTypeSize) -> Option<FontSpec> {
++    let i = style_index(style);
++    let (points, weight, leading) = match SYSTEM.load(Ordering::Relaxed) {
++        // tvOS has no Dynamic Type.
++        1 => *TV.get(i)?,
++        2 => {
++            let points = *WATCH.get(size.index().min(WATCH.len() - 1))?.get(i)?;
++            let weight = if matches!(style, TextStyle::Headline) { 600.0 } else { 400.0 };
++            (points, weight, points + 2.5)
++        }
++        _ => return None,
++    };
++    Some(FontSpec {
++        size: points,
++        weight,
++        line_height: Some(leading),
++        tracking: tracking_for_size(points),
++        ..style_spec(style)
++    })
++}
++
+ /// A text style (`Font.TextStyle`).
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+ pub enum TextStyle {
+@@ -389,6 +456,9 @@ fn size_row(style: TextStyle, size: DynamicTypeSize) -> (f32, f32) {
+ /// The font of a text style at a size category.
+ #[must_use]
+ pub fn style_spec_at(style: TextStyle, size: DynamicTypeSize) -> FontSpec {
++    if let Some(spec) = elsewhere(style, size) {
++        return spec;
++    }
+     if size == DynamicTypeSize::Large {
+         return style_spec(style);
+     }
+diff --git a/crates/text/src/lib.rs b/crates/text/src/lib.rs
+index ed60148..8ad9d50 100644
+--- a/crates/text/src/lib.rs
++++ b/crates/text/src/lib.rs
+@@ -36,7 +36,7 @@ use parley::{
+ };
+ 
+ pub use crate::dynamic_type::{
+-    DynamicTypeSize, TextStyle, inter_tracking, scaled_value, style_spec, style_spec_at,
++    DynamicTypeSize, TextStyle, inter_tracking, scaled_value, set_text_system, style_spec, style_spec_at,
+     tracking_for_size,
+ };
+ use crate::fallback::{Fallback, Letters, Mark, Segment};
+diff --git a/crates/text/tests/systems.rs b/crates/text/tests/systems.rs
+new file mode 100644
+index 0000000..423dc6d
+--- /dev/null
++++ b/crates/text/tests/systems.rs
+@@ -0,0 +1,14 @@
++//! The system is chosen for the whole program, so this test has a program of its own.
++use swiftpeek_text::{DynamicTypeSize, TextStyle, set_text_system, style_spec_at};
++
++#[test]
++fn text_has_the_size_of_its_system() {
++    let body = |name: &str, size| {
++        set_text_system(name);
++        let spec = style_spec_at(TextStyle::Body, size);
++        (spec.size, spec.line_height)
++    };
++    assert_eq!(body("tvOS", DynamicTypeSize::Large), (29.0, Some(36.0)));
++    assert_eq!(body("watchOS", DynamicTypeSize::Large), (16.0, Some(18.5)));
++    assert_eq!(body("iOS", DynamicTypeSize::Large), (17.0, Some(22.0)));
++}

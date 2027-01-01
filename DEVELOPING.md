@@ -24,6 +24,7 @@ After a change, build only what it touches:
 | App map, playground, page around the apps | `npm run build:host`, then `npm run assemble:lab`         |
 | PGMaps, controls, Skia                    | `npm run build:mobile-lab`                                |
 | TCGer's SwiftUI host or UIKitWeb          | `npm run build:uikitweb`, then `npm run build:mobile-lab` |
+| The TV and the watch                      | `npm run build:tv`                                        |
 | The instant preview's engine              | [`npm run build:instant`](scripts/apps/INSTANT.md)        |
 | TCGer for Android                         | [`npm run build:android`](scripts/apps/ANDROID.md)        |
 | The list of components, or Swift words    | `npm run build:components`, `npm run build:swift-words`   |
@@ -42,6 +43,7 @@ After a change, build only what it touches:
 | `scripts/apps/workspace`, `hot`           | `apppath open`, the workspace and hot reload                             | [Local use](scripts/apps/LOCAL.md), [hot reload](scripts/apps/HOT-RELOAD.md)                         |
 | `scripts/apps/phone`, `system`            | The whole phone, and what every app gets: camera, photos, place, Face ID | [Phone](scripts/apps/PHONE.md)                                                                       |
 | `scripts/apps/expo`                       | An Expo project on the phone                                             | [Expo](scripts/apps/EXPO.md)                                                                         |
+| `scripts/apps/tv`                         | A TV with a remote and a watch, for Swift and React Native               | [TV and watch](scripts/apps/TV.md)                                                                   |
 | `workspaces`                              | What was made with AppPath for TCGer and PGMaps                          | [Workspaces](workspaces/README.md)                                                                   |
 | `scripts/apps/agent`                      | The tools for coding agents                                              | [Agent](scripts/apps/AGENT.md)                                                                       |
 | `scripts/apps/atlas`                      | The crawler and the app map                                              | [App map](scripts/apps/ATLAS.md)                                                                     |
@@ -73,6 +75,7 @@ The viewer is plain JavaScript modules without a build step. A new file must be 
 | Runs, agent tools         | `npm run test:runs`, `npm run test:agent`, `npm run test:agent-tab`                                                                                                                                                               |
 | Comparison                | `npm run test:compare`                                                                                                                                                                                                            |
 | Whole phone, Expo         | `npm run test:phone`, `npm run test:expo`                                                                                                                                                                                         |
+| TV and watch              | `npm run test:tv`                                                                                                                                                                                                                 |
 | Swift previews            | `npm run test:samples`, `npm run check:samples`, and with Xcode `npm run simulator:samples`, `npm run compare:samples`                                                                                                            |
 | Hot reload, workspace     | `npm run test:hot`, `npm run test:hot-swift`, `npm run test:code`, `npm run test:workspace`, `npm run test:export`                                                                                                                |
 | PGMaps, controls          | The browser tests in the [motion guide](scripts/apps/MOTION.md#checks), `npm run test:pgmaps`, `npm run test:controls`, [`npm run test:native`](scripts/apps/REACT-NATIVE.md), `npm run test:maplibre`, `npm run test:navigation` |

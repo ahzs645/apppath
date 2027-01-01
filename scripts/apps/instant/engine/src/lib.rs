@@ -158,6 +158,15 @@ pub unsafe extern "C" fn call(ptr: *mut u8, len: usize) -> usize {
     with(|host| {
         let mut answer = match request.get("name").and_then(Json::as_str).unwrap_or_default() {
             "input" => input(&mut host.engine, &args),
+            // Which `#if os(…)` parts are read. The page calls it before it opens a file.
+            "system" => {
+                let name = args.get("name").and_then(Json::as_str).unwrap_or_default();
+                if swiftpeek_runtime::set_system(name) {
+                    json!({ "summary": name, "data": {}, "error": false })
+                } else {
+                    failed("Unknown system")
+                }
+            }
             "reload" => {
                 let changed: Vec<PathBuf> = args
                     .get("paths")
