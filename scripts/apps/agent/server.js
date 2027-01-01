@@ -39,6 +39,7 @@ import { createLine, titleOf, unknown } from './line.js';
 import { createCallLog } from './say.js';
 import { maskUrl } from '../run/mask.js';
 import { didFail, matches, readable } from '../views/network-panel.js';
+import { checkWidgets, chosenOnes, listWidgets, sayReport, sayWidget } from '../widgets/check.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const types = {
@@ -484,6 +485,12 @@ const change = (args) => {
   for (const key of Object.keys(phoneSettings)) if (args[key] !== undefined) settings[key] = args[key];
 };
 
+const homeSizes = {
+  systemSmall: 'Small',
+  systemMedium: 'Medium',
+  systemLarge: 'Large',
+  systemExtraLargePortrait: 'Extra large',
+};
 const phoneApp = (row) =>
   Object.entries({
     'lab/pgmaps-uikit/': 'pgmaps',
@@ -1189,6 +1196,72 @@ const tools = {
       return `“${row.title}” (${row.id}): ${words}.\n` + (answer || (await describe()));
     },
   },
+  list_widgets: {
+    description:
+      'List the widgets and controls of the phone: the app and the source file each belongs to, its sizes and choices, and the screen that a tap opens. Use it to find the widgets of an app, a screen or a file that you changed.',
+    input: {
+      search: text('Words from the name, the app, the screen that it opens or the file'),
+    },
+    async run({ search = '' }) {
+      const { browser, base, views } = await start();
+      const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+      const rows = (await listWidgets(browser, base, views)).map(sayWidget);
+      const found = rows.filter((row) => words.every((word) => row.toLowerCase().includes(word)));
+      return found.join('\n\n') || 'No widget matches. Without words it lists all.';
+    },
+  },
+  test_widgets: {
+    description:
+      'Test widgets on a phone of their own: every size in light, dark, clear and with the largest text, every choice, and what a tap opens in the app. Answers with what did not pass, the source file, the screen of the app, and a picture of all. Call it after you changed a widget or the screen that it opens. Takes up to a minute.',
+    input: {
+      name: text('Words from the name of a widget or its app, such as “binder” or “tcger”. Without it, all'),
+    },
+    waits: true,
+    async run({ name }) {
+      const { browser, base, views } = await start();
+      const report = await checkWidgets(browser, base, { name, views });
+      const folder = join(place('agent'), 'widgets');
+      mkdirSync(folder, { recursive: true });
+      const { picture, ...rest } = report;
+      writeFileSync(join(folder, 'widgets.png'), picture);
+      writeFileSync(join(folder, 'report.json'), JSON.stringify(rest, null, 2));
+      run?.note(sayReport(report).split('\n')[0]);
+      return {
+        parts: [{ text: `${sayReport(report)}\n\nKept in ${folder}` }, { image: picture.toString('base64') }],
+      };
+    },
+  },
+  add_widget: {
+    description:
+      'Put a widget on the Home Screen of the whole phone, as a person does: through the gallery. What is there already stays. Then tap it to go to its app, or hold it for its menu with the sizes, Edit Widget and Remove. Each step is part of the run.',
+    input: {
+      name: text('The name of a widget from list_widgets'),
+      size: { type: 'string', enum: ['Small', 'Medium', 'Large', 'Extra large'] },
+    },
+    need: ['name'],
+    async run({ name, size }) {
+      const { browser, base, views } = await start();
+      const all = (await listWidgets(browser, base)).map(({ widget }) => widget);
+      const [widget] = chosenOnes(
+        all.filter(({ families }) => families?.some((family) => homeSizes[family])),
+        name,
+      );
+      const sizes = widget.families.map((family) => homeSizes[family]).filter(Boolean);
+      if (size && !sizes.includes(size))
+        throw Error(`${widget.name} has no such size. It has ${sizes.join(', ')}.`);
+      const direct = views.find(({ id }) => id === 'phone-widgets-' + widget.kind.split(':')[1]);
+      await openView(direct ? direct.id : 'phone-widgets');
+      const press = (name) => perform({ do: 'tap', kind: 'button', name });
+      if (!direct) {
+        const row = await findNamed(widget.name + ' ' + widget.description);
+        if (!row) throw Error(`The gallery does not show ${widget.name}.`);
+        await perform({ do: 'tap', ...row });
+      }
+      await press(`${widget.name}, ${size || sizes[0]}`);
+      await press('Add Widget');
+      return press('Done');
+    },
+  },
   finish_run: {
     description:
       'End the run and sum it up: what was checked, what did not work, what was not covered and what to do next. A run begins by itself with the first step and is kept with its pictures. Call this when you are done, before you report to the person.',
@@ -1262,6 +1335,8 @@ const looks = [
   'read_network',
   'read_review',
   'read_map',
+  'list_widgets',
+  'test_widgets',
   'list_runs',
   'read_run',
 ];

@@ -2,7 +2,9 @@
 
 An iPhone in the browser with PGMaps and TCGer on its home screen, and seven apps of its own. Press the app's name in the [view browser](../../VIEWS.md) and choose **iPhone**, or open `lab/phone/` on its own.
 
-It is AppPath's own code and drawings. **It was not compared with a real iPhone.** Its springs are the ones that [the motion guide](MOTION.md) has for pages and panels, and its sizes are estimates.
+It is AppPath's own code and drawings. **It was not compared with a real iPhone.** Its home screen and widgets were [compared with the iOS Simulator](WIDGETS.md#compared-with-ios). Its springs are the ones that [the motion guide](MOTION.md) has for pages and panels, and its sizes are estimates.
+
+PGMaps and TCGer have their real icons. [The build](phone/build.js) copies them from your checkouts of the two apps, and they are not in this repository. In the dark look PGMaps has its blue pin on black. TCGer stays white, because its own file says so.
 
 The icons of Camera, Photos, Clock, Notes, Controls and Settings follow the look that people know from an iPhone. They are [drawn in code](phone/icons.jsx) for AppPath. No picture from Apple or from another simulator is in them. The clock's icon shows the time.
 
@@ -20,8 +22,17 @@ The icons of Camera, Photos, Clock, Notes, Controls and Settings follow the look
 | Control Centre     | Pull down from the top right                   | **Control Centre** in the list of the viewer |
 | Your notices       | Pull down from the top left                    | **Notification Centre** in the same list     |
 | The menu of an app | Hold its icon                                  | The menu key                                 |
+| Change the widgets | Hold an empty place on the home screen         | **Edit Home Screen** in the menu of an icon  |
+| Another look       | The brush at the top, then **Customize**       | **Customize** in the list of the viewer      |
+| Move a thing there | Drag it, also to the side for another page     | The arrow keys                               |
+| Another page       | Swipe along the home screen                    | The dots that come in place of **Search**    |
+| Every app          | Swipe past the last page to the App Library    | **App Library** after the dots               |
 
 Search finds apps, settings by the name of each option, notes, and every screen of PGMaps and TCGer that the viewer lists.
+
+## Widgets
+
+The home screen, the lock screen and Control Centre have widgets of [the phone's own apps and of TCGer](WIDGETS.md). TCGer's are drawn from its real Swift code. Holding an icon or a widget offers what iOS does: sizes, **Edit Widget**, stacks and **Remove**.
 
 ## The apps
 
@@ -37,7 +48,7 @@ Search finds apps, settings by the name of each option, notes, and every screen 
 | Expo     | [Your own Expo project](EXPO.md)                                                |
 | Settings | Everything below                                                                |
 
-Notes, alarms, photos, permissions and the wallpaper stay in this browser. **Settings › Reset** puts them back.
+Notes, alarms, photos, widgets, TCGer's cards, permissions, the wallpaper and [what the phone learns](WIDGETS.md#use-them) stay in this browser. **Settings › Reset** puts them back.
 
 ## Settings
 
@@ -49,6 +60,8 @@ Every behaviour that was added with the phone can be changed. There are two list
 | Option of the phone                          | Usual                    |
 | -------------------------------------------- | ------------------------ |
 | Widgets, names and badges on the home screen | On                       |
+| Learn which apps you use when                | On                       |
+| Colour of the case, for tinted icons         | Blue                     |
 | How long to hold an icon for its menu        | 420 ms                   |
 | Swipe up from the bottom                     | On                       |
 | Speed of the animation, size of the cards    | 100%, 70%                |
@@ -78,7 +91,7 @@ Expo's `image-picker`, `camera`, `image-manipulator`, `location`, `notifications
 ## Not there
 
 - Tilt, battery, Bluetooth, NFC, contacts, calendar and calls
-- Moving icons, folders and pages of icons
+- Folders, and icons in the dock that move
 - Control Centre by keyboard from inside an app
 - [Recorded steps](TOOLS.md#record) inside an app on the phone. Record the app on its own instead. Videos and the agent's taps work
 
@@ -90,4 +103,4 @@ Expo's `image-picker`, `camera`, `image-manipulator`, `location`, `notifications
 npm run test:phone
 ```
 
-It needs the built site at `http://127.0.0.1:4677/` (`npm run serve`) and opens, swipes and types on 13 phones in Chromium.
+It needs the built site at `http://127.0.0.1:4677/` (`npm run serve`) and opens, swipes and types on phones of several sizes in Chromium.

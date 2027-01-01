@@ -7,13 +7,17 @@ import { galleryPrograms } from '../views/programs.js';
 import { askPermission } from '../system/permissions.js';
 import { apps, nameOf } from './apps.jsx';
 import { startAlarms } from './apps/clock.jsx';
+import { Adjust } from './adjust.jsx';
+import { addWidget, Gallery } from './gallery.jsx';
 import { Home } from './home.jsx';
 import { AppIcon } from './icons.jsx';
 import { change, device, phone } from './link.js';
 import { ControlCentre, Lock, NoticeCentre } from './panels.jsx';
 import { Search } from './search.jsx';
+import { learned } from './smart.js';
 import { allow, get, permissionOf, set, useStore } from './state.js';
 import { Wallpaper } from './wallpaper.jsx';
+import { forTests } from './widgets.jsx';
 import { asCard, createWindows, pulled, sampleDrag, whole } from './windows.js';
 
 const page = document.documentElement;
@@ -41,6 +45,12 @@ phone.join = (frame, app) => {
     notify: (notice) => phone.notice(app, notice),
     openSettings: (kind) => phone.open('settings', { page: `app:${app}:${kind}` }),
   };
+  if (app === 'tcger')
+    frame.appPathPhone.collection = () => ({
+      saved: get().tcger,
+      // What comes from the frame would go with it.
+      changed: (next) => set({ tcger: { ...JSON.parse(JSON.stringify(next)), at: Date.now() } }),
+    });
   frame.appPathFeedback = outer?.appPathFeedback;
   frame.appPathPictures = outer?.appPathPictures;
   if (apps[app].swift) program(frame, apps[app].swift);
@@ -57,7 +67,7 @@ function addressOf(url, base = location.href) {
 let usual;
 
 /** An app that has a page of its own. */
-function Framed({ id, url, loaded }) {
+function Framed({ id, url, asked, loaded }) {
   const box = useRef(null);
   useEffect(() => {
     const frame = document.createElement('iframe');
@@ -71,7 +81,8 @@ function Framed({ id, url, loaded }) {
     };
     box.current.append(frame);
     return () => frame.remove();
-  }, [url]);
+    // A link that is asked for again starts its screen again.
+  }, [url, asked?.url && asked]);
   return <div ref={box} className="ph-frame" />;
 }
 // The phone's status bar is dark or light with the app below it.
@@ -112,7 +123,9 @@ function Phone() {
   const [switching, setSwitching] = useState(false);
   const [panel, setPanel] = useState(null);
   const [light, setLight] = useState(false);
-  const { notices, gestures } = useStore();
+  const [gallery, setGallery] = useState(null);
+  const [adjusting, setAdjusting] = useState(null);
+  const { notices, gestures, dim } = useStore();
   const nodes = useRef(new Map()).current;
   const home = useRef(null);
   const state = useRef({});
@@ -123,7 +136,10 @@ function Phone() {
         nodes,
         home,
         size,
-        iconOf: (id) => home.current?.querySelector(`[data-app="${id}"] .ph-face`),
+        // One on another page of the home screen has no place to go to.
+        iconOf: (id) =>
+          home.current?.querySelector(`:is([data-now], .ph-dock) [data-app="${id}"] .ph-face`) ||
+          home.current?.querySelector(`[data-now] [data-of="${id}"] :is(.ph-widget-size, .ph-widget)`),
       }),
     [],
   );
@@ -141,6 +157,7 @@ function Phone() {
   phone.open = (id, asked, from) => {
     turn.current++;
     setPanel(null);
+    if (get().learn && !asked?.quick) set(({ uses }) => ({ uses: learned(uses, id, Date.now()) }));
     const { front: now, switching: cards } = state.current;
     setOpen((before) => {
       const old = before.find((app) => app.id === id);
@@ -192,7 +209,7 @@ function Phone() {
           });
       return;
     }
-    if (!id) return;
+    if (!id) return phone.firstPage();
     const mine = ++turn.current;
     setFront(null);
     windows.close(id, { velocity }).then(() => mine === turn.current && rest());
@@ -251,6 +268,8 @@ function Phone() {
     spread();
   }, [open.length]);
 
+  phone.gallery = (asked = {}) => setGallery({ ...asked, key: Date.now() });
+  phone.adjust = (id, node) => setAdjusting({ id, node });
   phone.notice = (app, { title = '', body = '', link, pressed }) => {
     const notice = { id: crypto.randomUUID(), app, title, body, link, time: Date.now() };
     const seen = get().quiet;
@@ -504,6 +523,10 @@ function Phone() {
       for (const id of ['notes', 'photos', 'clock']) phone.open(id, { quick: true });
       setTimeout(phone.switcher, 300);
     } else if (['lock', 'search', 'centre', 'notices'].includes(view)) setPanel(view);
+    else if (view === 'edit') phone.edit();
+    else if (view === 'customize') phone.customize();
+    else if (view === 'library') phone.library();
+    else if (view === 'widgets') phone.gallery({ kind: part && 'tcger:' + part });
     const ready = () => (page.dataset.phone = 'ready');
     if (apps[view]?.url) addEventListener('ph-loaded', ready, { once: true });
     else setTimeout(ready, view === 'switcher' ? 900 : 350);
@@ -528,7 +551,7 @@ function Phone() {
           '.ph-strip-home, .ph-top, .ph-home, .ph-windows[data-switching], .ph-centre, .ph-lock',
         )
       )
-        if (!event.target.closest('input, .ph-notices')) event.preventDefault();
+        if (!event.target.closest('input, .ph-notices, .ph-applib')) event.preventDefault();
     };
     addEventListener('touchmove', keep, { passive: false });
     return () => removeEventListener('touchmove', keep);
@@ -537,7 +560,12 @@ function Phone() {
   const shut = () => setPanel(null);
   const paper = useMemo(() => <Wallpaper />, []);
   return (
-    <div className="ph-phone" data-panel={panel || undefined} data-light={light || undefined}>
+    <div
+      className="ph-phone"
+      data-panel={panel || undefined}
+      data-light={light || undefined}
+      data-dim={dim || undefined}
+    >
       {paper}
       <Home
         ref={home}
@@ -579,7 +607,12 @@ function Phone() {
                 {View ? (
                   <View asked={asked} front={shown} />
                 ) : (
-                  <Framed id={id} url={url || own} loaded={() => dispatchEvent(new Event('ph-loaded'))} />
+                  <Framed
+                    id={id}
+                    url={url || own}
+                    asked={asked}
+                    loaded={() => dispatchEvent(new Event('ph-loaded'))}
+                  />
                 )}
               </div>
               <div className="ph-cover" aria-hidden="true">
@@ -617,6 +650,28 @@ function Phone() {
           lock={() => setTimeout(() => setPanel('lock'), 260)}
         />
       )}
+      {gallery && (
+        <Gallery
+          key={gallery.key}
+          asked={gallery}
+          shut={() => setGallery((now) => (now === gallery ? null : now))}
+          added={async ({ place, kind, family, flight, stack }) => {
+            const first = home.current.querySelector('[data-now] [data-item]')?.dataset.item;
+            const id = addWidget(kind, family, { before: first, stack });
+            if (stack) return;
+            if (place !== 'Home Screen') return setPanel(place === 'Lock Screen' ? 'lock' : 'centre');
+            const inFront = front || switching || panel;
+            if (panel) shut();
+            else if (front || switching) goHome();
+            phone.showItem(id);
+            // iOS goes on with the home screen in change, unless something else was open.
+            if (!inFront) phone.edit();
+            await new Promise((done) => setTimeout(done, 40));
+            flight?.land(home.current.querySelector(`[data-now] [data-item="${id}"] .ph-widget`));
+          }}
+        />
+      )}
+      {adjusting && <Adjust {...adjusting} shut={() => setAdjusting(null)} />}
       {!panel && <div className="ph-top" aria-hidden="true" {...onTop} />}
       {(front || switching) && !panel && (
         <button
@@ -646,6 +701,8 @@ window.appPathPhone = {
   home: () => phone.home(),
   open: (id, asked) => phone.open(id, asked),
   switcher: () => phone.switcher(),
+  library: () => phone.library(),
   apps: Object.fromEntries(Object.entries(apps).map(([id, { name }]) => [id, name])),
   change,
+  widgets: forTests,
 };

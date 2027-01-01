@@ -14,6 +14,7 @@ function nextAlert(){
   const dialog=current=document.createElement('dialog');
   dialog.className='ap-alert';
   dialog.dataset.iosMaterial='regular';
+  if(options?.look)Object.assign(dialog.dataset,{look:options.look,iosSurface:'bare'});
   dialog.setAttribute('role','alertdialog');
   dialog.setAttribute('aria-modal','true');
   const addText=(name,value)=>{
@@ -73,7 +74,7 @@ function nextAlert(){
   dialog.showModal();
   // If either label would wrap, present the choices in a vertical list.
   // iOS keeps Cancel at the bottom in this presentation.
-  const stack=buttons.length>2||[...actions.children].some(b=>b.scrollWidth>b.clientWidth+1);
+  const stack=buttons.length>2||options?.stacked||[...actions.children].some(b=>b.scrollWidth>b.clientWidth+1);
   if(stack){
     actions.dataset.stack='true';
     if(cancel)actions.append([...actions.children].find(b=>b.dataset.kind==='cancel'));

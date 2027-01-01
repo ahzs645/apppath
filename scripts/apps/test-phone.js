@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../../src/runtimes/web.js';
+import { localWidgets } from './widgets/pack.js';
 
 const base = new URL('lab/phone/', process.env.PAGES_URL || 'http://127.0.0.1:4677/');
 const out = process.env.PHONE_OUT || 'dist/phone';
@@ -14,14 +15,25 @@ const browser = await chromium.launch({
 const only = process.argv[2];
 const failed = [];
 
+// An icon of the home screen, and not the one in the App Library.
+const onPages = '.ph-home .ph-app:not(.ph-applib *)';
 /** A phone of its own, with what a test does on it. */
-async function phone(show, settings = {}, options = {}) {
+async function phone(show, settings = {}, { store: saved, ...options } = {}) {
   const context = await browser.newContext({
     viewport: { width: 402, height: 874 },
     hasTouch: true,
     serviceWorkers: 'block',
     ...options,
   });
+  // TCGer's widgets from this computer, so a test needs no network.
+  await context.route('**/lab/widgets/source.json', (route) =>
+    route.fulfill({ contentType: 'application/json', body: localWidgets() }),
+  );
+  if (saved)
+    await context.addInitScript(
+      ([key, value]) => localStorage.getItem(key) || localStorage.setItem(key, value),
+      ['apppath-phone', JSON.stringify(saved)],
+    );
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
   const errors = [];
@@ -57,8 +69,8 @@ async function phone(show, settings = {}, options = {}) {
     page.evaluate(() => [...document.querySelectorAll('.ph-window')].map((node) => node.dataset.app));
   const icon = (name) =>
     page
-      .locator('.ph-home')
-      .getByRole('button', { name: new RegExp('^' + name) })
+      .locator(onPages)
+      .and(page.getByRole('button', { name: new RegExp('^' + name) }))
       .last();
   const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('apppath-phone') || '{}'));
   return { page, swipe, shows, front, windows, icon, store, errors, close: () => context.close() };
@@ -68,7 +80,718 @@ const up = [
   [201, 420],
 ];
 
+const tcger = (type) => 'tcger:' + type;
+const onHome = (kind, size, chosen = {}) => ({ id: kind + size, kind, size, chosen });
+/** Waits for so many pictures of TCGer's widgets, or says what went wrong. */
+async function drawn(page, count = 1) {
+  const found = await page.waitForFunction(
+    (count) =>
+      document.querySelector('.ph-waiting[data-error]')?.textContent ||
+      document.querySelectorAll('.ph-widget img[src^=blob], img.ph-control').length >= count,
+    count,
+    { timeout: 25000 },
+  );
+  assert.equal(await found.jsonValue(), true);
+}
+const order = (it) =>
+  it.page.locator('.ph-home [data-item]').evaluateAll((nodes) => nodes.map(({ dataset }) => dataset.item));
+/** Holds a finger or the mouse on something until its menu shows. */
+async function holdOn(it, target) {
+  await target.dispatchEvent('contextmenu');
+  const menu = it.page.getByRole('menu');
+  await menu.waitFor();
+  return menu;
+}
+
+const choose = (menu, name, role = 'menuitem') => menu.getByRole(role, { name, exact: true }).tap();
+/** The menu of the brush, once the home screen is being changed. */
+async function brush(it, item) {
+  await it.page.getByRole('button', { name: 'Edit', exact: true }).tap();
+  await choose(it.page.getByRole('menu', { name: 'Edit' }), item);
+}
+const middle = async (it, selector) => {
+  const { x, y, width, height } = await it.page.locator(selector).first().boundingBox();
+  return [x + width / 2, y + height / 2];
+};
+const question = (it) => it.page.getByRole('alertdialog');
+
 const tests = {
+  async 'the gallery adds a widget of TCGer, and a tap on it opens its screen'() {
+    const it = await phone('edit');
+    await brush(it, 'Add Widget');
+    const sheet = it.page.getByRole('dialog', { name: 'Add a Widget' });
+    // Safari scrolls a sheet on its way up to the button with the focus, if it can.
+    const scrolled = await sheet.evaluate((node) => {
+      node.querySelector('.ap-sheet-panel').getAnimations()[0]?.pause();
+      node.scrollTop = 200;
+      const { scrollTop } = node;
+      node.querySelector('.ap-sheet-panel').getAnimations()[0]?.play();
+      return scrollTop;
+    });
+    assert.equal(scrolled, 0);
+    await sheet.getByRole('button', { name: /^Binder Snapshot/ }).tap();
+    const detail = it.page.getByRole('dialog', { name: 'TCGer' });
+    await detail.getByRole('button', { name: 'Binder Snapshot, Medium' }).tap();
+    await drawn(it.page);
+    await it.page.waitForTimeout(500);
+    await detail.getByRole('button', { name: 'Add Widget' }).tap();
+    // It flies from the sheet to its place.
+    await it.page.locator('.ph-flight').waitFor();
+    await detail.waitFor({ state: 'detached' });
+    await it.page.locator('.ph-flight').waitFor({ state: 'detached' });
+    assert.equal(await it.page.locator('[data-landing]').count(), 0);
+    const [added] = (await it.store()).home;
+    assert.deepEqual([added.kind, added.size], [tcger('BinderWidget'), 'systemMedium']);
+    const widget = it.page.locator('.ph-home [data-family=systemMedium]');
+    await drawn(it.page);
+    // The widget's own words, which its code got from the sample data.
+    await it.page.getByRole('button', { name: /^TCGer widget\. .*First editions.*8/ }).waitFor();
+    const box = await widget.boundingBox();
+    assert(Math.abs(box.width / box.height - 338 / 158) < 0.05, JSON.stringify(box));
+    await it.page.getByRole('button', { name: 'Done' }).tap();
+    await widget.tap();
+    await it.page.waitForTimeout(900);
+    assert.equal(await it.front(), 'tcger');
+    const address = await it.page.locator('.ph-window iframe').getAttribute('src');
+    assert.match(address, /tcger-ios\/\?.*uikit-first/);
+    return it;
+  },
+  async 'a widget has a menu with its sizes and choices, and can go'() {
+    const it = await phone(
+      undefined,
+      {},
+      { store: { home: [onHome(tcger('BinderWidget'), 'systemSmall')] } },
+    );
+    const widget = it.page.locator('.ph-pages .ph-widget');
+    await drawn(it.page);
+    await it.page.waitForTimeout(300);
+    let menu = await holdOn(it, widget);
+    await it.page.screenshot({ path: out + '/widget-menu.png' });
+    assert.equal(
+      await menu.getByRole('menuitemradio', { name: 'Small widget' }).getAttribute('aria-checked'),
+      'true',
+    );
+    await menu.getByRole('menuitemradio', { name: 'Medium widget' }).tap();
+    assert.equal(await widget.getAttribute('data-family'), 'systemMedium');
+    menu = await holdOn(it, widget);
+    await menu.getByRole('menuitem', { name: 'Edit Widget' }).tap();
+    const card = it.page.getByRole('dialog', { name: 'Binder Snapshot' });
+    await it.page.waitForTimeout(600);
+    await card.getByRole('button', { name: /^Binder/ }).tap();
+    await card.getByRole('option', { name: 'Trade binder' }).tap();
+    await it.page.screenshot({ path: out + '/widget-choices.png' });
+    await it.page.touchscreen.tap(201, 800);
+    await it.page.getByRole('button', { name: /^TCGer widget\. .*Trade binder/ }).waitFor();
+    assert.deepEqual((await it.store()).home[0].chosen, { binder: 'trade-binder' });
+    await card.waitFor({ state: 'detached' });
+    // A tap beside the menu closes it, and does not press what lies there.
+    await holdOn(it, widget);
+    const search = await it.page.locator('.ph-pill').boundingBox();
+    await it.page.touchscreen.tap(search.x + search.width / 2, search.y + search.height / 2);
+    await it.page.waitForTimeout(400);
+    assert.equal(await it.page.getByRole('menu').count(), 0);
+    assert.equal(await it.page.locator('.ph-search').count(), 0);
+    menu = await holdOn(it, widget);
+    await menu.getByRole('menuitem', { name: 'Remove Widget' }).tap();
+    await question(it).getByText('Remove “TCGer” Widget?').waitFor();
+    await question(it).getByRole('button', { name: 'Cancel' }).tap();
+    await question(it).waitFor({ state: 'detached' });
+    assert.equal(await widget.count(), 1);
+    await choose(await holdOn(it, widget), 'Remove Widget');
+    await question(it).getByRole('button', { name: 'Remove' }).tap();
+    await widget.waitFor({ state: 'detached' });
+    assert.deepEqual(
+      (await it.store()).home.filter(({ app }) => !app),
+      [],
+    );
+    return it;
+  },
+  async 'a finger moves things while the home screen is changed, and so do the arrow keys'() {
+    const it = await phone();
+    // A long touch beside the icons begins it.
+    await it.swipe([200, 640], [201, 640], { steps: 1, pause: 600 });
+    const done = it.page.getByRole('button', { name: 'Done' });
+    await done.waitFor();
+    assert.deepEqual((await order(it)).slice(0, 3), ['clock', 'photos', 'app-photos']);
+    const at = (id) => middle(it, `[data-item=${id}]`);
+    // To the edge of the other one. Its middle is where a stack begins.
+    const [x, y] = await at('photos');
+    await it.swipe(await at('clock'), [x + 74, y], { steps: 14 });
+    assert.deepEqual((await order(it)).slice(0, 2), ['photos', 'clock']);
+    await it.swipe(await at('app-notes'), await at('app-photos'), { steps: 14 });
+    assert.equal((await order(it))[2], 'app-notes');
+    assert.equal(await it.page.locator('.ph-held').count(), 0);
+    // An app does not open meanwhile.
+    await it.icon('Settings').tap();
+    assert.equal(await it.shows(), 'home');
+    await it.icon('Notes').press('ArrowRight');
+    assert.equal((await order(it))[3], 'app-notes');
+    await it.page.getByRole('button', { name: 'Remove Clock' }).first().tap();
+    await question(it).getByRole('button', { name: 'Remove' }).tap();
+    await it.page.locator('[data-item=clock]').waitFor({ state: 'detached' });
+    await done.tap();
+    assert.equal(await done.count(), 0);
+    await it.page.reload();
+    await it.page.waitForSelector('html[data-phone=ready]');
+    assert.equal((await order(it))[0], 'photos');
+    return it;
+  },
+  async 'holding and then moving takes a thing along, as its menu goes'() {
+    const it = await phone();
+    const from = await middle(it, '[data-item=app-expo]');
+    const to = await middle(it, '[data-item=app-photos]');
+    const touch = await it.page.context().newCDPSession(it.page);
+    const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [{ x: from[0], y: from[1] }]);
+    await it.page.getByRole('menu', { name: /Expo/ }).waitFor();
+    for (let i = 1; i <= 12; i++) {
+      const point = from.map((one, axis) => one + ((to[axis] - one) * i) / 12);
+      await send('touchMove', [{ x: point[0], y: point[1] }]);
+      await it.page.waitForTimeout(16);
+    }
+    assert.equal(await it.page.getByRole('menu').count(), 0);
+    assert.equal(await it.page.locator('.ph-held').count(), 1);
+    await send('touchEnd', []);
+    await it.page.waitForTimeout(600);
+    assert.equal((await order(it))[2], 'app-expo');
+    await it.page.getByRole('button', { name: 'Done' }).waitFor();
+    return it;
+  },
+  async 'a menu is beside its thing, the sizes near and Remove far'() {
+    const it = await phone();
+    const box = (target) => target.boundingBox();
+    const names = (menu) => menu.locator('[role=menuitem]').allInnerTexts();
+    let menu = await holdOn(it, it.page.locator(onPages + '[data-app=photos]'));
+    await it.page.waitForTimeout(500);
+    let [lifted, near] = [await box(it.page.locator('.ph-lifted')), await box(menu)];
+    assert.deepEqual(
+      [near.width, near.x, lifted.width].map((n) => Math.round(n * 10)),
+      [250, lifted.x, 73.6].map((n) => Math.round(n * 10)),
+    );
+    assert(Math.abs(near.y - lifted.y - lifted.height - 16.5) < 1, JSON.stringify([near, lifted]));
+    assert.deepEqual(await names(menu), ['Most Recent', 'Edit Home Screen', 'Remove App']);
+    const sizes = await menu
+      .getByRole('menuitemradio')
+      .evaluateAll((all) => all.map((node) => node.getAttribute('aria-label')));
+    assert.deepEqual(sizes, [
+      'App icon',
+      ...['Small', 'Medium', 'Large', 'Extra large'].map((size) => size + ' widget'),
+    ]);
+    assert((await box(menu.getByRole('menuitemradio').first())).y < near.y + 20);
+    await it.page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+    // In the dock it opens upwards, the other way round and with no sizes.
+    menu = await holdOn(it, it.page.locator(onPages + '[data-app=settings]'));
+    await it.page.waitForTimeout(500);
+    [lifted, near] = [await box(it.page.locator('.ph-lifted')), await box(menu)];
+    assert(near.y + near.height < lifted.y && near.x + near.width <= 402 - 14, JSON.stringify(near));
+    assert.deepEqual(await names(menu), ['Remove App', 'Edit Home Screen', 'Display', 'Location']);
+    assert.equal(await menu.getByRole('menuitemradio').count(), 0);
+    return it;
+  },
+  async 'an icon turns into a widget in its place, and back'() {
+    const it = await phone();
+    const before = await order(it);
+    await choose(
+      await holdOn(it, it.page.locator(onPages + '[data-app=photos]')),
+      'Large widget',
+      'menuitemradio',
+    );
+    await it.page.waitForTimeout(600);
+    const { home } = await it.store();
+    const at = home.findIndex(({ as }) => as === 'photos');
+    assert.deepEqual(
+      [at, home[at].kind, home[at].size],
+      [before.indexOf('app-photos'), 'photos', 'systemLarge'],
+    );
+    assert.equal(await it.page.locator(onPages + '[data-app=photos]').count(), 0);
+    await it.page.reload();
+    await it.page.waitForSelector('html[data-phone=ready]');
+    assert.equal(await it.page.locator(onPages + '[data-app=photos]').count(), 0);
+    const widget = it.page.locator('[data-family=systemLarge]');
+    await choose(await holdOn(it, widget), 'App icon', 'menuitemradio');
+    await it.page.waitForTimeout(600);
+    assert.deepEqual(await order(it), before);
+    return it;
+  },
+  async 'two widgets make a stack, which turns under a finger and can be changed'() {
+    const it = await phone('edit');
+    const { page } = it;
+    await it.swipe(await middle(it, '[data-item=clock]'), await middle(it, '[data-item=photos]'), {
+      steps: 16,
+      pause: 120,
+    });
+    const [item] = (await it.store()).home;
+    assert.deepEqual(
+      item.stack.map(({ kind }) => kind),
+      ['clock', 'photos'],
+    );
+    assert.deepEqual([item.size, item.rotate, item.suggest], ['systemSmall', true, true]);
+    await page.getByRole('button', { name: 'Done' }).tap();
+    const stack = page.locator('.ph-stack');
+    const [x, y] = await middle(it, '.ph-stack');
+    await it.swipe([x, y + 50], [x, y - 60], { steps: 6 });
+    assert.match(await stack.getAttribute('aria-label'), /^Stack, 2 of/);
+    // A turn is no tap, and no search.
+    assert.equal(await it.shows(), 'home');
+    await it.swipe([x, y - 50], [x, y + 60], { steps: 6 });
+    assert.match(await stack.getAttribute('aria-label'), /^Stack, 1 of/);
+    await choose(await holdOn(it, stack.locator('.ph-widget').first()), 'Edit Stack');
+    const sheet = page.getByRole('dialog', { name: 'Edit Stack' });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: out + '/stack.png' });
+    await sheet.getByRole('switch', { name: 'Smart Rotate' }).tap();
+    await sheet.getByRole('switch', { name: 'Widget Suggestions' }).tap();
+    await sheet.getByRole('listitem').first().press('ArrowDown');
+    const [now] = (await it.store()).home;
+    assert.deepEqual(
+      [now.stack.map(({ kind }) => kind), now.rotate, now.suggest],
+      [['photos', 'clock'], false, false],
+    );
+    // A widget from the gallery joins the stack.
+    await sheet.getByRole('button', { name: 'Add Widget' }).tap();
+    const gallery = page.getByRole('dialog', { name: 'Add a Widget' });
+    await gallery
+      .getByRole('button', { name: /^Notes/ })
+      .last()
+      .tap();
+    await page.getByRole('dialog', { name: 'Notes' }).getByRole('button', { name: 'Add Widget' }).tap();
+    await gallery.waitFor({ state: 'detached' });
+    assert.equal((await it.store()).home[0].stack.length, 3);
+    // With one left it is a widget again.
+    for (let left = 3; left > 1; left--) {
+      await sheet
+        .getByRole('button', { name: /^Remove/ })
+        .first()
+        .tap();
+      await page.waitForTimeout(150);
+    }
+    await sheet.waitFor({ state: 'detached' });
+    const [alone] = (await it.store()).home;
+    assert.deepEqual([alone.stack, alone.size], [undefined, 'systemSmall']);
+    return it;
+  },
+  async 'a stack goes as a whole, after a question'() {
+    const stack = ['clock', 'photos'].map((kind) => ({ id: 'in-' + kind, kind, chosen: {} }));
+    const it = await phone(
+      undefined,
+      {},
+      { store: { home: [{ id: 's', size: 'systemMedium', at: 0, stack }] } },
+    );
+    await choose(await holdOn(it, it.page.locator('.ph-stack .ph-widget').first()), 'Remove Stack');
+    await question(it).getByText('Remove Stack?').waitFor();
+    await question(it).getByRole('button', { name: 'Remove' }).tap();
+    await it.page.locator('.ph-stack').waitFor({ state: 'detached' });
+    assert.deepEqual(
+      (await it.store()).home.filter(({ app }) => !app),
+      [],
+    );
+    return it;
+  },
+  async 'the corner of a widget changes its size, by finger and by arrow'() {
+    const it = await phone('edit', {}, { store: { home: [onHome('photos', 'systemSmall')] } });
+    const size = async () => (await it.store()).home[0].size;
+    const pull = async (x, y) => {
+      const from = await middle(it, '.ph-size');
+      await it.swipe(from, [from[0] + x, from[1] + y], { steps: 8 });
+    };
+    await pull(180, 0);
+    assert.equal(await size(), 'systemMedium');
+    await pull(0, 190);
+    assert.equal(await size(), 'systemLarge');
+    await it.page.locator('.ph-size').press('ArrowLeft');
+    await it.page.locator('.ph-size').press('ArrowLeft');
+    assert.equal(await size(), 'systemSmall');
+    return it;
+  },
+  async 'Customize gives icons and widgets another look'() {
+    const it = await phone(
+      'customize',
+      {},
+      { store: { home: [onHome(tcger('BinderWidget'), 'systemSmall'), onHome('notes', 'systemSmall')] } },
+    );
+    const { page } = it;
+    await drawn(page);
+    const panel = page.getByRole('dialog', { name: 'Customize' });
+    const home = page.locator('.ph-home');
+    const corner = () =>
+      page.locator('.ph-widget img').evaluate(async (image) => {
+        await image.decode();
+        const context = new OffscreenCanvas(1, 1).getContext('2d');
+        context.drawImage(image, -image.naturalWidth / 2, -20);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      });
+    const after = async (act) => {
+      const old = await page.locator('.ph-widget img').getAttribute('src');
+      await act();
+      await page.waitForFunction(
+        (old) => ![old, null].includes(document.querySelector('.ph-widget img')?.getAttribute('src')),
+        old,
+      );
+    };
+    const pick = (name) => panel.getByRole('radio', { name, exact: true }).first().tap();
+    assert((await corner())[0] > 180);
+    await after(() => pick('Dark'));
+    assert.equal(await home.getAttribute('data-skin'), 'dark');
+    assert((await corner())[0] < 90);
+    await after(() => pick('Clear'));
+    // Nothing behind the words, so that the wallpaper shows.
+    assert.equal((await corner())[3], 0);
+    await pick('Tinted');
+    await panel.getByRole('slider', { name: 'Colour' }).fill('30');
+    const { look } = await it.store();
+    assert.deepEqual([look.style, look.hue], ['tinted', 30]);
+    await panel.getByRole('button', { name: 'Use wallpaper colour' }).tap();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('apppath-phone')).look.hue !== 30);
+    // The case gives its colour too, and a change of the case in Settings changes it again.
+    const hue = async () => (await it.store()).look.hue;
+    const ofWallpaper = await hue();
+    await panel.getByRole('button', { name: 'Use case colour' }).tap();
+    await page.waitForFunction(
+      (old) => JSON.parse(localStorage.getItem('apppath-phone')).look.hue !== old,
+      ofWallpaper,
+    );
+    await page.screenshot({ path: out + '/case-colour.png' });
+    const ofCase = await hue();
+    await panel.getByRole('button', { name: 'Large app icons' }).tap();
+    await panel.getByRole('button', { name: 'Dim wallpaper' }).tap();
+    assert.equal(await page.locator('.ph-grid .ph-label').count(), 0);
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'detached' });
+    // Settings puts everything back.
+    await page.evaluate(() => window.appPathPhone.open('settings', { page: 'home' }));
+    await page.getByRole('button', { name: 'Colour of the case' }).tap();
+    await page.getByRole('menuitemradio', { name: 'Orange' }).tap();
+    await page.waitForFunction(
+      (old) => JSON.parse(localStorage.getItem('apppath-phone')).look.hue !== old,
+      ofCase,
+    );
+    await page.getByRole('button', { name: /^Put the icons and widgets back/ }).tap();
+    await page.waitForTimeout(300);
+    const store = await it.store();
+    assert.deepEqual(
+      [store.look.style, store.dim, store.large, store.removed],
+      ['default', false, false, []],
+    );
+    return it;
+  },
+  async 'Edit Pages takes a page away and brings it back'() {
+    const it = await phone(
+      'edit',
+      {},
+      { store: { home: [onHome('photos', 'systemLarge'), onHome('world', 'systemMedium')] } },
+    );
+    const pages = () => it.page.locator('.ph-dots button').count();
+    assert.equal(await pages(), 2);
+    await brush(it, 'Edit Pages');
+    const list = it.page.getByRole('dialog', { name: 'Edit Pages' });
+    await list.getByRole('checkbox', { name: 'Show page 2' }).tap();
+    assert.equal(await pages(), 1);
+    // The last one has to stay.
+    assert(await list.getByRole('checkbox', { name: 'Show page 1' }).isDisabled());
+    await list.getByRole('checkbox', { name: 'Show page 2' }).tap();
+    assert.equal(await pages(), 2);
+    await list.getByRole('button', { name: 'Done' }).tap();
+    await list.waitFor({ state: 'detached' });
+    return it;
+  },
+  async 'an app without an icon is still in Search, and comes back from there'() {
+    const it = await phone();
+    await choose(await holdOn(it, it.page.locator(onPages + '[data-app=notes]')), 'Remove App');
+    await question(it).getByRole('button', { name: 'Remove from Home Screen' }).tap();
+    await it.page.locator(onPages + '[data-app=notes]').waitFor({ state: 'detached' });
+    assert.deepEqual((await it.store()).removed, ['notes']);
+    await it.page.getByRole('button', { name: 'Search', exact: true }).tap();
+    await it.page.locator('.ph-field input').fill('notes');
+    await choose(
+      await holdOn(it, it.page.locator('.ph-search [data-app=notes]').first()),
+      'Add to Home Screen',
+    );
+    await it.page.locator(onPages + '[data-app=notes]').waitFor({ state: 'attached' });
+    assert.deepEqual((await it.store()).removed, []);
+    return it;
+  },
+  async 'PGMaps and TCGer have the icons from their own files'() {
+    const it = await phone();
+    const { page } = it;
+    for (const app of ['pgmaps', 'tcger']) {
+      const image = page.locator(`.ph-home [data-app=${app}] image`).first();
+      const size = await image.evaluate(async (node) => {
+        const file = new Image();
+        file.src = node.href.baseVal;
+        await file.decode();
+        return file.naturalWidth;
+      });
+      assert(size >= 512, app + ' ' + size);
+    }
+    return it;
+  },
+  async 'the App Library has every app, after the last page'() {
+    const it = await phone(undefined, {}, { store: { removed: ['notes'] } });
+    const { page } = it;
+    const library = page.getByRole('region', { name: 'App Library' });
+    const there = () => library.getAttribute('data-now');
+    const sideways = (from, to) => it.swipe([from, 560], [to, 565], { steps: 6 });
+    assert.equal(await there(), null);
+    await sideways(340, 60);
+    assert.equal(await there(), 'true');
+    // The dock leaves with the pages.
+    const dock = await page.locator('.ph-home .ph-dock').boundingBox();
+    assert(dock.x + dock.width <= 0, JSON.stringify(dock));
+    await page.screenshot({ path: out + '/library.png' });
+    await sideways(60, 340);
+    assert.equal(await there(), null);
+    await sideways(340, 60);
+    // An app without an icon is here, and goes back to the home screen from its menu.
+    const notes = library.getByRole('region', { name: 'Creativity' }).locator('[data-app=notes]');
+    await choose(await holdOn(it, notes), 'Add to Home Screen');
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('apppath-phone')).removed.length);
+    await page.evaluate(() => window.appPathPhone.library());
+    await page.waitForTimeout(600);
+    // A hold on an app with nothing to offer does not open it.
+    const maps = library.getByRole('region', { name: 'Travel' }).locator('[data-app=pgmaps]');
+    await maps.click({ delay: 700 });
+    await page.waitForTimeout(400);
+    assert.equal(await it.front(), undefined);
+    // More than four of a kind open as a page of their own.
+    await library.getByRole('button', { name: 'All apps in Utilities' }).tap();
+    const group = page.getByRole('dialog', { name: 'Utilities' });
+    assert.equal(await group.locator('.ph-app').count(), 5);
+    await page.keyboard.press('Escape');
+    await group.waitFor({ state: 'detached' });
+    // Its field has the list of all, from A to Z.
+    const field = library.getByRole('searchbox', { name: 'Search the App Library' });
+    await field.tap();
+    const names = await library.locator('.ph-applib-list button > span:last-child').allTextContents();
+    assert.equal(names.length, 9);
+    assert.deepEqual(names, names.toSorted());
+    await field.fill('zzz');
+    await library.getByText('No Results for “zzz”').waitFor();
+    await field.fill('clo');
+    await field.press('Enter');
+    await page.waitForTimeout(700);
+    assert.equal(await it.front(), 'clock');
+    await page.evaluate(() => window.appPathPhone.home());
+    await page.waitForTimeout(700);
+    // It is as it was, and home again is the first page.
+    assert.equal(await there(), 'true');
+    assert.equal(await field.inputValue(), '');
+    await page.evaluate(() => window.appPathPhone.home());
+    await page.waitForTimeout(700);
+    assert.equal(await there(), null);
+    // By keyboard, from the dots.
+    await page.getByRole('button', { name: 'App Library', exact: true }).press('Enter');
+    await page.waitForTimeout(600);
+    assert.equal(await there(), 'true');
+    return it;
+  },
+  async 'Smart Rotate shows what you use at this time, and leaves a turn by hand alone'() {
+    const stack = ['world', 'photos', 'notes'].map((kind) => ({ id: 'in-' + kind, kind, chosen: {} }));
+    const day = 24 * 3600 * 1000;
+    const home = [{ id: 's', size: 'systemMedium', at: 0, rotate: true, stack }];
+    const uses = [3, 2, 1].map((days) => ['photos', Date.now() - days * day, 1]);
+    const it = await phone(undefined, {}, { store: { home, uses } });
+    const at = async () => (await it.store()).home[0].at;
+    await it.page.waitForTimeout(400);
+    assert.equal(await at(), 1);
+    const [x, y] = await middle(it, '.ph-stack');
+    await it.swipe([x, y + 50], [x, y - 60], { steps: 6 });
+    assert.equal(await at(), 2);
+    // Customizing and back is a return to the home screen.
+    await choose(await holdOn(it, it.icon('Notes')), 'Edit Home Screen');
+    await it.page.getByRole('button', { name: 'Done' }).tap();
+    await it.page.waitForTimeout(500);
+    assert.equal(await at(), 2);
+    // An app that you use counts again.
+    await it.icon('Photos').tap();
+    await it.page.waitForTimeout(700);
+    await it.page.evaluate(() => window.appPathPhone.home());
+    await it.page.waitForTimeout(900);
+    assert.equal(await at(), 1);
+    await it.close();
+    // Without learning, the phone keeps nothing and the stack stays.
+    const other = await phone(undefined, {}, { store: { home, uses, learn: false } });
+    await other.icon('Notes').tap();
+    await other.page.waitForTimeout(700);
+    await other.page.evaluate(() => window.appPathPhone.home());
+    await other.page.waitForTimeout(700);
+    const kept = await other.store();
+    assert.deepEqual([kept.home[0].at, kept.uses.length], [0, 3]);
+    return other;
+  },
+  async 'a change in TCGer shows in its widgets, and a new binder opens from one'() {
+    const it = await phone(
+      undefined,
+      {},
+      {
+        store: {
+          home: [
+            onHome(tcger('BinderWidget'), 'systemSmall'),
+            onHome(tcger('CollectionStatsWidget'), 'systemSmall'),
+          ],
+        },
+      },
+    );
+    const { page } = it;
+    await drawn(page, 2);
+    const says = (words) =>
+      page.waitForFunction(
+        (words) =>
+          [...document.querySelectorAll('.ph-home .ph-widget')].some((node) =>
+            node.getAttribute('aria-label').includes(words),
+          ),
+        words,
+      );
+    const app = page.frameLocator('iframe');
+    // It draws on a canvas over its buttons, so a finger goes to their place.
+    const press = async (target) => {
+      await target.first().waitFor({ state: 'attached' });
+      const { x, y, width, height } = await target.first().boundingBox();
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+      await page.waitForTimeout(600);
+    };
+    const button = (name) => app.getByRole('button', { name, exact: true });
+    await says('12 copies');
+    await page.locator('.ph-home .ph-widget').first().tap();
+    await button('+').first().waitFor({ state: 'attached' });
+    await page.waitForTimeout(700);
+    await press(button('+'));
+    await page.evaluate(() => window.appPathPhone.home());
+    await says('$143.00');
+    await says('13 copies');
+    await page.evaluate(() => window.appPathPhone.open('tcger'));
+    await page.waitForTimeout(800);
+    await press(button('‹ Back'));
+    await app.locator('.ap-tab-bar, nav, [role=tablist]').getByText('Collections').first().tap();
+    await page.waitForTimeout(600);
+    await press(button('New Binder'));
+    await press(app.getByRole('textbox'));
+    await page.keyboard.type('Holo');
+    await press(button('Create'));
+    await press(button('Add a sample card'));
+    await press(app.getByRole('button', { name: /Sunburst/ }));
+    await page.evaluate(() => window.appPathPhone.home());
+    await says('3 binders · 14 copies');
+    // All of it is still there in a new visit, in the widgets and in the app.
+    await page.reload();
+    await page.waitForSelector('html[data-phone=ready]');
+    await drawn(page, 2);
+    await says('Holo');
+    await page.locator('.ph-home .ph-widget').first().tap();
+    await app.getByText('Holo', { exact: true }).first().waitFor({ state: 'attached' });
+    await app.getByText('Sunburst').first().waitFor({ state: 'attached' });
+    await page.screenshot({ path: out + '/tcger-binder.png' });
+    return it;
+  },
+  async 'what does not fit is on another page'() {
+    const store = {
+      home: [
+        onHome('photos', 'systemLarge'),
+        onHome('world', 'systemMedium'),
+        onHome('notes', 'systemMedium'),
+      ],
+    };
+    const it = await phone(undefined, {}, { store });
+    const page = () => it.page.locator('.ph-dots [aria-current]').getAttribute('aria-label');
+    assert.equal(await page(), 'Page 1 of 2');
+    await it.swipe([340, 500], [60, 505], { steps: 6 });
+    assert.equal(await page(), 'Page 2 of 2');
+    assert.equal(await it.shows(), 'home');
+    await it.page.screenshot({ path: out + '/page-2.png' });
+    await it.icon('Notes').tap();
+    await it.page.waitForTimeout(700);
+    assert.equal(await it.front(), 'notes');
+    await it.page.evaluate(() => window.appPathPhone.home());
+    await it.page.waitForTimeout(700);
+    assert.equal(await page(), 'Page 2 of 2');
+    // A finger that turns back stays on the page.
+    await it.swipe([60, 500], [120, 500], { steps: 6, pause: 150 });
+    assert.equal(await page(), 'Page 2 of 2');
+    // Search is back in the place of the dots, which a key brings out again.
+    await it.page.waitForTimeout(1500);
+    assert(await it.page.getByRole('button', { name: 'Search', exact: true }).isVisible());
+    await it.page.getByRole('button', { name: 'Page 1 of 2' }).press('Enter');
+    assert.equal(await page(), 'Page 1 of 2');
+    await it.close();
+    // From right to left it is on the other side.
+    const other = await phone(undefined, { 'ap-locale': 'rtl' }, { store });
+    await other.swipe([60, 500], [340, 505], { steps: 6 });
+    assert.equal(
+      await other.page.locator('.ph-dots [aria-current]').getAttribute('aria-label'),
+      'Page 2 of 2',
+    );
+    const box = await other.page.locator('[data-item=app-notes]').boundingBox();
+    assert(box.x > 0 && box.x < 402, JSON.stringify(box));
+    return other;
+  },
+  async 'the Lock Screen and Control Centre take what TCGer has for them'() {
+    const it = await phone('lock');
+    await it.page.getByRole('button', { name: 'Add Widgets' }).tap();
+    await it.page.getByRole('button', { name: /^Scanner Shortcut/ }).tap();
+    await it.page.getByRole('button', { name: 'Add Widget', exact: true }).tap();
+    const lock = it.page.getByRole('dialog', { name: 'Lock Screen' });
+    await lock.locator('[data-family=accessoryCircular] img').waitFor();
+    await it.page.waitForTimeout(500);
+    await it.page.screenshot({ path: out + '/lock-widget.png' });
+    await lock.locator('[data-family=accessoryCircular]').tap();
+    // This phone has no scanner, and says so.
+    await it.page
+      .getByRole('alertdialog')
+      .getByText(/tcger:\/\/scan/)
+      .waitFor();
+    await it.page.getByRole('button', { name: 'OK' }).tap();
+    await it.page.evaluate(() => window.appPathPhone.home());
+    await it.swipe([360, 8], [360, 120]);
+    await it.page.getByRole('button', { name: 'Add a control' }).tap();
+    await it.page.getByRole('button', { name: /^Open Scanner/ }).tap();
+    await it.page.getByRole('button', { name: 'Add Control' }).tap();
+    const centre = it.page.getByRole('dialog', { name: 'Control Centre' });
+    const control = centre.getByRole('button', { name: 'Open Scanner' });
+    await control.locator('img').waitFor();
+    // White on nothing, so it lies on the glass.
+    const solid = await control.locator('img').evaluate(async (image) => {
+      await image.decode();
+      const context = new OffscreenCanvas(60, 60).getContext('2d');
+      context.drawImage(image, 0, 0, 60, 60);
+      const alpha = context.getImageData(0, 0, 60, 60).data.filter((_, i) => i % 4 === 3);
+      return [alpha[0], alpha.filter((one) => one > 120).length > 60];
+    });
+    assert.deepEqual(solid, [0, true]);
+    await it.page.waitForTimeout(500);
+    const menu = await holdOn(it, control);
+    await menu.getByRole('menuitem', { name: 'Remove Control' }).tap();
+    assert.equal(await control.count(), 0);
+    return it;
+  },
+  async 'widgets turn dark with the phone, and say what is wrong without a connection'() {
+    const store = { home: [onHome(tcger('CollectionStatsWidget'), 'systemSmall')] };
+    const it = await phone(undefined, {}, { store });
+    await drawn(it.page);
+    const light = () =>
+      it.page.locator('.ph-widget img').evaluate(async (image) => {
+        await image.decode();
+        const context = new OffscreenCanvas(1, 1).getContext('2d');
+        context.drawImage(image, -200, -20);
+        return context.getImageData(0, 0, 1, 1).data[0];
+      });
+    assert((await light()) > 180);
+    const before = await it.page.locator('.ph-widget img').getAttribute('src');
+    await it.page.evaluate(() => window.appPathPhone.change({ scheme: 'dark' }));
+    await it.page.waitForFunction(
+      (old) => document.querySelector('.ph-widget img').getAttribute('src') !== old,
+      before,
+    );
+    assert((await light()) < 90);
+    await it.close();
+    const other = await phone(undefined, {}, { store, offline: false });
+    await other.page.route('**/lab/widgets/worker.js', (route) => route.abort());
+    await other.page.reload();
+    await other.page
+      .locator('.ph-waiting[data-error]')
+      .getByText(/Tap to try again/)
+      .waitFor();
+    return other;
+  },
   async 'opens an app from its icon, and goes home by a swipe'() {
     const it = await phone();
     await it.icon('Settings').tap();
@@ -118,9 +841,7 @@ const tests = {
   async 'search finds an app, an option and a screen inside PGMaps'() {
     const it = await phone();
     await it.swipe([200, 480], [200, 620], { steps: 5 });
-    const field = it.page
-      .getByRole('searchbox', { name: 'Search' })
-      .or(it.page.getByRole('textbox', { name: 'Search' }));
+    const field = it.page.locator('.ph-search').getByRole('searchbox', { name: 'Search' });
     await field.fill('keyboard height');
     await it.page.getByRole('button', { name: /Look & Feel/ }).waitFor();
     await field.fill('transit');
@@ -342,10 +1063,12 @@ const tests = {
       it = await phone(undefined, { 'ap-device': device }, { viewport: { width, height } });
       const outside = await it.page.evaluate(
         () =>
-          [...document.querySelectorAll('.ph-home .ph-app, .ph-home .ph-widget')].filter((node) => {
-            const { left, top, right, bottom } = node.getBoundingClientRect();
-            return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
-          }).length,
+          [...document.querySelectorAll('.ph-home .ph-app:not(.ph-applib *), .ph-home .ph-widget')].filter(
+            (node) => {
+              const { left, top, right, bottom } = node.getBoundingClientRect();
+              return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
+            },
+          ).length,
       );
       const crossing = await it.page.evaluate(() => {
         const dock = document.querySelector('.ph-dock').getBoundingClientRect().top;
@@ -361,6 +1084,7 @@ const tests = {
   },
 };
 const queue = Object.entries(tests).filter(([name]) => !only || name.includes(only));
+const count = queue.length;
 const started = Date.now();
 await Promise.all(
   [0, 1, 2].map(async () => {
@@ -380,6 +1104,6 @@ await Promise.all(
 );
 await browser.close();
 console.log(
-  `${Object.keys(tests).length - failed.length} pass, ${failed.length} fail, ${Math.round((Date.now() - started) / 1000)} s`,
+  `${count - failed.length} pass, ${failed.length} fail, ${Math.round((Date.now() - started) / 1000)} s`,
 );
 process.exitCode = failed.length ? 1 : 0;

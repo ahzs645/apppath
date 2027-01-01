@@ -86,10 +86,11 @@ struct CardPreviewImage: View {
 final class EnvironmentStore: ObservableObject {
     @Published var tab = AppTab.home { didSet { updateBar() } }
     @Published var selected: String?
-    @Published var showPricing = true
+    @Published var showPricing = true { didSet { share() } }
     struct Accent { let color = Color.blue }
     let accentColorChoice = Accent()
-    @Published var collections = [
+    @Published var collections = EnvironmentStore.samples { didSet { share() } }
+    private static let samples = [
         Collection(id: "First editions", colorHex: "#007AFF", cards: [
             CollectionCard(id: "Sunburst", tcg: "Pokémon", icon: "sun.max.fill", color: .orange, price: 14, copies: 2),
             CollectionCard(id: "Thunder", tcg: "Pokémon", icon: "bolt.fill", color: .indigo, price: 25, copies: 1),
@@ -103,6 +104,51 @@ final class EnvironmentStore: ObservableObject {
             CollectionCard(id: "Tempest", tcg: "Magic", icon: "cloud.fill", color: .teal, price: 12, copies: 1)
         ])
     ]
+
+    // The whole phone keeps the collection between two visits and draws TCGer's widgets
+    // from it. The app itself leaves the same numbers in updateWidgetData.
+    private let kept = JSObject.global.appPathCollection.object
+    init() {
+        guard let kept else { return }
+        if let saved = kept.saved.object {
+            if let shown = saved.showPricing.boolean { showPricing = shown }
+            if let binders = saved.collections.object { collections = Self.read(binders) }
+        }
+        // The binder that a widget opens.
+        if let name = kept.binder.string, collections.contains(where: { $0.id == name }) {
+            selected = name
+            tab = .collections
+        }
+    }
+    private static func list(_ array: JSObject) -> [JSObject] {
+        (0..<Int(array.length.number ?? 0)).compactMap { array[$0].object }
+    }
+    /// What a card looks like stays in this file. Only its name and copies are kept.
+    private static func read(_ binders: JSObject) -> [Collection] {
+        let known = samples.flatMap { $0.cards }
+        return list(binders).compactMap { binder in
+            guard let name = binder.name.string else { return nil }
+            let cards = (binder.cards.object.map(list) ?? []).compactMap { saved -> CollectionCard? in
+                guard var card = known.first(where: { $0.id == saved.name.string }) else { return nil }
+                card.copies = max(1, Int(saved.copies.number ?? 1))
+                return card
+            }
+            return Collection(id: name, colorHex: binder.colorHex.string ?? "#007AFF", cards: cards,
+                              note: binder.note.string ?? "")
+        }
+    }
+    private func share() {
+        guard let kept, kept.changed.function != nil else { return }
+        let binders = collections.map { binder -> JSValue in
+            let cards = binder.cards.map { card -> JSValue in
+                ["name": card.id.jsValue, "tcg": card.tcg.jsValue, "price": card.price.jsValue,
+                 "copies": card.copies.jsValue].jsValue
+            }
+            return ["name": binder.name.jsValue, "colorHex": binder.colorHex.jsValue,
+                    "note": binder.note.jsValue, "cards": cards.jsValue].jsValue
+        }
+        _ = kept.changed!(["showPricing": showPricing.jsValue, "collections": binders.jsValue].jsValue)
+    }
     @Published var creating = false { didSet { updateBar() } }
     @Published var adding = false { didSet { updateBar() } }
     @Published var searching = false { didSet { updateBar() } }
@@ -162,7 +208,7 @@ final class EnvironmentStore: ObservableObject {
         creating = false
         selected = name
     }
-    var samples: [CollectionCard] {
+    var choices: [CollectionCard] {
         var seen = Set<String>()
         return collections.reversed().flatMap { $0.cards }.filter { seen.insert($0.id).inserted }
     }
@@ -338,7 +384,7 @@ private struct SamplePicker: View {
             }.padding(.horizontal).padding(.vertical, 6)
             ScrollView {
                 VStack(spacing: 14) {
-                    ForEach(store.samples) { card in
+                    ForEach(store.choices) { card in
                         Button {
                             store.add(card)
                         } label: {

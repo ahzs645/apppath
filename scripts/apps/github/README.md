@@ -20,13 +20,15 @@ The page then turns the address into `?repo=owner/name@commit&screen=Name`. It n
 1. **Whole app:** what the app opens with.
 2. **Previews in the code:** each `#Preview` and `PreviewProvider`. They often have sample data.
 3. **Screens and parts:** every other view that needs no value from outside. It gets the environment that the app gives.
+4. **Widgets:** each home screen and lock screen widget, once for each of its sizes, with its name from the code. It shows what the widget's own `#Preview` gives it, or else what its provider shows first. [How they are found](../WIDGETS.md#finding-widgets).
 
-With more than one app in a repository you can choose. Widgets, watch apps, tests and Pods are left out. **What will be missing** lists packages, UIKit parts, maps and the like. Under the phone is what the engine could not draw.
+With more than one app in a repository you can choose. Live Activities, watch apps, tests and Pods are left out. **What will be missing** lists packages, UIKit parts, maps and the like. Under the phone is what the engine could not draw.
 
 | Project                                  | From a link                                   |
 | ---------------------------------------- | --------------------------------------------- |
 | SwiftUI                                  | Yes, as an estimate                           |
 | SwiftUI with UIKit                       | The SwiftUI views. UIKit parts are grey boxes |
+| Widgets made with WidgetKit              | Yes, as an estimate                           |
 | UIKit only, Objective-C, Flutter, Kotlin | No. They have to be compiled first            |
 | React Native, Expo                       | Not yet. Use [your own computer](../EXPO.md)  |
 

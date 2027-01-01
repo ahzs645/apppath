@@ -261,6 +261,7 @@ export const githubFiles = [
   'files.js',
   'read.js',
   'swift.js',
+  'parse.js',
   'phone/index.html',
   'phone/phone.js',
 ];

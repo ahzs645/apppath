@@ -28,6 +28,7 @@ import { parseArgs } from 'node:util';
 import { checkout } from '../checkout.js';
 import { deviceBundle, deviceStyles, glassStyles, hostBundle } from '../host-bundle.js';
 import { localSource, pageName, pageText, swiftFiles } from '../instant/pack.js';
+import { localWidgets } from '../widgets/pack.js';
 import { runFiles } from '../run/files.js';
 import { phoneServer } from '../wasmdroid/serve.js';
 import { committedFiles, followCode, moveTo } from '../workspace/code.js';
@@ -764,6 +765,7 @@ const server = createServer((request, response) => {
       (error) => send(explain(error), 'text/plain', 500),
     );
   if (instant && path === 'lab/instant/source.json') return send(localSource(), types['.json']);
+  if (instant && path === 'lab/widgets/source.json') return send(localWidgets(), types['.json']);
   const built = ofCommit && path.match(/^lab\/(tcger|pgmaps)-web\/bundle\.js$/)?.[1];
   if (built && codes.has(built))
     return commitScript(built).then(

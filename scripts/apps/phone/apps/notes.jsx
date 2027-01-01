@@ -63,9 +63,6 @@ function Note({ note, remove }) {
 export function Notes({ asked }) {
   const { notes } = useStore();
   const [shown, show] = useState(null);
-  useEffect(() => {
-    if (asked?.note) show(asked.note);
-  }, [asked]);
   const note = notes.find(({ id }) => id === shown);
   const drop = (id) => set((state) => ({ notes: state.notes.filter((item) => item.id !== id) }));
   const back = () => {
@@ -77,6 +74,10 @@ export function Notes({ asked }) {
     set((state) => ({ notes: [{ id, text: '', changed: Date.now() }, ...state.notes] }));
     show(id);
   };
+  useEffect(() => {
+    if (asked?.note) show(asked.note);
+    else if (asked?.fresh) add();
+  }, [asked]);
   return (
     <Stack
       pages={note ? [note.id] : []}

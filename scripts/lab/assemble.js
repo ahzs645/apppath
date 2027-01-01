@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, existsSync, copyFileSync, writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { buildInstant } from '../apps/instant/pack.js';
+import { buildWidgets } from '../apps/widgets/pack.js';
 import { buildTv } from '../apps/tv/build.js';
 import { packAndroid } from '../apps/android-ui/pack.js';
 import { buildViews } from '../apps/views/build.js';
@@ -46,6 +47,7 @@ for (const file of ['index.html', 'pages.json', 'catalogue.json', 'projects.json
 if (!process.env.APPPATH_SITE_OUT && existsSync('dist/pgmaps-views'))
   cpSync('dist/pgmaps-views', guide + '/views', { recursive: true });
 await buildInstant(site);
+await buildWidgets(site);
 await buildTv(site);
 packAndroid(site);
 if (hasKit) await buildViews(site);

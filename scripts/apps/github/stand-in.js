@@ -65,7 +65,25 @@ struct Trick: View {
   ),
   'OrchardWidget/Widget.swift': `import WidgetKit
 import SwiftUI
-@main struct OrchardWidget: WidgetBundle { var body: some Widget { Empty() } }
+@main struct OrchardWidget: WidgetBundle { var body: some Widget { FruitWidget() } }
+struct FruitEntry: TimelineEntry { var date = Date(); var left = 0 }
+struct FruitProvider: TimelineProvider {
+    func placeholder(in context: Context) -> FruitEntry { FruitEntry(left: 4) }
+    func getSnapshot(in context: Context, completion: @escaping (FruitEntry) -> Void) { completion(FruitEntry(left: 5)) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<FruitEntry>) -> Void) {
+        completion(Timeline(entries: [FruitEntry(left: 6)], policy: .never))
+    }
+}
+struct FruitWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "fruit", provider: FruitProvider()) { entry in
+            Text("Fruit left: \\(entry.left)").containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Fruit left")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+#Preview("Fruit", as: .systemSmall) { FruitWidget() } timeline: { FruitEntry(left: 7) }
 struct HomeView: View { var body: some View { Text("The wrong home") } }
 `,
   'OrchardTests/HomeTests.swift': 'struct HomeView: View { var body: some View { Text("A test") } }',

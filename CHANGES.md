@@ -23,6 +23,25 @@ Added on January 1, 2027. Tested in desktop Chromium on Linux, in light and dark
 - The [instant Swift preview](scripts/apps/INSTANT.md) read every file as if it were for an iPhone. It now also reads the parts for tvOS and watchOS.
 - In the instant preview, a swipe up on a row that moves sideways now moves the page.
 
+## Widgets
+
+Added on December 31, 2026. Tested in Chrome on a Mac, in light and dark, on six phone sizes, and in Safari in the iOS 27.2 Simulator. [Compared with the home screen of iOS](scripts/apps/WIDGETS.md#compared-with-ios) there. Not tested in Firefox or on a real phone.
+
+- [Widgets on the phone](scripts/apps/WIDGETS.md): a gallery, four sizes, choices for each widget, a home screen that you can rearrange, and more pages when one is full.
+- Holding an icon or a widget has the menu, the sizes and the questions of iOS 27.2, measured in the Simulator next to Apple's own widgets. An icon turns into a widget and back, widgets make stacks, a corner changes the size, and **Customize** makes all of them dark, clear or tinted.
+- [`npm run test:widgets`](scripts/apps/WIDGETS.md#test-every-widget) tests every widget in each size and look, and that a tap opens the right screen of its app. A coding agent can do the same with [`list_widgets`, `test_widgets` and `add_widget`](scripts/apps/AGENT.md).
+- An agent can read and use an app that is open on the whole phone, and a long press of an agent opens the menu there. Before, it opened the app.
+- TCGer's six widgets and its control are drawn from TCGer's own Swift code. A tap opens the screen that the widget's link names.
+- What you change in the compiled TCGer shows in its widgets and is still there on your next visit. This needs TCGer's Swift compiled again, so the site has to be published with the new build.
+- PGMaps and TCGer have their real icons on the phone. Before, they were drawings of AppPath that did not match the apps.
+- [The App Library](scripts/apps/WIDGETS.md#the-app-library) is after the last page, with every app by its kind and a list from A to Z.
+- **Customize** can tint the icons in the colour of the iPhone's case, which you choose in Settings.
+- Smart Rotate learns which app you use at what time, and turns to what is new. It stays in the browser and can be switched off.
+- The lock screen and Control Centre take widgets and controls too.
+- [An app from a GitHub link](scripts/apps/github/README.md) now lists the widgets of that app. Tried with seven public projects.
+- A tap beside the menu of an icon or a widget only closes it. On a phone it also pressed what was under it.
+- Sheets of the system, such as photos and sharing, no longer jump past the top of the screen in Safari on an iPhone.
+
 ## Expo apps with their iPhone look
 
 Added on December 31, 2026. Tested in desktop Chromium on Linux with a small app and with Bluesky, in light and dark. Not compared with a real iPhone.

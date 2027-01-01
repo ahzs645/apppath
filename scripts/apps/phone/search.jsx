@@ -3,27 +3,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apps } from './apps.jsx';
 import { pages } from './apps/settings.jsx';
+import { matching, plain } from './find.js';
 import { AppButton } from './home.jsx';
 import { AppIcon, Symbol } from './icons.jsx';
-import { useStore } from './state.js';
+import { suggested } from './library.jsx';
+import { HoldMenu } from './menu.jsx';
+import { likelyOnes } from './smart.js';
+import { set, useStore } from './state.js';
 import { phone } from './link.js';
 
-export const plain = (text) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-/** The rows with all of the words, those whose title starts with the first one before the rest. */
-export function matching(rows, text, most = 6) {
-  const words = plain(text).trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  return rows
-    .filter(({ key }) => words.every((word) => key.includes(word)))
-    .map((row) => [plain(row.title).startsWith(words[0]) ? 0 : 1, row])
-    .sort(([a], [b]) => a - b)
-    .slice(0, most)
-    .map(([, row]) => row);
-}
 let views;
 const loadViews = () =>
   (views ||= fetch('../views/catalogue.json')
@@ -42,7 +30,9 @@ export function Search({ close, box }) {
   const [text, setText] = useState('');
   const [screens, setScreens] = useState([]);
   const field = useRef(null);
-  const { notes, suggest, screens: deep } = useStore();
+  const { notes, suggest, screens: deep, removed, learn, uses } = useStore();
+  const [offer] = useState(() => suggested(learn ? likelyOnes(uses, Date.now()) : []));
+  const [menu, setMenu] = useState(null);
   useEffect(() => {
     field.current.focus({ preventScroll: true });
     // On a computer the page draws the keyboard. A phone brings its own.
@@ -115,11 +105,28 @@ export function Search({ close, box }) {
           <section>
             <h2>{text ? 'Apps' : 'Suggestions'}</h2>
             <div className="ph-found-apps">
-              {(text ? found.apps.map(({ id }) => id) : ['pgmaps', 'tcger', 'camera', 'settings']).map(
-                (id) => (
-                  <AppButton key={id} id={id} open={() => go(id)} />
-                ),
-              )}
+              {(text ? found.apps.map(({ id }) => id) : offer).map((id) => (
+                <AppButton
+                  key={id}
+                  id={id}
+                  open={() => go(id)}
+                  menu={
+                    removed.includes(id) &&
+                    ((app, node) =>
+                      setMenu({
+                        node,
+                        name: apps[app].name,
+                        items: [
+                          [
+                            'Add to Home Screen',
+                            () => set((state) => ({ removed: state.removed.filter((one) => one !== app) })),
+                            { sign: 'addHome' },
+                          ],
+                        ],
+                      }))
+                  }
+                />
+              ))}
             </div>
           </section>
         )}
@@ -190,6 +197,7 @@ export function Search({ close, box }) {
           <Symbol name="close" size={18} />
         </button>
       </form>
+      {menu && <HoldMenu {...menu} close={() => setMenu(null)} />}
     </div>
   );
 }

@@ -11,7 +11,7 @@ const boxOf = (element) => element?.getBoundingClientRect();
 const corner = () =>
   parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ap-corner')) || 0;
 
-/** How a window looks when it covers an icon: as wide as the icon, and cut to a square. */
+/** How a window looks when it covers an icon or a widget: as wide, and cut to its shape. */
 export function overIcon(icon, width, height) {
   if (!icon)
     return {
@@ -21,7 +21,7 @@ export function overIcon(icon, width, height) {
   const scale = icon.width / width;
   return {
     transform: `translate(${icon.left}px, ${icon.top}px) scale(${scale})`,
-    clipPath: `inset(0px 0px ${Math.max(0, height - width)}px 0px round ${width * 0.235}px)`,
+    clipPath: `inset(0px 0px ${Math.max(0, height - icon.height / scale)}px 0px round ${Math.min(0.235, 30 / icon.width) * width}px)`,
   };
 }
 export const whole = () => ({

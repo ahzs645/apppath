@@ -1,10 +1,36 @@
 // Choices about the phone itself: its home screen, its open apps, its search and its
 // lock screen. They are in Settings, in the same form as the ones of views/options.js.
 const onOff = (title, usual = true, note) => ({ title, usual, note });
+/** What a tinted home screen can take its colour from. A page cannot see the real case. */
+export const caseColours = {
+  black: '#2b2c30',
+  white: '#e9e7e2',
+  blue: '#4a78a8',
+  green: '#5f7f62',
+  orange: '#e0662d',
+  pink: '#e39aa6',
+  purple: '#8d7fb8',
+  yellow: '#e6c65a',
+};
 export const phoneOptions = {
   widgets: { group: 'Home Screen', ...onOff('Widgets') },
   labels: { group: 'Home Screen', ...onOff('Names under the icons') },
   badges: { group: 'Home Screen', ...onOff('Badges with the number of notices') },
+  learn: {
+    group: 'Home Screen',
+    ...onOff(
+      'Learn which apps you use when',
+      true,
+      'For stacks that turn by themselves and for suggestions. It stays in this browser.',
+    ),
+  },
+  case: {
+    group: 'Home Screen',
+    title: 'Colour of the case',
+    usual: 'blue',
+    values: Object.keys(caseColours),
+    labels: Object.fromEntries(Object.keys(caseColours).map((id) => [id, id[0].toUpperCase() + id.slice(1)])),
+  },
   hold: {
     group: 'Home Screen',
     title: 'Hold an icon for its menu',
