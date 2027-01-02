@@ -44,16 +44,23 @@ export async function createEngine(module, files = {}) {
     return JSON.parse(text.decode(new Uint8Array(exports.memory.buffer, exports.answer(), length)));
   }
   // The fonts that a text on the screen needs, and one of them as a file.
-  const fonts = ['han', 'korean', 'mono', 'rounded', 'serif'];
-  function addFont(name, file) {
+  const fonts = ['han', 'korean', 'mono', 'rounded', 'serif', 'system'];
+  const put = (file) => {
     const at = exports.reserve(file.length);
     new Uint8Array(exports.memory.buffer, at, file.length).set(file);
-    exports.font(fonts.indexOf(name), at, file.length);
+    return [at, file.length];
+  };
+  // `own` says that it is Apple's font and not one that stands in for it. An empty file takes it away.
+  function addFont(name, file, own = false) {
+    exports.font(fonts.indexOf(name), ...put(file), own ? 1 : 0);
   }
+  // The symbols of a pack, see PACKS.md. An empty file brings the built-in ones back.
+  const setSymbols = (file) => exports.symbols(...put(file)) === 1;
   return {
     call,
     write,
     addFont,
+    setSymbols,
     log,
     // Several files can change together, for example after a git checkout.
     update(changed) {

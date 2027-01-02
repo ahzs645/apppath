@@ -2,6 +2,7 @@
 import { createEngine } from '../instant/page/engine.js';
 import { languageOf, rightToLeft } from '../views/devices.js';
 import { createMemory, firstFocus, nextFocus } from './focus.js';
+import { createLook } from '../packs/pack.js';
 import { readSample } from './samples.js';
 import trails from './Trails.swift';
 
@@ -67,6 +68,8 @@ export async function openSwift({
   sample,
   view,
   told,
+  symbols,
+  fonts,
 }) {
   const canvas = glass.appendChild(document.createElement('canvas'));
   const layer = glass.appendChild(document.createElement('div'));
@@ -143,22 +146,17 @@ export async function openSwift({
   const names = () => parts.map(({ key }) => key);
 
   // The engine names the designs of a font that a text asks for.
-  const fonts = new Set();
-  function bringFonts(names = []) {
-    for (const name of names) {
-      if (fonts.has(name)) continue;
-      fonts.add(name);
-      fetch(`../instant/fonts/${name}.ttf.gz`)
-        .then((answer) => (answer.ok ? answer.body.pipeThrough(new DecompressionStream('gzip')) : ''))
-        .then((body) => new Response(body).arrayBuffer())
-        // Without it the letters stay as they are.
-        .catch(() => new ArrayBuffer(0))
-        .then((file) => {
-          engine.addFont(name, new Uint8Array(file));
-          refresh();
-        });
-    }
-  }
+  const packs = createLook({
+    engine,
+    watch: on === 'watch',
+    async usual(name) {
+      const answer = await fetch(`../instant/fonts/${name}.ttf.gz`);
+      if (!answer.ok) throw Error('There is no font ' + name);
+      const plain = answer.body.pipeThrough(new DecompressionStream('gzip'));
+      return new Uint8Array(await new Response(plain).arrayBuffer());
+    },
+    changed: () => refresh(),
+  });
 
   /** Tells the engine what the remote points at, which draws it. */
   function point() {
@@ -174,7 +172,7 @@ export async function openSwift({
     const { data, state } = engine.call('get_ui_tree', { include: ['frames'] });
     clock = state.clock;
     editing = state.editing;
-    bringFonts(state.fonts);
+    packs.need(state.fonts);
     let groups = [];
     side = undefined;
     bars = 60;
@@ -501,6 +499,8 @@ export async function openSwift({
     });
     for (const kind of ['pointerup', 'pointercancel']) crown.addEventListener(kind, () => (y = undefined));
   }
+  // Before the first picture, so that nothing changes before one's eyes.
+  const found = (!symbols && !fonts) || (await packs.use({ symbols, fonts }));
   refresh();
   draw();
   let before = performance.now();
@@ -525,7 +525,7 @@ export async function openSwift({
   }
   return {
     type,
-    warning: wrong && `${wrong.file?.split('/').at(-1) ?? open}: ${wrong.message}`,
+    warning: !found ? 'This pack is not here, so AppPath’s own symbols and letters are used.' : wrong && `${wrong.file?.split('/').at(-1) ?? open}: ${wrong.message}`,
     press,
     turn,
     set spin(next) {

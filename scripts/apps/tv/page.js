@@ -251,6 +251,8 @@ try {
         sample,
         told: (done, all) => say(`Reading from GitHub… ${done} of ${all}`),
         view: query.get('view'),
+        symbols: query.get('symbols'),
+        fonts: query.get('fonts'),
       }));
   say(shown.warning ?? '', shown.warning);
   if (query.get('look') === '3d') await showSolid(true, true);

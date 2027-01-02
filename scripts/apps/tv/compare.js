@@ -5,10 +5,11 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../../../src/runtimes/web.js';
+import { serveSite } from '../../serve.js';
 import { screens } from './screens.js';
 
 const tv = process.argv[2] === 'tv';
@@ -17,7 +18,10 @@ const out = resolve('dist', on === 'tv' ? 'tv-apple' : 'watch');
 const name = tv ? 'Tv' : 'Watch';
 const source = readFileSync(new URL(`./${name}.swift`, import.meta.url), 'utf8');
 const all = [...source.matchAll(/^struct (\w+)Screen: View/gm)].map(([, name]) => name);
-const asked = process.argv.slice(tv ? 3 : 2);
+const words = process.argv.slice(tv ? 3 : 2);
+const asked = words.filter((word) => !word.startsWith('--'));
+// The symbols and fonts of a pack, see PACKS.md: --pack=apple
+const pack = words.find((word) => word.startsWith('--pack='))?.slice(7);
 const pick = (list) => list.filter((name) => asked.includes(name));
 const names = pick(all).length ? pick(all) : all;
 // The devices of the simulator that have the size of one of ours.
@@ -135,21 +139,11 @@ async function photograph(watch) {
   }
 }
 
-const site = resolve('dist/pages');
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
+const files = serveSite('dist/pages');
 const server = createServer((request, response) => {
-  const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-  if (path === '/source.json')
+  if (request.url === '/source.json')
     return response.end(JSON.stringify({ files: { 'Probe.swift': source }, open: 'Probe.swift' }));
-  const file = resolve(site, '.' + path + (path.endsWith('/') ? 'index.html' : ''));
-  try {
-    if (!file.startsWith(site + sep)) throw Error();
-    const body = readFileSync(file);
-    response.setHeader('Content-Type', types[file.split('.').at(-1)] || 'application/octet-stream');
-    response.end(body);
-  } catch {
-    response.writeHead(404).end();
-  }
+  files.emit('request', request, response);
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const base = `http://127.0.0.1:${server.address().port}/`;
@@ -161,7 +155,7 @@ async function draw(watch) {
       : { viewport: { width: 1000, height: 900 }, deviceScaleFactor: 2 },
   );
   for (const name of names) {
-    const query = `?on=${on}&device=${deviceOf(watch)}&scheme=${look(watch)}&source=/source.json&view=${name}Screen`;
+    const query = `?on=${on}&device=${deviceOf(watch)}&scheme=${look(watch)}&source=/source.json&view=${name}Screen${pack ? `&symbols=${pack}&fonts=${pack}` : ''}`;
     await page.goto(base + 'lab/tv/' + query);
     await page.waitForFunction(() => document.documentElement.dataset.screen === 'ready');
     await wait(700);

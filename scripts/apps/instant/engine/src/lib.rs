@@ -20,7 +20,8 @@ struct Host {
 /// The fonts that the page has brought, and the names of those that a text asked for.
 #[derive(Default)]
 struct PageFonts {
-    files: BTreeMap<&'static str, Arc<Vec<u8>>>,
+    /// The file, and whether it is Apple's own font and not one that stands in for it.
+    files: BTreeMap<&'static str, (Arc<Vec<u8>>, bool)>,
     asked: BTreeSet<&'static str>,
 }
 
@@ -39,6 +40,7 @@ const fn font_name(font: FallbackFont) -> Option<&'static str> {
         FallbackFont::Monospaced => Some("mono"),
         FallbackFont::Rounded => Some("rounded"),
         FallbackFont::Serif => Some("serif"),
+        FallbackFont::System => Some("system"),
         _ => None,
     }
 }
@@ -50,10 +52,14 @@ impl FallbackFonts for FromPage {
         let name = font_name(font)?;
         fonts(|f| {
             let file = f.files.get(name).cloned();
-            if file.is_none() {
+            // The page brings another font for plain text without being asked.
+            if file.is_none() && name != "system" {
                 f.asked.insert(name);
             }
-            file.map(|bytes| FallbackFile::new(bytes, 0))
+            file.map(|(bytes, own)| {
+                let file = FallbackFile::new(bytes, 0);
+                if own { file.own() } else { file }
+            })
         })
     }
 }
@@ -171,22 +177,38 @@ pub extern "C" fn reserve(len: usize) -> *mut u8 {
 }
 
 /// Takes a font file at `ptr`, `kind` being its place in the page's list, and draws the
-/// screen again with it. An empty file says that there is none.
+/// screen again with it. An empty file says that there is none. `own` is not 0 for Apple's font.
 ///
 /// # Safety
 /// `ptr` and `len` come from `reserve`, and are used once.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn font(kind: usize, ptr: *mut u8, len: usize) {
+pub unsafe extern "C" fn font(kind: usize, ptr: *mut u8, len: usize, own: usize) {
     // SAFETY: the page passes back what `reserve` gave it.
     let bytes = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) };
-    let Some(name) = ["han", "korean", "mono", "rounded", "serif"].get(kind).copied() else { return };
+    let Some(name) = ["han", "korean", "mono", "rounded", "serif", "system"].get(kind).copied() else { return };
     fonts(|f| {
         f.asked.remove(name);
-        if !bytes.is_empty() {
-            f.files.insert(name, Arc::new(bytes.into_vec()));
+        if bytes.is_empty() {
+            f.files.remove(name);
+        } else {
+            f.files.insert(name, (Arc::new(bytes.into_vec()), own != 0));
         }
     });
     with(|host| host.engine.refresh_fonts());
+}
+
+/// Draws the symbols of the pack at `ptr` from now on, or the built-in ones without one. Returns 0
+/// when it cannot be read.
+///
+/// # Safety
+/// `ptr` and `len` come from `reserve`, and are used once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn symbols(ptr: *mut u8, len: usize) -> usize {
+    // SAFETY: the page passes back what `reserve` gave it.
+    let bytes = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) };
+    let read = swiftpeek_symbols::pack::install(bytes.into_vec());
+    with(|host| host.engine.refresh_fonts());
+    usize::from(read)
 }
 
 /// Runs the request at `ptr` and returns the length of the answer.

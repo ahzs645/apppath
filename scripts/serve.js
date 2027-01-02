@@ -1,10 +1,11 @@
 // The built site on this computer. Python's own server lets five connections
 // wait, so it drops some when phones ask for many files at once. It also cannot
 // send a part of a map archive.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { listPacks } from './apps/packs/format.js';
 
 const types = {
   '.css': 'text/css; charset=utf-8',
@@ -23,6 +24,8 @@ const types = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
+
+const made = fileURLToPath(new URL('../.runtimes/packs', import.meta.url));
 
 // One range, as a browser asks for it: from, from-to, or the last bytes.
 function part(header, size) {
@@ -56,6 +59,13 @@ export function serveSite(folder) {
           .end();
       file = join(file, 'index.html');
     }
+    // Packs of symbols and fonts that were made here. They are never part of the site.
+    const [, name] = /^\/lab\/packs\/([a-z0-9-]+\.apppack|packs\.json)$/.exec(path) ?? [];
+    if (name === 'packs.json')
+      return response
+        .writeHead(200, { 'Content-Type': types['.json'], 'Cache-Control': 'no-store' })
+        .end(JSON.stringify({ ...(existsSync(file) && JSON.parse(readFileSync(file))), ...listPacks(made) }));
+    if (name && !existsSync(file)) file = join(made, name);
     if (!existsSync(file) || !statSync(file).isFile()) return response.writeHead(404).end('Not found');
     const { size, mtime } = statSync(file);
     const headers = {

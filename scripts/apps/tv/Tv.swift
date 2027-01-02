@@ -603,3 +603,26 @@ struct GuidesScreen: View {
         }
     }
 }
+
+// Symbols in every weight and size, and stretched to a frame.
+struct SymbolsScreen: View {
+    private let names = ["heart.fill", "square.and.arrow.up", "film", "person.crop.circle.badge.plus", "wifi.slash", "gearshape", "chevron.right", "cloud.sun.rain.fill"]
+    private let weights: [Font.Weight] = [.ultraLight, .light, .regular, .medium, .semibold, .bold, .heavy, .black]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            ForEach(Array(zip(names, weights)), id: \.0) { name, weight in
+                HStack(spacing: 24) {
+                    ForEach([Image.Scale.small, .medium, .large], id: \.self) { scale in
+                        Image(systemName: name).imageScale(scale).border(.red)
+                    }
+                    Text(name)
+                    Image(systemName: names[0]).border(.red)
+                    Image(systemName: name).resizable().frame(width: 120, height: 60).border(.red)
+                    Image(systemName: name).resizable().scaledToFit().frame(width: 120, height: 60).border(.red)
+                    Image(systemName: name).resizable().scaledToFill().frame(width: 60, height: 60).border(.red)
+                }
+                .font(.system(size: 48, weight: weight))
+            }
+        }
+    }
+}

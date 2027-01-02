@@ -2361,7 +2361,7 @@ index 380d6a3..067e3eb 100644
      }
  }
 diff --git a/crates/runtime/src/bars.rs b/crates/runtime/src/bars.rs
-index adf4cad..0d81073 100644
+index adf4cad..cd0be75 100644
 --- a/crates/runtime/src/bars.rs
 +++ b/crates/runtime/src/bars.rs
 @@ -39,15 +39,19 @@ struct ScreenParts {
@@ -2604,11 +2604,280 @@ index adf4cad..0d81073 100644
          } else {
              let mut bar_env = env.clone();
              if let Some(s) = shown_bars.tab.scheme {
+@@ -1536,7 +1651,8 @@ impl Builder<'_> {
+             if let Some(icon) = &it.icon {
+                 let filled = format!("{icon}.fill");
+                 // `magnifyingglass` has no filled variant, though its icon here has.
+-                let known = swiftpeek_symbols::metrics(icon).is_some()
++                let known = !swiftpeek_symbols::pack::has(&filled)
++                    && swiftpeek_symbols::metrics(icon).is_some()
+                     && swiftpeek_symbols::metrics(&filled).is_none();
+                 let name = if swiftpeek_symbols::contains(&filled) && !known {
+                     filled
+diff --git a/crates/runtime/src/boolean.rs b/crates/runtime/src/boolean.rs
+index 7d44f85..5399d24 100644
+--- a/crates/runtime/src/boolean.rs
++++ b/crates/runtime/src/boolean.rs
+@@ -59,8 +59,8 @@ struct Edge {
+     x1: f64,
+     y1: f64,
+     dir: i32,
+-    /// It belongs to the second shape.
+-    second: bool,
++    /// The place of its shape in the list.
++    shape: usize,
+ }
+ 
+ impl Edge {
+@@ -78,7 +78,7 @@ fn snap(v: f32) -> f64 {
+     }
+ }
+ 
+-fn edges(path: &[PathEl], second: bool, out: &mut Vec<Edge>) {
++fn edges(path: &[PathEl], shape: usize, out: &mut Vec<Edge>) {
+     let mut start = Point::default();
+     let mut cur = Point::default();
+     let mut line = |a: Point, b: Point| {
+@@ -89,7 +89,7 @@ fn edges(path: &[PathEl], second: bool, out: &mut Vec<Edge>) {
+             x1,
+             y1,
+             dir,
+-            second,
++            shape,
+         };
+         if ay < by {
+             out.push(edge(ax, ay, bx, by, 1));
+@@ -97,7 +97,7 @@ fn edges(path: &[PathEl], second: bool, out: &mut Vec<Edge>) {
+             out.push(edge(bx, by, ax, ay, -1));
+         }
+     };
+-    for e in flatten(path) {
++    for &e in path {
+         match e {
+             PathEl::MoveTo(p) => {
+                 line(cur, start);
+@@ -127,11 +127,103 @@ fn node(x: f64, y: f64) -> Node {
+ 
+ /// `a op b`, as closed polygons (non-zero winding).
+ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
++    joined(&[flatten(a), flatten(b)], |inside| op.keeps(inside[0], inside[1])).unwrap_or_else(|| a.to_vec())
++}
++
++/// A shape among others that are one over the other.
++#[derive(Debug, Clone)]
++pub(crate) struct Layer {
++    /// It is cut out of those before it.
++    pub(crate) cuts: bool,
++    /// It is drawn.
++    pub(crate) draws: bool,
++    pub(crate) path: Vec<PathEl>,
++    /// The layers that make up its shape, instead of a path.
++    pub(crate) inside: Vec<Layer>,
++}
++
++/// The outline of what can be seen of `layers`, from the back.
++pub(crate) fn layered(layers: &[Layer]) -> Vec<PathEl> {
++    if layers.iter().all(|l| l.draws && l.inside.is_empty()) {
++        return layers.iter().flat_map(|l| l.path.iter().copied()).collect();
++    }
++    fn shapes(layers: &[Layer], out: &mut Vec<Vec<PathEl>>) {
++        for l in layers {
++            if l.inside.is_empty() {
++                out.push(lines(&l.path));
++            } else {
++                shapes(&l.inside, out);
++            }
++        }
++    }
++    /// Whether a point is seen that is inside of the shapes `within`, which are in the same order.
++    fn seen(layers: &[Layer], within: &mut std::slice::Iter<bool>) -> bool {
++        layers.iter().fold(false, |kept, l| {
++            let here = if l.inside.is_empty() {
++                within.next().copied().unwrap_or(false)
++            } else {
++                seen(&l.inside, within)
++            };
++            if here && (l.draws || l.cuts) { l.draws } else { kept }
++        })
++    }
++    let mut flat = Vec::new();
++    shapes(layers, &mut flat);
++    joined(&flat, |within| seen(layers, &mut within.iter())).unwrap_or_else(|| flat.into_iter().next().unwrap_or_default())
++}
++
++/// `path` with its curves as few lines as the eye needs: none is further than this from the curve.
++fn lines(path: &[PathEl]) -> Vec<PathEl> {
++    const OFF: f32 = 0.02;
++    let mut out = Vec::with_capacity(path.len() * 4);
++    let mut cur = Point::default();
++    let bend = |a: Point, b: Point, c: Point| (a.x - 2.0 * b.x + c.x).hypot(a.y - 2.0 * b.y + c.y);
++    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
++    let steps = |bend: f32| (bend * 0.75 / OFF).sqrt().ceil().clamp(1.0, 64.0) as usize;
++    for &e in path {
++        let (c1, c2, end) = match e {
++            PathEl::QuadTo(c, p) => {
++                let near = |a: Point| Point::new(a.x + (c.x - a.x) * 2.0 / 3.0, a.y + (c.y - a.y) * 2.0 / 3.0);
++                (near(cur), near(p), p)
++            }
++            PathEl::CurveTo(a, b, p) => (a, b, p),
++            PathEl::MoveTo(p) | PathEl::LineTo(p) => {
++                cur = p;
++                out.push(e);
++                continue;
++            }
++            PathEl::Close => {
++                out.push(e);
++                continue;
++            }
++        };
++        let n = steps(bend(cur, c1, c2).max(bend(c1, c2, end)));
++        for i in 1..=n {
++            #[allow(clippy::cast_precision_loss)]
++            let t = i as f32 / n as f32;
++            let u = 1.0 - t;
++            let at = |a: f32, b: f32, c: f32, d: f32| {
++                u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d
++            };
++            out.push(PathEl::LineTo(Point::new(
++                at(cur.x, c1.x, c2.x, end.x),
++                at(cur.y, c1.y, c2.y, end.y),
++            )));
++        }
++        cur = end;
++    }
++    out
++}
++
++/// The outline of the points that `keeps` takes, given which of the shapes they are in. Nothing when
++/// there is too much to do.
++fn joined(shapes: &[Vec<PathEl>], keeps: impl Fn(&[bool]) -> bool) -> Option<Vec<PathEl>> {
+     let mut all = Vec::new();
+-    edges(a, false, &mut all);
+-    edges(b, true, &mut all);
++    for (i, shape) in shapes.iter().enumerate() {
++        edges(shape, i, &mut all);
++    }
+     if all.len() > MAX_EDGES {
+-        return a.to_vec();
++        return None;
+     }
+     let mut ys: Vec<f64> = all.iter().flat_map(|e| [e.y0, e.y1]).collect();
+     for (i, p) in all.iter().enumerate() {
+@@ -144,7 +236,7 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
+     ys.sort_by(f64::total_cmp);
+     ys.dedup_by(|a, b| (*a - *b).abs() < 0.5 / GRID);
+     if ys.len() > MAX_SLABS {
+-        return a.to_vec();
++        return None;
+     }
+     all.sort_by(|p, q| p.y0.total_cmp(&q.y0));
+     // The outline, the inside on the right of each side going down.
+@@ -162,17 +254,15 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
+         active.retain(|e| e.y1 >= bottom - 0.25 / GRID);
+         let mid = f64::midpoint(top, bottom);
+         active.sort_by(|p, q| p.at(mid).total_cmp(&q.at(mid)));
+-        let (mut wa, mut wb) = (0, 0);
++        let mut winding = vec![0; shapes.len()];
++        let mut within = vec![false; shapes.len()];
+         let mut inside = false;
+         let mut tops: Vec<i64> = Vec::new();
+         let mut bottoms: Vec<i64> = Vec::new();
+         for e in &active {
+-            if e.second {
+-                wb += e.dir;
+-            } else {
+-                wa += e.dir;
+-            }
+-            let now = op.keeps(wa != 0, wb != 0);
++            winding[e.shape] += e.dir;
++            within[e.shape] = winding[e.shape] != 0;
++            let now = keeps(&within);
+             if now != inside {
+                 let (t, b) = (node(e.at(top), top), node(e.at(bottom), bottom));
+                 sides.push(if now { (b, t) } else { (t, b) });
+@@ -190,7 +280,7 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
+     if let Some(&last) = ys.last() {
+         horizontal(&above, &[], node(0.0, last).1, &mut sides);
+     }
+-    join(&sides)
++    Some(join(&sides))
+ }
+ 
+ fn pairs(xs: &[i64]) -> Vec<(i64, i64)> {
 diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
-index 39a346e..6b462cc 100644
+index 39a346e..f27bd8a 100644
 --- a/crates/runtime/src/build.rs
 +++ b/crates/runtime/src/build.rs
-@@ -290,6 +290,10 @@ pub(crate) struct Env {
+@@ -42,6 +42,8 @@ pub(crate) struct SymbolBox {
+     pub(crate) width: f32,
+     pub(crate) height: f32,
+     pub(crate) baseline: f32,
++    /// Width and height without the room around it.
++    pub(crate) inner: (f32, f32),
+ }
+ 
+ /// The size of `Image(systemName:)`: the iOS Simulator metrics of the name (`crates/symbols`,
+@@ -52,15 +54,15 @@ pub(crate) struct SymbolBox {
+ /// multiplies the medium size. A weight or scale grows a symbol about its centre, so the
+ /// baseline moves by half of the height change.
+ pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32) -> SymbolBox {
+-    use swiftpeek_symbols::Scale;
+-    let near = |v: f32| (scale - v).abs() < 1e-3;
+-    let (s, extra) = if near(IMAGE_SCALE_LARGE) {
+-        (Scale::Large, 1.0)
+-    } else if near(IMAGE_SCALE_SMALL) {
+-        (Scale::Small, 1.0)
+-    } else {
+-        (Scale::Medium, scale)
+-    };
++    let (s, extra) = symbol_scale(scale);
++    if let Some((m, inner)) = swiftpeek_symbols::pack::measured(name, weight, s) {
++        return SymbolBox {
++            width: m.width * point * extra,
++            height: m.height * point * extra,
++            baseline: (m.baseline * point + m.height * point * (extra - 1.0) / 2.0).max(0.0),
++            inner: (inner.0 * point * extra, inner.1 * point * extra),
++        };
++    }
+     match swiftpeek_symbols::metrics(name) {
+         Some(m) => {
+             let (fw, fh) = swiftpeek_symbols::factor(weight, s);
+@@ -70,6 +72,8 @@ pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32) -> Sy
+                 width: m.width * point * fw * extra,
+                 height,
+                 baseline: (m.baseline * point + (height - h0) / 2.0).max(0.0),
++                inner: swiftpeek_symbols::inner(name)
++                    .map_or((h0, h0), |(w, h)| (w * point * fw * extra, h * point * fh * extra)),
+             }
+         }
+         None => {
+@@ -78,11 +82,25 @@ pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32) -> Sy
+                 width: side,
+                 height: side,
+                 baseline: side * UNMEASURED_SYMBOL_BASELINE,
++                inner: (side, side),
+             }
+         }
+     }
+ }
+ 
++/// The image scale `scale` stands for, and what is left of it.
++fn symbol_scale(scale: f32) -> (swiftpeek_symbols::Scale, f32) {
++    use swiftpeek_symbols::Scale;
++    let near = |v: f32| (scale - v).abs() < 1e-3;
++    if near(IMAGE_SCALE_LARGE) {
++        (Scale::Large, 1.0)
++    } else if near(IMAGE_SCALE_SMALL) {
++        (Scale::Small, 1.0)
++    } else {
++        (Scale::Medium, scale)
++    }
++}
++
+ /// Deepest nesting of user views / builder values followed.
+ const MAX_BUILD_DEPTH: usize = 96;
+ /// Views still built once [`MAX_BUILD_DEPTH`] was reached: a view that contains itself twice doubles at
+@@ -290,6 +308,10 @@ pub(crate) struct Env {
      pub(crate) line_patterns: [LinePattern; 2],
      pub(crate) button_style: ButtonStyle,
      pub(crate) button_border: ButtonBorder,
@@ -2619,7 +2888,7 @@ index 39a346e..6b462cc 100644
      pub(crate) image_scale: f32,
      /// The accent of the app inside a bar, whose own tint is the label color.
      pub(crate) bar_accent: Option<Color>,
-@@ -349,8 +353,19 @@ pub(crate) struct Env {
+@@ -349,8 +371,19 @@ pub(crate) struct Env {
      pub(crate) on_submit: Option<Value>,
      /// `focused($binding)` / `focused($binding, equals: value)`.
      pub(crate) focus: Option<(Value, Option<Value>)>,
@@ -2639,7 +2908,7 @@ index 39a346e..6b462cc 100644
      pub(crate) list_choice: Option<Value>,
      /// `.defaultFocus($binding, value)`: the value that has the focus first (`AppPath`).
      pub(crate) first_focus: Option<Value>,
-@@ -431,6 +446,8 @@ impl Env {
+@@ -431,6 +464,8 @@ impl Env {
              on_material: false,
              button_style: ButtonStyle::Automatic,
              button_border: ButtonBorder::Automatic,
@@ -2648,7 +2917,7 @@ index 39a346e..6b462cc 100644
              image_scale: 1.0,
              bar_accent: None,
              in_list: false,
-@@ -441,6 +458,11 @@ impl Env {
+@@ -441,6 +476,11 @@ impl Env {
              picker_style: if crate::tv::on_tv() { PickerStyle::Automatic } else { PickerStyle::Menu },
              first_focus: None,
              in_split: false,
@@ -2660,7 +2929,7 @@ index 39a346e..6b462cc 100644
              list_choice: None,
              toggle_style: ToggleStyle::Switch,
              rounded_fields: false,
-@@ -471,6 +493,7 @@ impl Env {
+@@ -471,6 +511,7 @@ impl Env {
              secondary_style: None,
              on_submit: None,
              focus: None,
@@ -2668,7 +2937,7 @@ index 39a346e..6b462cc 100644
              close: None,
              objects: Vec::new(),
              values: None,
-@@ -533,7 +556,8 @@ impl Env {
+@@ -533,7 +574,8 @@ impl Env {
              ios: self.ios,
              foreground: self.foreground.clone().filter(|_| !self.label_levels),
              background: self.background.clone(),
@@ -2678,7 +2947,7 @@ index 39a346e..6b462cc 100644
          }
      }
  
-@@ -679,13 +703,15 @@ pub(crate) struct Builder<'a> {
+@@ -679,13 +721,15 @@ pub(crate) struct Builder<'a> {
      pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
      pub(crate) turning: crate::turning::Turning,
      /// What the links of a split view of a TV open, and the key of the chosen one.
@@ -2695,7 +2964,7 @@ index 39a346e..6b462cc 100644
      /// Editable text fields, by node identity.
      pub(crate) fields: BTreeMap<String, Field>,
      pub(crate) deferred: Vec<crate::preferences::Deferred>,
-@@ -832,6 +858,7 @@ impl<'a> Builder<'a> {
+@@ -832,6 +876,7 @@ impl<'a> Builder<'a> {
              drags: crate::drag::Drags::default(),
              scrolling: crate::scrolling::Scrolling::default(),
              matched: Vec::new(),
@@ -2703,7 +2972,27 @@ index 39a346e..6b462cc 100644
              fields: BTreeMap::new(),
              deferred: Vec::new(),
              detent: None,
-@@ -1793,7 +1820,7 @@ impl<'a> Builder<'a> {
+@@ -1583,7 +1628,8 @@ impl<'a> Builder<'a> {
+                     _ => env.foreground_fill(),
+                 }),
+                 // The open marks are thinner than Apple's at the same weight.
+-                weight: if (env.bar_accent.is_some() || env.in_bar && crate::watch::on_watch())
++                weight: if !swiftpeek_symbols::pack::has(name)
++                    && (env.bar_accent.is_some() || env.in_bar && crate::watch::on_watch())
+                     && ["plus", "minus", "xmark", "checkmark", "ellipsis", "chevron"]
+                         .contains(&name.split('.').next().unwrap_or(name))
+                     && !name.contains("circle")
+@@ -1592,6 +1638,9 @@ impl<'a> Builder<'a> {
+                 } else {
+                     spec.weight
+                 },
++                scale: symbol_scale(env.image_scale).0,
++                inner: Size::new(m.inner.0, m.inner.1),
++                resizable: false,
+                 baseline,
+             },
+         );
+@@ -1793,7 +1842,7 @@ impl<'a> Builder<'a> {
                      Some(Value::Nil) | None => e.foreground = None,
                      Some(s) => {
                          if let Some(f) = self.fill_of(s, env) {
@@ -2712,7 +3001,7 @@ index 39a346e..6b462cc 100644
                          }
                      }
                  }
-@@ -1806,10 +1833,11 @@ impl<'a> Builder<'a> {
+@@ -1806,10 +1855,11 @@ impl<'a> Builder<'a> {
                  true
              }
              "tint" | "accentColor" => {
@@ -2728,7 +3017,7 @@ index 39a346e..6b462cc 100644
                  e.tint_value = first;
                  true
              }
-@@ -2005,6 +2033,7 @@ impl<'a> Builder<'a> {
+@@ -2005,6 +2055,7 @@ impl<'a> Builder<'a> {
                  e.page_tabs = e.page_down
                      || style.as_deref() == Some("page")
                      || swiftpeek_syntax::ifconfig::system() == "watchOS";
@@ -2736,7 +3025,7 @@ index 39a346e..6b462cc 100644
                  e.page_dots_hidden = first
                      .as_ref()
                      .and_then(native)
-@@ -2150,6 +2179,16 @@ impl<'a> Builder<'a> {
+@@ -2150,6 +2201,16 @@ impl<'a> Builder<'a> {
                  };
                  true
              }
@@ -2753,7 +3042,19 @@ index 39a346e..6b462cc 100644
              "tabViewBottomAccessory" => {
                  e.tab_accessory = match n.arg("isEnabled") {
                      Some(Value::Bool(false)) => None,
-@@ -2825,6 +2864,23 @@ impl<'a> Builder<'a> {
+@@ -2453,8 +2514,9 @@ impl<'a> Builder<'a> {
+                         && matches!(node.draw, Draw::Image { .. } | Draw::Symbol { .. })
+                     {
+                         node.layout = Kind::Flexible;
+-                        if matches!(node.draw, Draw::Symbol { .. }) {
+-                            node.intrinsic = None;
++                        if let Draw::Symbol { inner, resizable, .. } = &mut node.draw {
++                            node.intrinsic = Some(*inner);
++                            *resizable = true;
+                         }
+                         node.props.push(("resizable".to_owned(), "true".to_owned()));
+                     }
+@@ -2825,6 +2887,23 @@ impl<'a> Builder<'a> {
              "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
                  self.tv_focusable(env, path, |b, e| b.build(base, e, path))
              }
@@ -2777,7 +3078,7 @@ index 39a346e..6b462cc 100644
              "defaultFocus" if crate::tv::on_tv() => {
                  let mut e = env.clone();
                  e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
-@@ -2840,6 +2896,11 @@ impl<'a> Builder<'a> {
+@@ -2840,6 +2919,11 @@ impl<'a> Builder<'a> {
                  };
                  self.tv_command(kids, name, action, path)
              }
@@ -2789,7 +3090,7 @@ index 39a346e..6b462cc 100644
              "onTapGesture" => {
                  let kids = self.build(base, env, path);
                  let action = closure("action");
-@@ -3099,6 +3160,7 @@ impl<'a> Builder<'a> {
+@@ -3099,6 +3183,7 @@ impl<'a> Builder<'a> {
                              min_width: f("minWidth"),
                              ideal_width: f("idealWidth"),
                              max_width: f("maxWidth"),
@@ -2797,7 +3098,7 @@ index 39a346e..6b462cc 100644
                              min_height: f("minHeight"),
                              ideal_height: f("idealHeight"),
                              max_height: f("maxHeight"),
-@@ -3191,6 +3253,7 @@ impl<'a> Builder<'a> {
+@@ -3191,6 +3276,7 @@ impl<'a> Builder<'a> {
              }
              "background" | "overlay" => self.decoration(n, member, k, env, path),
              "alignmentGuide" if self.separator_guide(n, k) => k,
@@ -2805,7 +3106,7 @@ index 39a346e..6b462cc 100644
              "rotationEffect"
              | "rotation3DEffect"
              | "transformEffect"
-@@ -3708,6 +3771,45 @@ impl<'a> Builder<'a> {
+@@ -3708,6 +3794,45 @@ impl<'a> Builder<'a> {
          true
      }
  
@@ -2851,7 +3152,7 @@ index 39a346e..6b462cc 100644
      fn unsupported_modifier(&mut self, member: &str) {
          self.diag(
              "view.unsupported-modifier",
-@@ -3887,6 +3989,9 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3887,6 +4012,9 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "progressViewStyle"
                  | "controlSize"
                  | "tabViewStyle"
@@ -2861,7 +3162,7 @@ index 39a346e..6b462cc 100644
                  | "indexViewStyle"
                  | "symbolEffect"
                  | "contentTransition"
-@@ -3943,6 +4048,7 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3943,6 +4071,7 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "activityBackgroundTint"
                  | "activitySystemActionForegroundColor"
                  | "geometryGroup"
@@ -3032,7 +3333,7 @@ index 800a0da..0f5bd44 100644
      Step {
          binding: Option<Value>,
 diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
-index f40def7..99b4bf2 100644
+index f40def7..b998318 100644
 --- a/crates/runtime/src/lib.rs
 +++ b/crates/runtime/src/lib.rs
 @@ -43,6 +43,8 @@ mod screens;
@@ -3068,6 +3369,15 @@ index f40def7..99b4bf2 100644
          builder.join_glass(&mut frames);
          // `ViewThatFits`: only the child that fits stays in the tree (the others are neither
          // drawn nor reported).
+@@ -1160,7 +1165,7 @@ impl Session {
+                 code: "symbol.unmapped",
+                 severity: swiftpeek_index::Severity::Info,
+                 category: swiftpeek_index::Category::Asset,
+-                message: if symbol_art::absent(&name) {
++                message: if symbol_art::absent(&name) || swiftpeek_symbols::pack::complete() {
+                     format!("iOS has no SF Symbol `{name}`; it draws nothing.")
+                 } else {
+                     format!(
 @@ -1818,6 +1823,11 @@ impl Session {
                  }
                  ok
@@ -3203,10 +3513,70 @@ index 33ff14b..25f97b3 100644
              let header = first && has_header && m.row_line.is_some();
              (if header { PLAIN_HEADER_GAP } else { 0.0 }, 0.0)
 diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
-index 3b9d5c3..59a0583 100644
+index 3b9d5c3..5c095ae 100644
 --- a/crates/runtime/src/paint.rs
 +++ b/crates/runtime/src/paint.rs
-@@ -215,6 +215,8 @@ pub(crate) fn layout_tree(tree: &ViewTree) -> Tree {
+@@ -133,8 +133,57 @@ pub(crate) fn enclosed(
+ }
+ 
+ pub(crate) fn glyph_path(glyph: &swiftpeek_symbols::Glyph, at: Point, s: f32) -> Vec<PathEl> {
+-    let p = |x: f32, y: f32| Point::new(at.x + x * s, at.y + y * s);
+-    (glyph.elements())
++    placed(glyph.elements(), |x, y| Point::new(at.x + x * s, at.y + y * s))
++}
++
++/// A symbol of the pack in the frame `f`, with what its layers cut out of each other.
++fn pack_path(symbol: &swiftpeek_symbols::pack::Drawn, resizable: bool, f: Rect) -> Vec<PathEl> {
++    let m = symbol.frame;
++    let (at, sx, sy) = if symbol.boxed {
++        let s = f.width.max(f.height);
++        let at = Point::new(f.x + (f.width - s) / 2.0, f.y + (f.height - s) / 2.0);
++        (at, s / m.width.max(0.01), s / m.height.max(0.01))
++    } else if resizable {
++        let [x, y, w, h] = symbol.inner;
++        let (sx, sy) = (f.width / w.max(0.01), f.height / h.max(0.01));
++        (Point::new(f.x - x * sx, f.y - y * sy), sx, sy)
++    } else {
++        (Point::new(f.x, f.y), f.width / m.width.max(0.01), f.height / m.height.max(0.01))
++    };
++    let place = |x: f32, y: f32| Point::new(at.x + x * sx, at.y + y * sy);
++    let layers: Vec<(bool, Vec<PathEl>)> = (symbol.layers.iter())
++        .map(|layer| (layer.erases, placed(layer.path.iter().copied(), place)))
++        .collect();
++    crate::boolean::layered(&layers)
++}
++
++/// `path` made to fill `f` from edge to edge, as `.resizable()` does with a symbol.
++fn stretched(path: Vec<PathEl>, f: Rect) -> Vec<PathEl> {
++    let points = flatten(&path);
++    let all = points.iter().filter_map(|e| match e {
++        PathEl::MoveTo(p) | PathEl::LineTo(p) => Some(*p),
++        _ => None,
++    });
++    let far = (f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
++    let (l, t, r, b) = all.fold(far, |(l, t, r, b), p| (l.min(p.x), t.min(p.y), r.max(p.x), b.max(p.y)));
++    if !(r - l > 0.01 && b - t > 0.01) {
++        return path;
++    }
++    let (sx, sy) = (f.width / (r - l), f.height / (b - t));
++    let to = |p: Point| Point::new(f.x + (p.x - l) * sx, f.y + (p.y - t) * sy);
++    path.into_iter()
++        .map(|e| match e {
++            PathEl::MoveTo(p) => PathEl::MoveTo(to(p)),
++            PathEl::LineTo(p) => PathEl::LineTo(to(p)),
++            PathEl::QuadTo(a, p) => PathEl::QuadTo(to(a), to(p)),
++            PathEl::CurveTo(a, b, p) => PathEl::CurveTo(to(a), to(b), to(p)),
++            PathEl::Close => PathEl::Close,
++        })
++        .collect()
++}
++
++fn placed(els: impl Iterator<Item = swiftpeek_symbols::El>, p: impl Fn(f32, f32) -> Point) -> Vec<PathEl> {
++    els
+         .map(|e| match e {
+             swiftpeek_symbols::El::MoveTo(x, y) => PathEl::MoveTo(p(x, y)),
+             swiftpeek_symbols::El::LineTo(x, y) => PathEl::LineTo(p(x, y)),
+@@ -215,6 +264,8 @@ pub(crate) fn layout_tree(tree: &ViewTree) -> Tree {
          node.ignores_safe_area = n.ignores_safe_area;
          node.extends_content = n.extends_content;
          node.safe_region = n.safe_region;
@@ -3215,7 +3585,7 @@ index 3b9d5c3..59a0583 100644
          node.fill = n.fill;
          node.cell = n.cell;
          t.push(node);
-@@ -399,6 +401,7 @@ impl Measure for Measurer<'_> {
+@@ -399,6 +450,7 @@ impl Measure for Measurer<'_> {
      fn look(&mut self, node: LayoutId) -> swiftpeek_layout::EdgeLook {
          use swiftpeek_layout::EdgeLook;
          match self.tree.get(node).map(|n| &n.draw) {
@@ -3223,7 +3593,7 @@ index 3b9d5c3..59a0583 100644
              Some(Draw::Text(t)) => EdgeLook::Text(t.font.size),
              Some(Draw::Symbol { .. }) => EdgeLook::Symbol,
              _ => EdgeLook::Other,
-@@ -473,6 +476,8 @@ pub(crate) struct Painter<'a> {
+@@ -473,6 +525,8 @@ pub(crate) struct Painter<'a> {
      pub(crate) watch: Option<(f32, Size)>,
      /// The safe area of a TV, and the size of its screen.
      pub(crate) tv: Option<(Rect, Size)>,
@@ -3232,7 +3602,7 @@ index 3b9d5c3..59a0583 100644
      /// Text nodes drawn truncated (a line limit or a frame too short for the paragraph).
      pub(crate) truncated: Vec<NodeId>,
      /// The node being painted is laid out right to left (switches, sliders and progress
-@@ -832,6 +837,7 @@ impl<'a> Painter<'a> {
+@@ -832,6 +886,7 @@ impl<'a> Painter<'a> {
              bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
              watch: crate::watch::on_watch().then_some((screen.safe_area.y, screen.size)),
              tv: crate::tv::on_tv().then_some((screen.safe_area, screen.size)),
@@ -3240,7 +3610,7 @@ index 3b9d5c3..59a0583 100644
              truncated: Vec::new(),
              rtl: false,
              redacted: false,
-@@ -911,7 +917,18 @@ impl Painter<'_> {
+@@ -911,7 +966,18 @@ impl Painter<'_> {
          if let Some(under) = self.under_inset(id) {
              self.bottoms.push(under);
          }
@@ -3259,7 +3629,7 @@ index 3b9d5c3..59a0583 100644
          self.bottoms.truncate(bottoms);
          self.rtl = outer;
          self.redacted = shown;
-@@ -968,6 +985,31 @@ impl Painter<'_> {
+@@ -968,6 +1034,31 @@ impl Painter<'_> {
                  }
                  if let (swiftpeek_layout::Kind::Scroll { .. }, Some((safe, size))) = (&n.layout, self.tv) {
                      clip = crate::tv::scroll_clip(clip, safe, size);
@@ -3291,7 +3661,49 @@ index 3b9d5c3..59a0583 100644
                  }
                  let clip = self.shape(*shape, clip);
                  self.items.push(Item::PushClip(clip));
-@@ -1502,7 +1544,7 @@ impl Painter<'_> {
+@@ -1119,8 +1210,8 @@ impl Painter<'_> {
+                 None => {}
+             },
+             Draw::Symbol {
+-                name, fill, weight, ..
+-            } => self.symbol(name, fill, *weight, f),
++                name, fill, weight, scale, resizable, ..
++            } => self.symbol(name, fill, (*weight, *scale), *resizable, f),
+             Draw::Divider(c) => self.items.push(Item::Fill {
+                 shape: Shape::Rect(f),
+                 paint: Paint::Solid(*c),
+@@ -1476,7 +1567,7 @@ impl Painter<'_> {
+     /// or a neutral glyph when the name is not mapped. The frame has the SF Symbol's measured
+     /// proportions (ADR-0019) while a Phosphor / Lucide glyph is drawn in a square box whose
+     /// dominant dimension it fills, so the box is the frame's longer side, centred.
+-    fn symbol(&mut self, name: &str, fill: &Fill, weight: f32, f: Rect) {
++    fn symbol(&mut self, name: &str, fill: &Fill, (weight, scale): (f32, swiftpeek_symbols::Scale), resizable: bool, f: Rect) {
+         if self.redacted {
+             self.items.push(Item::Fill {
+                 shape: Shape::Rect(f),
+@@ -1488,21 +1579,27 @@ impl Painter<'_> {
+         let s = f.width.max(f.height);
+         let cx = f.x + f.width / 2.0;
+         let cy = f.y + f.height / 2.0;
+-        if crate::symbol_art::absent(name) {
++        if let Some(symbol) = swiftpeek_symbols::pack::drawn(name, weight, scale) {
++            let shape = Shape::Path(pack_path(&symbol, resizable, f));
++            self.items.push(Item::Fill { shape, paint });
++            return;
++        }
++        if crate::symbol_art::absent(name) || swiftpeek_symbols::pack::complete() {
+             if !self.unmapped_symbols.iter().any(|u| u == name) {
+                 self.unmapped_symbols.push(name.to_owned());
+             }
+             return;
+         }
+         let corner = Point::new(cx - s / 2.0, cy - s / 2.0);
+-        if let Some(els) = crate::symbol_art::art(name, weight >= 590.0, corner, s) {
++        let fitted = |path: Vec<PathEl>| if resizable { stretched(path, f) } else { path };
++        if let Some(els) = crate::symbol_art::art(name, weight >= 590.0, corner, s).map(fitted) {
+             self.items.push(Item::Fill {
+                 shape: Shape::Path(els),
+                 paint,
              });
              return;
          }
@@ -3300,7 +3712,15 @@ index 3b9d5c3..59a0583 100644
              if let swiftpeek_symbols::Match::Approximate(used) = sym.matched
                  && !self.approximated_symbols.iter().any(|(u, _)| u == name)
              {
-@@ -1666,7 +1708,13 @@ impl Painter<'_> {
+@@ -1513,6 +1610,7 @@ impl Painter<'_> {
+                 None => glyph_path(&sym.glyph, corner, s),
+                 Some(around) => enclosed(&sym.glyph, &around, corner, s),
+             };
++            let els = fitted(els);
+             self.items.push(Item::Fill {
+                 shape: Shape::Path(els),
+                 paint,
+@@ -1666,7 +1764,13 @@ impl Painter<'_> {
              paint: Paint::Solid(track),
          });
          let w = f.width * fraction;
@@ -4270,7 +4690,7 @@ index b94b051..e9a8d47 100644
                  (Scheme::Dark, "bar") => (0.633, 0.133, 1.5),
                  (Scheme::Dark, _) => (0.924, 0.128, 1.5),
 diff --git a/crates/runtime/src/tree.rs b/crates/runtime/src/tree.rs
-index c8ffc16..cbaf32b 100644
+index c8ffc16..c4f7373 100644
 --- a/crates/runtime/src/tree.rs
 +++ b/crates/runtime/src/tree.rs
 @@ -95,6 +95,12 @@ pub struct Behind {
@@ -4286,7 +4706,45 @@ index c8ffc16..cbaf32b 100644
  impl Fill {
      /// The fill with its opacity multiplied by `o`.
      #[must_use]
-@@ -810,6 +816,10 @@ pub struct ViewNode {
+@@ -629,6 +635,22 @@ pub struct ChartDraw {
+     pub background: Color,
+ }
+ 
++/// How the layers of a symbol are painted. The built-in symbols have one layer.
++#[derive(Debug, Clone, PartialEq, Default)]
++pub enum SymbolLook {
++    /// As the symbol prefers.
++    #[default]
++    Automatic,
++    /// All in the one style.
++    One,
++    /// The style in the strength of each level.
++    Levels,
++    /// A style for each level after the first.
++    Palette(Vec<Fill>),
++    /// A style for each layer.
++    Colors(Vec<Fill>),
++}
++
+ /// What a node draws (its children are drawn after, except decorations of a background).
+ #[derive(Debug, Clone, PartialEq)]
+ pub enum Draw {
+@@ -660,6 +682,14 @@ pub enum Draw {
+         fill: Fill,
+         /// Weight of the surrounding font.
+         weight: f32,
++        /// `imageScale`, for the thickness of its lines.
++        scale: swiftpeek_symbols::Scale,
++        /// `.symbolRenderingMode(_:)`.
++        look: SymbolLook,
++        /// Its size without the room around it, which `.resizable()` stretches to the frame.
++        inner: swiftpeek_layout::Size,
++        /// `.resizable()`.
++        resizable: bool,
+         /// Baseline offset from the bottom of the frame, as a fraction of its height (the
+         /// iOS Simulator metrics of the name, ADR-0019; 0.18 for unmeasured names).
+         baseline: f32,
+@@ -810,6 +840,10 @@ pub struct ViewNode {
      pub extends_content: bool,
      /// The content of a screen between its bars ([`swiftpeek_layout::Node::safe_region`]).
      pub safe_region: bool,
@@ -4297,7 +4755,7 @@ index c8ffc16..cbaf32b 100644
      /// Drawn over its siblings, and touched before them, wherever it stands among them (the
      /// bars of a screen, over the content that reaches under them).
      pub in_front: bool,
-@@ -871,6 +881,8 @@ impl ViewNode {
+@@ -871,6 +905,8 @@ impl ViewNode {
              ignores_safe_area: Edges::NONE,
              extends_content: false,
              safe_region: false,
@@ -5185,205 +5643,482 @@ index f1f6086..b6c3a8f 100644
              return id;
 diff --git a/crates/symbols/data/more-metrics.txt b/crates/symbols/data/more-metrics.txt
 new file mode 100644
-index 0000000..b5992c9
+index 0000000..6e24803
 --- /dev/null
 +++ b/crates/symbols/data/more-metrics.txt
-@@ -0,0 +1,195 @@
-+# The same numbers for more names, from `UIImage(systemName:)` at 100 points in the tvOS 27.3
-+# Simulator (AppPath). Numbers only, no artwork.
-+s 4k.tv 14700 11600 2300
-+s airplay.video 13800 11800 2700
-+s angle 13400 10100 1500
-+s app.badge 11800 12400 1900
-+s appletv 12200 11600 2200
-+s appletv.fill 12200 11600 2200
-+s appletvremote.gen4 7000 12600 2800
-+s appletvremote.gen4.fill 6500 12600 2800
-+s arrow.down.circle.dotted 11800 11700 2300
-+s arrow.triangle.2.circlepath.icloud 14100 10300 1200
-+s arrow.up.forward 9700 9100 1000
-+s arrow.up.trash 10900 12700 2400
-+s aspectratio 14000 10800 1900
-+s atom 12400 13600 3300
-+s backward.end.alt 16500 9300 1100
-+s backward.end.alt.fill 18100 9300 1100
-+s backward.frame.fill 12900 9300 1100
-+s beach.umbrella 12200 13500 3200
-+s beach.umbrella.fill 12200 13500 3200
-+s bed.double.circle 11800 11800 2400
-+s bed.double.circle.fill 11800 11800 2400
-+s bell.badge.fill 11200 12800 2500
-+s blinds.horizontal.closed 12900 11800 2400
-+s blinds.horizontal.open 12900 11800 2400
-+s burst 14700 13800 3300
-+s burst.fill 14300 13400 3200
-+s button.horizontal 14000 10600 1800
-+s calendar.day.timeline.right 14700 10900 1900
-+s capsule 14400 11200 2100
-+s cellularbars 14900 10300 1600
-+s character.bubble 13200 11900 2700
-+s character.bubble.fill 13200 12000 2800
-+s chart.dots.scatter 12900 10900 1900
-+s checkerboard.rectangle 14000 10800 1900
-+s chevron.left.forwardslash.chevron.right 16100 11200 2000
-+s circle.dotted 11800 11700 2300
-+s circle.grid.3x3 12500 11400 2200
-+s circle.grid.3x3.fill 12500 11400 2200
-+s circle.grid.cross 13200 13400 3200
-+s circle.grid.cross.fill 13200 13400 3200
-+s circle.hexagongrid 12300 11500 2200
-+s circle.hexagongrid.fill 12300 11500 2200
-+s circle.hexagonpath 12300 11500 2200
-+s circle.hexagonpath.fill 12300 11500 2200
-+s cloud.sun.rain.fill 14800 15600 4200
-+s cursorarrow.motionlines 12200 13700 3200
-+s curtains.closed 14800 12200 2400
-+s cylinder.split.1x2 10800 12100 2500
-+s cylinder.split.1x2.fill 10800 12100 2500
-+s dial.high 13400 11900 2400
-+s dial.low 13400 11900 2400
-+s dial.low.fill 13400 11900 2400
-+s dial.medium 13400 11900 2400
-+s dock.rectangle 14000 10800 1900
-+s document.on.clipboard 12400 14100 3500
-+s drop.halffull 8500 11700 2300
-+s drop.triangle 12300 11100 2000
-+s drop.triangle.fill 12300 11100 2000
-+s envelope.badge 15000 11800 1600
-+s envelope.badge.fill 15000 11800 1600
-+s eraser 12000 11900 2400
-+s eraser.fill 11900 11800 2300
-+s exclamationmark.arrow.circlepath 11900 11800 2400
-+s exclamationmark.arrow.triangle.2.circlepath 12100 11800 2400
-+s exclamationmark.lock 9500 11400 2000
-+s exclamationmark.lock.fill 9500 11400 2000
-+s exclamationmark.magnifyingglass 11800 11500 2200
-+s fan.fill 12900 12300 2600
-+s figure.2.and.child.holdinghands 17200 13100 3100
-+s figure.child 10000 12600 2800
-+s figure.cooldown 11000 13700 3300
-+s figure.core.training 17100 7000 0
-+s figure.dance 8800 14200 3500
-+s figure.flexibility 13000 11800 2400
-+s figure.highintensity.intervaltraining 9800 13900 3300
-+s figure.indoor.cycle 10300 13300 3100
-+s figure.mind.and.body 12900 10900 1900
-+s figure.run.circle 11800 11800 2400
-+s figure.run.circle.fill 11800 11800 2400
-+s figure.strengthtraining.functional 10900 12500 2700
-+s figure.strengthtraining.traditional 14100 13700 3300
-+s figure.walk.motion 14400 13300 3200
-+s figure.yoga 12600 12700 2800
-+s film.stack 12900 13400 3600
-+s film.stack.fill 12900 13400 3600
-+s flask 11400 12100 2500
-+s forward.end.alt 16500 9300 1100
-+s forward.end.alt.fill 18100 9300 1100
-+s gauge.with.dots.needle.67percent 11800 11800 2400
-+s gauge.with.dots.needle.bottom.50percent 11800 11800 2400
-+s gauge.with.needle 11800 11800 2400
-+s homepod 10300 11900 2400
-+s homepod.and.homepodmini 15300 14000 3800
-+s homepod.fill 10300 11900 2400
-+s info.circle.text.page 10700 12300 2600
-+s info.circle.text.page.fill 10700 12300 2600
-+s iphone.radiowaves.left.and.right 17500 12200 2500
-+s light.beacon.max 14000 11700 1700
-+s light.beacon.max.fill 14000 11700 1700
-+s light.max 14100 8400 600
-+s light.min 13500 8300 600
-+s lightbulb.2 12400 12600 2700
-+s lightbulb.2.fill 12500 13100 2700
-+s lightbulb.max 14000 15300 2300
-+s lightbulb.max.fill 14000 15300 2300
-+s lightbulb.min 12600 14600 2300
-+s lightbulb.min.fill 12600 14600 2300
-+s link.badge.plus 13300 13100 3100
-+s lock.square.stack 11200 14000 3800
-+s lock.square.stack.fill 11200 14000 3800
-+s lock.trianglebadge.exclamationmark 11100 13000 3600
-+s lock.trianglebadge.exclamationmark.fill 11500 13000 3600
-+s lungs 15400 11300 2100
-+s lungs.fill 15400 11300 2100
-+s macbook 16500 9800 1400
-+s memories 12000 11800 2400
-+s menubar.rectangle 14000 10800 1900
-+s minus.forwardslash.plus 11700 11100 2000
-+s movieclapper 13900 13000 2200
-+s movieclapper.fill 13900 13000 2200
-+s music.microphone 12000 12000 2100
-+s person.badge.key 12100 12700 3700
-+s person.badge.key.fill 12100 12600 3700
-+s person.badge.shield.checkmark 12200 13200 4200
-+s person.crop.rectangle.stack 12900 13400 3600
-+s person.fill.xmark 14400 10600 1800
-+s person.slash.fill 11300 13000 2900
-+s photo.on.rectangle.angled 14900 12200 2300
-+s photo.slash 14000 14000 3400
-+s pip.enter 15100 12100 2500
-+s play.rectangle.on.rectangle 14600 11700 2300
-+s play.rectangle.on.rectangle.fill 14700 12400 3000
-+s play.square.stack 11200 14000 3800
-+s play.square.stack.fill 11200 14000 3800
-+s play.tv 14700 11600 2300
-+s play.tv.fill 14700 11600 2200
-+s plus.rectangle.on.rectangle 14600 11700 2300
-+s plus.square.on.square 12800 12100 2500
-+s plus.viewfinder 12000 11400 2200
-+s point.3.connected.trianglepath.dotted 12900 10400 1600
-+s questionmark.folder 13500 10800 1800
-+s rectangle.3.group 16200 10700 1800
-+s rectangle.3.group.fill 16000 10700 1800
-+s rectangle.3.offgrid 16200 10700 1800
-+s rectangle.3.offgrid.fill 16000 10700 1800
-+s rectangle.bottomhalf.inset.filled 14000 10800 1900
-+s rectangle.compress.vertical 13000 13900 3400
-+s rectangle.expand.vertical 13400 13500 3200
-+s rectangle.grid.2x2 13300 10800 1900
-+s rectangle.grid.2x2.fill 13300 10800 1900
-+s rectangle.leadinghalf.inset.filled 14000 10800 1900
-+s rectangle.portrait.on.rectangle.portrait.angled 12800 14200 3400
-+s rectangle.split.1x2 14000 10800 1900
-+s rectangle.split.2x1 14000 10800 1900
-+s rectangle.stack.badge.plus 14300 14000 4100
-+s scribble.variable 12400 12100 2000
-+s shareplay 16400 10200 1400
-+s sidebar.trailing 14000 10800 1900
-+s slider.horizontal.2.square 11400 10800 1900
-+s slider.horizontal.below.rectangle 11800 11900 2800
-+s sparkle.magnifyingglass 11800 11500 2200
-+s sparkles.rectangle.stack 12900 13400 3600
-+s sparkles.rectangle.stack.fill 12900 13400 3600
-+s sparkles.tv 14700 11600 2300
-+s speaker.minus.fill 14500 10500 1700
-+s speaker.plus.fill 14300 10500 1700
-+s square.and.arrow.up.on.square 13200 15600 3400
-+s square.and.arrow.up.on.square.fill 13200 14900 3400
-+s square.and.arrow.up.trianglebadge.exclamationmark 12900 15400 4200
-+s square.fill.on.square 12800 12100 2500
-+s square.grid.3x1.below.line.grid.1x2 13000 12100 2500
-+s square.grid.3x2 16300 10800 1900
-+s square.on.square.intersection.dashed 12800 12100 2500
-+s square.stack.3d.down.forward 12100 15200 4700
-+s square.stack.3d.down.right 12100 15200 4700
-+s square.topthird.inset.filled 11400 10800 1900
-+s sun.horizon 15000 9800 1000
-+s sun.horizon.fill 15000 9800 1000
-+s sunset.fill 15100 12800 3300
-+s swirl.circle.righthalf.filled 11800 11800 2400
-+s terminal 14000 10800 1900
-+s terminal.fill 14000 10800 1900
-+s text.line.first.and.arrowtriangle.forward 14200 11400 1600
-+s text.line.last.and.arrowtriangle.forward 14200 11400 2700
-+s text.quote 12300 10300 1600
-+s text.word.spacing 12300 10300 1600
-+s thermometer.high 7600 12700 2800
-+s tv.badge.wifi 16600 12500 3200
-+s tv.slash 14700 13600 2600
-+s wallet.bifold 14100 11900 2400
-+s wallet.bifold.fill 13900 11900 2400
-+s waveform.path 14000 13200 3100
-+s wifi.slash 13300 12100 1800
+@@ -0,0 +1,472 @@
++# The same numbers for more names, and the room at the left and the right that a resizable symbol
++# does not have: `m <left> <right> <name>…`. Read from macOS 27.2 (AppPath). Numbers only, no artwork.
++s 4k.tv 14710 11190 2070
++s 4k.tv.fill 14710 11190 2070
++s airplay.video 13900 11350 2490
++s angle 13410 9660 1310
++s app.badge 11500 11990 1680
++s app.badge.fill 11500 11950 1680
++s appletv 12250 11140 2060
++s appletv.fill 12250 11140 2060
++s appletvremote.gen4 7020 12210 2570
++s appletvremote.gen4.fill 6570 12210 2580
++s arrow.down.circle.dotted 11680 11320 2130
++s arrow.triangle.2.circlepath.icloud 14020 9930 1040
++s arrow.triangle.2.circlepath.icloud.fill 14020 9930 1040
++s arrow.up.forward 9720 8680 840
++s arrow.up.trash 10950 12300 2190
++s arrow.up.trash.fill 10950 12300 2190
++s aspectratio 14010 10430 1680
++s atom 12340 13200 3080
++s backward.end.alt 16570 8890 920
++s backward.end.alt.fill 18150 8890 920
++s backward.frame.fill 12880 8890 920
++s beach.umbrella 12110 13100 3020
++s beach.umbrella.fill 12090 13100 3030
++s bed.double.circle 11710 11390 2170
++s bed.double.circle.fill 11710 11390 2180
++s bell.badge.fill 11280 12410 2320
++s blinds.horizontal.closed 12880 11400 2180
++s blinds.horizontal.open 12880 11400 2180
++s burst 14660 13390 3140
++s burst.fill 14280 13030 2960
++s button.horizontal 14020 10200 1570
++s calendar.day.timeline.right 14300 10450 1690
++s capsule 14280 10790 1870
++s cellularbars 14930 9910 1430
++s character.bubble 13260 11530 2560
++s character.bubble.fill 13260 11570 2590
++s chart.dots.scatter 13000 10460 1740
++s checkerboard.rectangle 14010 10430 1680
++s chevron.left.forwardslash.chevron.right 16190 10770 1870
++s circle.dotted 11680 11320 2130
++s circle.grid.3x3 12540 11010 1980
++s circle.grid.3x3.fill 12540 11010 1980
++s circle.grid.cross 13090 13010 2980
++s circle.grid.cross.fill 13090 13010 2980
++s circle.hexagongrid 12180 11110 2040
++s circle.hexagongrid.fill 12180 11110 2040
++s circle.hexagonpath 12180 11110 2040
++s circle.hexagonpath.fill 12180 11110 2040
++s cloud.sun.rain.fill 14190 15170 4060
++s cursorarrow.motionlines 12210 13300 3050
++s curtains.closed 14810 11770 2180
++s cylinder.split.1x2 10900 11720 2330
++s cylinder.split.1x2.fill 10900 11720 2330
++s dial.high 13310 11450 2190
++s dial.high.fill 13310 11450 2190
++s dial.low 13310 11450 2190
++s dial.low.fill 13310 11450 2190
++s dial.medium 13310 11450 2190
++s dial.medium.fill 13310 11450 2190
++s dock.rectangle 14010 10430 1680
++s document.on.clipboard 12490 13710 3330
++s document.on.clipboard.fill 12490 14380 3990
++s drop.halffull 8520 11320 2120
++s drop.triangle 12240 10710 1800
++s drop.triangle.fill 12240 10710 1800
++s envelope.badge 14280 11390 1390
++s envelope.badge.fill 14280 11390 1390
++s eraser 11980 11490 2210
++s eraser.fill 11870 11350 2150
++s exclamationmark.arrow.circlepath 11700 11390 2170
++s exclamationmark.arrow.triangle.2.circlepath 11710 11390 2170
++s exclamationmark.lock 9410 11000 1850
++s exclamationmark.lock.fill 9410 11000 1850
++s exclamationmark.magnifyingglass 11780 11070 2000
++s fan.fill 12940 11860 2400
++s figure.2.and.child.holdinghands 17170 12690 2930
++s figure.child 9920 12230 2590
++s figure.cooldown 11050 13310 3130
++s figure.core.training 17160 6630 -210
++s figure.dance 8760 13750 3340
++s figure.flexibility 12970 11400 2180
++s figure.highintensity.intervaltraining 9700 13510 3080
++s figure.indoor.cycle 10210 12880 2910
++s figure.mind.and.body 12850 10460 1690
++s figure.run.circle 11710 11390 2170
++s figure.run.circle.fill 11710 11390 2170
++s figure.strengthtraining.functional 10920 12070 2510
++s figure.strengthtraining.traditional 14160 13300 3130
++s figure.walk.motion 14430 12890 2980
++s figure.yoga 12590 12280 2610
++s film.stack 12730 13030 3370
++s film.stack.fill 12730 13030 3370
++s flask 11340 11670 2300
++s flask.fill 11340 11670 2300
++s forward.end.alt 16570 8890 920
++s forward.end.alt.fill 18150 8890 920
++s gauge.with.dots.needle.67percent 11710 11390 2170
++s gauge.with.dots.needle.bottom.50percent 11710 11390 2170
++s gauge.with.needle 11710 11390 2170
++s gauge.with.needle.fill 11710 11390 2170
++s globe.fill 11700 11290 2120
++s homepod 10360 11460 2200
++s homepod.and.homepodmini 15310 13620 3630
++s homepod.and.homepodmini.fill 15250 13640 3650
++s homepod.fill 10360 11460 2200
++s info.circle.text.page 10720 11900 2420
++s info.circle.text.page.fill 10720 11900 2400
++s iphone.radiowaves.left.and.right 17360 11770 2360
++s light.beacon.max 14060 11310 1520
++s light.beacon.max.fill 14060 11310 1520
++s light.max 14010 8010 390
++s light.min 13390 7930 440
++s lightbulb.2 12470 12160 2560
++s lightbulb.2.fill 12470 12730 2560
++s lightbulb.max 14050 14840 2080
++s lightbulb.max.fill 14050 14840 2080
++s lightbulb.min 12680 14150 2080
++s lightbulb.min.fill 12680 14150 2080
++s link.badge.plus 12600 12680 2910
++s lock.square.stack 11070 13550 3650
++s lock.square.stack.fill 11070 13550 3650
++s lock.trianglebadge.exclamationmark 9410 12600 3440
++s lock.trianglebadge.exclamationmark.fill 9410 12600 3440
++s lungs 15360 10860 1900
++s lungs.fill 15360 10860 1900
++s macbook 16580 9380 1160
++s memories 11710 11390 2170
++s menubar.rectangle 14010 10430 1680
++s minus.forwardslash.plus 11740 10650 1800
++s movieclapper 13890 12600 1980
++s movieclapper.fill 13890 12600 1980
++s music.microphone 11940 11570 1970
++s person.badge.key 11030 12310 3540
++s person.badge.key.fill 10720 12180 3540
++s person.badge.shield.checkmark 11030 12830 4060
++s person.badge.shield.checkmark.fill 10720 12700 4060
++s person.crop.rectangle.stack 12730 13030 3370
++s person.crop.rectangle.stack.fill 12730 13030 3370
++s person.fill.xmark 14430 10210 1570
++s person.slash.fill 10710 12600 2690
++s photo.on.rectangle.angled 14940 11820 2130
++s photo.on.rectangle.angled.fill 14940 12490 2810
++s photo.slash 14000 13550 3250
++s pip.enter 15150 11660 2300
++s play.rectangle.on.rectangle 14650 11330 2130
++s play.rectangle.on.rectangle.fill 14640 11990 2810
++s play.square.stack 11070 13550 3650
++s play.square.stack.fill 11070 13550 3650
++s play.tv 14710 11190 2070
++s play.tv.fill 14710 11190 2070
++s plus.rectangle.on.rectangle 14650 11330 2130
++s plus.rectangle.on.rectangle.fill 14640 11990 2810
++s plus.square.on.square 12830 11660 2300
++s plus.square.on.square.fill 12830 12330 2980
++s plus.viewfinder 12060 11000 1980
++s point.3.connected.trianglepath.dotted 12940 9940 1450
++s questionmark.folder 13590 10370 1630
++s questionmark.folder.fill 13590 10370 1630
++s rectangle.3.group 16250 10300 1620
++s rectangle.3.group.fill 16030 10300 1630
++s rectangle.3.offgrid 16250 10300 1620
++s rectangle.3.offgrid.fill 16030 10300 1630
++s rectangle.bottomhalf.inset.filled 14010 10430 1680
++s rectangle.compress.vertical 13050 13530 3190
++s rectangle.expand.vertical 13490 13080 2960
++s rectangle.grid.2x2 13360 10430 1690
++s rectangle.grid.2x2.fill 13360 10430 1690
++s rectangle.leadinghalf.inset.filled 14010 10430 1680
++s rectangle.portrait.on.rectangle.portrait.angled 12830 13810 3260
++s rectangle.portrait.on.rectangle.portrait.angled.fill 12820 14480 3930
++s rectangle.split.1x2 14010 10430 1680
++s rectangle.split.2x1 14010 10430 1680
++s rectangle.stack.badge.plus 12720 13610 3960
++s rectangle.stack.badge.plus.fill 12720 13610 3960
++s scribble.variable 12350 11650 1780
++s shareplay 16300 9770 1230
++s sidebar.trailing 14010 10430 1680
++s slider.horizontal.2.square 11490 10430 1680
++s slider.horizontal.below.rectangle 11820 11480 2600
++s sparkle.magnifyingglass 11780 11070 2000
++s sparkles.rectangle.stack 12730 13030 3370
++s sparkles.rectangle.stack.fill 12730 13030 3370
++s sparkles.tv 14710 11190 2070
++s sparkles.tv.fill 14710 11190 2070
++s speaker.minus.fill 14580 10050 1490
++s speaker.plus.fill 14400 10050 1490
++s square.and.arrow.up.on.square 13230 15230 3240
++s square.and.arrow.up.on.square.fill 13230 14470 3240
++s square.and.arrow.up.trianglebadge.exclamationmark 11160 15010 4060
++s square.and.arrow.up.trianglebadge.exclamationmark.fill 11170 14240 4060
++s square.fill.on.square 12830 11660 2300
++s square.grid.3x1.below.line.grid.1x2 13030 11720 2310
++s square.grid.3x2 16390 10430 1690
++s square.on.square.intersection.dashed 12830 11660 2300
++s square.stack.3d.down.forward 12110 14810 4570
++s square.stack.3d.down.right 12110 14810 4570
++s square.topthird.inset.filled 11490 10430 1680
++s sun.horizon 15020 9400 800
++s sun.horizon.fill 15020 9410 800
++s sunset.fill 15010 12420 3090
++s swirl.circle.righthalf.filled 11710 11390 2170
++s terminal 14010 10430 1680
++s terminal.fill 14010 10430 1680
++s text.line.first.and.arrowtriangle.forward 13580 10950 1420
++s text.line.last.and.arrowtriangle.forward 13580 10950 2490
++s text.quote 12340 9890 1420
++s text.word.spacing 12340 9880 1420
++s thermometer.high 7610 12280 2600
++s tv.badge.wifi 14700 12110 2980
++s tv.badge.wifi.fill 14700 12110 2980
++s tv.slash 14710 13150 2400
++s wallet.bifold 14150 11520 2230
++s wallet.bifold.fill 13970 11510 2250
++s waveform.path 13980 12740 2950
++s wifi.slash 13140 11720 1580
++m 870 870 0.circle 0.circle.fill 1.circle 1.circle.fill 2.circle 2.circle.fill 3.circle 3.circle.fill 4.circle 4.circle.fill 5.circle 5.circle.fill 6.circle 6.circle.fill 7.circle 7.circle.fill 8.circle 8.circle.fill 9.circle 9.circle.fill accessibility airplayaudio alarm alarm.fill antenna.radiowaves.left.and.right arrow.backward.circle arrow.backward.circle.fill arrow.clockwise arrow.clockwise.circle arrow.clockwise.circle.fill arrow.counterclockwise arrow.counterclockwise.circle arrow.counterclockwise.circle.fill arrow.down.circle arrow.down.circle.dotted arrow.down.circle.fill arrow.forward.circle arrow.forward.circle.fill arrow.left.circle arrow.left.circle.fill arrow.right.circle arrow.right.circle.fill arrow.triangle.2.circlepath.icloud arrow.triangle.2.circlepath.icloud.fill arrow.trianglehead.2.clockwise arrow.up.circle arrow.up.circle.fill arrow.up.right.circle arrow.up.right.circle.fill at backward.circle backward.circle.fill backward.end.circle backward.end.circle.fill baseball baseball.fill basketball basketball.fill bed.double.circle bed.double.circle.fill bell.and.waves.left.and.right bell.and.waves.left.and.right.fill brain brain.fill camera.aperture camera.filters capsule chart.pie chart.pie.fill checkmark.circle checkmark.circle.fill checkmark.icloud checkmark.icloud.fill chevron.down.circle chevron.down.circle.fill chevron.left.circle chevron.left.circle.fill chevron.right.circle chevron.right.circle.fill chevron.up.circle chevron.up.circle.fill circle circle.dashed circle.dotted circle.fill circle.grid.cross circle.grid.cross.fill circle.hexagongrid circle.hexagongrid.fill circle.hexagonpath circle.hexagonpath.fill circle.inset.filled circle.lefthalf.filled circle.righthalf.filled clock clock.fill cursorarrow.rays dial.high dial.high.fill dial.low dial.low.fill dial.medium dial.medium.fill dollarsign.circle dollarsign.circle.fill dot.radiowaves.left.and.right dot.radiowaves.right drop drop.fill ellipsis ellipsis.circle ellipsis.circle.fill ellipsis.message ellipsis.message.fill exclamationmark.circle exclamationmark.circle.fill exclamationmark.icloud exclamationmark.icloud.fill eyeglasses eyes face.dashed face.dashed.fill face.smiling face.smiling.fill facemask facemask.fill figure.run.circle figure.run.circle.fill flame flame.fill forward.circle forward.circle.fill forward.end.circle forward.end.circle.fill gauge gauge.with.dots.needle.33percent gauge.with.dots.needle.67percent gauge.with.dots.needle.bottom.50percent gauge.with.needle gauge.with.needle.fill gear gearshape gearshape.2 gearshape.2.fill gearshape.fill globe globe.americas globe.americas.fill globe.europe.africa globe.europe.africa.fill gobackward gobackward.10 gobackward.15 gobackward.30 goforward goforward.10 goforward.15 goforward.30 hand.thumbsdown hand.thumbsup hurricane icloud icloud.and.arrow.down icloud.and.arrow.down.fill icloud.and.arrow.up icloud.and.arrow.up.fill icloud.fill icloud.slash icloud.slash.fill infinity info.circle info.circle.fill iphone.radiowaves.left.and.right largecircle.fill.circle lasso leaf leaf.arrow.circlepath leaf.fill lifepreserver lifepreserver.fill light.max light.min line.horizontal.3.decrease.circle line.horizontal.3.decrease.circle.fill mappin.and.ellipse mappin.circle mappin.circle.fill message message.fill minus.circle minus.circle.fill multiply.circle multiply.circle.fill network nosign opticaldisc opticaldisc.fill paintpalette paintpalette.fill pause.circle pause.circle.fill pencil.circle pencil.circle.fill person.circle person.circle.fill person.crop.circle person.crop.circle.fill personalhotspot phone.down phone.down.fill play.circle play.circle.fill plus.circle plus.circle.fill power questionmark.circle questionmark.circle.fill rainbow record.circle record.circle.fill recordingtape robotic.vacuum robotic.vacuum.fill safari safari.fill scope shareplay slash.circle slash.circle.fill smallcircle.filled.circle smallcircle.filled.circle.fill soccerball speedometer staroflife staroflife.fill steeringwheel stop.circle stop.circle.fill stopwatch stopwatch.fill suit.club suit.club.fill suit.spade suit.spade.fill sun.max sun.max.fill sun.min sun.min.fill swirl.circle.righthalf.filled target tennisball tennisball.fill timer togglepower tornado volleyball volleyball.fill wand.and.rays xmark.circle xmark.circle.fill xmark.icloud xmark.icloud.fill
++m 1250 1250 4k.tv 4k.tv.fill air.conditioner.horizontal airplay.video airplayvideo angle app app.fill appletv appletv.fill appletvremote.gen4 appletvremote.gen4.fill archivebox archivebox.fill arrow.backward arrow.down arrow.down.doc arrow.down.doc.fill arrow.down.right.and.arrow.up.left arrow.down.square arrow.down.square.fill arrow.down.to.line arrow.forward arrow.left arrow.left.and.right arrow.left.square arrow.left.square.fill arrow.left.to.line arrow.right arrow.right.square arrow.right.square.fill arrow.right.to.line arrow.triangle.merge arrow.turn.down.left arrow.turn.down.right arrow.turn.up.left arrow.turn.up.right arrow.up arrow.up.and.down arrow.up.arrow.down arrow.up.doc arrow.up.doc.fill arrow.up.forward.app arrow.up.forward.app.fill arrow.up.forward.square arrow.up.forward.square.fill arrow.up.left.and.arrow.down.right arrow.up.right.square arrow.up.right.square.fill arrow.up.square arrow.up.square.fill arrow.up.to.line arrow.uturn.backward arrow.uturn.down arrow.uturn.forward arrow.uturn.left arrow.uturn.right arrowshape.down arrowshape.down.fill arrowshape.up arrowshape.up.fill aspectratio asterisk backward.end backward.end.alt backward.end.alt.fill backward.end.fill bag bag.fill balloon balloon.fill banknote banknote.fill barcode barcode.viewfinder basket basket.fill bathtub bathtub.fill battery.0 battery.0percent battery.100 battery.100.bolt battery.100percent battery.100percent.bolt battery.25 battery.25percent battery.50 battery.50percent bed.double bed.double.fill bicycle binoculars binoculars.fill birthday.cake birthday.cake.fill bitcoinsign blinds.horizontal.closed blinds.horizontal.open bold bolt.car bolt.car.fill bolt.heart bolt.heart.fill book book.closed book.closed.fill book.fill box.truck box.truck.fill brain.head.profile brain.head.profile.fill briefcase briefcase.fill bubble bubble.fill bubble.left bubble.left.and.bubble.right bubble.left.and.text.bubble.right bubble.left.fill bubble.middle.bottom bubble.middle.bottom.fill bubble.right bubble.right.fill building building.2 building.columns building.columns.fill building.fill bus bus.fill button.horizontal calendar camera camera.fill camera.rotate camera.rotate.fill camera.shutter.button camera.shutter.button.fill camera.viewfinder captions.bubble captions.bubble.fill car car.fill cat cat.fill cellularbars chair chair.fill chair.lounge chair.lounge.fill character.book.closed character.book.closed.fill character.bubble character.bubble.fill character.cursor.ibeam chart.bar chart.bar.doc.horizontal chart.bar.doc.horizontal.fill chart.bar.fill chart.bar.xaxis chart.dots.scatter chart.line.downtrend.xyaxis chart.line.uptrend.xyaxis chart.xyaxis.line checkerboard.rectangle checklist checkmark checkmark.shield checkmark.shield.fill checkmark.square checkmark.square.fill chevron.compact.down chevron.compact.up chevron.down chevron.left.forwardslash.chevron.right chevron.left.slash.chevron.right chevron.up chevron.up.chevron.down circle.grid.2x2 circle.grid.2x2.fill circle.grid.3x3 circle.grid.3x3.fill clipboard clipboard.fill command computermouse computermouse.fill control cpu cpu.fill creditcard creditcard.fill crop cross.case cross.case.fill crown crown.fill cube cube.fill cube.transparent cube.transparent.fill cup.and.saucer cup.and.saucer.fill curtains.closed cylinder.split.1x2 cylinder.split.1x2.fill decrease.indent desktopcomputer dice display divide doc doc.fill doc.on.clipboard doc.on.doc doc.plaintext doc.plaintext.fill doc.richtext doc.richtext.fill doc.text doc.text.fill doc.zipper dock.rectangle document.on.clipboard dog dog.fill dollarsign door.garage.closed door.left.hand.closed door.left.hand.open door.right.hand.closed door.right.hand.open dumbbell dumbbell.fill ellipsis.bubble ellipsis.bubble.fill ellipsis.rectangle ellipsis.rectangle.fill envelope envelope.fill envelope.open envelope.open.fill equal eurosign exclamationmark exclamationmark.bubble exclamationmark.bubble.fill exclamationmark.octagon exclamationmark.octagon.fill exclamationmark.shield exclamationmark.shield.fill externaldrive externaldrive.fill faceid fan.fill fanblades fanblades.fill figure.cooldown figure.outdoor.cycle figure.pool.swim figure.skiing.downhill figure.stand figure.strengthtraining.traditional figure.walk.motion film film.fill flashlight.on.fill folder folder.fill forward.end forward.end.alt forward.end.alt.fill forward.end.fill function gamecontroller gamecontroller.fill gift gift.fill giftcard giftcard.fill graduationcap graduationcap.fill hare hare.fill headphones heart heart.fill hexagon hexagon.fill hifispeaker hifispeaker.fill highlighter homepod homepod.fill hourglass house house.fill info.circle.text.page info.circle.text.page.fill internaldrive internaldrive.fill ipad italic key key.fill keyboard keyboard.fill ladybug ladybug.fill lamp.ceiling.fill laptopcomputer light.beacon.max light.beacon.max.fill lightbulb lightbulb.2 lightbulb.fill lightbulb.max lightbulb.max.fill lightbulb.min lightbulb.min.fill line.3.horizontal line.3.horizontal.decrease line.horizontal.3 line.horizontal.3.decrease list.bullet list.bullet.clipboard list.bullet.clipboard.fill list.bullet.indent list.bullet.rectangle list.bullet.rectangle.fill list.bullet.rectangle.portrait list.bullet.rectangle.portrait.fill list.dash list.number lock.open lock.open.fill lock.shield lock.shield.fill macbook macwindow magazine magazine.fill map map.fill megaphone megaphone.fill memorychip memorychip.fill menubar.rectangle microwave minus minus.forwardslash.plus minus.square minus.square.fill mug mug.fill multiply.square multiply.square.fill music.note music.note.list music.quarternote.3 newspaper newspaper.fill note note.text number octagon octagon.fill option oven oven.fill parkingsign pause pause.fill pawprint pawprint.fill pencil.and.ruler pencil.and.ruler.fill percent person person.3 person.3.fill person.crop.rectangle person.crop.rectangle.fill person.crop.square person.crop.square.fill person.fill person.fill.xmark person.text.rectangle person.text.rectangle.fill photo photo.fill photo.on.rectangle pianokeys pip pip.enter pip.fill play.rectangle play.rectangle.fill play.rectangle.on.rectangle play.tv play.tv.fill playpause playpause.fill plus plus.app plus.app.fill plus.forwardslash.minus plus.rectangle.on.rectangle plus.square plus.square.fill plus.square.on.square plus.viewfinder plusminus point.3.connected.trianglepath.dotted powerplug powerplug.fill printer puzzlepiece puzzlepiece.fill qrcode qrcode.viewfinder questionmark questionmark.folder questionmark.folder.fill quote.bubble quote.bubble.fill quote.opening radio radio.fill rectangle rectangle.3.group rectangle.3.group.fill rectangle.3.offgrid rectangle.3.offgrid.fill rectangle.bottomhalf.inset.filled rectangle.compress.vertical rectangle.expand.vertical rectangle.fill rectangle.grid.1x2 rectangle.grid.1x2.fill rectangle.grid.2x2 rectangle.grid.2x2.fill rectangle.leadinghalf.inset.filled rectangle.on.rectangle rectangle.portrait.and.arrow.forward.fill rectangle.portrait.and.arrow.right.fill rectangle.split.1x2 rectangle.split.2x1 rectangle.split.3x1 rectangle.split.3x1.fill refrigerator repeat repeat.1 return ruler ruler.fill sailboat sailboat.fill scooter server.rack shield shield.fill shield.lefthalf.filled shippingbox shippingbox.fill shoe shoe.fill shower shower.fill sidebar.left sidebar.right sidebar.trailing simcard simcard.fill slider.horizontal.2.square slider.horizontal.3 slider.horizontal.below.rectangle slider.vertical.3 sofa sofa.fill sparkles.tv sparkles.tv.fill speaker.minus.fill speaker.plus.fill sportscourt sportscourt.fill square square.3.layers.3d square.and.arrow.down square.and.arrow.down.fill square.and.arrow.up square.and.arrow.up.fill square.and.arrow.up.on.square square.dashed square.fill square.fill.on.square square.grid.2x2 square.grid.2x2.fill square.grid.3x1.below.line.grid.1x2 square.grid.3x2 square.grid.3x3 square.grid.3x3.fill square.on.square square.on.square.intersection.dashed square.split.1x2 square.split.1x2.fill square.split.2x1 square.split.2x1.fill square.topthird.inset.filled stairs stop stop.fill storefront storefront.fill strikethrough suit.heart suit.heart.fill suitcase suitcase.fill sum sun.horizon sun.horizon.fill switch.2 tablecells tablecells.fill terminal terminal.fill text.aligncenter text.alignleft text.alignright text.badge.checkmark text.badge.plus text.book.closed text.book.closed.fill text.bubble text.bubble.fill text.justify text.quote text.word.spacing textformat textformat.abc textformat.size ticket ticket.fill tortoise train.side.front.car tram tram.fill tray tray.2 tray.and.arrow.down tray.and.arrow.down.fill tray.and.arrow.up tray.and.arrow.up.fill tray.fill tray.full tray.full.fill tree tree.fill trophy trophy.fill truck.box truck.box.fill tv tv.fill tv.slash umbrella umbrella.fill underline viewfinder wallet.bifold wallet.bifold.fill wallet.pass wallet.pass.fill water.waves waterbottle waterbottle.fill waveform web.camera web.camera.fill wineglass wineglass.fill x.squareroot xmark.octagon xmark.square xmark.square.fill yensign
++m 1250 70 airplane
++m 1230 1150 airplane.arrival
++m 1220 1050 airplane.departure
++m 1170 1180 ant ant.fill
++m 1250 -320 app.badge
++m 1250 -250 app.badge.fill
++m 1690 1230 applewatch
++m -190 -200 arrow.2.circlepath arrow.triangle.2.circlepath exclamationmark.arrow.triangle.2.circlepath
++m 1200 1200 arrow.2.squarepath arrow.left.arrow.right xmark
++m 1250 1200 arrow.down.left arrow.up.left figure.yoga
++m 1200 1250 arrow.down.right arrow.up.forward arrow.up.right
++m 1180 1180 arrow.triangle.branch
++m 1150 1160 arrow.triangle.swap
++m 810 810 arrow.triangle.turn.up.right.diamond arrow.triangle.turn.up.right.diamond.fill camera.macro diamond diamond.fill questionmark.diamond
++m 940 940 arrow.up.and.down.and.arrow.left.and.right star star.fill star.leadinghalf.filled
++m 750 750 arrow.up.trash arrow.up.trash.fill trash trash.fill
++m 710 1150 arrowshape.backward arrowshape.backward.fill arrowshape.left arrowshape.left.fill arrowshape.turn.up.backward arrowshape.turn.up.backward.fill arrowshape.turn.up.left arrowshape.turn.up.left.fill
++m 1160 710 arrowshape.forward arrowshape.forward.fill arrowshape.right arrowshape.right.fill arrowshape.turn.up.forward arrowshape.turn.up.forward.fill arrowshape.turn.up.right arrowshape.turn.up.right.fill
++m 290 290 atom
++m 1230 1230 backpack backpack.fill lamp.ceiling
++m 210 1250 backward backward.fill
++m 370 1940 backward.frame.fill
++m 840 830 bandage
++m 850 850 bandage.fill
++m 1060 730 beach.umbrella
++m 1050 750 beach.umbrella.fill
++m 1030 1040 bell bell.fill hand.thumbsup.fill
++m 1030 750 bell.badge bell.badge.fill
++m 390 50 bell.slash
++m 370 80 bell.slash.fill
++m 1100 1100 bird bird.fill
++m 1370 1370 bolt bolt.fill exclamationmark.lock exclamationmark.lock.fill lock lock.fill
++m 80 90 bolt.slash bolt.slash.fill
++m 1810 1810 bookmark bookmark.fill
++m -220 -280 bookmark.slash
++m 1250 1180 books.vertical
++m 1250 1210 books.vertical.fill shuffle
++m 1250 580 bubble.left.and.bubble.right.fill bubble.left.and.text.bubble.right.fill dice.fill homepod.and.homepodmini person.2 person.2.fill photo.on.rectangle.fill play.rectangle.on.rectangle.fill plus.rectangle.on.rectangle.fill plus.square.on.square.fill rectangle.on.rectangle.fill square.on.square.fill
++m 580 1250 building.2.fill doc.on.clipboard.fill document.on.clipboard.fill square.and.arrow.up.on.square.fill
++m 1000 1000 burst burst.fill drop.triangle drop.triangle.fill exclamationmark.triangle exclamationmark.triangle.fill eye eye.fill eye.slash eye.slash.fill flask flask.fill location.north location.north.fill sparkle sparkles suit.diamond suit.diamond.fill tent tent.fill triangle triangle.fill waveform.path waveform.path.ecg
++m 1250 -1510 calendar.badge.checkmark calendar.badge.clock calendar.badge.minus calendar.badge.plus photo.badge.plus
++m -390 1250 calendar.day.timeline.right
++m 1000 810 carrot carrot.fill
++m 1000 1250 cart cart.fill delete.backward delete.backward.fill delete.left delete.left.fill
++m 1000 -1290 cart.badge.minus cart.badge.plus
++m 710 720 checkmark.seal checkmark.seal.fill seal seal.fill
++m 620 1870 chevron.backward chevron.left chevron.left.2
++m 1870 620 chevron.forward chevron.right chevron.right.2
++m -170 870 clock.arrow.circlepath exclamationmark.arrow.circlepath
++m 870 620 cloud cloud.fill
++m 870 370 cloud.bolt cloud.bolt.fill cloud.bolt.rain cloud.bolt.rain.fill cloud.drizzle cloud.drizzle.fill cloud.fog cloud.fog.fill cloud.hail cloud.heavyrain cloud.heavyrain.fill cloud.rain cloud.rain.fill cloud.snow cloud.snow.fill
++m 460 -210 cloud.moon
++m -110 -70 cloud.moon.fill
++m 460 -340 cloud.moon.rain
++m 460 -460 cloud.sun cloud.sun.rain
++m -70 -460 cloud.sun.fill cloud.sun.rain.fill
++m 1250 1130 cursorarrow
++m 520 1250 cursorarrow.motionlines
++m -1510 1250 doc.badge.plus
++m 580 1240 doc.on.doc.fill
++m 1250 -190 doc.text.magnifyingglass
++m 840 840 drop.halffull
++m 1250 -20 dryer dryer.fill
++m 1250 870 ear ear.fill
++m 1250 -740 envelope.badge envelope.badge.fill
++m 930 1010 eraser eraser.fill
++m 1250 -540 ev.charger
++m 1250 -340 ev.charger.fill
++m 1120 1120 exclamationmark.magnifyingglass handbag handbag.fill magnifyingglass minus.magnifyingglass phone phone.fill plus.magnifyingglass sparkle.magnifyingglass text.magnifyingglass
++m 1120 850 eyedropper eyedropper.full eyedropper.halffull
++m 1090 1090 ferry ferry.fill
++m 1190 1190 figure.2.and.child.holdinghands
++m 1200 1190 figure.child multiply
++m 1140 1240 figure.core.training
++m 1250 1000 figure.dance shoeprints.fill
++m 1200 1180 figure.flexibility
++m 1170 970 figure.highintensity.intervaltraining
++m 910 1250 figure.hiking figure.walk
++m 1160 1200 figure.indoor.cycle
++m 1190 1180 figure.mind.and.body
++m 1180 1250 figure.roll
++m 1170 1170 figure.run
++m 1200 1210 figure.snowboarding
++m 1190 1240 figure.strengthtraining.functional
++m 1230 1250 figure.wave
++m 460 460 film.stack film.stack.fill lock.square.stack lock.square.stack.fill person.crop.rectangle.stack person.crop.rectangle.stack.fill photo.stack photo.stack.fill play.square.stack play.square.stack.fill rectangle.stack rectangle.stack.fill sparkles.rectangle.stack sparkles.rectangle.stack.fill square.stack square.stack.fill
++m 1160 1250 fish fish.fill
++m 1530 1030 flag flag.checkered flag.fill
++m 1250 -1460 folder.badge.minus folder.badge.minus.fill folder.badge.person.crop folder.badge.person.crop.fill folder.badge.plus folder.badge.plus.fill
++m 730 730 football
++m 1050 1050 football.fill wifi wifi.exclamationmark wifi.slash
++m 1210 1250 fork.knife
++m 1250 210 forward forward.fill play play.fill
++m 1250 400 frying.pan
++m 1250 470 frying.pan.fill rectangle.portrait.and.arrow.forward
++m 1250 450 fuelpump
++m 1250 640 fuelpump.fill
++m 880 880 globe.fill
++m 830 1250 guitars
++m 800 1240 guitars.fill
++m 990 1060 hammer
++m 990 1070 hammer.fill
++m 870 -360 hand.draw
++m 870 -330 hand.draw.fill
++m 740 390 hand.point.up.left
++m 810 410 hand.point.up.left.fill
++m 2300 1540 hand.raised
++m 2390 1650 hand.raised.fill
++m 870 380 hand.tap
++m 870 410 hand.tap.fill
++m 1030 1030 hand.thumbsdown.fill
++m 770 540 hand.wave
++m 820 650 hand.wave.fill
++m 860 540 hands.clap
++m 860 650 hands.clap.fill
++m 1250 920 hands.sparkles
++m 1010 1030 hands.sparkles.fill
++m 130 1150 heart.slash heart.slash.fill
++m 1170 1200 heat.waves
++m 1870 600 heater.vertical
++m 1250 520 homepod.and.homepodmini.fill takeoutbag.and.cup.and.straw
++m 1200 580 humidity
++m 1200 -270 humidity.fill
++m 1240 1250 increase.indent signature
++m 1370 1120 info
++m 1870 1870 iphone
++m -80 -80 iphone.slash
++m 1250 1030 lamp.desk
++m 1250 1110 lamp.desk.fill
++m 1110 1110 lamp.floor lamp.floor.fill
++m 1250 680 lightbulb.2.fill
++m -780 -340 lightbulb.slash
++m 820 820 link
++m 820 -710 link.badge.plus
++m 1190 1250 list.star
++m 560 1260 location
++m 620 1290 location.fill
++m 560 720 location.slash
++m -1610 1370 lock.trianglebadge.exclamationmark
++m -2000 1370 lock.trianglebadge.exclamationmark.fill
++m 990 990 lungs lungs.fill
++m 2870 2870 mappin
++m 1220 1220 medal
++m 1220 1230 medal.fill
++m -250 870 memories
++m 1480 1480 mic mic.fill
++m 240 90 mic.slash mic.slash.fill
++m 870 760 moon moon.fill
++m 1250 -360 moon.stars
++m 1250 -460 moon.stars.fill
++m 1100 700 moon.zzz
++m 1020 710 moon.zzz.fill
++m 750 780 mountain.2
++m 750 -90 mountain.2.fill
++m 1080 1240 movieclapper movieclapper.fill
++m 1100 900 music.mic music.microphone
++m 330 340 network.slash
++m 920 980 paintbrush
++m 930 970 paintbrush.fill
++m 1040 700 paintbrush.pointed
++m 1050 720 paintbrush.pointed.fill
++m 790 880 paperclip
++m 750 1250 paperplane paperplane.fill
++m 870 1250 paragraphsign
++m 1010 1250 party.popper party.popper.fill
++m 1090 1050 pencil
++m 240 1120 pencil.line
++m 1090 540 pencil.slash
++m 960 960 pencil.tip scribble
++m 1120 1110 pentagon pentagon.fill
++m 1250 -2070 person.2.badge.gearshape
++m 1250 -1950 person.2.badge.gearshape.fill
++m 1250 -1060 person.badge.key
++m 1250 -1370 person.badge.key.fill
++m 1250 -1800 person.badge.minus person.badge.plus
++m 1250 -1940 person.badge.minus.fill person.badge.plus.fill
++m 1250 -1200 person.badge.shield.checkmark
++m 1250 -1500 person.badge.shield.checkmark.fill rectangle.and.pencil.and.ellipsis
++m -1640 870 person.crop.circle.badge.checkmark person.crop.circle.badge.checkmark.fill person.crop.circle.badge.minus person.crop.circle.badge.minus.fill person.crop.circle.badge.plus person.crop.circle.badge.plus.fill person.crop.circle.fill.badge.checkmark
++m 120 -570 person.slash.fill
++m 1250 250 person.wave.2 person.wave.2.fill
++m 1120 1090 phone.arrow.down.left
++m 1120 960 phone.arrow.down.left.fill phone.arrow.up.right.fill
++m 1120 1100 phone.arrow.up.right
++m -510 1120 phone.badge.plus
++m -870 1120 phone.badge.plus.fill
++m 1110 1250 photo.on.rectangle.angled rectangle.portrait.on.rectangle.portrait.angled
++m 1110 580 photo.on.rectangle.angled.fill rectangle.portrait.on.rectangle.portrait.angled.fill
++m 900 900 photo.slash
++m 830 840 pill
++m 830 830 pill.fill
++m 890 1120 pills pills.fill
++m 1940 1940 pin pin.fill
++m 90 480 pin.slash pin.slash.fill
++m 1070 720 popcorn
++m 1120 -20 popcorn.fill
++m 580 580 printer.fill sunrise sunset sunset.fill tray.2.fill
++m 1250 160 rectangle.and.paperclip
++m 1250 480 rectangle.portrait.and.arrow.right
++m -1510 460 rectangle.stack.badge.plus
++m -1900 460 rectangle.stack.badge.plus.fill
++m 1250 1240 rosette
++m 1250 -1190 rotate.left
++m -1190 1250 rotate.right
++m 800 750 scissors
++m 1090 930 screwdriver
++m 1090 960 screwdriver.fill
++m 880 940 scribble.variable
++m -550 -50 shield.slash
++m -600 -120 shield.slash.fill
++m 1250 850 signpost.right signpost.right.fill
++m 1490 2530 speaker
++m 1490 2620 speaker.fill
++m -150 -370 speaker.slash speaker.slash.fill
++m 1490 1490 speaker.wave.1 speaker.wave.1.fill speaker.wave.2 speaker.wave.2.fill speaker.wave.3 speaker.wave.3.fill
++m 1250 -1730 square.and.arrow.up.trianglebadge.exclamationmark
++m 1250 -2120 square.and.arrow.up.trianglebadge.exclamationmark.fill
++m 1750 -40 square.and.pencil
++m 1250 30 square.stack.3d.down.forward square.stack.3d.down.right
++m 90 90 square.stack.3d.up square.stack.3d.up.fill
++m 940 910 star.slash
++m 1260 1250 sterlingsign
++m 1250 690 stethoscope
++m 710 -40 sun.haze
++m 1090 330 sun.haze.fill
++m 1250 1050 swatchpalette
++m 580 1070 swatchpalette.fill
++m 1080 1080 syringe syringe.fill
++m 940 1120 tag tag.fill
++m -600 1250 text.line.first.and.arrowtriangle.forward text.line.last.and.arrowtriangle.forward
++m 1070 1080 theatermasks
++m 340 1080 theatermasks.fill
++m 1250 0 thermometer thermometer.high thermometer.medium
++m 300 -40 thermometer.snowflake
++m 1080 -840 thermometer.sun
++m 680 -840 thermometer.sun.fill
++m 850 860 touchid
++m 1160 1160 tshirt
++m 1170 1160 tshirt.fill
++m 1250 -1910 tv.badge.wifi
++m 1250 -2300 tv.badge.wifi.fill
++m 1480 670 video
++m 1530 720 video.fill
++m -40 670 video.slash
++m -250 720 video.slash.fill
++m 1110 1620 wand.and.stars
++m 1250 -550 washer washer.fill
++m 650 870 wave.3.forward wave.3.right
++m 1250 -1210 waveform.and.mic
++m 790 -140 waveform.slash
++m 1210 940 wind
++m 900 1020 wrench wrench.fill
++m 1070 990 wrench.and.screwdriver wrench.and.screwdriver.fill
 diff --git a/crates/symbols/mapping.txt b/crates/symbols/mapping.txt
 index c2f2a9b..2bcb662 100644
 --- a/crates/symbols/mapping.txt
@@ -5471,8 +6206,36 @@ index c2f2a9b..2bcb662 100644
 +info.circle.text.page                   ph article
 +arrow.triangle.2.circlepath.icloud      ph arrows-clockwise
 +macbook                                 ph laptop
+diff --git a/crates/symbols/src/lib.rs b/crates/symbols/src/lib.rs
+index 65c2c1f..ed2fafd 100644
+--- a/crates/symbols/src/lib.rs
++++ b/crates/symbols/src/lib.rs
+@@ -15,8 +15,9 @@
+ use std::sync::OnceLock;
+ 
+ mod metrics;
++pub mod pack;
+ 
+-pub use metrics::{Metrics, Scale, factor, metrics, metrics_count, size};
++pub use metrics::{Metrics, Scale, factor, inner, metrics, metrics_count, size};
+ 
+ /// Name of this crate, used by `swiftpeek --version --verbose` and diagnostics.
+ pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
+@@ -274,10 +275,10 @@ pub fn resolve(name: &str, bold: bool) -> Option<Symbol> {
+     })
+ }
+ 
+-/// `true` if `name` itself is mapped.
++/// `true` if `name` itself is mapped, or in the pack.
+ #[must_use]
+ pub fn contains(name: &str) -> bool {
+-    find(name).is_some()
++    find(name).is_some() || pack::has(name)
+ }
+ 
+ /// Every mapped name, sorted, with its icon set.
 diff --git a/crates/symbols/src/metrics.rs b/crates/symbols/src/metrics.rs
-index 369cb37..5620f96 100644
+index 369cb37..abc54d7 100644
 --- a/crates/symbols/src/metrics.rs
 +++ b/crates/symbols/src/metrics.rs
 @@ -10,7 +10,7 @@
@@ -5484,6 +6247,437 @@ index 369cb37..5620f96 100644
  
  /// Fixed-point unit of the stored values.
  const UNIT: f32 = 10_000.0;
+@@ -27,7 +27,7 @@ pub enum Scale {
+ }
+ 
+ impl Scale {
+-    fn index(self) -> usize {
++    pub(crate) fn index(self) -> usize {
+         match self {
+             Self::Small => 0,
+             Self::Medium => 1,
+@@ -68,6 +68,8 @@ pub struct Metrics {
+ #[derive(Default)]
+ struct Table {
+     rows: Vec<(&'static str, Metrics)>,
++    /// The room at the left and the right of the symbol itself.
++    margins: Vec<(&'static str, (f32, f32))>,
+     /// `[weight][scale]` → (width factor, height factor).
+     factors: [[(f32, f32); 3]; 5],
+ }
+@@ -81,6 +83,7 @@ fn table() -> &'static Table {
+ fn parse(text: &'static str) -> Table {
+     let mut t = Table {
+         rows: Vec::new(),
++        margins: Vec::new(),
+         factors: [[(1.0, 1.0); 3]; 5],
+     };
+     let int = |s: Option<&str>| -> Option<f32> {
+@@ -103,6 +106,11 @@ fn parse(text: &'static str) -> Table {
+                     *slot = (fw, fh);
+                 }
+             }
++            Some("m") => {
++                if let (Some(left), Some(right)) = (int(f.next()), int(f.next())) {
++                    t.margins.extend(f.map(|name| (name, (left, right))));
++                }
++            }
+             Some("s") => {
+                 let (Some(name), Some(width), Some(height), Some(baseline)) =
+                     (f.next(), int(f.next()), int(f.next()), int(f.next()))
+@@ -125,6 +133,7 @@ fn parse(text: &'static str) -> Table {
+     }
+     t.rows.sort_by(|a, b| a.0.cmp(b.0));
+     t.rows.dedup_by(|a, b| a.0 == b.0);
++    t.margins.sort_by(|a, b| a.0.cmp(b.0));
+     t
+ }
+ 
+@@ -138,6 +147,20 @@ pub fn metrics(name: &str) -> Option<Metrics> {
+         .map(|r| r.1)
+ }
+ 
++/// The room above and below a symbol in its frame.
++const ABOVE: f32 = 0.0715;
++
++/// The width and height of `name` without the room around it, which is what a resizable one
++/// stretches (exact name only). A badge can make it wider than the frame.
++#[must_use]
++pub fn inner(name: &str) -> Option<(f32, f32)> {
++    let m = metrics(name)?;
++    let t = table();
++    let i = t.margins.binary_search_by(|r| r.0.cmp(name)).ok();
++    let (left, right) = i.and_then(|i| t.margins.get(i)).map_or((0.0875, 0.0875), |r| r.1);
++    Some(((m.width - left - right).max(0.01), (m.height - 2.0 * ABOVE).max(0.01)))
++}
++
+ /// Number of measured names.
+ #[must_use]
+ pub fn metrics_count() -> usize {
+diff --git a/crates/symbols/src/pack.rs b/crates/symbols/src/pack.rs
+new file mode 100644
+index 0000000..7a1cebd
+--- /dev/null
++++ b/crates/symbols/src/pack.rs
+@@ -0,0 +1,358 @@
++//! Symbols given at run time, which are drawn instead of the built-in ones (AppPath's packs).
++//!
++//! The data: `APSP`, a version, flags (1: a name that is not in it does not exist, 2: shapes in a
++//! square box without a size of their own), the number of drawings of each symbol (1, or 3 for
++//! ultralight, regular and black), 0, and the number of symbols (u32). Then the names of the colours:
++//! how many, and each with its length. Then, in the order of their names, `length, name, start (u32), length (u32)`, and the symbols: for each drawing its width,
++//! height and baseline, the box that fills the space of a resizable one (x, y, width, height), and the
++//! way it is drawn when nobody asks (3: each level in its own strength), and the layers. 5 starts a
++//! layer and 6 one made of others, until a 7. Two bits for each way to draw it follow (one colour,
++//! levels, colours; 1: cut out of those before it, 2: drawn), its level and its colour. 0…4 are move,
++//! line, quad, cubic and close. Each coordinate is there once for each drawing (i16, 1/4096 of the point size, y down from the top left of the frame).
++
++use std::sync::{Arc, PoisonError, RwLock};
++
++use crate::{El, Metrics, QUANT, Scale, u32_at};
++
++/// Ultralight, regular and black.
++const DRAWINGS: usize = 3;
++
++/// How much of each of the three drawings a weight and a size have, read from macOS 27.2: every
++/// point of eight symbols in all 27 forms is within 0.00001 of it.
++const MIXES: [[[f32; DRAWINGS]; 3]; 9] = [
++    [[0.7235, 0.0602, 0.0], [1.0, 0.0, 0.0], [1.3889, -0.0981, 0.0]],
++    [[0.5238, 0.2599, 0.0], [0.7742, 0.2258, 0.0], [1.137, 0.1538, 0.0]],
++    [[0.1338, 0.6499, 0.0], [0.3333, 0.6667, 0.0], [0.6452, 0.6456, 0.0]],
++    [[-0.1611, 0.9448, 0.0], [0.0, 1.0, 0.0], [0.2735, 1.0173, 0.0]],
++    [[-0.1286, 0.7584, 0.1539], [0.0, 0.82, 0.18], [0.2112, 0.8955, 0.1841]],
++    [[-0.1037, 0.6155, 0.2719], [0.0, 0.682, 0.318], [0.1634, 0.8021, 0.3253]],
++    [[-0.0709, 0.427, 0.4276], [0.0, 0.5, 0.5], [0.1004, 0.6789, 0.5115]],
++    [[-0.0232, 0.1536, 0.6533], [0.0, 0.236, 0.764], [0.0091, 0.5002, 0.7815]],
++    [[0.0194, -0.0909, 0.8552], [0.0, 0.0, 1.0], [-0.0261, 0.2940, 1.0229]],
++];
++
++/// The weights of the rows of [`MIXES`]. Semibold is 590 or 600.
++const WEIGHTS: [(f32, usize); 10] = [
++    (100.0, 0), (200.0, 1), (300.0, 2), (400.0, 3), (500.0, 4),
++    (590.0, 5), (600.0, 5), (700.0, 6), (800.0, 7), (900.0, 8),
++];
++
++/// Half the height of the capital letters: a smaller or larger symbol stays around it.
++const MIDDLE: f32 = 0.356;
++
++struct Row {
++    name: String,
++    at: usize,
++    end: usize,
++}
++
++struct Pack {
++    data: Vec<u8>,
++    rows: Vec<Row>,
++    colors: Vec<String>,
++    drawings: usize,
++    complete: bool,
++    boxed: bool,
++}
++
++static PACK: RwLock<Option<Arc<Pack>>> = RwLock::new(None);
++
++fn pack() -> Option<Arc<Pack>> {
++    PACK.read().unwrap_or_else(PoisonError::into_inner).clone()
++}
++
++/// Draws the symbols of `data` from now on, or the built-in ones when it is empty. `false` if it
++/// cannot be read, and nothing changes.
++pub fn install(data: Vec<u8>) -> bool {
++    let new = if data.is_empty() {
++        None
++    } else {
++        match read(data) {
++            Some(pack) => Some(Arc::new(pack)),
++            None => return false,
++        }
++    };
++    *PACK.write().unwrap_or_else(PoisonError::into_inner) = new;
++    true
++}
++
++fn read(data: Vec<u8>) -> Option<Pack> {
++    if data.get(..5)? != b"APSP\x01" {
++        return None;
++    }
++    let (flags, drawings) = (*data.get(5)?, usize::from(*data.get(6)?));
++    if drawings != 1 && drawings != DRAWINGS {
++        return None;
++    }
++    let count = usize::try_from(u32_at(&data, 8)?).ok()?;
++    let mut colors = Vec::new();
++    let mut at = 13;
++    for _ in 0..*data.get(12)? {
++        let len = usize::from(*data.get(at)?);
++        colors.push(std::str::from_utf8(data.get(at + 1..at + 1 + len)?).ok()?.to_owned());
++        at += 1 + len;
++    }
++    let mut rows = Vec::new();
++    for _ in 0..count {
++        let len = usize::from(*data.get(at)?);
++        let name = std::str::from_utf8(data.get(at + 1..at + 1 + len)?).ok()?.to_owned();
++        at += 1 + len;
++        let start = usize::try_from(u32_at(&data, at)?).ok()?;
++        let end = start.checked_add(usize::try_from(u32_at(&data, at + 4)?).ok()?)?;
++        at += 8;
++        if end > data.len() {
++            return None;
++        }
++        rows.push(Row { name, at: start, end });
++    }
++    rows.is_sorted_by(|a, b| a.name < b.name).then_some(())?;
++    Some(Pack { data, rows, colors, drawings, complete: flags & 1 != 0, boxed: flags & 2 != 0 })
++}
++
++impl Pack {
++    fn find(&self, name: &str) -> Option<&[u8]> {
++        let i = self.rows.binary_search_by(|r| r.name.as_str().cmp(name)).ok()?;
++        let row = self.rows.get(i)?;
++        self.data.get(row.at..row.end)
++    }
++
++    fn mix(&self, weight: f32, scale: Scale) -> [f32; DRAWINGS] {
++        if self.drawings == 1 {
++            return [1.0, 0.0, 0.0];
++        }
++        let of = |row: usize| MIXES.get(row).and_then(|r| r.get(scale.index())).copied().unwrap_or([0.0, 1.0, 0.0]);
++        let mut last = WEIGHTS[0];
++        for next in WEIGHTS {
++            if weight <= next.0 {
++                let t = if next.0 > last.0 { ((weight - last.0) / (next.0 - last.0)).max(0.0) } else { 0.0 };
++                let (a, b) = (of(last.1), of(next.1));
++                return std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t);
++            }
++            last = next;
++        }
++        of(last.1)
++    }
++}
++
++/// Reads one number after the other, each mixed from those of the drawings.
++struct Reader<'a> {
++    data: &'a [u8],
++    at: usize,
++    drawings: usize,
++    mix: [f32; DRAWINGS],
++}
++
++impl Reader<'_> {
++    fn number(&mut self) -> Option<f32> {
++        let mut sum = 0.0;
++        for part in self.mix.iter().take(self.drawings) {
++            let b = self.data.get(self.at..self.at + 2)?;
++            self.at += 2;
++            sum += part * f32::from(i16::from_le_bytes([*b.first()?, *b.get(1)?]));
++        }
++        Some(sum / QUANT)
++    }
++
++    /// The frame and the box of a resizable one, which come first.
++    fn frame(&mut self) -> Option<(Metrics, [f32; 4])> {
++        // The data has each drawing's seven numbers together.
++        let mut sums = [0.0; 7];
++        for part in self.mix.iter().take(self.drawings) {
++            for sum in &mut sums {
++                let b = self.data.get(self.at..self.at + 2)?;
++                self.at += 2;
++                *sum += part * f32::from(i16::from_le_bytes([*b.first()?, *b.get(1)?])) / QUANT;
++            }
++        }
++        let whole: f32 = self.mix.iter().take(self.drawings).sum();
++        let frame = Metrics {
++            width: sums[0],
++            height: sums[1],
++            baseline: sums[2] + (whole - 1.0) * MIDDLE,
++        };
++        Some((frame, [sums[3], sums[4], sums[5], sums[6]]))
++    }
++
++    /// The layers up to the end of the symbol or of the group.
++    fn layers(&mut self, colors: &[String], deep: usize) -> Option<Vec<Layer>> {
++        let mut layers: Vec<Layer> = Vec::new();
++        while let Some(&op) = self.data.get(self.at) {
++            self.at += 1;
++            if op == 7 {
++                break;
++            }
++            if op == 5 || op == 6 {
++                let &[flags, level, color] = self.data.get(self.at..self.at + 3)? else { return None };
++                self.at += 3;
++                if deep > 8 {
++                    return None;
++                }
++                let inside = if op == 6 { self.layers(colors, deep + 1)? } else { Vec::new() };
++                layers.push(Layer {
++                    flags,
++                    level: usize::from(level),
++                    color: colors.get(usize::from(color)).cloned(),
++                    path: Vec::new(),
++                    inside,
++                });
++                continue;
++            }
++            let mut n = || self.number();
++            let el = match op {
++                0 => El::MoveTo(n()?, n()?),
++                1 => El::LineTo(n()?, n()?),
++                2 => El::QuadTo(n()?, n()?, n()?, n()?),
++                3 => El::CurveTo(n()?, n()?, n()?, n()?, n()?, n()?),
++                4 => El::Close,
++                _ => return None,
++            };
++            layers.last_mut()?.path.push(el);
++        }
++        Some(layers)
++    }
++}
++
++/// A way to draw a symbol.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Way {
++    /// `.monochrome`.
++    One,
++    /// `.hierarchical` and `.palette`.
++    Levels,
++    /// `.multicolor`.
++    Colors,
++}
++
++/// A layer of a symbol.
++#[derive(Debug, Clone, PartialEq)]
++pub struct Layer {
++    flags: u8,
++    /// 0 is the primary level, 1 the secondary and 2 the tertiary.
++    pub level: usize,
++    /// The colour of `.multicolor`, such as `systemCyanColor`, `tintColor` or `#ffab2c`.
++    pub color: Option<String>,
++    /// Its outline, in units of the point size from the top left of the frame.
++    pub path: Vec<El>,
++    /// Or the layers that it is made of.
++    pub inside: Vec<Layer>,
++}
++
++impl Layer {
++    /// It is cut out of the layers before it.
++    #[must_use]
++    pub fn cuts(&self, way: Way) -> bool {
++        self.flags >> (2 * way as u8) & 1 != 0
++    }
++
++    /// It is drawn.
++    #[must_use]
++    pub fn draws(&self, way: Way) -> bool {
++        self.flags >> (2 * way as u8) & 2 != 0
++    }
++}
++
++/// A symbol of the pack at a weight and size.
++#[derive(Debug, Clone, PartialEq)]
++pub struct Drawn {
++    /// Its frame. A badge can be outside of it.
++    pub frame: Metrics,
++    /// The part that fills the frame of a resizable one: x, y, width and height.
++    pub inner: [f32; 4],
++    /// It is drawn in levels when nobody asks for a way.
++    pub levels: bool,
++    /// Its layers, from the back.
++    pub layers: Vec<Layer>,
++    /// The shape is for the middle of a square as large as the longer side of the symbol's frame,
++    /// which the pack does not know.
++    pub boxed: bool,
++}
++
++/// `name` in the pack, if there is a pack that has it.
++#[must_use]
++pub fn drawn(name: &str, weight: f32, scale: Scale) -> Option<Drawn> {
++    let pack = pack()?;
++    let data = pack.find(name)?;
++    let mut r = Reader { data, at: 0, drawings: pack.drawings, mix: pack.mix(weight, scale) };
++    let (frame, inner) = r.frame()?;
++    let levels = *data.get(r.at)? == 3;
++    r.at += 1;
++    let layers = r.layers(&pack.colors, 0)?;
++    Some(Drawn { frame, inner, levels, layers, boxed: pack.boxed })
++}
++
++/// The size of `name` for a size of 1 point, and the width and height of a resizable one, if the
++/// pack knows them.
++#[must_use]
++pub fn measured(name: &str, weight: f32, scale: Scale) -> Option<(Metrics, (f32, f32))> {
++    let pack = pack().filter(|p| !p.boxed)?;
++    let data = pack.find(name)?;
++    let mut r = Reader { data, at: 0, drawings: pack.drawings, mix: pack.mix(weight, scale) };
++    let (frame, [_, _, width, height]) = r.frame()?;
++    Some((frame, (width, height)))
++}
++
++/// The pack has `name`.
++#[must_use]
++pub fn has(name: &str) -> bool {
++    pack().is_some_and(|p| p.find(name).is_some())
++}
++
++/// There is a pack with every name that exists.
++#[must_use]
++pub fn complete() -> bool {
++    pack().is_some_and(|p| p.complete)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// A pack with one symbol: a square whose side is 0.5, 1 and 2 in the three drawings.
++    fn square() -> Vec<u8> {
++        let mut data = b"APSP\x01\x01\x03\x00\x01\x00\x00\x00\x00\x03box".to_vec();
++        let start = data.len() + 8;
++        let mut body = Vec::new();
++        let put = |body: &mut Vec<u8>, v: &[f32]| {
++            for &v in v {
++                #[allow(clippy::cast_possible_truncation)]
++                body.extend(((v * QUANT) as i16).to_le_bytes());
++            }
++        };
++        let side = [0.5, 1.0, 2.0];
++        for s in side {
++            put(&mut body, &[s, s, 0.0, 0.0, 0.0, s, s]);
++        }
++        body.extend([1, 5, 0b10_10_10, 0, 255]);
++        for (op, x, y) in [(0, 0.0, 0.0), (1, 1.0, 0.0), (1, 1.0, 1.0), (1, 0.0, 1.0)] {
++            body.push(op);
++            put(&mut body, &side.map(|s| s * x));
++            put(&mut body, &side.map(|s| s * y));
++        }
++        body.push(4);
++        for v in [start, body.len()] {
++            data.extend(u32::try_from(v).unwrap_or(0).to_le_bytes());
++        }
++        data.extend(body);
++        data
++    }
++
++    // One test, as the pack is one for the whole program.
++    #[test]
++    fn a_pack_mixes_its_drawings_and_goes_away() {
++        assert!(!install(b"nonsense".to_vec()));
++        assert!(!crate::contains("box"));
++        assert!(install(square()));
++        assert!(crate::contains("box") && has("box") && complete() && !has("heart"));
++        let side = |w, s| measured("box", w, s).map(|(m, _)| m.width).unwrap_or_default();
++        assert!((side(400.0, Scale::Medium) - 1.0).abs() < 1e-4);
++        assert!((side(900.0, Scale::Medium) - 2.0).abs() < 1e-4);
++        assert!((side(700.0, Scale::Medium) - 1.5).abs() < 1e-4);
++        assert!((side(600.0, Scale::Medium) - side(590.0, Scale::Medium)).abs() < 1e-6);
++        assert!(side(400.0, Scale::Small) < 1.0);
++        let drawn = drawn("box", 700.0, Scale::Medium);
++        let corner = drawn.and_then(|d| d.layers.first().and_then(|l| l.path.get(2).copied()));
++        assert_eq!(corner, Some(El::LineTo(1.5, 1.5)));
++        assert!(install(Vec::new()));
++        assert!(!has("box") && !complete());
++    }
++}
 diff --git a/crates/syntax/src/diag.rs b/crates/syntax/src/diag.rs
 index 1aaf16f..bd2ece5 100644
 --- a/crates/syntax/src/diag.rs
@@ -5992,33 +7186,161 @@ index d5f08ef..bc36911 100644
  /// SF Pro tracking for an arbitrary point size (`Font.system(size:)`), interpolated from
  /// Apple's tracking table; sizes outside 6…96 pt use the nearest end.
  #[must_use]
+diff --git a/crates/text/src/fallback.rs b/crates/text/src/fallback.rs
+index fefcdf1..18b9c0d 100644
+--- a/crates/text/src/fallback.rs
++++ b/crates/text/src/fallback.rs
+@@ -41,6 +41,8 @@ pub enum FallbackFont {
+     Rounded,
+     /// The face of `Font.Design.serif`.
+     Serif,
++    /// The face of a text without a design, in the place of Inter (AppPath's packs).
++    System,
+ }
+ 
+ impl FallbackFont {
+@@ -55,13 +57,20 @@ pub type FontBytes = Arc<dyn AsRef<[u8]> + Send + Sync>;
+ 
+ /// A font file (one face of it), shared without copies.
+ #[derive(Debug, Clone)]
+-pub struct FallbackFile(FontData);
++pub struct FallbackFile(FontData, bool);
+ 
+ impl FallbackFile {
+     /// The face `index` of a font file or collection.
+     #[must_use]
+     pub fn new(bytes: FontBytes, index: u32) -> Self {
+-        Self(FontData::new(Blob::new(bytes), index))
++        Self(FontData::new(Blob::new(bytes), index), false)
++    }
++
++    /// The font is the system's own and not one that stands in for it, so its letters already have
++    /// the widths that SwiftUI gives them.
++    #[must_use]
++    pub fn own(self) -> Self {
++        Self(self.0, true)
+     }
+ }
+ 
+@@ -305,6 +314,8 @@ pub(crate) struct Segment {
+ pub(crate) struct Face {
+     font: FontData,
+     family: Arc<str>,
++    /// See [`FallbackFile::own`].
++    own: bool,
+ }
+ 
+ impl Face {
+@@ -365,7 +376,7 @@ impl Fallback {
+ /// The font of a design other than the default one.
+ fn design_font(design: crate::Design) -> Option<FallbackFont> {
+     match design {
+-        crate::Design::Default => None,
++        crate::Design::Default => Some(FallbackFont::System),
+         crate::Design::Rounded => Some(FallbackFont::Rounded),
+         crate::Design::Serif => Some(FallbackFont::Serif),
+         crate::Design::Monospaced => Some(FallbackFont::Monospaced),
+@@ -413,13 +424,13 @@ impl TextSystem {
+     }
+ 
+     /// Makes a font known to the shaper, under its own family name.
+-    fn register(&mut self, FallbackFile(font): FallbackFile) -> Option<Face> {
++    fn register(&mut self, FallbackFile(font, own): FallbackFile) -> Option<Face> {
+         let registered = self.fcx.collection.register_fonts(font.data.clone(), None);
+         let (id, _) = registered
+             .into_iter()
+             .find(|(_, faces)| faces.iter().any(|f| f.index() == font.index))?;
+         let family = Arc::from(self.fcx.collection.family_name(id)?.replace('"', ""));
+-        Some(Face { font, family })
++        Some(Face { font, family, own })
+     }
+ 
+     /// Opens the face of a design, if there is one: [`Self::design_family`] gives its name.
+@@ -429,10 +440,11 @@ impl TextSystem {
+         }
+     }
+ 
+-    /// The family of the face of a design that was opened.
+-    pub(crate) fn design_family(&self, design: crate::Design) -> Option<Arc<str>> {
++    /// The family of the face of a design that was opened. `true` for the system's own face.
++    pub(crate) fn design_family(&self, design: crate::Design) -> Option<(Arc<str>, bool)> {
+         let face = self.fallback.faces.get(&(design_font(design)?, false))?;
+-        Some(Arc::clone(&face.as_ref()?.family))
++        let face = face.as_ref()?;
++        Some((Arc::clone(&face.family), face.own))
+     }
+ 
+     /// The first font of `fonts` that has `c`.
+@@ -526,7 +538,9 @@ impl TextSystem {
+                 || own
+                     .as_ref()
+                     .is_some_and(|(data, index)| glyph(data, *index, c).is_some())
+-                || self.bundles(c);
++                || self.bundles(c)
++                || script(c).is_none()
++                    && self.face(FallbackFont::System, false).is_some_and(|face| face.glyph(c).is_some());
+             // Inter has ⬜, which is an emoji without asking.
+             let is_text = has && c != '\u{2B1C}' && !asked;
+             if is_text || is_invisible(c) {
 diff --git a/crates/text/src/lib.rs b/crates/text/src/lib.rs
-index 8ad9d50..7d00e6c 100644
+index 8ad9d50..065307a 100644
 --- a/crates/text/src/lib.rs
 +++ b/crates/text/src/lib.rs
-@@ -693,6 +693,12 @@ impl TextSystem {
+@@ -693,9 +693,18 @@ impl TextSystem {
          } else {
              None
          };
++        let (designed, own) = designed.map_or((None, false), |(family, own)| (Some(family), own));
 +        // The same width of a stem needs another weight in the face that stands in for it.
 +        let asked = weight;
 +        let weight = match spec.design {
++            design if own => own_weight(design, weight),
 +            Design::Rounded if designed.is_some() => rounded_weight(weight).0,
 +            _ => weight,
 +        };
          let variations = if custom.is_some() {
              format!("\"wght\" {weight}")
          } else {
-@@ -716,7 +722,7 @@ impl TextSystem {
++            let opsz = if own { size } else { opsz };
+             format!("\"wght\" {weight}, \"opsz\" {opsz}")
+         };
+         let families = custom
+@@ -716,17 +725,19 @@ impl TextSystem {
          };
          // The faces of the designs have widths of their own.
          let calibration = match designed {
 -            Some(_) => design_tracking(spec.design, size, weight),
++            // Its file says how much space it has, and the shaper reads it there.
++            Some(_) if own => 0.0,
 +            Some(_) => design_tracking(spec.design, size, asked),
              None => calibration,
          };
          // SF's tracking and its calibration are not for the fallback fonts; what the program
-@@ -836,7 +842,10 @@ impl TextSystem {
+         // adds is.
+-        let own = if custom.is_none() {
++        let added = if custom.is_none() {
+             spec.tracking - tracking_for_size(size)
+         } else {
+             spec.tracking
+         };
+-        let own = sane(own, 0.0).clamp(-size, size);
++        let added = sane(added, 0.0).clamp(-size, size);
+         Face {
+             size,
+             weight,
+@@ -734,9 +745,9 @@ impl TextSystem {
+             variations,
+             features,
+             italic: spec.italic,
+-            tracking: (calibration + if designed.is_some() { own } else { sane(spec.tracking, 0.0) })
++            tracking: (calibration + if designed.is_some() { added } else { sane(spec.tracking, 0.0) })
+                 .clamp(-size, size),
+-            fallback_tracking: if own.abs() < 0.01 { 0.0 } else { own },
++            fallback_tracking: if added.abs() < 0.01 { 0.0 } else { added },
+         }
+     }
+ 
+@@ -836,7 +847,10 @@ impl TextSystem {
              }
              // An emoji made of several has none: letter spacing would take it apart.
              let own = match s.mark {
@@ -6030,7 +7352,7 @@ index 8ad9d50..7d00e6c 100644
                  _ => 0.0,
              };
              b.push(StyleProperty::LetterSpacing(own), range.clone());
-@@ -1099,14 +1108,43 @@ impl TextSystem {
+@@ -1099,14 +1113,63 @@ impl TextSystem {
  }
  
  /// The space between letters that brings the face of a design to the widths of iOS's own.
@@ -6059,6 +7381,26 @@ index 8ad9d50..7d00e6c 100644
 +    (between(&WEIGHTS, weight), between(&SPACES, weight))
 +}
 +
++/// The weight that Apple's own font has in its file for a weight of `Font.Weight`, as Core Text
++/// gives it on macOS 27.2.
++fn own_weight(design: Design, weight: f32) -> f32 {
++    const TEXT: [(f32, f32); 10] = [
++        (100.0, 31.0), (200.0, 111.0), (300.0, 274.0), (400.0, 400.0), (500.0, 510.0),
++        (590.0, 590.0), (600.0, 590.0), (700.0, 700.0), (800.0, 860.0), (900.0, 1000.0),
++    ];
++    const SERIF: [(f32, f32); 7] = [
++        (400.0, 400.0), (500.0, 496.0), (590.0, 568.0), (600.0, 568.0), (700.0, 674.0), (800.0, 810.0), (900.0, 934.0),
++    ];
++    const MONO: [(f32, f32); 7] = [
++        (300.0, 300.0), (400.0, 400.0), (500.0, 483.5), (590.0, 571.0), (600.0, 571.0), (700.0, 683.0), (800.0, 900.0),
++    ];
++    match design {
++        Design::Default | Design::Rounded => between(&TEXT, weight),
++        Design::Serif => between(&SERIF, weight),
++        Design::Monospaced => between(&MONO, weight),
++    }
++}
++
 +/// The value at `x` on the line through `points`; the nearest end outside of it.
 +fn between(points: &[(f32, f32)], x: f32) -> f32 {
 +    let mut last = points.first().copied().unwrap_or_default();
@@ -6075,3 +7417,25 @@ index 8ad9d50..7d00e6c 100644
  /// Vertical metrics of a line, in points.
  #[derive(Debug, Clone, Copy)]
  struct LineMetrics {
+diff --git a/crates/text/src/tests.rs b/crates/text/src/tests.rs
+index 78107f0..98e8c7d 100644
+--- a/crates/text/src/tests.rs
++++ b/crates/text/src/tests.rs
+@@ -738,13 +738,14 @@ fn east_asian_text_takes_the_weight_and_the_spacing_asked_for() {
+     let width = |ts: &mut TextSystem, spec: &FontSpec| {
+         ts.layout("日本", spec, TextOptions::default()).width
+     };
+-    // One em each: SF's tracking is not for these fonts, the program's is.
+-    assert!((width(&mut ts, &body()) - 34.0).abs() < 0.01);
++    // One em each: SF's tracking is not for these fonts, the program's is. Apple sets them a
++    // little closer, by 0.009 em at this size.
++    assert!((width(&mut ts, &body()) - 33.69).abs() < 0.05);
+     let spaced = FontSpec {
+         tracking: body().tracking + 3.0,
+         ..body()
+     };
+-    assert!((width(&mut ts, &spaced) - 40.0).abs() < 0.05);
++    assert!((width(&mut ts, &spaced) - 39.69).abs() < 0.05);
+     let bold = FontSpec {
+         weight: 700.0,
+         ..body()
