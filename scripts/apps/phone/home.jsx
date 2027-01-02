@@ -3,21 +3,33 @@ import { flushSync } from 'react-dom';
 import { presentAlert } from '../controls/alert.js';
 import { profiles } from '../controls/motion.js';
 import { easingOf, stillness } from '../system/sheet.js';
-import { apps, dockApps, homeApps } from './apps.jsx';
+import { apps, placedApps } from './apps.jsx';
 import { Customize, EditPages } from './customize.jsx';
+import { FolderButton, OpenFolder } from './folder.jsx';
 import { useHold } from './hold.js';
 import { AppIcon, Symbol } from './icons.jsx';
 import {
+  appsIn,
+  canFold,
   canStack,
   changed,
+  dockRoom,
+  folded,
+  folderOf,
   iconToWidget,
+  placed,
+  renamed,
+  settled,
   shownIn,
+  sorted,
   stacked,
+  thingOf,
   widgetsIn,
   widgetToIcon,
   without,
+  withoutApps,
 } from './items.js';
-import { arranged, moved, paginate, spans } from './layout.js';
+import { paginate, spans } from './layout.js';
 import { phone } from './link.js';
 import { Library } from './library.jsx';
 import { HoldMenu } from './menu.jsx';
@@ -26,7 +38,7 @@ import { EditStack, facesOf, Stack, turnByHand } from './stack.jsx';
 import { get, set, useStore } from './state.js';
 import { appOf, families, homeWidgets, isHome, isKind, useSkin, Widget, widgetOf } from './widgets.jsx';
 
-export function AppButton({ id, open, menu, badge, bare, still }) {
+export function AppButton({ id, open, menu, badge, bare, still, place }) {
   const hold = useHold(menu && !still ? (node) => menu(id, node) : undefined);
   const { name } = apps[id];
   return (
@@ -37,7 +49,9 @@ export function AppButton({ id, open, menu, badge, bare, still }) {
       aria-label={badge ? `${name}, ${badge} ${badge === 1 ? 'notice' : 'notices'}` : name}
       {...hold}
       onClick={(event) => {
-        if (hold.held(event) || still) return;
+        if (hold.held(event)) return;
+        // A key or a screen reader has no finger to drag with, so it gets a menu.
+        if (still) return void (event.detail || place?.(id, event.currentTarget));
         open(id, undefined, event.currentTarget.querySelector('.ph-face'));
       }}
     >
@@ -114,17 +128,18 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   const wheel = useRef(0);
   const main = useRef(null);
   const box = useRef(null);
-  const { widgets, badges, pull, home, hold, removed, look, large, ...store } = useStore();
+  const { widgets, badges, pull, home, dock: docked, hold, removed, look, large, ...store } = useStore();
   const labels = store.labels && !large;
   const { skin, dark } = useSkin();
   const room = useRoom(box, labels, large);
-  const here = useMemo(() => homeApps.filter((id) => !removed.includes(id)), [removed]);
+  const here = useMemo(() => placedApps.filter((id) => !removed.includes(id)), [removed]);
+  const { home: whole, dock } = useMemo(() => settled({ home, dock: docked }, here), [home, docked, here]);
   const all = useMemo(
     () =>
-      arranged(home, here).filter(
-        (item) => item.app || (widgets && widgetsIn(item).every(({ kind }) => isKind(kind))),
+      whole.filter(
+        (item) => appsIn(item).length || (widgets && widgetsIn(item).every(({ kind }) => isKind(kind))),
       ),
-    [home, widgets, here],
+    [whole, widgets],
   );
   const items = useMemo(() => all.filter(({ off }) => !off), [all]);
   const pages = useMemo(() => paginate(items, room), [items, room]);
@@ -133,6 +148,14 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
     return off.length ? paginate(off, room) : [];
   }, [all, room]);
   const [over, setOver] = useState(null);
+  // The open folder. It is `gone` while it goes back into its tile.
+  const [folder, setFolder] = useState(null);
+  const inside = folder && thingOf({ home: whole, dock }, folder.id);
+  const unfolded = !!inside && !folder.gone;
+  const shutFolder = () => setFolder((now) => now && { ...now, gone: true });
+  useEffect(() => {
+    if (folder && !inside) setFolder(null);
+  }, [folder, inside]);
   const [paging, setPaging] = useState(false);
   // What you are likely to want changes with the time, and with each app that you leave.
   const [time, tick] = useState(Date.now);
@@ -149,14 +172,18 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   const inLibrary = now === pages.length;
   // What a finger does goes on between two pictures, so it reads the last of these.
   const live = useRef({});
-  live.current = { items, pages, now, last };
-  const list = () => arranged(get().home, here);
+  live.current = { items, pages, now, last, dock, inside: unfolded ? inside : null };
+  /** The home screen and the dock as they are kept. */
+  const places = () => settled(get(), here);
+  const list = () => places().home;
 
   const asked = useRef();
   phone.edit = (on = true) => edit(on);
   phone.customize = () => setOver({ what: 'look' });
   phone.library = () => setPage(Infinity);
-  phone.firstPage = () => setPage(0);
+  // Home closes a folder first.
+  phone.firstPage = () => (live.current.inside ? shutFolder() : setPage(0));
+  phone.folder = (id) => setFolder({ id });
   /** Shows the page with this widget. */
   phone.showItem = (id) => (asked.current = id);
   useEffect(() => {
@@ -183,21 +210,23 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       'data-changing',
       editing || ['stack', 'pages'].includes(over?.what),
     );
-    if (!editing) return;
-    const key = (event) => event.key === 'Escape' && !event.defaultPrevented && edit(false);
+    document.documentElement.toggleAttribute('data-folder', unfolded);
+    if (!editing && !unfolded) return;
+    const key = (event) =>
+      event.key === 'Escape' && !event.defaultPrevented && (unfolded ? shutFolder() : edit(false));
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [editing, over]);
+  }, [editing, over, unfolded]);
 
   // In a right to left language the next page is on the left.
   const way = () => (getComputedStyle(document.documentElement).direction === 'rtl' ? -1 : 1);
 
   // Things glide to their new places, and one with a new size grows into it.
-  const places = useRef(new Map());
+  const spots = useRef(new Map());
   const morph = useRef(null);
   useLayoutEffect(() => {
-    const before = places.current;
-    const next = (places.current = new Map());
+    const before = spots.current;
+    const next = (spots.current = new Map());
     const mine = morph.current;
     morph.current = null;
     const options = { duration: profiles.push.duration, easing: easingOf(profiles.push) };
@@ -213,7 +242,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
         };
         next.set(item.id, spot);
         const old = before.get(item.id) || (mine?.to === item.id && before.get(mine.from));
-        if ((!editing && !mine) || !old || stillness()) return;
+        if ((!editing && !mine) || !old || old.dock || stillness()) return;
         if (old.size !== spot.size) {
           const [dx, dy] = [old.x + old.left - spot.x - spot.left, old.y + old.top - spot.y - spot.top];
           const begin = `translate(${dx}px, ${dy}px) scale(${old.width / spot.width}, ${old.height / spot.height})`;
@@ -231,7 +260,14 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
           );
       }),
     );
-  }, [pages]);
+    for (const { id } of dock) {
+      const { offsetLeft: x } = main.current.querySelector(`.ph-dock [data-item="${id}"]`);
+      next.set(id, { x, dock: true });
+      const old = before.get(id);
+      if (!editing || !old?.dock || old.x === x || stillness()) continue;
+      nodeOf(id).animate([{ translate: old.x - x + 'px 0' }, { translate: '0 0' }], options);
+    }
+  }, [pages, dock]);
   const strip = useRef(null);
   // How far the App Library is on the screen: the dock leaves and the wallpaper blurs with it.
   const reveal = (part, follows) => {
@@ -255,24 +291,27 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   }, [now, pages.length]);
   const turnTo = (at) => setPage(Math.max(0, Math.min(live.current.last, at)));
 
-  const put = (next) => set({ home: next });
-  const reorder = (id, to) =>
-    put(
-      moved(
-        list(),
-        id,
-        list().findIndex((item) => item.id === to),
-      ),
-    );
+  const put = (next) => set({ ...places(), home: next });
+  const reorder = (id, to, where = 'home') => set(placed(places(), id, where, to));
+  const fold = (id, onto) => {
+    const { app } = thingOf(places(), onto);
+    // A new folder is called after what the app under it is for.
+    set(folded(places(), id, onto, app && apps[app].group));
+  };
+  const rename = (id, name) => {
+    if (thingOf(places(), id)?.name !== name.trim()) set(renamed(places(), id, name));
+  };
+  /** Where a thing is drawn now: in the open folder, on a page or in the dock. */
+  const nodeOf = (id) =>
+    ['.ph-folder', '.ph-strip-pages', '.ph-dock']
+      .map((part) => main.current.querySelector(`${part} [data-item="${id}"]`))
+      .find(Boolean);
   const change = (id, next) => {
     morph.current ||= { from: id, to: id };
     put(next ? changed(list(), id, next) : without(list(), id));
   };
-  const hideApp = (app) =>
-    set((state) => ({
-      removed: [...state.removed, app],
-      home: state.home.filter((item) => item.app !== app),
-    }));
+  const hideApps = (gone) =>
+    set((state) => ({ ...withoutApps(places(), gone), removed: [...state.removed, ...gone] }));
   /** The icon of an app turns into its widget. */
   const grow = (app, size) => {
     const widget = homeWidgets(app).find(({ families: all }) => all.includes(size));
@@ -283,13 +322,17 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   const shrink = (item) => {
     const app = appOf(item.kind);
     morph.current = { from: item.id, to: 'app-' + app };
-    set((state) => ({ removed: state.removed.filter((id) => id !== app) }));
-    put(widgetToIcon(arranged(get().home, homeApps), item.id, app));
+    const { home, dock } = withoutApps(places(), [app]);
+    set((state) => ({
+      removed: state.removed.filter((id) => id !== app),
+      home: widgetToIcon(home, item.id, app),
+      dock,
+    }));
   };
 
   // A thing that a finger holds is a copy of it. The real one shows where it will be.
   function take(drag) {
-    const node = box.current.querySelector(`[data-item="${drag.item}"]`);
+    const node = nodeOf(drag.item);
     if (!node) return;
     const { left, top, width, height } = node.getBoundingClientRect();
     const copy = node.cloneNode(true);
@@ -307,13 +350,61 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   }
   function carry(drag, x, y) {
     drag.copy.style.translate = `${x - drag.x}px ${y - drag.y}px`;
-    const side = x < 22 ? -1 : x > innerWidth - 22 ? 1 : 0;
+    Object.assign(drag, { nowX: x, nowY: y });
+    if (live.current.inside) return carryInFolder(drag, x, y);
+    const mine = thingOf(places(), drag.item);
+    const spot = overDock(mine, x, y);
+    const side = spot ? 0 : x < 22 ? -1 : x > innerWidth - 22 ? 1 : 0;
     if (side !== drag.side) {
       clearTimeout(drag.timer);
       drag.side = side;
       if (side) drag.timer = setTimeout(() => turnTo(live.current.now + way() * side), 600);
     }
     if (side) return;
+    const { under, to, cell, where } = spot || overPage(mine, x, y);
+    const middle = under && under.id !== drag.item && nearMiddle(under.id, x, y);
+    // Over the middle of a widget of the same size the two become a stack, at once.
+    const stacks = middle && canStack(mine, under);
+    const folds = middle && canFold(mine, under);
+    const over = stacks || folds ? 'onto,' + under.id : cell;
+    // Only a new place counts. The things move under a finger that rests, and wait for it
+    // to stay, so that it can reach the middle of one of them.
+    if (over === drag.cell) return;
+    clearTimeout(drag.waiting);
+    drag.move = undefined;
+    drag.cell = over;
+    goOnto(drag, stacks && under.id);
+    if (stacks) return;
+    // Something that is let go over an icon soon takes its place. After a rest it goes in.
+    if (to && to !== drag.item) drag.move = () => ((drag.move = undefined), reorder(drag.item, to, where));
+    else if (to === null) drag.move = () => ((drag.move = undefined), reorder(drag.item, to, where));
+    if (folds) drag.waiting = setTimeout(() => rest(drag, under.id), 420);
+    else if (drag.move)
+      drag.waiting = setTimeout(
+        () => drag.move?.(),
+        under && (canStack(mine, under) || canFold(mine, under)) ? 340 : 60,
+      );
+  }
+  /** The thing under the finger shows that the other one goes into it. */
+  function goOnto(drag, id) {
+    main.current.querySelector('[data-onto]')?.removeAttribute('data-onto');
+    drag.onto = id || undefined;
+    if (id) nodeOf(id)?.setAttribute('data-onto', '');
+  }
+  // An icon that rests on another one goes into it, and after a longer rest the folder opens.
+  function rest(drag, id) {
+    drag.move = undefined;
+    goOnto(drag, id);
+    drag.waiting = setTimeout(() => {
+      goOnto(drag);
+      const app = drag.item.slice(4);
+      flushSync(() => fold(drag.item, id));
+      const { id: whole } = folderOf(places(), app);
+      flushSync(() => setFolder({ id: whole }));
+      drag.cell = undefined;
+    }, 1000);
+  }
+  function overPage(mine, x, y) {
     const { top, width } = box.current.getBoundingClientRect();
     const { columns, rows } = room;
     const style = getComputedStyle(box.current.querySelector('.ph-grid'));
@@ -323,51 +414,103 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
     const across = Math.floor(((x - left) / (width - left - right)) * columns);
     const column = way() < 0 ? columns - 1 - across : across;
     const row = Math.floor((y - top) / (tall + gap));
+    const cell = [live.current.now, column, row].join();
+    if (column < 0 || column >= columns || row < 0 || row >= rows) return { cell };
     const list = live.current.pages[live.current.now];
     const under = list.find(
       (one) =>
         column >= one.column && column < one.column + one.wide && row >= one.row && row < one.row + one.tall,
-    );
-    // Over the middle of a widget of the same size the two become a stack.
-    const mine = live.current.items.find(({ id }) => id === drag.item);
-    const onto = under && canStack(mine, under.item) && nearMiddle(under.item.id, x, y) && under.item.id;
-    if (onto !== drag.onto) {
-      box.current.querySelector('[data-onto]')?.removeAttribute('data-onto');
-      if (onto) box.current.querySelector(`[data-item="${onto}"]`).setAttribute('data-onto', '');
-      drag.onto = onto;
+    )?.item;
+    let to = under || list.at(-1)?.item;
+    // What comes from the dock or a folder goes after the last one, and not before it.
+    if (!under && !live.current.items.some(({ id }) => id === mine.id)) {
+      const all = places().home;
+      to = all[all.findIndex(({ id }) => id === to?.id) + 1];
     }
-    const cell = onto ? 'onto' : [live.current.now, column, row].join();
-    // Only a new place counts. The things move under a finger that rests, and wait for it
-    // to stay, so that it can reach the middle of a widget.
+    return { under, to: to?.id ?? null, cell, where: 'home' };
+  }
+  /** Where in the dock the finger is. It takes icons and folders while it has room. */
+  function overDock(mine, x, y) {
+    const node = main.current.querySelector('.ph-dock');
+    const { left, top, width } = node.getBoundingClientRect();
+    if (y < top || live.current.now === live.current.pages.length) return;
+    const { dock } = live.current;
+    const has = dock.includes(mine) || dock.some(({ id }) => id === mine.id);
+    const part = Math.max(0, Math.min(0.999, (x - left) / width));
+    const along = way() < 0 ? 1 - part : part;
+    const near = dock[Math.floor(along * dock.length)];
+    const under = near && nearMiddle(near.id, x, y) ? near : undefined;
+    if (!appsIn(mine).length || (!has && dock.length >= dockRoom)) return { under, cell: 'dock' };
+    const at = Math.floor(along * (dock.length + (has ? 0 : 1)));
+    return { under, to: dock[at]?.id ?? null, cell: 'dock,' + at, where: 'dock' };
+  }
+  // In an open folder a thing changes places with the others. Beside it the folder closes,
+  // and the finger has the thing over the home screen.
+  function carryInFolder(drag, x, y) {
+    const { inside } = live.current;
+    const panel = main.current.querySelector('.ph-folder-box').getBoundingClientRect();
+    const within = x > panel.left && x < panel.right && y > panel.top && y < panel.bottom;
+    const under =
+      within &&
+      inside.folder.find((app) => {
+        const spot = nodeOf('app-' + app).getBoundingClientRect();
+        return x > spot.left && x < spot.right && y > spot.top && y < spot.bottom;
+      });
+    const cell = within ? 'in,' + (under || '') : 'out';
     if (cell === drag.cell) return;
     clearTimeout(drag.waiting);
     drag.move = undefined;
     drag.cell = cell;
-    if (onto || column < 0 || column >= columns || row < 0 || row >= rows) return;
-    const to = under || list.at(-1);
-    if (!to || to.item.id === drag.item) return;
+    const app = drag.item.slice(4);
+    if (within && (!under || under === app)) return;
     drag.move = () => {
       drag.move = undefined;
-      reorder(drag.item, to.item.id);
+      if (within) return set(sorted(places(), inside.id, app, under));
+      const { home } = places();
+      const next = home[home.findIndex(({ id }) => id === inside.id) + 1];
+      flushSync(() => {
+        set(placed(places(), drag.item, 'home', next?.id));
+        setFolder((now) => now && { ...now, gone: true });
+      });
+      drag.cell = undefined;
+      // The finger may rest already where it wants to be.
+      carry(drag, drag.nowX, drag.nowY);
     };
-    drag.waiting = setTimeout(() => drag.move?.(), canStack(mine, to.item) ? 320 : 60);
+    drag.waiting = setTimeout(() => drag.move?.(), within ? 120 : 420);
   }
   function nearMiddle(id, x, y) {
-    const { left, top, width, height } = box.current
-      .querySelector(`[data-item="${id}"] :is(.ph-widget-size, .ph-widget)`)
+    const { left, top, width, height } = nodeOf(id)
+      .querySelector(':is(.ph-widget-size, .ph-widget, .ph-face)')
       .getBoundingClientRect();
     return Math.abs(x - left - width / 2) < width * 0.3 && Math.abs(y - top - height / 2) < height * 0.3;
   }
   function drop(drag) {
+    clearTimeout(drag.waiting);
+    // Out of a folder and to a place beside it are two moves.
+    if (drag.cell === 'out') drag.move?.();
     clearTimeout(drag.timer);
     clearTimeout(drag.waiting);
-    box.current.querySelector('[data-onto]')?.removeAttribute('data-onto');
-    if (drag.onto) flushSync(() => put(stacked(list(), drag.item, drag.onto)));
+    const { copy, onto } = drag;
+    const over = onto && nodeOf(onto)?.querySelector('.ph-face')?.getBoundingClientRect();
+    goOnto(drag);
+    if (onto)
+      flushSync(() => {
+        if (thingOf(places(), drag.item)?.size) put(stacked(list(), drag.item, onto));
+        else fold(drag.item, onto);
+      });
     else if (drag.move) flushSync(drag.move);
     lift(null);
-    if (drag.onto) return drag.copy.remove();
-    const node = box.current.querySelector(`[data-item="${drag.item}"]`);
-    const { copy } = drag;
+    // An icon shrinks into its folder.
+    if (onto && over && !stillness()) {
+      const [dx, dy] = [over.left + over.width / 2, over.top + over.height / 2];
+      const [x, y] = [drag.left + copy.offsetWidth / 2, drag.top + copy.offsetHeight / 2];
+      const end = { translate: `${dx - x}px ${dy - y}px`, scale: '.3', opacity: 0 };
+      return void copy
+        .animate([{}, end], { duration: 220, easing: 'ease-out' })
+        .finished.finally(() => copy.remove());
+    }
+    if (onto) return copy.remove();
+    const node = nodeOf(drag.item);
     if (!node || stillness()) return copy.remove();
     const { left, top } = node.getBoundingClientRect();
     copy
@@ -413,7 +556,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       const { clientX: x, clientY: y, target } = event;
       if (over || target.closest('.ph-size')) return;
       const item = !target.closest('.ph-minus') && target.closest('[data-item]')?.dataset.item;
-      const empty = !target.closest('button');
+      const empty = !target.closest('button') && !unfolded;
       finger.current = {
         ...{ id: event.pointerId, x, y, item, empty, last: x, lastY: y, time: event.timeStamp, speed: 0 },
         stack: target.closest('.ph-stack'),
@@ -441,6 +584,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
           drag.on = 'item';
         } else if (menu) return;
         else if (editing && drag.item) drag.on = 'item';
+        else if (unfolded) return;
         else if (drag.stack && Math.abs(dy) > Math.abs(dx)) drag.on = 'stack';
         else if (last > 0 && Math.abs(dx) > Math.abs(dy)) drag.on = 'pages';
         else {
@@ -515,18 +659,47 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
     },
   };
   // The arrow keys move a thing while the home screen is being changed.
-  const keys = (event, id) => {
+  const keys = (event, id, where = 'home') => {
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!editing || !by) return;
     event.preventDefault();
-    const at = items.findIndex((item) => item.id === id) + by;
-    if (!items[at]) return;
-    reorder(id, items[at].id);
-    phone.showItem(id);
-    const { key: _, currentTarget } = event;
-    requestAnimationFrame(
-      () => currentTarget.isConnected || box.current.querySelector(`[data-item="${id}"] button`)?.focus(),
-    );
+    const among = { home: items, dock, folder: inside?.folder.map((app) => ({ id: 'app-' + app })) }[where];
+    const to = among[among.findIndex((item) => item.id === id) + by]?.id;
+    if (!to) return;
+    if (where === 'folder') set(sorted(places(), inside.id, id.slice(4), to.slice(4)));
+    else reorder(id, to, where);
+    if (where === 'home') phone.showItem(id);
+    const { currentTarget } = event;
+    requestAnimationFrame(() => currentTarget.isConnected || nodeOf(id)?.querySelector('button')?.focus());
+  };
+  /** What a finger does by dragging, as a menu for keys and screen readers. */
+  const arrange = (app, node) => {
+    const id = 'app-' + app;
+    const own = folderOf(places(), app);
+    const among = dock.some((item) => item.id === id) ? dock : items;
+    const at = among.findIndex((item) => item.id === id);
+    const beside = [among[at + 1], among[at - 1]].find((item) => item?.app);
+    const folders = [...items, ...dock].filter((item) => item.folder && item !== own);
+    const go = (act) => () => {
+      act();
+      requestAnimationFrame(() => nodeOf(id)?.querySelector('button')?.focus());
+    };
+    show({
+      node,
+      name: `Move ${apps[app].name}`,
+      items: [
+        ...folders.map((item) => [`Add to “${item.name}”`, go(() => fold(id, item.id)), { sign: 'app' }]),
+        ...(!own && beside
+          ? [[`New Folder with “${apps[beside.app].name}”`, go(() => fold(id, beside.id)), { sign: 'app' }]]
+          : []),
+        ...(among !== dock && dock.length < dockRoom
+          ? [['Move to Dock', go(() => reorder(id, null, 'dock')), { sign: 'add' }]]
+          : []),
+        ...(among === dock || own
+          ? [['Move to Home Screen', go(() => reorder(id, null)), { sign: 'addHome' }]]
+          : []),
+      ],
+    });
   };
 
   const count = (id) => notices.filter((notice) => notice.app === id).length;
@@ -535,15 +708,40 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
     askRemove(
       `Remove “${apps[id].name}”?`,
       'Removing from Home Screen will keep the app in your App Library.',
-      () => hideApp(id),
+      () => hideApps([id]),
       'Remove from Home Screen',
     );
+  const removeFolder = ({ name, folder: gone }) =>
+    askRemove(
+      `Remove “${name}”?`,
+      'Removing from Home Screen will keep all apps from the folder in your App Library.',
+      () => hideApps(gone),
+      'Remove from Home Screen',
+    );
+  const folderMenu = (item, node) =>
+    show({
+      node,
+      item: item.id,
+      name: item.name,
+      items: [
+        [
+          'Rename',
+          () => {
+            edit(true);
+            setFolder({ id: item.id, naming: true });
+          },
+          { sign: 'pencil' },
+        ],
+        editItem,
+        ['Remove Folder', () => removeFolder(item), { sign: 'remove', danger: true }],
+      ],
+    });
   const sizeName = (family) => families[family].name + ' widget';
   const iconMenu = (id, node, docked) => {
     const sizes = docked || !widgets ? [] : sizesFor(id);
     show({
       node,
-      item: docked ? undefined : 'app-' + id,
+      item: 'app-' + id,
       name: apps[id].name,
       sizes: sizes.length
         ? [
@@ -575,7 +773,8 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
     // A hold is never a tap, also when there is nothing to offer.
     return (_, node) => items.length && show({ node, name: apps[id].name, items });
   };
-  const icon = (id, bare) => (
+  // `bare` is an icon without its name, as in the dock. Only one on a page has sizes.
+  const icon = (id, bare, alone = bare) => (
     <AppButton
       key={id}
       id={id}
@@ -583,7 +782,26 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       still={editing}
       badge={badges ? count(id) : 0}
       bare={bare || !labels}
-      menu={(app, node) => iconMenu(app, node, bare)}
+      menu={(app, node) => iconMenu(app, node, alone)}
+      place={arrange}
+    />
+  );
+  const tile = (item, bare) => (
+    <FolderButton
+      item={item}
+      open={(id) => setFolder({ id })}
+      still={editing}
+      badge={badges ? item.folder.reduce((sum, id) => sum + count(id), 0) : 0}
+      bare={bare || !labels}
+      menu={folderMenu}
+    />
+  );
+  const minus = (id) => (
+    <button
+      type="button"
+      className="ph-minus"
+      aria-label={'Remove ' + apps[id].name}
+      onClick={() => removeApp(id)}
     />
   );
   const gone = (item) => {
@@ -614,7 +832,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       item: item.id,
       name,
       sizes: [
-        ...(item.stack || dockApps.includes(appOf(item.kind))
+        ...(item.stack || dock.some((one) => appsIn(one).includes(appOf(item.kind)))
           ? []
           : [['app', 'App icon', () => shrink(item), false]]),
         ...sizes.map((size) => [size, sizeName(size), () => change(item.id, { size }), size === item.size]),
@@ -662,14 +880,15 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   };
   const draw = (list) =>
     list.map(({ item, size, column, row, wide, tall }) => {
-      const name = item.app ? apps[item.app].name : item.stack ? 'the stack' : widgetOf(item.kind)?.name;
+      const isIcon = !!appsIn(item).length;
+      const name = isIcon ? undefined : item.stack ? 'the stack' : widgetOf(item.kind)?.name;
       return (
         <div
           key={item.id}
-          className={item.app ? 'ph-place' : 'ph-place ph-widget-place'}
+          className={isIcon ? 'ph-place' : 'ph-place ph-widget-place'}
           data-item={item.id}
-          data-of={item.app ? undefined : appOf(shownIn(item).kind)}
-          data-size={item.app ? undefined : size}
+          data-of={isIcon ? undefined : appOf(shownIn(item).kind)}
+          data-size={isIcon ? undefined : size}
           data-lifted={lifted === item.id || undefined}
           style={{
             gridColumn: `${column + 1} / span ${wide}`,
@@ -680,6 +899,8 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
         >
           {item.app ? (
             icon(item.app)
+          ) : item.folder ? (
+            tile(item)
           ) : (
             <>
               <WidgetButton
@@ -693,15 +914,16 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
               {labels && <span className="ph-label">{apps[appOf(shownIn(item).kind)].name}</span>}
             </>
           )}
-          {editing && (
+          {editing && item.app && minus(item.app)}
+          {editing && !isIcon && (
             <button
               type="button"
               className="ph-minus"
               aria-label={'Remove ' + (name || 'the widget')}
-              onClick={() => (item.app ? removeApp(item.app) : removeWidget(item))}
+              onClick={() => removeWidget(item)}
             />
           )}
-          {editing && !item.app && (
+          {editing && !isIcon && (
             <SizeHandle
               sizes={Object.keys(families).filter(
                 (one) =>
@@ -717,15 +939,10 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
         </div>
       );
     });
-  const hidePage = (list, on) => {
-    const ids = list.map(({ item }) => item.id);
-    put(
-      arranged(get().home, here).map((item) =>
-        ids.includes(item.id) ? { ...item, off: on || undefined } : item,
-      ),
-    );
+  const hidePage = (shown, on) => {
+    const ids = shown.map(({ item }) => item.id);
+    put(list().map((item) => (ids.includes(item.id) ? { ...item, off: on || undefined } : item)));
   };
-  const dock = dockApps.filter((id) => !removed.includes(id));
   return (
     <main
       ref={(node) => {
@@ -740,10 +957,11 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       data-skin-dark={dark || undefined}
       data-large={large || undefined}
       data-library={inLibrary || undefined}
+      data-folder={unfolded || undefined}
       style={{ '--hue': look.hue, '--strength': look.strength + '%' }}
       {...events}
     >
-      <div className="ph-home-inside" inert={!!over}>
+      <div className="ph-home-inside" inert={!!over || unfolded}>
         <div ref={box} className="ph-pages">
           <div ref={strip} className="ph-strip-pages">
             {pages.map((list, at) => (
@@ -835,21 +1053,50 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
           aria-label="Dock"
           inert={inLibrary}
         >
-          {dock.map((id) => (
-            <div key={id} className="ph-place">
-              {icon(id, true)}
-              {editing && (
-                <button
-                  type="button"
-                  className="ph-minus"
-                  aria-label={'Remove ' + apps[id].name}
-                  onClick={() => removeApp(id)}
-                />
-              )}
+          {dock.map((item, at) => (
+            <div
+              key={item.id}
+              className="ph-place"
+              data-item={item.id}
+              data-lifted={lifted === item.id || undefined}
+              style={{ '--turn': ((at * 3) % 5) / 5 }}
+              onKeyDown={(event) => keys(event, item.id, 'dock')}
+            >
+              {item.app ? icon(item.app, true) : tile(item, true)}
+              {editing && item.app && minus(item.app)}
             </div>
           ))}
         </nav>
       </div>
+      {inside && (
+        <OpenFolder
+          key={inside.id}
+          item={inside}
+          tile={() =>
+            document.querySelector(`.ph-home :is([data-now], .ph-dock) [data-item="${inside.id}"] .ph-face`)
+          }
+          gone={!!folder.gone}
+          naming={folder.naming}
+          editing={editing}
+          rename={(name) => rename(inside.id, name)}
+          shut={shutFolder}
+          ended={() => setFolder((now) => (now?.gone ? null : now))}
+        >
+          {inside.folder.map((id, at) => (
+            <div
+              key={id}
+              className="ph-place"
+              data-item={'app-' + id}
+              data-lifted={lifted === 'app-' + id || undefined}
+              style={{ '--turn': ((at * 3) % 5) / 5 }}
+              onKeyDown={(event) => keys(event, 'app-' + id, 'folder')}
+            >
+              {icon(id, false, true)}
+              {editing && minus(id)}
+            </div>
+          ))}
+        </OpenFolder>
+      )}
       {menu && (
         <HoldMenu
           key={menu.turn}

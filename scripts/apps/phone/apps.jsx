@@ -54,7 +54,16 @@ export const apps = {
   },
 };
 for (const [id, app] of Object.entries(apps)) app.id = id;
-// An icon in the dock has no room to become a widget, so TCGer's is on the page.
-export const homeApps = ['photos', 'tcger', 'clock', 'notes', 'controls', 'expo'];
-export const dockApps = ['pgmaps', 'camera', 'settings'];
+// The order of those that have no place yet on the home screen or in the dock.
+export const placedApps = [
+  'photos',
+  'tcger',
+  'clock',
+  'notes',
+  'controls',
+  'expo',
+  'pgmaps',
+  'camera',
+  'settings',
+];
 export const nameOf = (id) => apps[id].full || apps[id].name;

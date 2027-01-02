@@ -1,5 +1,13 @@
 # Changes
 
+## Folders and a dock that you can change
+
+Added on January 1, 2027. Compared with iOS 27.2 in the Simulator, but not the movement of an icon into a folder.
+
+- [An icon on another one makes a folder](scripts/apps/PHONE.md#folders-and-the-dock). Folders open, have a name, take badges and go into the dock.
+- The dock takes up to four icons or folders, and gives them back.
+- Both work by keyboard, from a menu on each icon.
+
 ## The phone has buttons
 
 Added on January 1, 2027. Not compared with a real iPhone: Apple's simulator has no volume and no power slider.

@@ -141,7 +141,9 @@ function Phone() {
         size,
         // One on another page of the home screen has no place to go to.
         iconOf: (id) =>
+          home.current?.querySelector(`.ph-folder [data-app="${id}"] .ph-face`) ||
           home.current?.querySelector(`:is([data-now], .ph-dock) [data-app="${id}"] .ph-face`) ||
+          home.current?.querySelector(`:is([data-now], .ph-dock) [data-holds~="${id}"] .ph-face`) ||
           home.current?.querySelector(`[data-now] [data-of="${id}"] :is(.ph-widget-size, .ph-widget)`),
       }),
     [],

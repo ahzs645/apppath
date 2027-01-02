@@ -6,13 +6,20 @@ import { checkout } from '../scripts/apps/checkout.js';
 import {
   canStack,
   changedWidget,
+  folded,
+  folderOf,
   iconToWidget,
+  placed,
+  renamed,
   restacked,
+  settled,
   shownIn,
+  sorted,
   stacked,
   widgetToIcon,
+  withoutApps,
 } from '../scripts/apps/phone/items.js';
-import { arranged, moved, paginate } from '../scripts/apps/phone/layout.js';
+import { paginate } from '../scripts/apps/phone/layout.js';
 import { screens } from '../scripts/apps/phone/screens.js';
 import { bestFace, learned, likelyOnes, news, wanted } from '../scripts/apps/phone/smart.js';
 import { chosenOnes, fileOf, sayReport, viewOf } from '../scripts/apps/widgets/check.js';
@@ -134,31 +141,72 @@ test('The home screen fills page after page, and nothing covers anything', () =>
         assert(cells.every(([x, y]) => x < columns && y < rows));
       }
   assert.deepEqual(paginate([], room), [[]]);
-  const ids = (list) => list.map(({ id }) => id).join('');
-  assert.equal(ids(moved(items, 'a', 2)), 'bcad');
-  assert.equal(ids(moved(items, 'd', 0)), 'dabc');
-  assert.equal(moved(items, 'nothing', 1), items);
-  // An app that is new comes last, and one that is gone leaves.
-  assert.deepEqual(
-    arranged(
-      [
-        { id: 'x', app: 'old' },
-        { id: 'app-b', app: 'b' },
-        { id: 'w', kind: 'clock' },
-      ],
-      ['a', 'b'],
-    ).map(({ id }) => id),
-    ['app-b', 'w', 'app-a'],
+});
+
+const icon = (app) => ({ id: 'app-' + app, app });
+const ids = (list) => list.map(({ id }) => id).join(' ');
+
+test('Things move on the home screen, into the dock and out of it', () => {
+  const both = { home: ['a', 'b', 'c', 'd'].map(icon), dock: ['x', 'y', 'z'].map(icon) };
+  const at = (...args) => {
+    const next = placed(both, ...args);
+    return [next.home, next.dock].map((list) => list.map(({ app }) => app || 'w').join(''));
+  };
+  assert.deepEqual(at('app-a', 'home', 'app-c'), ['bcad', 'xyz']);
+  assert.deepEqual(at('app-d', 'home', 'app-a'), ['dabc', 'xyz']);
+  assert.deepEqual(at('app-b', 'dock', 'app-y'), ['acd', 'xbyz']);
+  assert.deepEqual(at('app-x', 'home'), ['abcdx', 'yz']);
+  assert.equal(placed(both, 'nothing', 'home', 'app-a'), both);
+  // The dock has four places, and none for a widget.
+  const full = placed(both, 'app-a', 'dock');
+  assert.equal(full.dock.length, 4);
+  assert.equal(placed(full, 'app-b', 'dock'), full);
+  const widget = { ...both, home: [{ id: 'w', kind: 'clock', size: 'systemSmall' }] };
+  assert.equal(placed(widget, 'w', 'dock'), widget);
+  // An app that is new comes last, one that is gone leaves, and none is there twice.
+  const { home, dock } = settled(
+    { home: [icon('old'), icon('b'), { id: 'w', kind: 'clock' }, icon('c')], dock: [icon('c')] },
+    ['a', 'b', 'c'],
   );
+  assert.deepEqual([ids(home), ids(dock)], ['app-b w app-a', 'app-c']);
+});
+
+test('Icons make a folder, and it goes with its last app', () => {
+  const both = { home: ['a', 'b', 'c'].map(icon), dock: ['x'].map(icon) };
+  const one = folded(both, 'app-c', 'app-a', 'Letters');
+  const [folder, ...others] = one.home;
+  assert.deepEqual([folder.folder, folder.name, ids(others)], [['a', 'c'], 'Letters', 'app-b']);
+  const two = folded(one, 'app-x', folder.id, 'Other');
+  assert.deepEqual([folderOf(two, 'x').folder, folderOf(two, 'x').name], [['a', 'c', 'x'], 'Letters']);
+  assert.equal(two.dock.length, 0);
+  // Nothing goes into itself, and a folder does not go into another one.
+  assert.equal(folded(both, 'app-a', 'app-a', ''), both);
+  assert.equal(folded(one, folder.id, 'app-b', ''), one);
+  assert.deepEqual(folderOf(sorted(two, folder.id, 'x', 'a'), 'x').folder, ['x', 'a', 'c']);
+  assert.equal(renamed(two, folder.id, ' Mine ').home[0].name, 'Mine');
+  assert.equal(renamed(two, folder.id, '  ').home[0].name, 'Letters');
+  // Out of the folder, and the last one takes the place of it.
+  const out = placed(two, 'app-a', 'home', 'app-b');
+  assert.deepEqual(
+    out.home.map(({ app, folder }) => app || folder.join('')),
+    ['cx', 'a', 'b'],
+  );
+  const last = withoutApps(out, ['c']);
+  assert.equal(ids(placed(last, 'app-x', 'home', 'app-a').home), 'app-x app-a app-b');
+  assert.equal(ids(placed(last, 'app-x', 'home', folder.id).home), 'app-x app-a app-b');
+  // The whole folder can be in the dock. An app that is gone leaves it.
+  const docked = placed(two, folder.id, 'dock');
+  assert.equal(docked.dock[0].folder.length, 3);
+  assert.deepEqual(settled(docked, ['b', 'c']).dock[0].folder, ['c']);
+  assert.equal(settled(docked, ['b']).dock.length, 0);
 });
 
 test('Icons turn into widgets and back, and widgets into stacks', () => {
-  const icon = (app) => ({ id: 'app-' + app, app });
   const before = [icon('a'), icon('b'), icon('c')];
   const grown = iconToWidget(before, 'b', { kind: 'bee', size: 'systemExtraLargePortrait' });
   assert.deepEqual([grown[1].kind, grown[1].as, grown.length], ['bee', 'b', 3]);
   // Its app is there, so it does not come again at the end.
-  assert.equal(arranged(grown, ['a', 'b', 'c']).length, 3);
+  assert.equal(settled({ home: grown, dock: [] }, ['a', 'b', 'c']).home.length, 3);
   // The largest one fills the page.
   assert.deepEqual(
     paginate(grown, { columns: 4, rows: 6 }).map((page) => page.length),

@@ -221,8 +221,8 @@ const tests = {
     await it.swipe(await at('app-notes'), await at('app-photos'), { steps: 14 });
     assert.equal((await order(it))[2], 'app-notes');
     assert.equal(await it.page.locator('.ph-held').count(), 0);
-    // An app does not open meanwhile.
-    await it.icon('Settings').tap();
+    // An app does not open meanwhile. The dock shakes too, so nothing here stands still.
+    await it.icon('Settings').tap({ force: true });
     assert.equal(await it.shows(), 'home');
     await it.icon('Notes').press('ArrowRight');
     assert.equal((await order(it))[3], 'app-notes');
@@ -255,6 +255,113 @@ const tests = {
     await it.page.waitForTimeout(600);
     assert.equal((await order(it))[2], 'app-expo');
     await it.page.getByRole('button', { name: 'Done' }).waitFor();
+    return it;
+  },
+  async 'an icon that rests on another one makes a folder, which opens, moves and goes'() {
+    const it = await phone('edit');
+    const { page } = it;
+    const middleOf = (id) => middle(it, `[data-item=app-${id}] .ph-face`);
+    const folder = page.locator('.ph-strip-pages [data-holds]');
+    const open = page.locator('.ph-folder:not([data-gone])');
+    const kept = async () => {
+      const { home, dock } = await it.store();
+      const sayAll = (list) =>
+        list.map(({ app, kind, name, folder }) => app || kind || `${name}: ${folder.join(' ')}`);
+      return [sayAll(home).slice(2), sayAll(dock)];
+    };
+    await it.swipe(await middleOf('notes'), await middleOf('clock'), { pause: 600 });
+    assert.deepEqual((await kept())[0], ['photos', 'tcger', 'Utilities: clock notes', 'controls', 'expo']);
+    assert.equal(await folder.getAttribute('aria-label'), 'Utilities folder, 2 apps');
+    assert.equal(await open.count(), 0);
+    // A longer rest opens it, with the icon still under the finger.
+    const [x, y] = await middle(it, '[data-holds] .ph-face');
+    await it.swipe(await middleOf('controls'), [x, y], { pause: 1800 });
+    assert.equal(await open.locator('.ph-app').count(), 3);
+    await page.screenshot({ path: out + '/folder-edit.png' });
+    // Another name. An empty one does not count.
+    const name = open.getByRole('textbox', { name: 'Folder Name' });
+    await name.fill('');
+    await name.press('Enter');
+    assert.equal(await name.inputValue(), 'Utilities');
+    await name.fill('Tools');
+    await name.press('Enter');
+    assert.equal((await kept())[0][2], 'Tools: clock notes controls');
+    // Inside, two of them change places.
+    await it.swipe(await middleOf('clock'), await middleOf('notes'), { pause: 300 });
+    assert.equal((await kept())[0][2], 'Tools: notes clock controls');
+    // Beside it the folder closes, and the finger goes on to the dock.
+    const [left, top] = await middle(it, '.ph-dock');
+    await it.swipe(await middleOf('clock'), [left + 58, top], { pause: 900 });
+    await open.waitFor({ state: 'detached' });
+    const [home, dock] = await kept();
+    assert.equal(home[2], 'Tools: notes controls');
+    assert(dock.includes('clock') && dock.length === 4, dock.join());
+    // It is full now, so one more stays where it was.
+    await it.swipe(await middleOf('expo'), [left, top + 34], { pause: 500 });
+    assert.deepEqual(await kept(), [home, dock]);
+    await it.swipe(await middleOf('clock'), await middleOf('photos'), { pause: 0 });
+    assert.equal((await kept())[1].length, 3);
+    // An app opens out of the folder and goes back into it. Home closes the folder.
+    await page.getByRole('button', { name: 'Done' }).tap();
+    await folder.tap();
+    await open.locator('[data-app=notes]').tap();
+    await page.waitForTimeout(700);
+    assert.equal(await it.front(), 'notes');
+    await page.evaluate(() => window.appPathPhone.home());
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: out + '/folder.png' });
+    await open.waitFor();
+    await page.evaluate(() => window.appPathPhone.home());
+    await open.waitFor({ state: 'detached' });
+    // Its menu has Rename first. Removing it leaves the apps in the App Library.
+    await page.waitForTimeout(300);
+    await choose(await holdOn(it, folder), 'Rename');
+    assert(await name.evaluate((node) => node === document.activeElement));
+    await page.screenshot({ path: out + '/folder-name.png' });
+    await page.touchscreen.tap(200, 110);
+    await open.waitFor({ state: 'detached' });
+    // The home screen is still being changed.
+    await page.getByRole('button', { name: 'Done' }).tap();
+    await page.waitForTimeout(300);
+    await choose(await holdOn(it, folder), 'Remove Folder');
+    await question(it).getByRole('button', { name: 'Remove from Home Screen' }).tap();
+    await folder.waitFor({ state: 'detached' });
+    assert.deepEqual((await it.store()).removed.sort(), ['controls', 'notes']);
+    return it;
+  },
+  async 'folders and the dock work by keyboard too'() {
+    const it = await phone('edit');
+    const { page } = it;
+    const arrange = async (app, item) => {
+      await page
+        .locator(onPages + `[data-app=${app}]`)
+        .last()
+        .press('Enter');
+      await choose(page.getByRole('menu', { name: /^Move/ }), item);
+      await page.waitForTimeout(350);
+    };
+    await arrange('notes', 'New Folder with “Controls”');
+    await arrange('expo', 'Add to “Utilities”');
+    await arrange('photos', 'Move to Dock');
+    let { home, dock } = await it.store();
+    assert.deepEqual(home.at(-1).folder, ['controls', 'notes', 'expo']);
+    assert.equal(dock.at(-1).app, 'photos');
+    await page.locator('.ph-dock [data-app=photos]').press('ArrowLeft');
+    await page.locator('.ph-strip-pages [data-holds]').press('Enter');
+    await page.locator('.ph-folder [data-app=notes]').press('ArrowLeft');
+    await arrange('expo', 'Move to Home Screen');
+    await page.keyboard.press('Escape');
+    await page.locator('.ph-folder').waitFor({ state: 'detached' });
+    await arrange('pgmaps', 'Move to Home Screen');
+    ({ home, dock } = await it.store());
+    assert.deepEqual(
+      home.slice(-3).map(({ app, folder }) => app || folder),
+      [['notes', 'controls'], 'expo', 'pgmaps'],
+    );
+    assert.deepEqual(
+      dock.map(({ app }) => app),
+      ['camera', 'photos', 'settings'],
+    );
     return it;
   },
   async 'a menu is beside its thing, the sizes near and Remove far'() {

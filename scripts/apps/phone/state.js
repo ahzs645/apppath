@@ -8,13 +8,14 @@ import { usualPhone } from './options.js';
 export const usualLook = { style: 'default', mode: 'auto', hue: 210, strength: 55, from: 'wallpaper' };
 
 const key = 'apppath-phone';
-// The widgets on the home screen, in order, and the apps between them. Apps that are
-// not in the list come after it.
+// The widgets on the home screen, in order, the folders and apps between them, and the
+// dock. Apps that are in neither list come after the first.
 export const usualWidgets = () => ({
   home: [
     { id: 'clock', kind: 'clock', size: 'systemSmall', chosen: {} },
     { id: 'photos', kind: 'photos', size: 'systemSmall', chosen: {} },
   ],
+  dock: ['pgmaps', 'camera', 'settings'].map((app) => ({ id: 'app-' + app, app })),
   // Apps without an icon. The App Library and Search still have them.
   removed: [],
   lockWidgets: [],

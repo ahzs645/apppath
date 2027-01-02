@@ -34,6 +34,22 @@ Search finds apps, settings by the name of each option, notes, and every screen 
 
 The home screen, the lock screen and Control Centre have widgets of [the phone's own apps and of TCGer](WIDGETS.md). TCGer's are drawn from its real Swift code. Holding an icon or a widget offers what iOS does: sizes, **Edit Widget**, stacks and **Remove**.
 
+## Folders and the dock
+
+While you change the home screen, an icon that rests on another one makes a folder with it. Rest a little longer and the folder opens, with the icon still under your finger.
+
+| To do                  | By finger                                                | By keyboard                                       |
+| ---------------------- | -------------------------------------------------------- | ------------------------------------------------- |
+| Make or fill a folder  | Hold an icon over another icon or a folder, and let go   | Enter on the icon, then **New Folder** or **Add** |
+| Take an app out        | Drag it beside the open folder                           | Enter on the icon, then **Move to Home Screen**   |
+| Another name           | Hold the folder, then **Rename**                         | The menu key, then **Rename**                     |
+| Remove it              | Hold the folder, then **Remove Folder**                  | The menu key, then **Remove Folder**              |
+| Into the dock, and out | Drag it there. It has four places, for icons and folders | Enter on the icon, then **Move to Dock**          |
+
+The apps of a folder that you remove stay in the App Library. A folder goes when its last app leaves, and a new one is named after the kind of app in it.
+
+The sizes, the menu and the words are from iOS 27.2 in the Simulator. How long an icon has to rest, and how the glass grows under it, are guesses: a script cannot drag an icon there. Our folder has one page, because there are nine apps.
+
 ## The buttons
 
 In the viewer the phone has the buttons of the real one on its edges, flat and in 3D. They are the same for a mouse, a finger and the keyboard, where Enter or Space presses one for as long as you hold it.
@@ -112,13 +128,12 @@ Expo's `image-picker`, `camera`, `image-manipulator`, `location`, `notifications
 ## Not there
 
 - Tilt, battery, Bluetooth, NFC, contacts, calendar and calls
-- Folders, and icons in the dock that move
 - Control Centre by keyboard from inside an app
 - [Recorded steps](TOOLS.md#record) inside an app on the phone. Record the app on its own instead. Videos and the agent's taps work
 
 ## How it is made
 
-[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). [buttons.js](phone/buttons.js) has what a press means, [hardware.jsx](phone/hardware.jsx) what it does on the screen, and [phone-case.js](views/phone-case.js) where each button is. PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
+[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). [items.js](phone/items.js) has the rules for icons, widgets, folders and the dock. [buttons.js](phone/buttons.js) has what a press means, [hardware.jsx](phone/hardware.jsx) what it does on the screen, and [phone-case.js](views/phone-case.js) where each button is. PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
 
 ```sh
 npm run test:phone
