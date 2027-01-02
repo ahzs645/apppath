@@ -9,6 +9,7 @@ import { apps, nameOf } from './apps.jsx';
 import { startAlarms } from './apps/clock.jsx';
 import { Adjust } from './adjust.jsx';
 import { addWidget, Gallery } from './gallery.jsx';
+import { Hardware } from './hardware.jsx';
 import { Home } from './home.jsx';
 import { AppIcon } from './icons.jsx';
 import { change, device, phone } from './link.js';
@@ -125,6 +126,8 @@ function Phone() {
   const [light, setLight] = useState(false);
   const [gallery, setGallery] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
+  // on, asleep, off, or starts while it comes back.
+  const [power, setPower] = useState('on');
   const { notices, gestures, dim } = useStore();
   const nodes = useRef(new Map()).current;
   const home = useRef(null);
@@ -268,11 +271,24 @@ function Phone() {
     spread();
   }, [open.length]);
 
+  phone.search = () => setPanel('search');
+  const stop = () => {
+    turn.current++;
+    windows.back(false, false);
+    once.clear();
+    setOpen([]);
+    setFront(null);
+    setSwitching(false);
+    setGallery(null);
+    setAdjusting(null);
+    setLight(false);
+  };
   phone.gallery = (asked = {}) => setGallery({ ...asked, key: Date.now() });
   phone.adjust = (id, node) => setAdjusting({ id, node });
   phone.notice = (app, { title = '', body = '', link, pressed }) => {
     const notice = { id: crypto.randomUUID(), app, title, body, link, time: Date.now() };
     const seen = get().quiet;
+    if (!seen) phone.wake?.();
     set(({ notices: old }) => ({ notices: [notice, ...old].slice(0, 30) }));
     acts.current.set(notice.id, pressed);
     if (seen) return;
@@ -523,6 +539,8 @@ function Phone() {
       for (const id of ['notes', 'photos', 'clock']) phone.open(id, { quick: true });
       setTimeout(phone.switcher, 300);
     } else if (['lock', 'search', 'centre', 'notices'].includes(view)) setPanel(view);
+    else if (view === 'asleep') phone.sleep();
+    else if (view === 'power') phone.powerOff();
     else if (view === 'edit') phone.edit();
     else if (view === 'customize') phone.customize();
     else if (view === 'library') phone.library();
@@ -672,6 +690,15 @@ function Phone() {
         />
       )}
       {adjusting && <Adjust {...adjusting} shut={() => setAdjusting(null)} />}
+      <Hardware
+        state={power}
+        setState={setPower}
+        lock={() => setPanel('lock')}
+        stop={stop}
+        front={panel || switching ? null : front}
+        light={light}
+        setLight={setLight}
+      />
       {!panel && <div className="ph-top" aria-hidden="true" {...onTop} />}
       {(front || switching) && !panel && (
         <button
@@ -702,6 +729,11 @@ window.appPathPhone = {
   open: (id, asked) => phone.open(id, asked),
   switcher: () => phone.switcher(),
   library: () => phone.library(),
+  // The case round the phone presses these: button('side', 'down'), then 'up'.
+  button: (name, how, by) => phone.button?.(name, how, by),
+  get buttons() {
+    return phone.buttons || [];
+  },
   apps: Object.fromEntries(Object.entries(apps).map(([id, { name }]) => [id, name])),
   change,
   widgets: forTests,

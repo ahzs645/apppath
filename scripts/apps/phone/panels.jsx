@@ -10,6 +10,7 @@ import { useHold } from './hold.js';
 import { HoldMenu } from './menu.jsx';
 import { AppIcon, Symbol } from './icons.jsx';
 import { useNow } from './kit.jsx';
+import { loudest, setVolume } from './sound.js';
 import { get, set, useStore } from './state.js';
 import { change, device, phone } from './link.js';
 import { ControlFace, isKind, pressControl, useWidgets, Widget, widgetOf } from './widgets.jsx';
@@ -199,7 +200,7 @@ function Controls({ close }) {
 export function ControlCentre({ gone, light, setLight, lock }) {
   const { box, close, events } = useDrop(gone);
   const settings = useSettings();
-  const { quiet, controls } = useStore();
+  const { quiet, controls, silent, bright, volume } = useStore();
   const dark =
     settings.scheme === 'dark' ||
     (settings.scheme === 'auto' && document.documentElement.dataset.appearance === 'dark');
@@ -292,6 +293,22 @@ export function ControlCentre({ gone, light, setLight, lock }) {
           </span>
         </button>
         <Tall
+          label="Brightness"
+          icon="sun"
+          value={Math.round(bright / 5)}
+          steps={20}
+          words={bright + ' percent'}
+          put={(next) => set({ bright: next * 5 })}
+        />
+        <Tall
+          label="Volume"
+          icon={volume ? 'louder' : 'mute'}
+          value={volume}
+          steps={loudest}
+          words={Math.round((volume / loudest) * 100) + ' percent'}
+          put={setVolume}
+        />
+        <Tall
           label="Text size"
           icon="text"
           value={at}
@@ -315,6 +332,14 @@ export function ControlCentre({ gone, light, setLight, lock }) {
           act={() => change({ scheme: dark ? 'light' : 'dark' })}
         />
         <Tile name="Do Not Disturb" icon="bell" colour="#fff" on={quiet} act={() => set({ quiet: !quiet })} />
+        <Tile
+          small
+          name="Silent Mode"
+          icon="bellOff"
+          colour="#ff453a"
+          on={silent}
+          act={() => set({ silent: !silent })}
+        />
         <Tile small name="Torch" icon="light" colour="#fff" on={light} act={() => setLight(!light)} />
         <Tile small name="Camera" icon="camera" act={() => go('camera')} />
         <Tile small name="Timer" icon="timer" act={() => go('clock', { tab: 'timer' })} />

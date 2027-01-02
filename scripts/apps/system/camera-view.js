@@ -57,18 +57,19 @@ export function createCameraView(
   let turnOf = 0;
   let gone = false;
 
+  function zoomTo(next) {
+    zoom = Math.max(1, Math.min(5, next));
+    video.style.setProperty('--zoom', zoom);
+    for (const [i, button] of [...zooms.children].entries())
+      button.setAttribute('aria-pressed', String(Math.min(3, Math.floor(zoom)) === i + 1));
+  }
   for (const step of [1, 2, 3])
     zooms.append(
       make('button', {
         type: 'button',
         text: step + '×',
         'aria-pressed': String(step === 1),
-        onclick() {
-          zoom = step;
-          video.style.setProperty('--zoom', step);
-          for (const [i, button] of [...zooms.children].entries())
-            button.setAttribute('aria-pressed', String(i === step - 1));
-        },
+        onclick: () => zoomTo(step),
       }),
     );
   if (!once)
@@ -204,6 +205,10 @@ export function createCameraView(
   start();
   return {
     restart: start,
+    // For the phone's own buttons.
+    photo: () => shutter.disabled || takePhoto(),
+    video: (on) => on === !recorder && !shutter.disabled && record(),
+    zoom: (by) => zoomTo(zoom * by),
     pause: () => (turnOf++, recorder?.stop(), stop()),
     close() {
       gone = true;

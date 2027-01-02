@@ -29,6 +29,58 @@ const sizeOf = (file) => {
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 };
 
+// The phone's own buttons are on its edges, flat and in 3D, where the whole phone is shown.
+async function edges() {
+  const { page, close } = await open('?device=17-pro#phone-home');
+  const button = (name) => page.locator('.device').getByRole('button', { name, exact: true });
+  const phone = page.frameLocator('#phone iframe');
+  const asleep = () => phone.locator('html[data-power=dims]').waitFor();
+  const awake = () => phone.locator('html:not([data-power])').waitFor();
+  const body = await page.locator('#phone').boundingBox();
+  for (const [name, right] of [
+    ['Side button', true],
+    ['Camera Control', true],
+    ['Volume up', false],
+    ['Action button', false],
+  ]) {
+    const { x, width } = await button(name).boundingBox();
+    assert(right ? x > body.x + body.width : x + width < body.x, name);
+  }
+  await button('Side button').click();
+  await asleep();
+  // By keyboard too.
+  await button('Side button').focus();
+  await page.keyboard.press('Enter');
+  await awake();
+  await button('Volume up').click();
+  await phone.getByRole('status', { name: 'Volume 56%' }).waitFor();
+  // The Duo has other ones, at other places.
+  await page.evaluate(() => (location.hash = 'uikit-home'));
+  await page.waitForFunction(() => !document.querySelector('.case-button'));
+  await page.goto(base + 'AppPath-Views.html?device=duo&again#phone-home');
+  await page.locator('#state[data-phase=ready]').waitFor();
+  assert.equal(await button('Action button').count(), 0);
+  const [loud, fold] = [await button('Volume up').boundingBox(), await page.locator('#phone').boundingBox()];
+  assert(loud.y < fold.y && loud.width > loud.height);
+  // In 3D the drawing itself has them.
+  await page.goto(base + 'AppPath-Views.html?device=17-pro&look=3d&again#phone-home');
+  await page.locator('#state[data-phase=ready]').waitFor();
+  await page.waitForFunction(() => window.appPathBent);
+  await page.waitForTimeout(600);
+  assert.equal(await button('Side button').count(), 0);
+  const at = await page.evaluate(() => {
+    const { left, top } = document.querySelector('.solid-body').getBoundingClientRect();
+    const [x, y] = window.appPathBent.spot('side');
+    return [left + x, top + y];
+  });
+  await page.mouse.move(...at);
+  assert.notEqual(await page.locator('#stage').getAttribute('data-button'), null);
+  await page.mouse.down();
+  await page.mouse.up();
+  await asleep();
+  await close();
+}
+
 async function duo() {
   const { page, button, shown, close } = await open('?device=duo#uikit-home');
   const names = await shown();
@@ -139,9 +191,9 @@ async function map() {
 
 try {
   await Promise.all([duo(), iphone()]);
-  await Promise.all([android(), map()]);
+  await Promise.all([android(), map(), edges()]);
   assert.deepEqual(errors, []);
-  console.log('OK phone bar: Duo, iPhone, Android and the map');
+  console.log('OK phone bar: the edges, Duo, iPhone, Android and the map');
 } finally {
   await browser.close();
 }

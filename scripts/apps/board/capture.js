@@ -13,11 +13,11 @@ const dataUrl = (blob) =>
   });
 const kept = new Map();
 // Fonts and icons are the same on every screen.
-function inline(url, limit = 3e6) {
+function inline(url, base = location.href, limit = 3e6) {
   if (!kept.has(url))
     kept.set(
       url,
-      fetch(url, { signal: AbortSignal.timeout(6000) })
+      fetch(new URL(url, base), { signal: AbortSignal.timeout(6000) })
         .then((response) => (response.ok ? response.blob() : undefined))
         .then((blob) => (blob && blob.size < limit ? dataUrl(blob) : 'data:,'))
         .catch(() => 'data:,'),
@@ -56,14 +56,18 @@ async function copy(node, view, out) {
   if (node.nodeType === 3) return out.createTextNode(node.data);
   if (node.nodeType !== 1 || /^(?:script|noscript|link|template|style)$/i.test(node.localName)) return;
   const style = view.getComputedStyle(node);
-  if (style.display === 'none') return;
+  // A volume bar or an earlier screenshot is not on the next one.
+  if (style.display === 'none' || node.dataset?.hud !== undefined) return;
   const name = node.localName;
   const drawn = ['canvas', 'iframe', 'video'].includes(name);
   const el = out.createElementNS(node.namespaceURI, drawn ? 'img' : name);
   for (const { name: key, value } of node.attributes)
     if (!/^(?:on|src|srcset|sandbox|href$)/.test(key) && /^[\w:.-]+$/.test(key)) el.setAttribute(key, value);
   if (node.namespaceURI !== xhtml && node.hasAttribute('href'))
-    el.setAttribute('href', node.getAttribute('href'));
+    el.setAttribute(
+      'href',
+      name === 'image' ? await inline(node.href.baseVal, view.location.href) : node.getAttribute('href'),
+    );
   if (drawn) {
     el.setAttribute('data-was', name);
     let source = 'data:,';

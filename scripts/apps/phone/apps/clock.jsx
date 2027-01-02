@@ -5,6 +5,7 @@ import { Group, Page, Row, Stack, useNow } from '../kit.jsx';
 import { Symbol } from '../icons.jsx';
 import { get, set, useStore } from '../state.js';
 import { device, phone } from '../link.js';
+import { ring } from '../sound.js';
 
 const two = (n) => String(n).padStart(2, '0');
 /** 3 minutes, 4 seconds and 5 hundredths as 03:04.05 */
@@ -167,12 +168,13 @@ function Alarms() {
 const watch = { began: 0, before: 0, laps: [] };
 const timer = { ends: 0, left: 0, whole: 300000 };
 let ringing;
-function ring() {
+function waitForTimer() {
   clearTimeout(ringing);
   if (!timer.ends) return;
   ringing = setTimeout(() => {
     timer.ends = timer.left = 0;
     phone.notice('clock', { title: 'Timer', body: 'The time is up.' });
+    ring();
   }, timer.ends - Date.now());
 }
 function useFrames(on) {
@@ -243,7 +245,7 @@ function Timer({ front }) {
   const left = timer.ends ? Math.max(0, timer.ends - Date.now()) : timer.left;
   const run = (ms) => {
     timer.ends = Date.now() + ms;
-    ring();
+    waitForTimer();
     draw();
   };
   const pick =
@@ -283,7 +285,7 @@ function Timer({ front }) {
           disabled={!left}
           onClick={() => {
             timer.ends = timer.left = 0;
-            ring();
+            waitForTimer();
             draw();
           }}
         >
@@ -296,7 +298,7 @@ function Timer({ front }) {
             if (!timer.ends) return run(timer.left || timer.whole);
             timer.left = left;
             timer.ends = 0;
-            ring();
+            waitForTimer();
             draw();
           }}
         >
@@ -318,6 +320,7 @@ export function startAlarms() {
     for (const alarm of get().alarms)
       if (alarm.on && alarm.time === time) {
         phone.notice('clock', { title: 'Alarm', body: time });
+        ring();
         // One that does not repeat is off after it rang.
         set({ alarms: get().alarms.map((item) => (item.id === alarm.id ? { ...item, on: false } : item)) });
       }

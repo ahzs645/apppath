@@ -1,5 +1,14 @@
 # Changes
 
+## The phone has buttons
+
+Added on January 1, 2027. Not compared with a real iPhone: Apple's simulator has no volume and no power slider.
+
+- [The side button, volume, Action button and Camera Control](scripts/apps/PHONE.md#the-buttons) are on the edges of the phone, flat and in 3D, for a click, a hold and a slide.
+- The phone sleeps and wakes, turns off and starts again. The Always On display is there for the iPhones that have it.
+- Two buttons take a screenshot, which is then in Photos.
+- Control Centre has brightness, volume and Silent Mode. Alarms make a sound.
+
 ## Your own symbols and letters
 
 Added on January 1, 2027. Compared with Apple's tvOS 27.3 simulator. Not compared with a real phone.

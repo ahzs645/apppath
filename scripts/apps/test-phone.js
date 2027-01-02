@@ -1017,6 +1017,106 @@ const tests = {
     assert.equal(await it.shows(), 'home');
     return it;
   },
+  async 'the side button sleeps and wakes, and the volume shows'() {
+    const it = await phone('home', { 'ap-device': '17-pro' });
+    const { page } = it;
+    const press = (name, time = 60) =>
+      page.evaluate(
+        async ([name, time]) => {
+          window.appPathPhone.button(name, 'down');
+          await new Promise((done) => setTimeout(done, time));
+          window.appPathPhone.button(name, 'up');
+        },
+        [name, time],
+      );
+    await press('up');
+    await page.getByRole('status', { name: 'Volume 56%' }).waitFor();
+    await press('down', 700);
+    assert((await it.store()).volume < 8);
+    await press('side');
+    await page.waitForSelector('html[data-power=dims]');
+    await page.getByRole('dialog', { name: 'Lock Screen' }).waitFor();
+    await press('side');
+    await page.waitForSelector('html:not([data-power])');
+    await press('action');
+    await page.getByText('Hold for').waitFor();
+    await press('action', 450);
+    await page.getByText('Silent').waitFor();
+    assert.equal((await it.store()).silent, true);
+    // An iPhone without that display turns black, and a tap wakes it.
+    await page.evaluate(() => window.appPathPhone.change({ device: '17e' }));
+    await page.waitForTimeout(600);
+    await page.waitForSelector('html[data-phone=ready]');
+    await press('side');
+    await page.waitForSelector('html[data-power=asleep]');
+    await page.getByRole('button', { name: 'Wake the phone' }).tap();
+    await page.waitForSelector('html:not([data-power])');
+    return it;
+  },
+  async 'two buttons take a screenshot that is in Photos'() {
+    const it = await phone('notes', { 'ap-device': '17-pro' });
+    const { page } = it;
+    await page.evaluate(() => {
+      for (const how of ['down', 'up']) for (const name of ['side', 'up']) appPathPhone.button(name, how);
+    });
+    const thumb = page.getByRole('button', { name: /^The screenshot/ });
+    await thumb.waitFor();
+    // The picture has the screen and neither the flash nor the volume.
+    const [colour, size] = await thumb.evaluate(async (node) => {
+      const picture = new Image();
+      picture.src = getComputedStyle(node).backgroundImage.slice(5, -2);
+      await picture.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+      const context = canvas.getContext('2d');
+      context.drawImage(picture, 0, 0, 1, 1);
+      return [[...context.getImageData(0, 0, 1, 1).data], [picture.width, picture.height]];
+    });
+    assert(colour[0] > 150 && colour[3] === 255, colour.join());
+    assert.equal((size[0] / size[1]).toFixed(2), (402 / 874).toFixed(2));
+    await thumb.tap();
+    await page.waitForFunction(() => document.querySelector('.ph-window[data-app=photos]'));
+    assert.equal(await it.front(), 'photos');
+    return it;
+  },
+  async 'a phone that is turned off closes its apps, and starts again'() {
+    const it = await phone('notes', { 'ap-device': '17-pro' });
+    const { page } = it;
+    await page.evaluate(() => appPathPhone.button('side', 'down'));
+    const dialog = page.getByRole('dialog', { name: 'Turn off the phone' });
+    await dialog.waitFor();
+    await page.evaluate(() => appPathPhone.button('side', 'up'));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await it.front(), 'notes');
+    await page.evaluate(() => appPathPhone.button('side', 'down'));
+    await dialog.waitFor();
+    const knob = await dialog.getByRole('button', { name: 'Slide to power off' }).boundingBox();
+    const at = [knob.x + 30, knob.y + 30];
+    // Not far enough leaves it on.
+    await it.swipe(at, [at[0] + 90, at[1]]);
+    await dialog.waitFor();
+    await it.swipe(at, [at[0] + 280, at[1]]);
+    const start = page.getByRole('button', { name: 'Start the phone' });
+    await start.waitFor();
+    assert.deepEqual(await it.windows(), []);
+    await start.tap();
+    await page.getByRole('status', { name: 'The phone starts' }).waitFor();
+    await page.getByRole('dialog', { name: 'Lock Screen' }).waitFor();
+    return it;
+  },
+  async 'the buttons are on the screen too, if you want'() {
+    const it = await phone('settings:home', {}, { store: { assist: true } });
+    const { page } = it;
+    const dot = page.getByRole('button', { name: 'Buttons of the phone' });
+    await dot.tap();
+    await page.getByRole('menuitem', { name: 'Volume Down' }).tap();
+    assert.equal((await it.store()).volume, 7);
+    await page.keyboard.press('Escape');
+    await dot.tap();
+    await page.getByRole('menuitem', { name: 'Lock' }).tap();
+    await page.getByRole('button', { name: 'Wake the phone' }).waitFor();
+    return it;
+  },
   async 'the camera app keeps a photo that Photos shows, and a note stays'() {
     const it = await phone('camera');
     const before = 8;

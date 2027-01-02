@@ -11,7 +11,12 @@ export function Camera({ front }) {
     camera.current = system.cameraView(box.current, {
       openPhotos: () => phone.open('photos', { newest: true }),
     });
-    return () => camera.current.close();
+    const { photo, video, zoom } = camera.current;
+    phone.camera = { photo, video, zoom };
+    return () => {
+      phone.camera = undefined;
+      camera.current.close();
+    };
   }, []);
   // A camera that nobody looks at is off.
   const first = useRef(true);

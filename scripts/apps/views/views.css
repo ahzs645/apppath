@@ -1454,6 +1454,62 @@ iframe {
   background: #fff;
   color-scheme: normal;
 }
+/* The buttons of the whole phone. A finger has more room than the drawing shows. */
+.case-button {
+  --case: 6.5px;
+  position: absolute;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 6px;
+}
+.case-button i {
+  background: #6e6e73;
+  border-radius: 1.5px;
+  transition: translate 0.1s;
+}
+.case-button:hover i,
+.case-button:focus-visible i {
+  background: var(--tint);
+}
+.case-button:is([data-edge='left'], [data-edge='right']) i {
+  width: 3px;
+  height: 100%;
+}
+.case-button:is([data-edge='top'], [data-edge='bottom']) i {
+  width: 100%;
+  height: 3px;
+}
+.case-button[data-edge='left'] {
+  justify-content: flex-end;
+}
+.case-button[data-edge='top'] {
+  align-items: flex-end;
+}
+.case-button[data-edge='left'][data-down] i {
+  translate: 1.5px 0;
+}
+.case-button[data-edge='right'][data-down] i {
+  translate: -1.5px 0;
+}
+.case-button[data-edge='top'][data-down] i {
+  translate: 0 1.5px;
+}
+.case-button[data-edge='bottom'][data-down] i {
+  translate: 0 -1.5px;
+}
+.case-button[data-name='camera'] i {
+  opacity: 0.7;
+}
+#stage[data-button] {
+  cursor: pointer;
+}
 /* A phone that folds is drawn by fold.js, behind the app and over it. */
 .device[data-fold] {
   position: absolute;

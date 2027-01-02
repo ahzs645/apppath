@@ -154,7 +154,11 @@ export function isVisible(doc, row) {
     if (!doc.querySelector('[data-testid="' + control + '"]')) return;
     if (id === 'unbc-library-desk') {
       const body = doc.body.innerText;
-      if (!body.includes('Library desk · 05-136') || !body.includes('Library and archives · 05-136 · Floor 1')) return;
+      if (
+        !body.includes('Library desk · 05-136') ||
+        !body.includes('Library and archives · 05-136 · Floor 1')
+      )
+        return;
       if (doc.querySelector('[data-testid="indoor-search"]')) return;
       for (const label of ['Floor, Floor 1', 'Start here', 'Clear place'])
         if (!doc.querySelector('[aria-label="' + label + '"]')) return;

@@ -94,7 +94,8 @@ const checks = {
     assert.deepEqual(rest, []);
     assert(await page.locator('#option-ios').isDisabled());
     assert(await page.locator('#option-island').isVisible());
-    assert(await page.locator('#options-note').isHidden());
+    assert(await page.locator('#option-symbols').isHidden());
+    assert.match(await page.locator('#options-note').innerText(), /^These screens have their symbols/);
     await page.goto(base + 'AppPath-Views.html#instant-home');
     await page.locator('#option-island').waitFor({ state: 'hidden' });
     assert(await page.locator('#option-ios').isEnabled());

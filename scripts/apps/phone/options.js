@@ -68,7 +68,37 @@ export const phoneOptions = {
   suggest: { group: 'Search', ...onOff('Suggest apps before you write') },
   screens: { group: 'Search', ...onOff('Find screens inside PGMaps and TCGer') },
   lock: { group: 'Lock Screen', ...onOff('Start on the lock screen', false) },
+  always: {
+    group: 'Lock Screen',
+    ...onOff(
+      'Always On display',
+      true,
+      'On the iPhones that have it. Off, they turn black as the others do.',
+    ),
+  },
   unlock: { group: 'Lock Screen', ...onOff('Open with Face ID') },
+  action: {
+    group: 'Buttons',
+    title: 'Action button',
+    usual: 'silent',
+    values: ['silent', 'torch', 'camera', 'shot', 'search', 'none'],
+    labels: {
+      silent: 'Silent Mode',
+      torch: 'Torch',
+      camera: 'Camera',
+      shot: 'Screenshot',
+      search: 'Search',
+      none: 'Nothing',
+    },
+  },
+  assist: {
+    group: 'Buttons',
+    ...onOff(
+      'Buttons on the screen',
+      false,
+      'A round button that stays on top, with the volume, a screenshot, sleep and power. For a phone without a case round it.',
+    ),
+  },
 };
 export const usualPhone = Object.fromEntries(
   Object.entries(phoneOptions).map(([key, { usual }]) => [key, usual]),

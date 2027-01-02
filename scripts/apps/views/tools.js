@@ -233,7 +233,13 @@ export function createTools({
       $('option-' + key).closest('.setting').hidden = hidden.includes(key);
     for (const card of $('options').querySelectorAll('.card'))
       card.hidden = card.previousElementSibling.hidden = [...card.children].every((el) => el.hidden);
-    $('options-note').hidden = !hidden.length;
+    const note = $('options-note');
+    note.hidden = !hidden.length;
+    note.textContent = reasons.camera
+      ? 'The instant preview has no camera, Face ID, permissions or notifications. Its bars and its keyboard are its own. So the settings for them are not here.'
+      : hidden.length
+        ? reasons[hidden[0]] + '. So the settings for them are not here.'
+        : '';
   }
   function drawSettings() {
     for (const group of groups)

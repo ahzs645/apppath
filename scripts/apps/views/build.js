@@ -179,6 +179,7 @@ export const viewerFiles = [
   'slow-motion.js',
   'panel.js',
   'phone-bar.js',
+  'phone-case.js',
   'place-map.js',
   'preferences.js',
   'workspace-file.js',

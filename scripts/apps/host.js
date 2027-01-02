@@ -108,8 +108,8 @@ const notices = [
     (name) => 'hart-ski-hill\n' + read(pgSource + 'vendor/hart-ski-hill/' + name, 'utf8'),
   ),
 ];
-// Not packages: code and design that the page for comparing versions is made after.
-for (const name of ['screenmap', 'screen-atlas'])
+// Not packages: what the page for comparing versions and the phone's buttons are made after.
+for (const name of ['screenmap', 'screen-atlas', 'duo'])
   notices.push(name + '\n' + read('scripts/apps/licenses/' + name + '.txt', 'utf8'));
 // Releases without a license file in the npm archive. Keep their notices
 // available offline and recheck the upstream source on version changes.

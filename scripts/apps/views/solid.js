@@ -19,15 +19,19 @@ import {
   NoBlending,
   PerspectiveCamera,
   PMREMGenerator,
+  Raycaster,
   Scene,
   Shape,
   ShapeGeometry,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createBend, seenAt } from './bend.js';
 import { body, coverAt, createShades, usesCover } from './fold.js';
+import { devices } from './devices.js';
+import { spotsOf } from './phone-case.js';
 
 // Thickness in points, about 4.7 mm for each half of the Duo and 8.5 mm for
 // other phones. The Duo's is an estimate.
@@ -36,6 +40,7 @@ const thin = 28,
   bezel = 13;
 const distance = 3479;
 export const looks = { front: [0, 0], angle: [-32, 14], side: [-68, 8], back: [205, 10] };
+const idOf = (device) => Object.keys(devices).find((id) => devices[id] === device);
 const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 const smooth = (n) => n * n * (3 - 2 * n);
 const radians = (degrees) => (degrees * Math.PI) / 180;
@@ -143,12 +148,40 @@ export function createSolid(stage, host, glass, reduced) {
     const mesh = new Mesh(new BoxGeometry(5, long, 13), frame);
     mesh.position.set(x, y, z);
     group.add(mesh);
+    return mesh;
   };
+  // The buttons of an iPhone can be pressed. Each has a larger box that is not drawn.
+  const caps = [];
+  const unseen = new MeshBasicMaterial({ visible: false });
+  function buttons(id, folds, right, top, z) {
+    for (const [name, edge, along, long] of spotsOf(id, folds)) {
+      const above = edge === 'top';
+      const sign = edge === 'left' ? -1 : 1;
+      const [x, y] = above ? [along, top + 1] : [sign * (right + 1), -along];
+      const cap = button(turned, x, y, long, z);
+      if (above) cap.rotation.z = Math.PI / 2;
+      // Camera Control lies even with the edge.
+      const inward = name === 'camera' ? 1.5 : 0;
+      const sink = above ? [0, -1] : [-sign, 0];
+      const grip = new Mesh(new BoxGeometry(34, long + 16, 40), unseen);
+      grip.position.copy(cap.position);
+      grip.rotation.copy(cap.rotation);
+      turned.add(grip);
+      const at = cap.position.clone();
+      const set = (down) => {
+        const by = inward + (down ? 2.6 : 0);
+        cap.position.set(at.x + sink[0] * by, at.y + sink[1] * by, at.z);
+      };
+      set(false);
+      caps.push({ name, grip, set });
+    }
+  }
 
   let built, screens, spine;
   function build(device) {
     if (built === device) return;
     built = device;
+    caps.length = 0;
     for (const group of [turned, leaf])
       for (const child of [...group.children])
         if (child !== leaf) {
@@ -195,7 +228,7 @@ export function createSolid(stage, host, glass, reduced) {
       const lit = sheet(rounded(coverAt, -ch / 2, cw, ch, cover.corners), black, -thin - 1.2, true);
       leaf.add(lit);
       screens.cover = [lit];
-      button(turned, half + 1, 90, 110, -thin / 2);
+      buttons(idOf(device), true, half, height / 2, -thin / 2);
       spine = new Mesh(undefined, frame);
       turned.add(spine);
     } else {
@@ -225,13 +258,7 @@ export function createSolid(stage, host, glass, reduced) {
         button(turned, wide / 2 + 1, 95, 60, -thick / 2);
         return;
       }
-      button(turned, wide / 2 + 1, 150, 100, -thick / 2);
-      for (const [y, long] of [
-        [245, 34],
-        [165, 66],
-        [85, 66],
-      ])
-        button(turned, -wide / 2 - 1, y, long, -thick / 2);
+      buttons(idOf(device), false, wide / 2, high / 2, -thick / 2);
     }
   }
 
@@ -290,21 +317,57 @@ export function createSolid(stage, host, glass, reduced) {
     going = requestAnimationFrame(next);
   }
 
+  const ray = new Raycaster();
+  let press, pressed;
+  /** The button of the phone under the pointer, if it can be pressed. */
+  function capAt({ clientX, clientY }) {
+    if (!press || !canvas.isConnected) return;
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new Vector2(((clientX - left) / width) * 2 - 1, 1 - ((clientY - top) / height) * 2),
+      camera,
+    );
+    const hit = ray.intersectObjects(
+      caps.map(({ grip }) => grip),
+      false,
+    )[0];
+    return hit && caps.find(({ grip }) => grip === hit.object);
+  }
   // Drag beside the phone, or on its body, to turn it.
   let start;
   const down = (event) => {
     if (event.button || glass.contains(event.target)) return;
     if (event.target.closest('button,a,input')) return;
+    const cap = capAt(event);
+    if (cap) {
+      pressed = { ...cap, x: event.clientX, y: event.clientY };
+      cap.set(true);
+      stage.setPointerCapture(event.pointerId);
+      press(cap.name, 'down');
+      return repaint();
+    }
     cancelAnimationFrame(going);
     start = [event.clientX, event.clientY, yaw, pitch];
     handled = true;
     stage.setPointerCapture(event.pointerId);
     stage.dataset.turning = '';
   };
-  const move = ({ clientX, clientY }) => {
+  const move = (event) => {
+    const { clientX, clientY } = event;
+    if (pressed) {
+      const [x, y] = [clientX - pressed.x, pressed.y - clientY];
+      return press?.(pressed.name, 'slide', Math.abs(x) > Math.abs(y) ? x : y);
+    }
+    if (!start) stage.toggleAttribute('data-button', !glass.contains(event.target) && !!capAt(event));
     if (start) swing(start[2] + (clientX - start[0]) * 0.4, start[3] + (clientY - start[1]) * 0.3);
   };
   const up = () => {
+    if (pressed) {
+      pressed.set(false);
+      press?.(pressed.name, 'up');
+      pressed = undefined;
+      return repaint();
+    }
     if (!start) return;
     start = undefined;
     handled = false;
@@ -321,6 +384,12 @@ export function createSolid(stage, host, glass, reduced) {
     set repaint(next) {
       repaint = next;
     },
+    /** Where a button is on the stage, for tests. */
+    spot(name) {
+      const { grip } = caps.find((cap) => cap.name === name);
+      const { x, y } = grip.getWorldPosition(new Vector3()).project(camera);
+      return [((x + 1) / 2) * canvas.clientWidth, ((1 - y) / 2) * canvas.clientHeight];
+    },
     get view() {
       return [Math.round(yaw), Math.round(pitch)];
     },
@@ -330,8 +399,9 @@ export function createSolid(stage, host, glass, reduced) {
       angle,
       isTurned,
       size,
-      { moving = 0, still = true, level = false, room = stage.clientWidth } = {},
+      { moving = 0, still = true, level = false, room = stage.clientWidth, press: act } = {},
     ) {
+      press = act;
       build(device);
       const folds = !!device.screens;
       const onCover = folds && usesCover(angle);
@@ -506,6 +576,7 @@ export function createSolid(stage, host, glass, reduced) {
       shades.remove();
       delete host.dataset.solid;
       delete stage.dataset.solid;
+      stage.removeAttribute('data-button');
       host.style.transform = host.style.visibility = glass.style.clipPath = '';
     },
   };

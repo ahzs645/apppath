@@ -34,6 +34,24 @@ Search finds apps, settings by the name of each option, notes, and every screen 
 
 The home screen, the lock screen and Control Centre have widgets of [the phone's own apps and of TCGer](WIDGETS.md). TCGer's are drawn from its real Swift code. Holding an icon or a widget offers what iOS does: sizes, **Edit Widget**, stacks and **Remove**.
 
+## The buttons
+
+In the viewer the phone has the buttons of the real one on its edges, flat and in 3D. They are the same for a mouse, a finger and the keyboard, where Enter or Space presses one for as long as you hold it.
+
+| Button         | Click                                 | Hold                                |
+| -------------- | ------------------------------------- | ----------------------------------- |
+| Side           | Sleep, or wake                        | The slider that turns the phone off |
+| Side and up    | A screenshot, which is then in Photos | The same slider                     |
+| Volume         | Louder or quieter. In Camera a photo  | On and on. In Camera a video        |
+| Action         | Says what it does                     | Silent Mode, or what you choose     |
+| Camera Control | Opens Camera, and takes a photo there | A video. Slide along it to zoom     |
+
+Which ones a phone has goes with the phone that you choose in [Device](TOOLS.md#device). An iPhone 15 has a silent switch where newer ones have the Action button, and the iPhone Duo has its volume on the top edge.
+
+An iPhone with an Always On display keeps its lock screen while it sleeps, only darker. The others turn black. **Settings › Home Screen & Apps** can turn that off, choose what the Action button does, and put the same buttons in a menu on the screen. That helps on a small screen, where there is no room for the edges.
+
+The volume is for alarms and for sound and video in the apps. A double click on the side button does nothing, because there is no Wallet here, and holding it opens no Siri.
+
 ## The apps
 
 | App      | What it does                                                                    |
@@ -69,6 +87,9 @@ Every behaviour that was added with the phone can be changed. There are two list
 | Pull down to search, suggestions, screens    | On                       |
 | Start on the lock screen                     | Off                      |
 | Open with Face ID                            | On                       |
+| Always On display, where the iPhone has it   | On                       |
+| Action button                                | Silent Mode              |
+| Buttons on the screen                        | Off                      |
 
 The phone's Settings and the Device panel are the same settings. A change in one shows in the other.
 
@@ -97,7 +118,7 @@ Expo's `image-picker`, `camera`, `image-manipulator`, `location`, `notifications
 
 ## How it is made
 
-[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
+[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). [buttons.js](phone/buttons.js) has what a press means, [hardware.jsx](phone/hardware.jsx) what it does on the screen, and [phone-case.js](views/phone-case.js) where each button is. PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
 
 ```sh
 npm run test:phone
