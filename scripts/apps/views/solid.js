@@ -30,7 +30,6 @@ import {
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createBend, seenAt } from './bend.js';
 import { body, coverAt, createShades, usesCover } from './fold.js';
-import { devices } from './devices.js';
 import { spotsOf } from './phone-case.js';
 
 // Thickness in points, about 4.7 mm for each half of the Duo and 8.5 mm for
@@ -40,7 +39,6 @@ const thin = 28,
   bezel = 13;
 const distance = 3479;
 export const looks = { front: [0, 0], angle: [-32, 14], side: [-68, 8], back: [205, 10] };
-const idOf = (device) => Object.keys(devices).find((id) => devices[id] === device);
 const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 const smooth = (n) => n * n * (3 - 2 * n);
 const radians = (degrees) => (degrees * Math.PI) / 180;
@@ -178,7 +176,7 @@ export function createSolid(stage, host, glass, reduced) {
   }
 
   let built, screens, spine;
-  function build(device) {
+  function build(device, id) {
     if (built === device) return;
     built = device;
     caps.length = 0;
@@ -228,7 +226,7 @@ export function createSolid(stage, host, glass, reduced) {
       const lit = sheet(rounded(coverAt, -ch / 2, cw, ch, cover.corners), black, -thin - 1.2, true);
       leaf.add(lit);
       screens.cover = [lit];
-      buttons(idOf(device), true, half, height / 2, -thin / 2);
+      buttons(id, true, half, height / 2, -thin / 2);
       spine = new Mesh(undefined, frame);
       turned.add(spine);
     } else {
@@ -258,7 +256,7 @@ export function createSolid(stage, host, glass, reduced) {
         button(turned, wide / 2 + 1, 95, 60, -thick / 2);
         return;
       }
-      buttons(idOf(device), false, wide / 2, high / 2, -thick / 2);
+      buttons(id, false, wide / 2, high / 2, -thick / 2);
     }
   }
 
@@ -394,15 +392,19 @@ export function createSolid(stage, host, glass, reduced) {
       return [Math.round(yaw), Math.round(pitch)];
     },
     // `size` is the app's, and the stage's own size comes from its box.
+    /** The names of the buttons on the body. */
+    get buttons() {
+      return caps.map(({ name }) => name);
+    },
     draw(
       device,
       angle,
       isTurned,
       size,
-      { moving = 0, still = true, level = false, room = stage.clientWidth, press: act } = {},
+      { moving = 0, still = true, level = false, room = stage.clientWidth, press: act, id } = {},
     ) {
       press = act;
-      build(device);
+      build(device, id);
       const folds = !!device.screens;
       const onCover = folds && usesCover(angle);
       const width = room,

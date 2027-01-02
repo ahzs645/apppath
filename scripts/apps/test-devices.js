@@ -194,6 +194,8 @@ const checks = {
     await page.click('#look [value="3d"]');
     await page.locator('.solid-body').waitFor({ state: 'attached' });
     assert.match(page.url(), /look=3d/);
+    const buttons = () => page.evaluate(() => window.appPathBent.buttons.join());
+    assert.equal(await buttons(), 'side,up,down,camera');
     const matrix = () => page.locator('.device').evaluate((el) => el.style.transform);
     const settled = async () => {
       let last;
@@ -228,6 +230,7 @@ const checks = {
     await page.selectOption('#model', '17-pro');
     await settled();
     assert.equal(await page.locator('#phone iframe').evaluate((el) => el.contentWindow.innerWidth), 402);
+    assert.equal(await buttons(), 'side,up,down,action,camera');
     await page.click('#look [value=flat]');
     assert.equal(await page.locator('.solid-body').count(), 0);
     assert.equal(await matrix(), '');
@@ -346,7 +349,11 @@ const checks = {
     const [usual, bright, none, light] = await Promise.all(
       ['', '&rim=bright', '&rim=none', '&tabs=light'].map(look),
     );
-    assert.equal(new Set([usual[0], bright[0], none[0]]).size, 3, 'The edge: ' + [usual[0], bright[0], none[0]]);
+    assert.equal(
+      new Set([usual[0], bright[0], none[0]]).size,
+      3,
+      'The edge: ' + [usual[0], bright[0], none[0]],
+    );
     assert.notEqual(light[1], usual[1], 'The selected tab');
   },
   async send() {

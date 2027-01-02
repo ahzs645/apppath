@@ -267,6 +267,8 @@ function fitSolid(model, angle) {
     level: tools?.marking,
     room: beside(),
     press: hasCase() ? pressCase : undefined,
+    // solid.js is built on its own and has another copy of the list of phones.
+    id: settings.device,
   });
 }
 function fit() {
