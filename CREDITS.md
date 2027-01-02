@@ -36,6 +36,8 @@ Nothing of them is in this repository or on the site. The [page](scripts/apps/TV
 | --------------------------------------------------------------------------------------------------------------------------- | ------- |
 | [WODrounds](https://github.com/JarlLyng/WODrounds) with its [colours and sizes](https://github.com/JarlLyng/iamjarl-design) | MIT     |
 | [TVFocusKit](https://github.com/CreatureSurvive/TVFocusKit)                                                                 | MIT     |
+| [SwiftUI-Kit](https://github.com/jordansinger/SwiftUI-Kit)                                                                  | MIT     |
+| [LocalMediaTV](https://github.com/widmonstertony/LocalMediaTV)                                                              | MIT     |
 | [OpenHikes](https://github.com/ZsomborRajki/OpenHikes)                                                                      | MIT     |
 | [WatchKit UI Sample](https://github.com/NAOYA-MAEDA-DEV/WatchKit-UI-Sample)                                                 | MIT     |
 | [ComplicationKit](https://github.com/halilozel1903/ComplicationKit)                                                         | MIT     |

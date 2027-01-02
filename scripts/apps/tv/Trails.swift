@@ -85,6 +85,8 @@ struct ContentView: View {
                 }
                 .padding(.vertical, 24)
             }
+            // The shadow of a card is larger than the row.
+            .scrollClipDisabled()
         }
     }
 }

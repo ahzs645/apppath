@@ -6,7 +6,7 @@ import { createMemory, firstFocus, nextFocus } from './focus.js';
 import { createLook } from '../packs/pack.js';
 import { readSample } from './samples.js';
 import { forEngine } from './settings.js';
-import ownSettings from './Settings.swift';
+import { ours, readOurs } from './ours.js';
 import trails from './Trails.swift';
 
 const system = { tv: 'tvOS', watch: 'watchOS' };
@@ -47,12 +47,8 @@ async function program() {
 }
 
 /** AppPath's own sample, an app from GitHub, or the files that `npm run tv` found around a Swift file. */
-async function source({ address, sample, on, told, settings, locale = '' }) {
-  if (sample === 'settings') {
-    // What the app cannot ask the TV.
-    const words = Object.entries({ ...settings, locale }).map((pair) => pair.join('='));
-    return { files: { 'Settings.swift': ownSettings }, open: 'Settings.swift', arguments: words };
-  }
+async function source({ address, sample, on, told, ...more }) {
+  if (Object.hasOwn(ours, sample ?? '')) return readOurs(sample, more);
   if (sample) return readSample(sample, on, told);
   if (!address) return { files: { 'Trails.swift': trails }, open: 'Trails.swift' };
   const response = await fetch(address);
@@ -78,6 +74,8 @@ export async function openSwift({
   view,
   told,
   follow,
+  leave,
+  from,
   symbols,
   fonts,
 }) {
@@ -87,7 +85,7 @@ export async function openSwift({
   const context = canvas.getContext('2d');
   const [compiled, { files, open, arguments: words = [] }] = await Promise.all([
     program(),
-    source({ address, sample, on, told, settings, locale }),
+    source({ address, sample, on, told, settings, locale, from }),
   ]);
   const engine = await createEngine(compiled, files);
   // First of all: it decides which parts of a file are read.
@@ -398,7 +396,8 @@ export async function openSwift({
     if (side) return side.open || turnSide(true);
     // At the first screen of a tab it goes up to the tabs.
     const tab = on === 'tv' ? openTab() : -1;
-    if (tab >= 0) ((focus = tab), point(), toTabs());
+    if (tab >= 0 && tab !== focus) ((focus = tab), point(), toTabs());
+    else leave?.();
   }
   const act = {
     playPause() {

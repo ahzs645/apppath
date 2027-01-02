@@ -1,5 +1,14 @@
 # Changes
 
+## A Home Screen on the Apple TV
+
+Added on January 1, 2027. Compared with tvOS 27.3 in the Simulator. Not compared with a real Apple TV.
+
+- [The Home Screen](scripts/apps/TV.md#the-home-screen) opens the apps with the remote. The remote has a Home button, and Back at the first screen of an app goes there too.
+- Two more open source apps: SwiftUI-Kit and LocalMediaTV.
+- Light is compared with the whole TV in light. Alerts, glass, fields and the focus changed there: an alert was too bright, and a prominent glass button looked like a plain one.
+- A symbol in a button without a border gets Apple's clear pane with the focus.
+
 ## The settings of an Apple TV
 
 Added on January 1, 2027. Compared with tvOS 27.3 in the Simulator, one setting at a time. Not compared with a real Apple TV.

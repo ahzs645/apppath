@@ -38,6 +38,38 @@
     "Sources/TVFocusKit/FocusShelf.swift",
     "Sources/TVFocusKit/ShelfStack.swift"
   ],
+  "jordansinger/SwiftUI-Kit@1211aa6b1aee07a3860e4f45d5cd5efcfec64509": [
+    "Shared/Assets.xcassets/AccentColor.colorset/Contents.json",
+    "Shared/Assets.xcassets/StrokeColor.colorset/Contents.json",
+    "Shared/Assets.xcassets/Waterfall.imageset/Contents.json",
+    "Shared/Assets.xcassets/Waterfall.imageset/Image.jpg",
+    "Shared/ContentView.swift",
+    "Shared/GroupView.swift",
+    "Shared/Groupings/ButtonModifiers.swift",
+    "Shared/Groupings/ButtonsGroup.swift",
+    "Shared/Groupings/ColorsGroup.swift",
+    "Shared/Groupings/ControlsGroup.swift",
+    "Shared/Groupings/FontsGroup.swift",
+    "Shared/Groupings/GesturesGroup.swift",
+    "Shared/Groupings/HapticsGroup.swift",
+    "Shared/Groupings/ImagesGroup.swift",
+    "Shared/Groupings/IndicatorsGroup.swift",
+    "Shared/Groupings/MapGroup.swift",
+    "Shared/Groupings/ShapesGroup.swift",
+    "Shared/Groupings/TextGroup.swift",
+    "Shared/SectionView.swift",
+    "Shared/SwiftUI_KitApp.swift"
+  ],
+  "widmonstertony/LocalMediaTV@a18b7e1bd7cc02204f506b13d83d98c8c4455895": [
+    "App/Catalog.swift",
+    "App/CatalogClient.swift",
+    "App/DetailView.swift",
+    "App/LibraryViews.swift",
+    "App/LocalMediaTVApp.swift",
+    "App/PlayerView.swift",
+    "App/Resources/SampleCatalog.json",
+    "App/Stores.swift"
+  ],
   "ZsomborRajki/OpenHikes@1f7881485f537b9f98e8b5b4f56925aa05c40913": [
     "OpenHikesShared/Sources/OpenHikesShared/General/Color+Hex.swift",
     "OpenHikesShared/Sources/OpenHikesShared/General/Comparable+Clamped.swift",

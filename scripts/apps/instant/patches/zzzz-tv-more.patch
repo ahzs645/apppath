@@ -1904,7 +1904,7 @@ index 01fc627..217ea91 100644
          _ => s,
      }
 diff --git a/crates/layout/src/lib.rs b/crates/layout/src/lib.rs
-index e8949eb..2a16941 100644
+index e8949eb..db593bc 100644
 --- a/crates/layout/src/lib.rs
 +++ b/crates/layout/src/lib.rs
 @@ -38,6 +38,40 @@ pub const DEFAULT_SPACING: f32 = 8.0;
@@ -1930,7 +1930,7 @@ index e8949eb..2a16941 100644
 +        (Text(_), Text(size)) if size >= 60.0 => 6.0,
 +        (Text(_), Text(size)) if size < 27.0 => 3.0,
 +        (Text(_), Text(_)) => 2.0,
-+        (Text(_), Symbol) | (Symbol, Text(_)) => 0.0,
++        (Text(_) | Symbol, Symbol) | (Symbol, Text(_)) => 0.0,
 +        (Text(size), Other) => 0.62 * size,
 +        (Other, Text(size)) => 0.374 * size - 0.1,
 +        (Symbol, Other) => 5.0,
@@ -2959,7 +2959,7 @@ index 7d44f85..01eabc6 100644
              if list.is_empty() {
                  from.remove(&cur);
 diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
-index 39a346e..3f0d126 100644
+index 39a346e..b75ad0f 100644
 --- a/crates/runtime/src/build.rs
 +++ b/crates/runtime/src/build.rs
 @@ -15,6 +15,7 @@ use swiftpeek_layout::{Alignment, Axis, Edges, FlexFrame, HAlign, Insets, Kind,
@@ -3079,7 +3079,16 @@ index 39a346e..3f0d126 100644
      pub(crate) image_scale: f32,
      /// The accent of the app inside a bar, whose own tint is the label color.
      pub(crate) bar_accent: Option<Color>,
-@@ -345,12 +376,29 @@ pub(crate) struct Env {
+@@ -338,6 +369,8 @@ pub(crate) struct Env {
+     pub(crate) labels_hidden: bool,
+     /// `labelIconToTitleSpacing` and `labelReservedIconWidth`.
+     pub(crate) label_spacing: Option<f32>,
++    /// The same, on the plate of a button of a TV.
++    pub(crate) button_label_spacing: Option<f32>,
+     pub(crate) label_icon_width: Option<f32>,
+     /// A control group is a row of plain buttons, not one bar.
+     pub(crate) control_group_plain: bool,
+@@ -345,12 +378,29 @@ pub(crate) struct Env {
      pub(crate) date_style: Option<&'static str>,
      /// The second style of `foregroundStyle(_:_:)`.
      pub(crate) secondary_style: Option<Fill>,
@@ -3109,7 +3118,7 @@ index 39a346e..3f0d126 100644
      pub(crate) list_choice: Option<Value>,
      /// `.defaultFocus($binding, value)`: the value that has the focus first (`AppPath`).
      pub(crate) first_focus: Option<Value>,
-@@ -431,6 +479,8 @@ impl Env {
+@@ -431,6 +481,8 @@ impl Env {
              on_material: false,
              button_style: ButtonStyle::Automatic,
              button_border: ButtonBorder::Automatic,
@@ -3118,7 +3127,7 @@ index 39a346e..3f0d126 100644
              image_scale: 1.0,
              bar_accent: None,
              in_list: false,
-@@ -441,6 +491,11 @@ impl Env {
+@@ -441,6 +493,11 @@ impl Env {
              picker_style: if crate::tv::on_tv() { PickerStyle::Automatic } else { PickerStyle::Menu },
              first_focus: None,
              in_split: false,
@@ -3130,7 +3139,12 @@ index 39a346e..3f0d126 100644
              list_choice: None,
              toggle_style: ToggleStyle::Switch,
              rounded_fields: false,
-@@ -469,8 +524,12 @@ impl Env {
+@@ -465,12 +522,17 @@ impl Env {
+             in_bar: false,
+             labels_hidden: false,
+             label_spacing: None,
++            button_label_spacing: None,
+             label_icon_width: None,
              control_group_plain: false,
              date_style: None,
              secondary_style: None,
@@ -3143,7 +3157,7 @@ index 39a346e..3f0d126 100644
              close: None,
              objects: Vec::new(),
              values: None,
-@@ -533,7 +592,8 @@ impl Env {
+@@ -533,7 +595,8 @@ impl Env {
              ios: self.ios,
              foreground: self.foreground.clone().filter(|_| !self.label_levels),
              background: self.background.clone(),
@@ -3153,7 +3167,7 @@ index 39a346e..3f0d126 100644
          }
      }
  
-@@ -679,13 +739,15 @@ pub(crate) struct Builder<'a> {
+@@ -679,13 +742,15 @@ pub(crate) struct Builder<'a> {
      pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
      pub(crate) turning: crate::turning::Turning,
      /// What the links of a split view of a TV open, and the key of the chosen one.
@@ -3170,7 +3184,7 @@ index 39a346e..3f0d126 100644
      /// Editable text fields, by node identity.
      pub(crate) fields: BTreeMap<String, Field>,
      pub(crate) deferred: Vec<crate::preferences::Deferred>,
-@@ -832,6 +894,7 @@ impl<'a> Builder<'a> {
+@@ -832,6 +897,7 @@ impl<'a> Builder<'a> {
              drags: crate::drag::Drags::default(),
              scrolling: crate::scrolling::Scrolling::default(),
              matched: Vec::new(),
@@ -3178,7 +3192,7 @@ index 39a346e..3f0d126 100644
              fields: BTreeMap::new(),
              deferred: Vec::new(),
              detent: None,
-@@ -1549,6 +1612,39 @@ impl<'a> Builder<'a> {
+@@ -1549,6 +1615,39 @@ impl<'a> Builder<'a> {
          nodes
      }
  
@@ -3218,7 +3232,7 @@ index 39a346e..3f0d126 100644
      /// An SF Symbol leaf sized from the font with the measured metrics of its name
      /// ([`symbol_size`]), rounded up to the pixel like the iOS Simulator.
      pub(crate) fn symbol_node(
-@@ -1558,11 +1654,15 @@ impl<'a> Builder<'a> {
+@@ -1558,11 +1657,15 @@ impl<'a> Builder<'a> {
          path: &str,
          fill: Option<Fill>,
      ) -> NodeId {
@@ -3239,7 +3253,7 @@ index 39a346e..3f0d126 100644
          let baseline = if m.height > 0.0 {
              (m.baseline / m.height).clamp(0.0, 1.0)
          } else {
-@@ -1579,11 +1679,12 @@ impl<'a> Builder<'a> {
+@@ -1579,11 +1682,12 @@ impl<'a> Builder<'a> {
                      name.to_owned()
                  },
                  fill: fill.unwrap_or_else(|| match &env.secondary_style {
@@ -3254,7 +3268,7 @@ index 39a346e..3f0d126 100644
                      && ["plus", "minus", "xmark", "checkmark", "ellipsis", "chevron"]
                          .contains(&name.split('.').next().unwrap_or(name))
                      && !name.contains("circle")
-@@ -1592,6 +1693,10 @@ impl<'a> Builder<'a> {
+@@ -1592,6 +1696,10 @@ impl<'a> Builder<'a> {
                  } else {
                      spec.weight
                  },
@@ -3265,7 +3279,7 @@ index 39a346e..3f0d126 100644
                  baseline,
              },
          );
-@@ -1691,6 +1796,7 @@ impl<'a> Builder<'a> {
+@@ -1691,6 +1799,7 @@ impl<'a> Builder<'a> {
                          e.font.face = f.face;
                          if f.weight.is_some() {
                              e.font.weight = f.weight;
@@ -3273,7 +3287,7 @@ index 39a346e..3f0d126 100644
                          }
                          if f.design.is_some() {
                              e.font.design = f.design;
-@@ -1706,6 +1812,7 @@ impl<'a> Builder<'a> {
+@@ -1706,6 +1815,7 @@ impl<'a> Builder<'a> {
              }
              "fontWeight" => {
                  e.font.weight = first.as_ref().and_then(style::weight);
@@ -3281,7 +3295,7 @@ index 39a346e..3f0d126 100644
                  true
              }
              "dynamicTypeSize" => {
-@@ -1732,7 +1839,7 @@ impl<'a> Builder<'a> {
+@@ -1732,7 +1842,7 @@ impl<'a> Builder<'a> {
              }
              "bold" => {
                  if !matches!(first, Some(Value::Bool(false))) {
@@ -3290,7 +3304,7 @@ index 39a346e..3f0d126 100644
                  }
                  true
              }
-@@ -1793,23 +1900,42 @@ impl<'a> Builder<'a> {
+@@ -1793,23 +1903,42 @@ impl<'a> Builder<'a> {
                      Some(Value::Nil) | None => e.foreground = None,
                      Some(s) => {
                          if let Some(f) = self.fill_of(s, env) {
@@ -3341,7 +3355,7 @@ index 39a346e..3f0d126 100644
                  e.tint_value = first;
                  true
              }
-@@ -2005,6 +2131,7 @@ impl<'a> Builder<'a> {
+@@ -2005,6 +2134,7 @@ impl<'a> Builder<'a> {
                  e.page_tabs = e.page_down
                      || style.as_deref() == Some("page")
                      || swiftpeek_syntax::ifconfig::system() == "watchOS";
@@ -3349,7 +3363,7 @@ index 39a346e..3f0d126 100644
                  e.page_dots_hidden = first
                      .as_ref()
                      .and_then(native)
-@@ -2150,6 +2277,16 @@ impl<'a> Builder<'a> {
+@@ -2150,6 +2280,16 @@ impl<'a> Builder<'a> {
                  };
                  true
              }
@@ -3366,7 +3380,7 @@ index 39a346e..3f0d126 100644
              "tabViewBottomAccessory" => {
                  e.tab_accessory = match n.arg("isEnabled") {
                      Some(Value::Bool(false)) => None,
-@@ -2453,8 +2590,9 @@ impl<'a> Builder<'a> {
+@@ -2453,8 +2593,9 @@ impl<'a> Builder<'a> {
                          && matches!(node.draw, Draw::Image { .. } | Draw::Symbol { .. })
                      {
                          node.layout = Kind::Flexible;
@@ -3378,7 +3392,7 @@ index 39a346e..3f0d126 100644
                          }
                          node.props.push(("resizable".to_owned(), "true".to_owned()));
                      }
-@@ -2505,7 +2643,7 @@ impl<'a> Builder<'a> {
+@@ -2505,7 +2646,7 @@ impl<'a> Builder<'a> {
                  }
                  return kids;
              }
@@ -3387,7 +3401,7 @@ index 39a346e..3f0d126 100644
                  return kids;
              }
              "trim" => {
-@@ -2783,8 +2921,9 @@ impl<'a> Builder<'a> {
+@@ -2783,8 +2924,9 @@ impl<'a> Builder<'a> {
                          (member, text_of_value(self.interp, &v))
                      }),
                  };
@@ -3398,7 +3412,7 @@ index 39a346e..3f0d126 100644
                  {
                      match node.props.iter_mut().find(|(k, _)| k == key) {
                          // Traits accumulate; the innermost label, value and hint win.
-@@ -2825,6 +2964,23 @@ impl<'a> Builder<'a> {
+@@ -2825,6 +2967,23 @@ impl<'a> Builder<'a> {
              "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
                  self.tv_focusable(env, path, |b, e| b.build(base, e, path))
              }
@@ -3407,7 +3421,7 @@ index 39a346e..3f0d126 100644
 +                let Some(&kid) = self.vstack_or_single(&format!("{path}/hover"), kids).first() else {
 +                    return Some(Vec::new());
 +                };
-+                vec![self.highlight(kid, env, env.pointed, true, true)]
++                vec![self.highlight(kid, env, env.pointed, true)]
 +            }
 +            "focusSection" | "prefersDefaultFocus"
 +                if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) =>
@@ -3422,7 +3436,7 @@ index 39a346e..3f0d126 100644
              "defaultFocus" if crate::tv::on_tv() => {
                  let mut e = env.clone();
                  e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
-@@ -2840,6 +2996,11 @@ impl<'a> Builder<'a> {
+@@ -2840,6 +2999,11 @@ impl<'a> Builder<'a> {
                  };
                  self.tv_command(kids, name, action, path)
              }
@@ -3434,7 +3448,7 @@ index 39a346e..3f0d126 100644
              "onTapGesture" => {
                  let kids = self.build(base, env, path);
                  let action = closure("action");
-@@ -3099,6 +3260,7 @@ impl<'a> Builder<'a> {
+@@ -3099,6 +3263,7 @@ impl<'a> Builder<'a> {
                              min_width: f("minWidth"),
                              ideal_width: f("idealWidth"),
                              max_width: f("maxWidth"),
@@ -3442,7 +3456,7 @@ index 39a346e..3f0d126 100644
                              min_height: f("minHeight"),
                              ideal_height: f("idealHeight"),
                              max_height: f("maxHeight"),
-@@ -3191,6 +3353,7 @@ impl<'a> Builder<'a> {
+@@ -3191,6 +3356,7 @@ impl<'a> Builder<'a> {
              }
              "background" | "overlay" => self.decoration(n, member, k, env, path),
              "alignmentGuide" if self.separator_guide(n, k) => k,
@@ -3450,7 +3464,7 @@ index 39a346e..3f0d126 100644
              "rotationEffect"
              | "rotation3DEffect"
              | "transformEffect"
-@@ -3708,6 +3871,45 @@ impl<'a> Builder<'a> {
+@@ -3708,6 +3874,45 @@ impl<'a> Builder<'a> {
          true
      }
  
@@ -3496,7 +3510,7 @@ index 39a346e..3f0d126 100644
      fn unsupported_modifier(&mut self, member: &str) {
          self.diag(
              "view.unsupported-modifier",
-@@ -3887,6 +4089,9 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3887,6 +4092,9 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "progressViewStyle"
                  | "controlSize"
                  | "tabViewStyle"
@@ -3506,7 +3520,7 @@ index 39a346e..3f0d126 100644
                  | "indexViewStyle"
                  | "symbolEffect"
                  | "contentTransition"
-@@ -3943,6 +4148,7 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3943,6 +4151,7 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "activityBackgroundTint"
                  | "activitySystemActionForegroundColor"
                  | "geometryGroup"
@@ -3514,7 +3528,7 @@ index 39a346e..3f0d126 100644
                  | "transaction"
                  | "defaultAppStorage"
                  | "allowedDynamicRange"
-@@ -3995,6 +4201,24 @@ fn accessibility_traits(v: &Value) -> Vec<String> {
+@@ -3995,6 +4204,24 @@ fn accessibility_traits(v: &Value) -> Vec<String> {
      }
  }
  
@@ -3540,7 +3554,7 @@ index 39a346e..3f0d126 100644
  /// `*.backward` names swap when both are mapped (`chevron.forward` points left).
  fn mirrored_symbol(name: &str) -> String {
 diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
-index d7f826f..abf04c0 100644
+index d7f826f..c010c6f 100644
 --- a/crates/runtime/src/controls.rs
 +++ b/crates/runtime/src/controls.rs
 @@ -671,6 +671,14 @@ impl Builder<'_> {
@@ -3558,13 +3572,15 @@ index d7f826f..abf04c0 100644
          let title = match n.arg("title") {
              Some(Value::Str(s)) => self.text_node(&s.clone(), env, &format!("{p}/title")),
              Some(other) => {
-@@ -685,13 +693,18 @@ impl Builder<'_> {
+@@ -685,13 +693,20 @@ impl Builder<'_> {
          };
          // In a list a label puts its icon in the icon column and tints it, in a stack and with
          // a font of its own too (iOS 18.5: `ProbeRows`).
 -        let row_label = env.in_list;
 +        // With a very large text a TV has no such column.
-+        let row_label = env.in_list && !(crate::tv::on_tv() && env.dynamic_type.is_accessibility());
++        // In a form of a TV it is as anywhere else.
++        let row_label = env.in_list
++            && !(crate::tv::on_tv() && (env.in_form || env.dynamic_type.is_accessibility()));
          let icon_fill =
              (env.in_list && env.foreground.is_none() && swiftpeek_syntax::ifconfig::system() == "iOS")
                  .then(|| Fill::Color(env.accent()));
@@ -3573,12 +3589,12 @@ index d7f826f..abf04c0 100644
              icon_env.image_scale = if env.icon_only() { crate::watch::bar_icon(1.3) } else { 1.0 };
 +        } else if env.in_split && crate::tv::on_tv() {
 +            icon_env.image_scale = 1.0;
-+        } else if env.in_list && crate::tv::on_tv() && !row_label {
++        } else if env.in_list && !env.in_form && crate::tv::on_tv() && !row_label {
 +            icon_env.image_scale = 0.78;
          } else if row_label {
              // A list row's label icon is drawn at the large scale (rows of a `Label` are
              // 27 pt high in the iOS 18 Simulator).
-@@ -723,6 +736,9 @@ impl Builder<'_> {
+@@ -723,6 +738,9 @@ impl Builder<'_> {
              _ => None,
          };
          let icon_only = env.icon_only();
@@ -3588,16 +3604,16 @@ index d7f826f..abf04c0 100644
          let kids = match (icon, env.label_style) {
              (Some(i), _) if icon_only => {
                  let title = match n.arg("title") {
-@@ -748,7 +764,7 @@ impl Builder<'_> {
+@@ -748,7 +766,7 @@ impl Builder<'_> {
          let usual = if row_label {
              self.theme.list.icon_spacing
          } else if crate::tv::on_tv() {
 -            16.0
-+            if env.in_list { 11.0 } else { 16.0 }
++            if env.in_list && !env.in_form { 11.0 } else { env.button_label_spacing.unwrap_or(20.0) }
          } else {
              6.0
          };
-@@ -934,7 +950,11 @@ impl Builder<'_> {
+@@ -934,7 +952,11 @@ impl Builder<'_> {
              .arg("prompt")
              .cloned()
              .and_then(|p| self.prompt_fill(p, env))
@@ -3610,7 +3626,7 @@ index d7f826f..abf04c0 100644
          // Out of the focus, a line too long for its field is cut short.
          let mut line = env.clone();
          if !multiline && !focused {
-@@ -1100,12 +1120,17 @@ impl Builder<'_> {
+@@ -1100,12 +1122,17 @@ impl Builder<'_> {
      pub(crate) fn picker(&mut self, n: &NativeValue, env: &Env, p: &str) -> Vec<NodeId> {
          let chosen;
          let env = if env.picker_style == PickerStyle::Automatic {
@@ -3629,7 +3645,7 @@ index d7f826f..abf04c0 100644
          let pointed;
          let env = if crate::tv::on_tv() && env.picker_style != PickerStyle::Segmented {
              pointed = self.pointed(env, p).1;
-@@ -1195,19 +1220,19 @@ impl Builder<'_> {
+@@ -1195,19 +1222,19 @@ impl Builder<'_> {
                      Some(color.clone()),
                  );
                  let (icon, icon_color) = if nav {
@@ -3653,7 +3669,7 @@ index d7f826f..abf04c0 100644
                      VAlign::Center,
                  );
                  let node = if env.in_list && crate::watch::on_watch() {
-@@ -1221,6 +1246,13 @@ impl Builder<'_> {
+@@ -1221,6 +1248,13 @@ impl Builder<'_> {
                      e.foreground = Some(secondary.clone());
                      row.push(self.text_node(&value_text, &e, &format!("{p}/option")));
                      self.vstack(&format!("{p}/row"), row, Some(1.0), HAlign::Leading)
@@ -3667,7 +3683,7 @@ index d7f826f..abf04c0 100644
                  } else if env.in_list {
                      let mut row = self.field_label(n, env, p);
                      row.push(self.spacer(p));
-@@ -1250,7 +1282,9 @@ impl Builder<'_> {
+@@ -1250,7 +1284,9 @@ impl Builder<'_> {
                      .props
                      .push(("selection".to_owned(), quote(&value_text)));
                  let id = self.push(picker);
@@ -3678,7 +3694,7 @@ index d7f826f..abf04c0 100644
                      self.make_tappable(id, Action::OpenMenu(p.to_owned()));
                      if self.ui.menus.contains(p) {
                          let items: Vec<crate::present::MenuItem> = options
-@@ -1276,6 +1310,51 @@ impl Builder<'_> {
+@@ -1276,6 +1312,51 @@ impl Builder<'_> {
          }
      }
  
@@ -3730,7 +3746,7 @@ index d7f826f..abf04c0 100644
      /// A segmented control: equal segments on a gray capsule-like track, the selected one on
      /// a raised white segment.
      fn segmented(
-@@ -1761,7 +1840,7 @@ impl Builder<'_> {
+@@ -1761,7 +1842,7 @@ impl Builder<'_> {
                  };
                  kids.extend(self.build_arg(&cv, &e, &format!("{p}/current")));
              }
@@ -4063,7 +4079,7 @@ index 33ff14b..ea1328f 100644
              let header = first && has_header && m.row_line.is_some();
              (if header { PLAIN_HEADER_GAP } else { 0.0 }, 0.0)
 diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
-index 3b9d5c3..dfb878c 100644
+index 3b9d5c3..297a953 100644
 --- a/crates/runtime/src/paint.rs
 +++ b/crates/runtime/src/paint.rs
 @@ -10,6 +10,7 @@ use swiftpeek_render::{
@@ -4279,7 +4295,27 @@ index 3b9d5c3..dfb878c 100644
                  }
                  let clip = self.shape(*shape, clip);
                  self.items.push(Item::PushClip(clip));
-@@ -1119,8 +1271,8 @@ impl Painter<'_> {
+@@ -1026,12 +1178,19 @@ impl Painter<'_> {
+             } => {
+                 let r = self.shadow_radius(id, f);
+                 if color.a > 0.0 {
++                    let around = n.name == crate::tv::AROUND;
++                    if around {
++                        self.items.push(Item::PushClip(crate::tv::around(f, r)));
++                    }
+                     self.items.push(Item::Shadow {
+                         rect: f.offset(*x, *y),
+                         radius: r,
+                         blur: *radius,
+                         color: *color,
+                     });
++                    if around {
++                        self.items.push(Item::Pop);
++                    }
+                 }
+             }
+             Draw::Text(t) => {
+@@ -1119,8 +1278,8 @@ impl Painter<'_> {
                  None => {}
              },
              Draw::Symbol {
@@ -4290,7 +4326,7 @@ index 3b9d5c3..dfb878c 100644
              Draw::Divider(c) => self.items.push(Item::Fill {
                  shape: Shape::Rect(f),
                  paint: Paint::Solid(*c),
-@@ -1476,7 +1628,7 @@ impl Painter<'_> {
+@@ -1476,7 +1635,7 @@ impl Painter<'_> {
      /// or a neutral glyph when the name is not mapped. The frame has the SF Symbol's measured
      /// proportions (ADR-0019) while a Phosphor / Lucide glyph is drawn in a square box whose
      /// dominant dimension it fills, so the box is the frame's longer side, centred.
@@ -4299,7 +4335,7 @@ index 3b9d5c3..dfb878c 100644
          if self.redacted {
              self.items.push(Item::Fill {
                  shape: Shape::Rect(f),
-@@ -1488,21 +1640,28 @@ impl Painter<'_> {
+@@ -1488,21 +1647,28 @@ impl Painter<'_> {
          let s = f.width.max(f.height);
          let cx = f.x + f.width / 2.0;
          let cy = f.y + f.height / 2.0;
@@ -4331,7 +4367,7 @@ index 3b9d5c3..dfb878c 100644
              if let swiftpeek_symbols::Match::Approximate(used) = sym.matched
                  && !self.approximated_symbols.iter().any(|(u, _)| u == name)
              {
-@@ -1513,6 +1672,7 @@ impl Painter<'_> {
+@@ -1513,6 +1679,7 @@ impl Painter<'_> {
                  None => glyph_path(&sym.glyph, corner, s),
                  Some(around) => enclosed(&sym.glyph, &around, corner, s),
              };
@@ -4339,7 +4375,7 @@ index 3b9d5c3..dfb878c 100644
              self.items.push(Item::Fill {
                  shape: Shape::Path(els),
                  paint,
-@@ -1666,7 +1826,13 @@ impl Painter<'_> {
+@@ -1666,7 +1833,13 @@ impl Painter<'_> {
              paint: Paint::Solid(track),
          });
          let w = f.width * fraction;
@@ -4355,7 +4391,7 @@ index 3b9d5c3..dfb878c 100644
                  shape: Shape::RoundedRect {
                      rect: Rect::new(f.x, f.y, w, f.height),
 diff --git a/crates/runtime/src/present.rs b/crates/runtime/src/present.rs
-index 5a7b1bd..e7668f2 100644
+index 5a7b1bd..6f4b74b 100644
 --- a/crates/runtime/src/present.rs
 +++ b/crates/runtime/src/present.rs
 @@ -418,6 +418,11 @@ impl Builder<'_> {
@@ -4364,7 +4400,7 @@ index 5a7b1bd..e7668f2 100644
      /// A full-screen rectangle dimming what is below.
 +    /// How dark a TV makes what is behind a sheet or an alert.
 +    fn tv_dim(env: &Env) -> f32 {
-+        if env.scheme == crate::style::Scheme::Dark { 0.48 } else { 0.2 }
++        if env.scheme == crate::style::Scheme::Dark { 0.48 } else { 0.45 }
 +    }
 +
      fn dim(&mut self, key: &str, alpha: f32) -> NodeId {
@@ -4375,7 +4411,7 @@ index 5a7b1bd..e7668f2 100644
          node.children.push(panel);
          let layer = self.push(node);
 -        if cover { vec![layer] } else { vec![self.dim(key, 0.5 * shown), layer] }
-+        if cover { vec![layer] } else { vec![self.dim(key, Self::tv_dim(env) * shown), layer] }
++        if cover { vec![layer] } else { vec![self.dim(key, if env.scheme == crate::style::Scheme::Dark { 0.48 } else { 0.2 } * shown), layer] }
      }
  
      /// A panel on glass next to what opened it. A tap beside it closes it.
@@ -5457,6 +5493,21 @@ index 7eff0a9..5c21f68 100644
          && m.contains("person.crop.circle.fill")));
      assert!(
          codes
+diff --git a/crates/runtime/src/theme.rs b/crates/runtime/src/theme.rs
+index 0b56e09..31ce440 100644
+--- a/crates/runtime/src/theme.rs
++++ b/crates/runtime/src/theme.rs
+@@ -574,8 +574,8 @@ pub(crate) const TV: Theme = Theme {
+         row_vertical: 10.0,
+         card_radius: 24.0,
+         header_uppercase: false,
+-        icon_spacing: 4.0,
+-        icon_width: 38.0,
++        icon_spacing: 12.0,
++        icon_width: 24.0,
+         ..IOS18.list
+     },
+     button: ButtonMetrics {
 diff --git a/crates/runtime/src/tree.rs b/crates/runtime/src/tree.rs
 index c8ffc16..c4f7373 100644
 --- a/crates/runtime/src/tree.rs
@@ -5533,7 +5584,7 @@ index c8ffc16..c4f7373 100644
              fill: None,
              cell: None,
 diff --git a/crates/runtime/src/tv.rs b/crates/runtime/src/tv.rs
-index ae6c5e7..b8eec3e 100644
+index ae6c5e7..28d55b9 100644
 --- a/crates/runtime/src/tv.rs
 +++ b/crates/runtime/src/tv.rs
 @@ -7,13 +7,13 @@ use std::collections::BTreeMap;
@@ -5544,7 +5595,7 @@ index ae6c5e7..b8eec3e 100644
  use swiftpeek_layout::{Alignment, Edges, FlexFrame, HAlign, Insets, Kind, Rect, Size, VAlign};
 -use swiftpeek_render::{Color, Image};
 +use swiftpeek_layout::Point;
-+use swiftpeek_render::{Affine, Color, Image, Item, Paint, Shape, Stop};
++use swiftpeek_render::{Affine, Color, Image, Item, Paint, PathEl, Shape, Stop};
  use swiftpeek_text::TextStyle;
  
  use crate::Session;
@@ -5553,12 +5604,19 @@ index ae6c5e7..b8eec3e 100644
  use crate::interact::{Action, Scope};
  use crate::style::{FontBase, FontDesc, Scheme};
  use crate::tree::{Behind, Draw, Fill, ImageDraw, NodeId, ShapeKind, UnitPoint, ViewNode};
-@@ -49,6 +49,32 @@ const TABS: (f32, f32) = (98.0, 14.0);
+@@ -49,8 +49,41 @@ const TABS: (f32, f32) = (98.0, 14.0);
  
  /// What is pointed at where nothing shines through: tabs, fields, parts of a picker.
  const LIT: Color = Color::rgba(0.92, 0.92, 0.92, 1.0);
 +/// What is pointed at without a plate of its own.
-+const SOFT: Color = Color::rgba(0.895, 0.895, 0.895, 1.0);
++fn soft(env: &Env) -> Color {
++    grey(match env.scheme {
++        Scheme::Dark => 0.895,
++        Scheme::Light if solid() => 0.77,
++        Scheme::Light if stark() => 0.82,
++        Scheme::Light => 0.945,
++    })
++}
 +/// The plate of a button with Reduce Transparency, in the dark and in the light.
 +const SOLID: (Color, Color) = (Color::rgba(0.682, 0.682, 0.698, 1.0), Color::rgba(0.282, 0.282, 0.29, 1.0));
 +/// How bright the plate of a button with the focus is over a dark screen.
@@ -5584,9 +5642,12 @@ index ae6c5e7..b8eec3e 100644
 +}
 +
  fn lit_plate(env: &Env) -> Color {
-     if env.scheme == Scheme::Dark { LIT } else { Color::WHITE }
+-    if env.scheme == Scheme::Dark { LIT } else { Color::WHITE }
++    if env.scheme == Scheme::Dark { LIT } else { grey(if stark() || solid() { 0.972 } else { 1.0 }) }
  }
-@@ -60,8 +86,23 @@ const fn black(opacity: f32) -> Color {
+ 
+ const fn white(opacity: f32) -> Color {
+@@ -60,8 +93,23 @@ const fn black(opacity: f32) -> Color {
      Color::rgba(0.0, 0.0, 0.0, opacity)
  }
  
@@ -5610,7 +5671,7 @@ index ae6c5e7..b8eec3e 100644
      match (env.scheme, env.disabled) {
          (Scheme::Dark, false) => white(0.11),
          (Scheme::Dark, true) => white(0.09),
-@@ -72,18 +113,117 @@ fn plate(env: &Env) -> Color {
+@@ -72,18 +120,123 @@ fn plate(env: &Env) -> Color {
  
  /// A plate with the focus. What is behind it shines through in the dark.
  fn bright(env: &Env) -> Color {
@@ -5633,8 +5694,11 @@ index ae6c5e7..b8eec3e 100644
 +        c if c == plate(env) => (c, if dark { 1.4 } else { 1.3 }),
 +        // More than white: white behind it stays white.
 +        c if c == bright(env) && dark => (Color::rgba(1.04, 1.04, 1.04, 0.75), 3.8),
-+        c if c == bright(env) => (white(0.92), 13.0),
-+        c if c == black(0.3) || c == white(0.21) => (c, 1.2),
++        c if c == bright(env) && stark() => (Color::rgba(0.995, 0.995, 0.995, 0.92), 13.0),
++        c if c == bright(env) => (Color::rgba(1.03, 1.03, 1.03, 0.92), 13.0),
++        c if c == black(0.3) => (c, 1.2),
++        // Light is added to what is behind.
++        c if c == ADDED => (c, 1.0),
 +        c => return Fill::Color(c),
 +    };
 +    Fill::Material { tint, opacity: 1.0, blur: Behind { blur: 20.0, saturation, dim: 0.0, lens: 0.0 } }
@@ -5671,6 +5735,9 @@ index ae6c5e7..b8eec3e 100644
 +    };
 +    Some(Color::rgb8(a, b, c, 1.0))
 +}
++
++/// A button of glass in the light.
++const ADDED: Color = Color::rgba(4.5, 4.5, 4.5, 0.02);
 +
 +const LIGHT_GLASS: (Color, Behind) =
 +    (Color::rgba(1.153, 1.153, 1.153, 0.415), Behind { blur: 20.0, saturation: 1.6, dim: 0.0, lens: 0.0 });
@@ -5730,7 +5797,7 @@ index ae6c5e7..b8eec3e 100644
          "secondary" | "secondaryLabel" => if scheme == Scheme::Dark { 0.5 } else { 0.58 },
          "tertiary" | "tertiaryLabel" | "placeholderText" => if scheme == Scheme::Dark { 0.28 } else { 0.35 },
          "separator" => 0.15,
-@@ -91,7 +231,12 @@ pub(crate) fn color(name: &str, scheme: Scheme) -> Option<Color> {
+@@ -91,7 +244,12 @@ pub(crate) fn color(name: &str, scheme: Scheme) -> Option<Color> {
      }))
  }
  
@@ -5744,10 +5811,39 @@ index ae6c5e7..b8eec3e 100644
  fn faint(env: &Env) -> Color {
      if env.scheme == Scheme::Dark { white(0.27) } else { black(0.4) }
  }
-@@ -132,14 +277,105 @@ pub(crate) fn scroll_clip(f: Rect, safe: Rect, size: Size) -> Rect {
+@@ -132,14 +290,134 @@ pub(crate) fn scroll_clip(f: Rect, safe: Rect, size: Size) -> Rect {
      Rect::new(left.min(f.x), top.min(f.y), right - left.min(f.x), bottom - top.min(f.y))
  }
  
++/// The name of a shadow that is not seen through what casts it.
++pub(crate) const AROUND: &str = "ShadowAround";
++
++/// Everything near `f` but not what is in it, with corners of `radius`.
++pub(crate) fn around(f: Rect, radius: f32) -> Shape {
++    const FAR: f32 = 200.0;
++    let r = radius.min(f.width / 2.0).min(f.height / 2.0);
++    let (k, right, bottom) = (r * 0.4477, f.max_x(), f.max_y());
++    let at = Point::new;
++    Shape::Path(vec![
++        PathEl::MoveTo(at(f.x - FAR, f.y - FAR)),
++        PathEl::LineTo(at(f.x - FAR, bottom + FAR)),
++        PathEl::LineTo(at(right + FAR, bottom + FAR)),
++        PathEl::LineTo(at(right + FAR, f.y - FAR)),
++        PathEl::Close,
++        // The other way round: a hole.
++        PathEl::MoveTo(at(f.x + r, f.y)),
++        PathEl::LineTo(at(right - r, f.y)),
++        PathEl::CurveTo(at(right - k, f.y), at(right, f.y + k), at(right, f.y + r)),
++        PathEl::LineTo(at(right, bottom - r)),
++        PathEl::CurveTo(at(right, bottom - k), at(right - k, bottom), at(right - r, bottom)),
++        PathEl::LineTo(at(f.x + r, bottom)),
++        PathEl::CurveTo(at(f.x + k, bottom), at(f.x, bottom - k), at(f.x, bottom - r)),
++        PathEl::LineTo(at(f.x, f.y + r)),
++        PathEl::CurveTo(at(f.x, f.y + k), at(f.x + k, f.y), at(f.x + r, f.y)),
++        PathEl::Close,
++    ])
++}
++
 +/// What holds the tabs of the bar at the top.
 +pub(crate) const TAB_SCROLL: &str = "TabScroll";
 +
@@ -5850,7 +5946,7 @@ index ae6c5e7..b8eec3e 100644
  impl Builder<'_> {
      /// Whether the remote points at the view `path`, or at the row around it.
      pub(crate) fn lit(&self, path: &str) -> bool {
-@@ -175,7 +411,9 @@ impl Builder<'_> {
+@@ -175,7 +453,9 @@ impl Builder<'_> {
              }
              self.turning.remote.bound.insert(path.to_owned(), (binding, value));
          }
@@ -5860,7 +5956,7 @@ index ae6c5e7..b8eec3e 100644
              e.scheme = Scheme::Light;
              e.foreground = None;
              e.quiet_foreground = false;
-@@ -190,11 +428,11 @@ impl Builder<'_> {
+@@ -190,13 +470,13 @@ impl Builder<'_> {
          &mut self,
          child: NodeId,
          shape: ShapeKind,
@@ -5872,9 +5968,12 @@ index ae6c5e7..b8eec3e 100644
 -        let mut back = self.shape_node(shape, Some(Fill::Color(fill)), &path, "ButtonBackground");
 +        let mut back = self.shape_node(shape, Some(fill.into()), &path, "ButtonBackground");
          if let Some((x, y)) = out {
-             let shadow = Draw::Shadow { color: black(0.3), radius: 30.0, x: 0.0, y: 14.0 };
+-            let shadow = Draw::Shadow { color: black(0.3), radius: 30.0, x: 0.0, y: 14.0 };
++            let shadow = Draw::Shadow { color: black(0.46), radius: 20.0, x: 0.0, y: 14.0 };
              back = self.wrap(back, ".shadow", Kind::Passthrough, shadow);
-@@ -217,6 +455,15 @@ impl Builder<'_> {
+             back = self.padded(back, Insets::new(-y, -x, -y, -x));
+         }
+@@ -217,6 +497,15 @@ impl Builder<'_> {
          self.wrap(child, ".frame", Kind::FlexFrame(frame), Draw::None)
      }
  
@@ -5890,8 +5989,16 @@ index ae6c5e7..b8eec3e 100644
      /// What a button, a link or a menu shows. `label` builds its label.
      pub(crate) fn tv_button(
          &mut self,
-@@ -239,17 +486,21 @@ impl Builder<'_> {
+@@ -237,20 +526,33 @@ impl Builder<'_> {
+         };
+         let on_plate = matches!(style, ButtonStyle::Bordered | ButtonStyle::Prominent);
          let filled = style == ButtonStyle::Prominent && tint.is_some();
++        // Prominent glass without a tint is as other glass.
++        let glass = match env.button_style {
++            ButtonStyle::Glass => true,
++            ButtonStyle::GlassProminent => tint.is_none(),
++            _ => false,
++        };
          // The color of the label, and the plate behind it.
          let (ink, back) = match (lit, tint) {
 -            _ if env.disabled => (env.color("tertiaryLabel"), plate(env)),
@@ -5907,16 +6014,22 @@ index ae6c5e7..b8eec3e 100644
 -            (false, Some(t)) if filled => (Color::BLACK, t),
 +            (false, Some(t)) if filled => (readable(t), t),
              (false, Some(t)) if on_plate => (t, t.with_opacity(if deletes { 0.2 } else { 0.19 })),
-+            (false, _) if env.button_style == ButtonStyle::Glass && (solid() || stark()) => (usual, button_glass(env).0),
-             (false, _) if env.button_style == ButtonStyle::Glass => {
+-            (false, _) if env.button_style == ButtonStyle::Glass => {
 -                (usual, if env.scheme == Scheme::Dark { black(0.25) } else { white(0.4) })
-+                (usual, if env.scheme == Scheme::Dark { black(0.3) } else { white(0.21) })
-             }
++            (false, _) if glass && (solid() || stark()) => (usual, button_glass(env).0),
++            (false, _) if glass => {
++                (usual, if env.scheme == Scheme::Dark { black(0.3) } else { ADDED })
++            }
 +            (false, Some(t)) if env.in_form => (t, plate(env)),
-             (false, _) => (if deletes { env.color("red") } else { usual }, plate(env)),
++            (false, _) => {
++                let bar = env.in_bar && solid() && env.scheme == Scheme::Light;
++                (if deletes { env.color("red") } else { usual }, if bar { black(0.08) } else { plate(env) })
+             }
+-            (false, _) => (if deletes { env.color("red") } else { usual }, plate(env)),
          };
          let own = env.foreground.is_some() && !env.quiet_foreground;
-@@ -262,11 +513,17 @@ impl Builder<'_> {
+         if matches!(style, ButtonStyle::Plain | ButtonStyle::Card) && !env.disabled {
+@@ -262,12 +564,19 @@ impl Builder<'_> {
          // Only what is on a white plate is black.
          if style == ButtonStyle::Card || style == ButtonStyle::Borderless && !env.in_list {
              e.scheme = env.scheme;
@@ -5933,9 +6046,11 @@ index ae6c5e7..b8eec3e 100644
 +        }
 +        let (small, large) = (env.control_size <= 1, env.control_size >= 3);
          if on_plate {
++            e.button_label_spacing = Some(12.0);
              e.text_align = swiftpeek_text::TextAlign::Center;
              if e.font.base.is_none() {
-@@ -275,7 +532,9 @@ impl Builder<'_> {
+                 if env.in_bar {
+@@ -275,7 +584,9 @@ impl Builder<'_> {
                      e.image_scale = 0.5;
                      e.font = style_font(TextStyle::Headline, Some(500.0));
                  } else if small {
@@ -5946,7 +6061,7 @@ index ae6c5e7..b8eec3e 100644
                  }
              }
              if e.font.weight.is_none() {
-@@ -291,120 +550,256 @@ impl Builder<'_> {
+@@ -291,120 +602,274 @@ impl Builder<'_> {
          match style {
              _ if on_plate && env.in_bar && self.is_symbol_only(root) => {
                  let root = self.sized(root, Some(88.0), Some(71.0));
@@ -6000,14 +6115,14 @@ index ae6c5e7..b8eec3e 100644
 +                if lit {
 +                    let plate = self.tree.get(root).and_then(|n| n.children.get(1).copied());
 +                    let root = self.shining(root, shape, false);
-+                    self.nearer(root, clip, plate)
++                    self.nearer(root, Some(clip), plate)
 +                } else {
 +                    root
 +                }
 +            }
 +            ButtonStyle::Plain if lit => {
 +                let out = if env.button_border == ButtonBorder::Circle { (19.0, 19.0) } else { (34.0, 19.0) };
-+                self.on_plate(root, border(env, rounded(40.0)), SOFT, Some(out))
++                self.on_plate(root, border(env, rounded(40.0)), soft(env), Some(out))
              }
 -            ButtonStyle::Plain if lit => self.on_plate(root, rounded(30.0), LIT, Some((34.0, 19.0))),
              // In a row with others the button has a plate of its own.
@@ -6028,11 +6143,11 @@ index ae6c5e7..b8eec3e 100644
 -            return node;
 -        }
 +    /// What has the focus is larger, over what is beside it. `shape` and `plate` are its corners.
-+    fn nearer(&mut self, node: NodeId, shape: NodeId, plate: Option<NodeId>) -> NodeId {
++    fn nearer(&mut self, node: NodeId, shape: Option<NodeId>, plate: Option<NodeId>) -> NodeId {
          let draw = Draw::Scale { x: 1.1, y: 1.1, anchor: (0.5, 0.5) };
          let node = self.wrap(node, "Focused", Kind::Passthrough, draw);
          self.to_front(node);
-+        let shapes = std::iter::once(shape).chain(plate).collect();
++        let shapes = shape.into_iter().chain(plate).collect();
 +        self.grown.push(Grown { scale: node, shapes, under: Vec::new() });
          node
      }
@@ -6089,9 +6204,7 @@ index ae6c5e7..b8eec3e 100644
 +            stops: stops.iter().map(|&(at, light)| (at, white(light))).collect(),
 +            start: UnitPoint { x: 0.5, y: 0.0 },
 +            end: UnitPoint { x: 0.5, y: 1.0 },
-         };
--        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
--            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
++        };
 +        let light = if edges {
 +            down(&[(0.0, 0.14), (0.2, 0.075), (0.4, 0.025), (0.6, 0.0)])
 +        } else {
@@ -6102,27 +6215,35 @@ index ae6c5e7..b8eec3e 100644
 +            *stroke = Some((down(&[(0.0, 0.3), (0.3, 0.1), (1.0, 0.08)]), 3.0, true));
 +        }
 +        self.overlaid(node, pane, Alignment::CENTER)
-     }
- 
--    /// The picture of a button without a border comes nearer, and what is under it makes room.
--    fn lift_picture(&mut self, root: NodeId) -> NodeId {
--        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
--        let Some((name, parts)) = parts else { return root };
--        if name != "VStack" || parts.len() < 2 {
--            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
++    }
++
 +    /// `hoverEffect(.highlight)`: round corners, and with the focus nearer and in the light.
-+    /// A symbol (`picture` is `false`) is only nearer.
-+    pub(crate) fn highlight(&mut self, child: NodeId, env: &Env, lit: bool, picture: bool, shadow: bool) -> NodeId {
++    /// A symbol (`picture` is `false`) is then in a pane of clear glass.
++    pub(crate) fn highlight(&mut self, child: NodeId, env: &Env, lit: bool, picture: bool) -> NodeId {
 +        let shape = border(env, rounded(20.0));
-+        let clip = if picture { self.wrap(child, ".clipShape", Kind::Passthrough, Draw::Clip(shape)) } else { child };
++        let clip = if picture || lit {
++            self.wrap(child, ".clipShape", Kind::Passthrough, Draw::Clip(shape))
++        } else {
++            child
+         };
+-        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
+-            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
 +        let mut node = clip;
 +        if lit {
++            node = self.shining(node, shape, true);
++            let shadow = Draw::Shadow { color: black(0.4), radius: 30.0, x: 0.0, y: 16.0 };
 +            if picture {
-+                node = self.shining(node, shape, true);
++                node = self.wrap(node, ".shadow", Kind::Passthrough, shadow);
++                node = self.nearer(node, Some(clip), None);
++            } else {
++                // The shadow is only around the pane.
++                let path = format!("{}|pane", self.node_id(node));
++                let pane = self.shape_node(shape, Some(Fill::Color(white(0.0))), &path, "Pane");
++                let pane = self.wrap(pane, AROUND, Kind::Passthrough, shadow);
++                node = self.wrap(node, ".background", Kind::Background { alignment: Alignment::CENTER }, Draw::None);
++                self.add_child(node, pane);
++                node = self.nearer(node, None, None);
 +            }
-+            let shadow = Draw::Shadow { color: black(if shadow { 0.4 } else { 0.0 }), radius: 30.0, x: 0.0, y: 16.0 };
-+            node = self.wrap(node, ".shadow", Kind::Passthrough, shadow);
-+            node = self.nearer(node, clip, None);
 +        }
 +        self.wrap(node, "Highlight", Kind::Passthrough, Draw::None)
 +    }
@@ -6132,15 +6253,20 @@ index ae6c5e7..b8eec3e 100644
 +        let n = self.tree.get(id).filter(|_| depth < 40)?;
 +        if is(n) {
 +            return Some(vec![id]);
-         }
--        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
++        }
 +        n.children.iter().find_map(|&c| {
 +            let mut way = self.way_to(c, is, depth + 1)?;
 +            way.insert(0, id);
 +            Some(way)
 +        })
-+    }
-+
+     }
+ 
+-    /// The picture of a button without a border comes nearer, and what is under it makes room.
+-    fn lift_picture(&mut self, root: NodeId) -> NodeId {
+-        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
+-        let Some((name, parts)) = parts else { return root };
+-        if name != "VStack" || parts.len() < 2 {
+-            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
 +    /// A button without a border: its picture has the highlight, and what is under it makes room.
 +    fn picture_button(&mut self, root: NodeId, env: &Env, lit: bool) -> NodeId {
 +        let marked = self.way_to(root, &|n| n.name == "Highlight", 0);
@@ -6151,32 +6277,33 @@ index ae6c5e7..b8eec3e 100644
 +            let picture = image.is_some();
 +            let found = image.or_else(|| self.way_to(root, &|n| matches!(n.draw, Draw::Symbol { .. }), 0));
 +            let Some(found) = found else { return root };
-+            if picture {
++            way = found;
++            // Only a symbol itself has the space of a symbol.
++            let framed = |n: &ViewNode| matches!(n.layout, Kind::Frame { .. } | Kind::FlexFrame(_));
++            if picture || way.iter().any(|&n| self.tree.get(n).is_some_and(framed)) {
 +                more = 0.0;
 +            }
-+            way = found;
 +            let Some(old) = way.pop() else { return root };
-+            // A symbol with a background of its own has no shadow on it.
-+            let backed = way.iter().any(|&n| self.tree.get(n).is_some_and(|n| n.name == ".background"));
-+            let new = self.highlight(old, env, lit, picture, picture || !backed);
++            let new = self.highlight(old, env, lit, picture);
 +            match way.last().and_then(|&up| self.tree.nodes.get_mut(up)) {
 +                Some(up) => up.children.iter_mut().filter(|c| **c == old).for_each(|c| *c = new),
 +                None => root = new,
 +            }
 +            way.push(new);
-+        }
+         }
+-        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
 +        // The stack around it, unless the app set its spacing.
 +        let free = |n: &ViewNode| {
 +            matches!(n.layout, Kind::Stack { axis: swiftpeek_layout::Axis::Vertical, spacing: None, .. })
 +        };
 +        let stack = (0..way.len().saturating_sub(1)).rev().find(|&i| way.get(i).and_then(|&n| self.tree.get(n)).is_some_and(free));
 +        let Some((stack, &part)) = stack.and_then(|i| Some((*way.get(i)?, way.get(i + 1)?))) else {
-+            return root;
-+        };
-+        let parts = self.tree.get(stack).map(|n| n.children.clone()).unwrap_or_default();
-+        let Some(at) = parts.iter().position(|&c| c == part).filter(|at| at + 1 < parts.len()) else {
              return root;
          };
++        let parts = self.tree.get(stack).map(|n| n.children.clone()).unwrap_or_default();
++        let Some(at) = parts.iter().position(|&c| c == part).filter(|at| at + 1 < parts.len()) else {
++            return root;
++        };
 +        // A stack that the app made only has more space.
 +        let moves = lit && self.node_id(stack).ends_with("/content");
          let mut kids = Vec::new();
@@ -6250,13 +6377,19 @@ index ae6c5e7..b8eec3e 100644
              (Scheme::Dark, _) => black(0.3),
 -            (Scheme::Light, _) => white(0.5),
 +            (Scheme::Light, _) => white(if solid() { 0.44 } else { 0.5 }),
++        };
++        let back = if back == white(0.5) {
++            let blur = Behind { blur: 20.0, saturation: 1.76, dim: 0.0, lens: 0.0 };
++            Fill::Material { tint: Color::rgba(1.137, 1.137, 1.137, 0.286), opacity: 1.0, blur }
++        } else {
++            Fill::Color(back)
          };
 -        self.on_plate(text, rounded(ROW_RADIUS), back, lit.then_some(GROWS))
 +        self.on_plate(text, rounded(grown(ROW_RADIUS, env, TextStyle::Body)), back, lit.then_some(GROWS))
      }
  
      /// The prompt of a field is large in it, as what is typed.
-@@ -421,7 +816,7 @@ impl Builder<'_> {
+@@ -421,7 +886,7 @@ impl Builder<'_> {
              let cell = if lit {
                  self.on_plate(cell, ShapeKind::Capsule, lit_plate(env), Some(GROWS))
              } else if chosen {
@@ -6265,7 +6398,7 @@ index ae6c5e7..b8eec3e 100644
              } else {
                  cell
              };
-@@ -439,14 +834,27 @@ impl Builder<'_> {
+@@ -439,14 +904,27 @@ impl Builder<'_> {
          }
          let row = self.hstack(&format!("{p}/segments"), cells, Some(0.0), VAlign::Center);
          let row = self.padded(row, Insets::new(9.0, 0.0, 9.0, 0.0));
@@ -6294,7 +6427,7 @@ index ae6c5e7..b8eec3e 100644
          let pane = self.shape_node(shape, Some(fill), &path, "GlassEffect");
          let edge = if dark { [0.22, 0.06, 0.1] } else { [0.8, 0.3, 0.5] };
          let [top, middle, bottom] = edge;
-@@ -474,7 +882,9 @@ impl Builder<'_> {
+@@ -474,10 +952,16 @@ impl Builder<'_> {
          let field = target.is_some_and(|t| {
              self.tree.get(t).is_some_and(|n| matches!(n.name.as_str(), "TextField" | "SecureField"))
          });
@@ -6304,8 +6437,16 @@ index ae6c5e7..b8eec3e 100644
 +        let lit = !field && !own && target.is_some_and(|t| self.lit(&self.node_id(t)));
          let shape = rounded(ROW_RADIUS);
          if lit {
-             let row = self.on_plate(cell, shape, Color::WHITE, Some(GROWS));
-@@ -489,16 +899,19 @@ impl Builder<'_> {
+-            let row = self.on_plate(cell, shape, Color::WHITE, Some(GROWS));
++            let row = self.on_plate(cell, shape, grey(match env.scheme {
++                Scheme::Dark if solid() => 0.94,
++                _ if stark() || solid() => 0.976,
++                _ => 1.0,
++            }), Some(GROWS));
+             self.to_front(row);
+             return row;
+         }
+@@ -489,16 +973,19 @@ impl Builder<'_> {
  
      /// The room around what is in a row: a field fills it.
      pub(crate) fn tv_insets(&self, content: NodeId, env: &Env) -> Insets {
@@ -6328,7 +6469,7 @@ index ae6c5e7..b8eec3e 100644
          for _ in 0..24 {
              let n = self.tree.get(node)?;
              if n.tappable {
-@@ -517,7 +930,8 @@ impl Builder<'_> {
+@@ -517,7 +1004,8 @@ impl Builder<'_> {
  
      /// The font and the color of a section's header.
      pub(crate) fn tv_header(env: &Env) -> (FontDesc, Fill) {
@@ -6338,7 +6479,7 @@ index ae6c5e7..b8eec3e 100644
      }
  
      /// The title of a screen, in the middle of its bar.
-@@ -527,7 +941,7 @@ impl Builder<'_> {
+@@ -527,7 +1015,7 @@ impl Builder<'_> {
          e.line_limit = Some(1);
          e.font = style_font(TextStyle::Title2, Some(700.0));
          let text = self.text_node(title, &e, path);
@@ -6347,7 +6488,7 @@ index ae6c5e7..b8eec3e 100644
      }
  
      /// The tabs of a TV, at the top of the screen. `tabs`: the icon, the title and the path of
-@@ -545,12 +959,12 @@ impl Builder<'_> {
+@@ -545,12 +1033,12 @@ impl Builder<'_> {
              let mut plain = env.clone();
              plain.focus = None;
              let (lit, mut e) = self.pointed(&plain, &id);
@@ -6362,7 +6503,7 @@ index ae6c5e7..b8eec3e 100644
                  let fill = e.foreground.clone();
                  kids.push(self.symbol_node(&icon, &s, &format!("{path}/tabIcon"), fill));
              }
-@@ -579,6 +993,18 @@ impl Builder<'_> {
+@@ -579,6 +1067,18 @@ impl Builder<'_> {
              cells.push(cell);
          }
          let row = self.hstack(&format!("{p}/tabBar"), cells, Some(0.0), VAlign::Center);
@@ -6381,7 +6522,7 @@ index ae6c5e7..b8eec3e 100644
          let row = self.padded(row, Insets::new(5.0, 5.0, 5.0, 5.0));
          let bar = self.tv_glass(row, ShapeKind::Capsule, env);
          let (height, over) = TABS;
-@@ -595,6 +1021,32 @@ impl Builder<'_> {
+@@ -595,6 +1095,32 @@ impl Builder<'_> {
          bar
      }
  
@@ -6414,7 +6555,7 @@ index ae6c5e7..b8eec3e 100644
      /// A button of an alert, `width` wide.
      pub(crate) fn tv_alert_button(&mut self, title: &str, path: &str, role: Option<&str>, width: f32, env: &Env) -> NodeId {
          let lit = self.lit(path);
-@@ -605,26 +1057,30 @@ impl Builder<'_> {
+@@ -605,26 +1131,33 @@ impl Builder<'_> {
          let red = env.color("red");
          let (ink, back) = match (lit, deletes) {
              (true, true) => (Color::WHITE, red),
@@ -6422,7 +6563,10 @@ index ae6c5e7..b8eec3e 100644
 +            (true, false) => (env.tint.unwrap_or(Color::BLACK), Color::WHITE),
              (false, true) => (red, red.with_opacity(0.2)),
 -            (false, false) => (env.color("label"), plate(env)),
-+            (false, false) => (env.tint.unwrap_or_else(|| env.color("label")), plate(env)),
++            (false, false) => {
++                let back = if solid() && env.scheme == Scheme::Light { black(0.1) } else { plate(env) };
++                (env.tint.unwrap_or_else(|| env.color("label")), back)
++            }
          };
          e.foreground = Some(Fill::Color(ink));
          let text = self.text_node(title, &e, path);
@@ -6451,7 +6595,7 @@ index ae6c5e7..b8eec3e 100644
              parts.push(self.padded(h, Insets::new(top, 0.0, bottom, 0.0)));
          }
          let path = format!("{key}/buttons");
-@@ -643,12 +1099,16 @@ impl Builder<'_> {
+@@ -643,12 +1176,16 @@ impl Builder<'_> {
      /// remote, which AppPath does not; its numbers are a second row that `123` opens.
      pub(crate) fn tv_keys(&mut self, binding: &Value, text: &str, prompt: &str, field: &str, env: &Env) -> NodeId {
          let numbers = self.ui.tabs.get(field).copied().unwrap_or(0) == 1;
@@ -6470,7 +6614,7 @@ index ae6c5e7..b8eec3e 100644
          let icon = self.symbol_node("magnifyingglass", &icon, &format!("{field}/icon"), Some(Fill::Color(env.color("secondaryLabel"))));
          let shown = if text.is_empty() { prompt } else { text };
          let shown = self.text_node(shown, &e, &format!("{field}/text"));
-@@ -656,7 +1116,7 @@ impl Builder<'_> {
+@@ -656,7 +1193,7 @@ impl Builder<'_> {
          let mut h = env.clone();
          h.font = style_font(TextStyle::Headline, Some(500.0));
          h.foreground = Some(grey);
@@ -6479,7 +6623,7 @@ index ae6c5e7..b8eec3e 100644
          let hint = vec![
              self.text_node("Press", &h, &format!("{field}/press")),
              self.symbol_node("playpause.circle.fill", &s, &format!("{field}/playIcon"), h.foreground.clone()),
-@@ -664,7 +1124,17 @@ impl Builder<'_> {
+@@ -664,7 +1201,17 @@ impl Builder<'_> {
          ];
          let hint = self.hstack(&format!("{field}/hint"), hint, Some(10.0), VAlign::Center);
          let top = self.hstack(&format!("{field}/top"), vec![icon, shown, gap, hint], Some(28.0), VAlign::Center);
@@ -6497,7 +6641,7 @@ index ae6c5e7..b8eec3e 100644
  
          let set = |value: String| Action::Set { binding: binding.clone(), value: Value::str(value.as_str()), close: None };
          let fewer: String = {
-@@ -700,21 +1170,24 @@ impl Builder<'_> {
+@@ -700,21 +1247,24 @@ impl Builder<'_> {
                  let s = Self::symbol_env(&e, 40.0, None);
                  self.symbol_node(&name, &s, &format!("{id}/icon"), e.foreground.clone())
              } else if letter {
@@ -6526,7 +6670,7 @@ index ae6c5e7..b8eec3e 100644
              } else {
                  cell
              };
-@@ -726,7 +1199,7 @@ impl Builder<'_> {
+@@ -726,7 +1276,7 @@ impl Builder<'_> {
              let node = self.push(node);
              self.make_tappable(node, action);
              if !letter && i != last {
@@ -6535,7 +6679,7 @@ index ae6c5e7..b8eec3e 100644
              } else if i == last {
                  cells.push(self.padded(node, Insets::new(0.0, 15.0, 0.0, 0.0)));
              } else {
-@@ -734,7 +1207,7 @@ impl Builder<'_> {
+@@ -734,7 +1284,7 @@ impl Builder<'_> {
              }
          }
          let row = self.hstack(&format!("{field}/keys"), cells, Some(0.0), VAlign::Center);
@@ -6544,7 +6688,7 @@ index ae6c5e7..b8eec3e 100644
          let line = self.shape_node(ShapeKind::Rect, Some(Fill::Color(env.color("separator"))), &format!("{field}/line"), "Line");
          let line = self.sized(line, None, Some(2.0));
          let line = self.padded(line, Insets::new(8.0, 0.0, 0.0, 0.0));
-@@ -767,109 +1240,6 @@ impl Builder<'_> {
+@@ -767,109 +1317,6 @@ impl Builder<'_> {
          Some(self.wrap(all, "Sheet", Kind::Passthrough, Draw::None))
      }
  
@@ -6654,7 +6798,7 @@ index ae6c5e7..b8eec3e 100644
      /// A view with `.focusable()`.
      pub(crate) fn tv_focusable(&mut self, env: &Env, path: &str, build: impl FnOnce(&mut Self, &Env) -> Vec<NodeId>) -> Vec<NodeId> {
          let id = format!("{path}|focusable");
-@@ -888,11 +1258,25 @@ impl Builder<'_> {
+@@ -888,11 +1335,25 @@ impl Builder<'_> {
          node.children.push(kid);
          let node = self.push(node);
          if !env.disabled {
@@ -6681,7 +6825,7 @@ index ae6c5e7..b8eec3e 100644
      /// `onMoveCommand`, `onExitCommand` and `onPlayPauseCommand` of the views `kids`.
      pub(crate) fn tv_command(&mut self, kids: Vec<NodeId>, name: &'static str, action: Option<Value>, path: &str) -> Vec<NodeId> {
          let Some(action) = action.filter(|_| self.hidden_tab == 0) else {
-@@ -909,11 +1293,16 @@ impl Builder<'_> {
+@@ -909,11 +1370,16 @@ impl Builder<'_> {
  
      /// The first thing behind a screen of a TV.
      pub(crate) fn tv_backdrop(&mut self, root: NodeId, scheme: Scheme) -> NodeId {

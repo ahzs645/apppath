@@ -252,6 +252,20 @@ async function sampleApps() {
       await focusIs(page, 'Intervals');
       await page.screenshot({ path: out + '/wodrounds-watch.png' });
     },
+    async controlLists() {
+      const page = await at('on=tv&sample=swiftuikit');
+      await focusIs(page, 'Buttons');
+      await press(page, 'ArrowDown', 'Enter', 'Escape');
+      await focusIs(page, 'Colors');
+      await page.screenshot({ path: out + '/swiftui-kit.png' });
+    },
+    async films() {
+      const page = await at('on=tv&sample=localmedia');
+      // Its own examples: the third choice keeps one film of two.
+      await press(page, 'ArrowDown', 'ArrowRight', 'ArrowRight', 'Enter');
+      await focusIs(page, '课程');
+      await page.screenshot({ path: out + '/localmedia.png' });
+    },
     async shelves() {
       const page = await at('on=tv&sample=tvfocus');
       await focusIs(page, 'Northern Lights S2 · E4');
@@ -1040,6 +1054,55 @@ struct Link: View {
   for (const one of [page, other]) await one.close();
 }
 
+// The Home Screen opens the apps, and Home and Back come back to it.
+async function home() {
+  const page = await open(base + 'lab/tv/?on=tv&sample=home&bold=1');
+  const ready = () => page.waitForFunction(() => document.documentElement.dataset.screen === 'ready');
+  const arrive = async (url) => {
+    await page.waitForURL(url);
+    await ready();
+  };
+  const openOne = async (name, url) => {
+    await focusIs(page, name);
+    await press(page, 'Enter');
+    await arrive(url);
+  };
+  await page.screenshot({ path: out + '/tv-home.png' });
+  await openOne('Settings', /sample=settings/);
+  await focusIs(page, 'General');
+  assert(page.url().includes('bold=1'), 'What was chosen for the TV stays');
+  // Back goes up in an app first, then out of it.
+  await press(page, 'Enter', 'Escape');
+  await focusIs(page, 'General');
+  await press(page, 'Escape');
+  await arrive(/sample=home&from=settings/);
+  await focusIs(page, 'Settings');
+  await press(page, 'ArrowRight');
+  await openOne('Trails', (url) => !url.search.includes('sample'));
+  await page.locator('[data-press=home]').click();
+  await arrive(/from=trails/);
+  // At home it goes to the first app.
+  await focusIs(page, 'Trails');
+  await press(page, 'KeyH');
+  await focusIs(page, 'Settings');
+  // A name that is not an app of the list does nothing.
+  await page.goto(base + 'lab/tv/?on=tv&sample=home&from=constructor');
+  await ready();
+  await focusIs(page, 'Settings');
+  // Every app of the list for a TV is there.
+  const apps = await page.locator('#app option').evaluateAll((all) => all.map((one) => one.value));
+  const onTv = apps.filter((one) => one.includes('on=tv') && !/sample=home|lab\/tv/.test(one));
+  for (let at = 1; at < onTv.length; at++) await press(page, 'ArrowRight');
+  const last = (await state(page)).focus;
+  await press(page, 'ArrowRight');
+  assert.equal((await state(page)).focus, last, 'The last app is the last one');
+  // A watch and your own project have none.
+  await page.goto(base + 'lab/tv/?on=watch');
+  await ready();
+  assert(await page.locator('[data-press=home]').isHidden());
+  await page.close();
+}
+
 // The settings of a TV. The view says what the app reads of them.
 async function settings() {
   controlsSource.files['Main.swift'] = `import SwiftUI
@@ -1124,6 +1187,7 @@ const all = {
   swiftTv,
   settings,
   settingsApp,
+  home,
   packs,
   watch,
   controls,

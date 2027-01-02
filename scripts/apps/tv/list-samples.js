@@ -10,6 +10,7 @@ const wanted = (path) =>
   !/\.brandassets\//.test(path) &&
   ((/\.swift$/.test(path) && !/(?:^|\/)Package\.swift$/.test(path)) ||
     /\.xcstrings$|(?:^|\/)(?:en|Base)\.lproj\/[^/]+\.strings$/.test(path) ||
+    /(?:^|\/)Resources\/[^/]+\.json$/.test(path) ||
     /\.(?:color|image)set\/(?:Contents\.json|[^/]+\.(?:png|jpe?g|pdf|svg))$/.test(path));
 const folder = mkdtempSync(join(tmpdir(), 'apppath-samples-'));
 const git = (...args) =>

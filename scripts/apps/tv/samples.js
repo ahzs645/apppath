@@ -7,6 +7,7 @@ import lists from './samples.json' with { type: 'json' };
 export const samples = {
   wodrounds: {
     name: 'WODrounds',
+    icon: ['timer', 'ff9f0a', 'c93400'],
     about: 'A workout timer',
     repo: 'JarlLyng/WODrounds',
     commit: 'df00eeb9c90192b302df2594c3cef9bff4cd11f3',
@@ -25,12 +26,48 @@ export const samples = {
   },
   tvfocus: {
     name: 'TVFocusKit',
+    icon: ['film.stack', '5e9bff', '1d3fb5'],
     about: 'Shelves of a media app',
     repo: 'CreatureSurvive/TVFocusKit',
     commit: '4d1c8981a215b40cc583ae8707bfe200752c5634',
     licence: 'MIT',
     tv: { folders: ['Example/TVFocusDemo', 'Sources/TVFocusKit'], show: 'ShowcaseView()' },
     lacks: 'its own focus code. AppPath moves the focus',
+  },
+  swiftuikit: {
+    name: 'SwiftUI-Kit',
+    title: 'SwiftUI Kit',
+    icon: ['square.grid.2x2.fill', '5ac8fa', '0a4fa8'],
+    about: 'Most controls of SwiftUI in lists',
+    repo: 'jordansinger/SwiftUI-Kit',
+    commit: '1211aa6b1aee07a3860e4f45d5cd5efcfec64509',
+    licence: 'MIT',
+    tv: { folders: ['Shared'], show: 'ContentView()' },
+    lacks: 'maps',
+  },
+  localmedia: {
+    name: 'LocalMediaTV',
+    icon: ['play.tv.fill', 'ff6482', '8f1239'],
+    about: 'Films from a computer at home, in Chinese',
+    repo: 'widmonstertony/LocalMediaTV',
+    commit: 'a18b7e1bd7cc02204f506b13d83d98c8c4455895',
+    licence: 'MIT',
+    tv: {
+      folders: ['App'],
+      show: 'AppPathLocal()',
+      // What its app gives to its first screen.
+      code: `struct AppPathLocal: View {
+    @StateObject private var catalog = CatalogStore()
+    @StateObject private var library = LibraryStore()
+    @AppStorage("catalogAddress") private var address = ""
+    var body: some View {
+        RootView().environmentObject(catalog).environmentObject(library)
+            .task(id: address) { await catalog.load(address: address) }
+    }
+}
+`,
+    },
+    lacks: 'your computer with films. It shows its own examples',
   },
   hikes: {
     name: 'OpenHikes',

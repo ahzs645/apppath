@@ -5,6 +5,7 @@
 //   ?look=3d   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
 import { locales } from '../views/devices.js';
 import { createRemote } from './remote.js';
+import { onHome, ours } from './ours.js';
 import { samples as fromGitHub } from './samples.js';
 import { screens } from './screens.js';
 import { paintFilter } from '../controls/colours.js';
@@ -18,13 +19,12 @@ const put = (name, value) => (value ? query.set(name, value) : query.delete(name
 const $ = (selector) => document.querySelector(selector);
 const page = document.documentElement;
 // Only an address of this site: another one could run a script here.
-const ours = (name) => {
+const inHere = (name) => {
   const url = query.has(name) && URL.parse(query.get(name), location.href);
   return url && url.origin === location.origin ? url.href : undefined;
 };
-const app = ours('app');
-// AppPath's own Settings changes the TV that it runs on.
-const samples = { settings: { name: 'Settings, by AppPath', tv: {} }, ...fromGitHub };
+const app = inHere('app');
+const samples = { ...ours, ...fromGitHub };
 let on = query.get('on') === 'watch' && !app ? 'watch' : 'tv';
 const known = !app && !query.has('source') && query.get('sample');
 const sample = known && Object.hasOwn(samples, known) ? known : undefined;
@@ -93,7 +93,8 @@ const remote = createRemote(
   (name) => {
     presses.push(name);
     page.dataset.pressed = name;
-    shown?.press(name);
+    if (name === 'home') toHome();
+    else shown?.press(name);
   },
   (key) => !!shown?.type?.(key),
 );
@@ -144,13 +145,25 @@ async function fillApps() {
   apps.value = here;
   if (query.has('source')) apps.selectedIndex = 0;
 }
-apps.addEventListener('change', () => {
-  const next = new URLSearchParams(apps.value);
+apps.addEventListener('change', () => openApp(apps.value));
+/** Another app, on the same TV: what you chose in the settings stays. */
+function openApp(address) {
+  const next = new URLSearchParams(address);
   for (const name of ['scheme', 'locale', 'symbols', 'fonts', ...settingNames])
     if (query.get(name)) next.set(name, query.get(name));
   location.search = next;
-});
+}
 fillApps();
+// A TV has a Home Screen, unless the page shows a project of your own.
+const hasHome = on === 'tv' && !app && !query.has('source');
+$('[data-press=home]').hidden = !hasHome;
+function toHome() {
+  if (!hasHome) return;
+  if (sample === 'home') return shown?.press('menu');
+  const here = sample ?? 'trails';
+  openApp('?on=tv&sample=home&from=' + here);
+}
+const openFromHome = (id) => openApp(id === 'trails' ? '?on=tv' : '?on=tv&sample=' + id);
 if (samples[sample]?.repo) {
   const { name, about, repo, commit, licence, lacks } = samples[sample];
   const link = $('#from a');
@@ -224,10 +237,11 @@ function change(name, value) {
   if (row?.type === 'checkbox') row.checked = !!value;
   else if (row) row.value = value;
 }
-/** What the Settings on the TV asks for: `apppath:bold=1`. */
+/** What AppPath's own app on the TV asks for: `apppath:bold=1`. No other app is heard. */
 function follow(link) {
   const [, name, value] = /^apppath:(\w+)=([\w/-]*)$/.exec(link) ?? [];
-  if (sample !== 'settings' || !name) return;
+  if (!name || !Object.hasOwn(ours, sample ?? '')) return;
+  if (name === 'open' && sample === 'home') return openFromHome(value);
   // A TV starts again in another language.
   if (name === 'locale') go(name, value);
   else if (name === 'scheme') setScheme(value);
@@ -314,9 +328,11 @@ try {
         settings,
         locale,
         crown: $('#crown'),
-        address: ours('source'),
+        address: inHere('source'),
         sample,
         follow,
+        leave: toHome,
+        from: onHome.some(([id]) => id === query.get('from')) ? query.get('from') : undefined,
         told: (done, all) => say(`Reading from GitHub… ${done} of ${all}`),
         view: query.get('view'),
         symbols: query.get('symbols'),

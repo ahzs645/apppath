@@ -8,12 +8,22 @@ export const buttons = {
   select: ['Enter', 'NumpadEnter'],
   menu: ['Escape', 'Backspace'],
   playPause: ['Space', 'KeyP'],
+  home: ['KeyH', 'Home'],
 };
 const ofKey = Object.fromEntries(
   Object.entries(buttons).flatMap(([name, keys]) => keys.map((key) => [key, name])),
 );
 // The standard layout of a game controller.
-const pad = { 0: 'select', 1: 'menu', 3: 'playPause', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const pad = {
+  0: 'select',
+  1: 'menu',
+  3: 'playPause',
+  9: 'home',
+  12: 'up',
+  13: 'down',
+  14: 'left',
+  15: 'right',
+};
 const arrows = new Set(['up', 'down', 'left', 'right']);
 const hold = 500;
 

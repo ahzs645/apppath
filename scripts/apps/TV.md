@@ -8,16 +8,19 @@ See a Swift file or a React Native TV app on a TV with a remote, and a Swift fil
 
 Choose one in the list at the top. Each is a real open source app, drawn from its own code. The page reads one fixed version from GitHub, and your browser keeps it.
 
-| App                | On           | What you can do                                                      | What is missing                                   |
-| ------------------ | ------------ | -------------------------------------------------------------------- | ------------------------------------------------- |
-| Trails             | TV and watch | AppPath's own small sample                                           |                                                   |
-| Settings           | TV           | AppPath's own. [Change this TV](#settings-on-the-tv) with the remote |                                                   |
-| WODrounds          | TV and watch | Set a workout and start it. The timer runs                           | Sound, Health and the iPhone                      |
-| TVFocusKit         | TV           | Move through three shelves of films                                  | Its own focus code                                |
-| OpenHikes          | Watch        | Its sample hikes, then a recording on the next page                  | Maps, GPS and the iPhone                          |
-| WatchKit UI Sample | Watch        | Most controls, one page each. **Digital Crown** turns a number       | Maps, 3D, media, motion, haptics and its own font |
-| ComplicationKit    | Watch        | Six pages of complications. Swipe up or turn the crown               | Real watch faces                                  |
-| Campus Hub TV      | TV           | See [below](#campus-hub-tv). Only on a page that you build yourself  |                                                   |
+| App                | On           | What you can do                                                        | What is missing                                   |
+| ------------------ | ------------ | ---------------------------------------------------------------------- | ------------------------------------------------- |
+| Trails             | TV and watch | AppPath's own small sample                                             |                                                   |
+| Settings           | TV           | AppPath's own. [Change this TV](#settings-on-the-tv) with the remote   |                                                   |
+| Home Screen        | TV           | AppPath's own. [Open the other apps](#the-home-screen) with the remote |                                                   |
+| SwiftUI-Kit        | TV           | Lists of most controls, one page each                                  | Maps                                              |
+| LocalMediaTV       | TV           | Films from a computer at home, with its own examples. In Chinese       | Your computer with films                          |
+| WODrounds          | TV and watch | Set a workout and start it. The timer runs                             | Sound, Health and the iPhone                      |
+| TVFocusKit         | TV           | Move through three shelves of films                                    | Its own focus code                                |
+| OpenHikes          | Watch        | Its sample hikes, then a recording on the next page                    | Maps, GPS and the iPhone                          |
+| WatchKit UI Sample | Watch        | Most controls, one page each. **Digital Crown** turns a number         | Maps, 3D, media, motion, haptics and its own font |
+| ComplicationKit    | Watch        | Six pages of complications. Swipe up or turn the crown                 | Real watch faces                                  |
+| Campus Hub TV      | TV           | See [below](#campus-hub-tv). Only on a page that you build yourself    |                                                   |
 
 They are in [samples.js](tv/samples.js). After a change there, `npm run tv:samples` lists their files again. Not here: react-watchos needs its own JavaScript engine on the watch, and SimRun, serve-sim and Baguette need a Mac.
 
@@ -42,8 +45,9 @@ Then open the address that it prints. A saved file shows at once, from its first
 | Select        | Enter. Hold it for a long press | A               |
 | Back          | Escape or Backspace             | B               |
 | Play or pause | Space or P                      | Y               |
+| Home          | H                               | Start           |
 
-On a TV, select a text field to type. Use the letters on the screen or your own keyboard, then press **Done** or Back. In a search, type with the letters on the screen. Play or pause changes them to numbers. At the first screen of a tab, Back goes up to the tabs.
+On a TV, select a text field to type. Use the letters on the screen or your own keyboard, then press **Done** or Back. In a search, type with the letters on the screen. Play or pause changes them to numbers. At the first screen of a tab, Back goes up to the tabs. At the first screen of an app, Back goes to the Home Screen, as on an Apple TV.
 
 On a watch, tap or swipe the screen. Scroll, drag the crown or press the up and down arrows to turn it.
 
@@ -73,6 +77,14 @@ Apple's **Focus Style** is not in it. It draws a ring around an icon on Apple's 
 ## Settings on the TV
 
 The same settings are in an app on the TV: choose **Settings** in the list of apps, or `&sample=settings`. Its rows are where Apple's are, and change the TV, the address and the panel at once. It has light and dark and the language too. It is a [Swift file](tv/Settings.swift) of AppPath, with other pictures than Apple's and only the rows that do something here. What it chose stays when you open another app. No other app can change the TV.
+
+## The Home Screen
+
+Press **Home** on the remote or H, or choose **Home Screen** in the list of apps. The first six apps are in the dock. The one with the focus shows a picture above it, and Select opens it. Home and Back come back to the app that you left. What you chose in the settings stays.
+
+Its places and sizes are measured from Apple's Home Screen. It is a [Swift file](tv/Home.swift) of AppPath: the pictures are its own, and an app shows a large symbol where Apple's shows its films. Not here: folders, moving and deleting apps, Control Centre, and the screen with all open apps.
+
+An app gets a place with `icon` in [samples.js](tv/samples.js). Your own project, with `npm run tv`, has no Home Screen.
 
 ## What is right, and what is a guess
 
@@ -135,7 +147,7 @@ Then the same keys were pressed on both, in 40 more layouts: rows, lists, tabs, 
 - A TV of 1080p takes the `1x` picture of a set, and one made for a TV first.
 - A button is at least 66 points high, a small one 50 and a large one 85. Its corners are half of that, also when it is higher.
 
-The settings were compared too: all 42 screens with Bold Text, Increase Contrast and Reduce Transparency, in dark, and the last two in light. Large text was compared on all of them in `accessibility3`, and on 12 in `xxLarge` and `accessibility5`. We looked closely at about 16 of each.
+The settings were compared too: all 42 screens with Bold Text, Increase Contrast and Reduce Transparency, in dark, and the last two in light. For light the whole TV is light, not only the app: alerts and glass follow the TV. Large text was compared on all of them in `accessibility3`, and on 12 in `xxLarge` and `accessibility5`. We looked closely at about 16 of each.
 
 Real open source apps were compared the same way, screen by screen: Jelly-Shark, LocalMediaTV, QuietPlay, SwiftUI Kit, Mbient, HackerTube, Televisor and a tvOS sample guide. Most of what differed was in Swift itself, such as an alignment guide, a word list in another language or a font with its own spacing.
 
@@ -148,7 +160,8 @@ What still differs:
 - A page that scrolls in steps of its own (`scrollTargetBehavior`) scrolls as any other.
 - A long row sometimes goes on to its end on Apple's TV. We don't know when.
 - Apple puts a soft light on a card with the focus.
-- The simulator draws every alert dark. So how an alert looks in light is a guess.
+- In light, the thickest materials over a strong colour are up to 15 steps of 255 lighter or darker than Apple's.
+- In dark, a button of glass over something bright is darker than Apple's.
 - The keyboard for a text field is placed like the one of a search. Apple's was not measured.
 - That an arrow also moves the focus when a view listens to it is a guess.
 - There are no animations, and nothing was compared while it moves.
@@ -192,4 +205,4 @@ npm run test:tv -- watch
 TV_PROJECT=../campus-hub/tv-app npm run test:tv -- yours
 ```
 
-The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `controls`, `choices`, `sampleApps`, `solid`, `remote`, `reactNative`, `yourSwift` and `yours`.
+The pictures go to `dist/tv`. The parts are `swiftTv`, `watch`, `controls`, `choices`, `settings`, `settingsApp`, `home`, `packs`, `sampleApps`, `solid`, `remote`, `reactNative`, `yourSwift` and `yours`.

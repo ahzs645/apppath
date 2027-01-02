@@ -33,7 +33,9 @@ Use the simulator at its real pixel size, in dark and light, with a fixed time i
 
 - Check the disk before a download. A runtime is 4 to 8 GB.
 - Turn a simulator off again only if you turned it on.
-- The simulator has limits of its own. It draws every TV alert dark, for example. Write down what it cannot show instead of guessing.
+- Change the look of the whole device, not only of the app. Alerts and glass follow the device: with `preferredColorScheme(.light)` alone, a TV draws its alerts dark. `compare:tv` does it with `simctl spawn … defaults write`, which also sets larger text, bold, contrast and transparency. Put them back at the end.
+- Never let two runs take pictures of one simulator at once.
+- The simulator has limits of its own. Write down what it cannot show instead of guessing.
 - Never commit or publish these pictures.
 
 ## 4. Measure, then change
@@ -50,6 +52,8 @@ node $M dist/tv-apple/apple-tv-List.apple.png h:300 v:400 b:80,200,900,400 p:500
 - Look for one rule that explains many numbers, such as "a row is 66 high plus 14 between". One rule fixes ten screens. Ten numbers fix one.
 - Let the screen tell you its sizes. Put `onGeometryChange` around a control and write the numbers beside it. One picture then gives exact sizes for 20 controls, in both. Leave enough room, as Apple squeezes a stack that is too high.
 - See-through layers: measure over two backgrounds and solve for colour and strength. One pixel cannot tell them apart.
+- Apple's plates are not one colour with one strength. Fit three numbers for each (strength, light, and how much stronger colours get) over black, grey, white and two colours.
+- When a picture and our drawing differ only in one state, such as the focus, try the same part with other contents. A symbol, a picture and a shape had three rules.
 - Text that is off by a little everywhere is a font size or line height. Fix it in the text table, not in each view.
 - Draw again after each change and look at all probes, not only the one you changed.
 
@@ -66,6 +70,8 @@ To find a rule for movement or scrolling, let the app write where each thing is 
 ## 6. Show that nothing else changed
 
 One engine draws the phone, the watch and the TV. Draw the other devices' probes with the live engine and with yours. The pixels have to be equal. If they are not, the change was not limited to its device.
+
+Write a whole screen of your own too, compile it in Apple's simulator and draw it here: one source, two pictures, and the original app beside them. `scripts/apps/tv/Settings.swift` was made that way.
 
 Then try real apps, right to left, large text, both looks and another screen size.
 

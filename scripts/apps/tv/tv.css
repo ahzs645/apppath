@@ -158,6 +158,8 @@ header button {
   border: 0;
 }
 [data-on='tv'] #case {
+  /* No line of the page between the screen and its edge. */
+  background: #1c1c1e;
   border-radius: 2px;
   box-shadow:
     0 0 0 8px #1a1a1d,
@@ -200,6 +202,7 @@ header button {
   touch-action: none;
 }
 #stage[data-solid] #case {
+  background: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -267,6 +270,16 @@ header button {
   font-size: 22px;
   cursor: pointer;
   touch-action: none;
+}
+#remote button[hidden] {
+  display: none;
+}
+#remote svg {
+  width: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 #remote button:active {
   background: #4a4a50;

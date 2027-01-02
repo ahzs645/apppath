@@ -78,7 +78,6 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const host = `import SwiftUI
 @main struct AppPathHost: App {
     private let name = UserDefaults.standard.string(forKey: "screen") ?? ""
-    private let light = UserDefaults.standard.string(forKey: "look") == "light"
     var body: some Scene {
         WindowGroup {
             Group {
@@ -87,7 +86,6 @@ ${all.map((name) => `                case "${name}": ${name}Screen()`).join('\n'
                 default: Color.clear
                 }
             }
-            .preferredColorScheme(${tv ? 'light ? .light : .dark' : 'nil'})
         }
     }
 }
@@ -145,6 +143,14 @@ async function choose(udid, on) {
     await simctl('spawn', udid, 'defaults', 'write', ...where);
   }
 }
+/** A whole TV in light or dark: alerts and glass follow the TV and not the app. */
+const looks = ['com.apple.PineBoard', 'SystemAppearanceKey'];
+async function lookOf(udid) {
+  const answer = await simctl('spawn', udid, 'defaults', 'read', ...looks).catch(() => {});
+  return answer?.stdout.trim() === '0' ? 'light' : 'dark';
+}
+const setLook = (udid, look) =>
+  simctl('spawn', udid, 'defaults', 'write', ...looks, '-int', look === 'light' ? '0' : '1');
 const size = chosen.text
   ? ['-UIPreferredContentSizeCategoryName', 'UICTContentSizeCategory' + sizes[chosen.text]]
   : [];
@@ -152,16 +158,21 @@ async function photograph(watch) {
   // One that is on already, or a new one that is deleted again: each takes a gigabyte.
   const known = devices.find(({ name, state }) => name === models[watch] && state === 'Booted');
   const udid = known?.udid ?? (await simctl('create', 'AppPath ' + on, models[watch])).stdout.trim();
+  let before;
   try {
     if (!known) await simctl('boot', udid);
     await simctl('bootstatus', udid);
     await simctl('install', udid, app);
     await choose(udid, true);
+    if (tv) {
+      before = await lookOf(udid);
+      await setLook(udid, look(watch));
+    }
     for (const name of lacks(watch)) {
       // A TV goes to its home screen first, or the next start is lost.
       await simctl('terminate', udid, bundle).catch(() => {});
       if (tv) await wait(1200);
-      await simctl('launch', udid, bundle, '-screen', name, '-look', look(watch), ...size);
+      await simctl('launch', udid, bundle, '-screen', name, ...size);
       // Its first picture needs a moment.
       await wait(tv ? 2500 : 1500);
       await simctl('io', udid, 'screenshot', apples(watch, name));
@@ -169,6 +180,7 @@ async function photograph(watch) {
     }
   } finally {
     await choose(udid, false).catch(() => {});
+    if (before) await setLook(udid, before).catch(() => {});
     if (!known) {
       await simctl('shutdown', udid).catch(() => {});
       await simctl('delete', udid);
@@ -215,23 +227,29 @@ const drawing = alone || Promise.all(watches.map(draw));
 for (const watch of missing) await photograph(watch);
 await drawing;
 
-// One sheet for each: Apple's above, ours below.
+// Sheets: Apple's above, ours below. A TV has at most 12 on each: more are too much for a page.
 for (const watch of alone ? [] : watches) {
   const { size, corner } = screens[deviceOf(watch)];
   const [width, height] = size.map((side) => side / (tv ? 3 : 1));
-  const page = await browser.newPage({
-    viewport: { width: Math.min(names.length, tv ? 3 : 7) * (width + 12), height: 300 },
-  });
   const image = (file) =>
     `<img width="${width}" height="${height}" src="data:image/png;base64,${readFileSync(file, 'base64')}">`;
-  const cells = names.map(
-    (name) => `<div>${name}<br>${image(apples(watch, name))}<br>${image(ours(watch, name))}</div>`,
-  );
-  await page.setContent(
-    `<style>body{margin:6px;display:flex;flex-wrap:wrap;gap:12px;background:#555;color:#fff;font:12px sans-serif}img{border-radius:${corner}px;margin-top:4px}</style>${cells.join('')}`,
-  );
-  await page.screenshot({ path: `${out}/${watch}${suffix}.png`, fullPage: true });
-  console.log(`${out}/${watch}${suffix}.png`);
+  const most = tv ? 12 : names.length;
+  for (let at = 0; at < names.length; at += most) {
+    const some = names.slice(at, at + most);
+    const page = await browser.newPage({
+      viewport: { width: Math.min(some.length, tv ? 3 : 7) * (width + 12), height: 300 },
+    });
+    const cells = some.map(
+      (name) => `<div>${name}<br>${image(apples(watch, name))}<br>${image(ours(watch, name))}</div>`,
+    );
+    await page.setContent(
+      `<style>body{margin:6px;display:flex;flex-wrap:wrap;gap:12px;background:#555;color:#fff;font:12px sans-serif}img{border-radius:${corner}px;margin-top:4px}</style>${cells.join('')}`,
+    );
+    const path = `${out}/${watch}${suffix}${at ? '-' + (at / most + 1) : ''}.png`;
+    await page.screenshot({ path, fullPage: true });
+    await page.close();
+    console.log(path);
+  }
 }
 await browser.close();
 server.close();
