@@ -1,16 +1,20 @@
 // A TV with its remote, or a watch with its crown, and an app on it.
 //   ?on=tv | watch   ?device=watch-46   ?scheme=dark | light   ?app=/address of a project
-//   ?text=xxLarge, for a watch   ?locale=ar | fr-FR | rtl
+//   ?text=xxLarge   ?locale=ar | fr-FR | rtl   ?bold=1 and the rest of settings.js
 //   ?symbols=material   ?fonts=material, the names of packs
 //   ?look=3d   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
 import { locales } from '../views/devices.js';
 import { createRemote } from './remote.js';
 import { samples } from './samples.js';
 import { screens } from './screens.js';
+import { paintFilter } from '../controls/colours.js';
 import { createPacksPanel } from '../packs/panel.js';
+import { createSettingsPanel, readSettings, settingNames } from './settings.js';
 import { noPack, openSwift, textSizes } from './swift.js';
 
 const query = new URLSearchParams(location.search);
+/** Writes a choice into the address, or takes it out. */
+const put = (name, value) => (value ? query.set(name, value) : query.delete(name));
 const $ = (selector) => document.querySelector(selector);
 const page = document.documentElement;
 // Only an address of this site: another one could run a script here.
@@ -140,7 +144,7 @@ async function fillApps() {
 }
 apps.addEventListener('change', () => {
   const next = new URLSearchParams(apps.value);
-  for (const name of ['scheme', 'text', 'locale', 'symbols', 'fonts'])
+  for (const name of ['scheme', 'locale', 'symbols', 'fonts', ...settingNames])
     if (query.get(name)) next.set(name, query.get(name));
   location.search = next;
 });
@@ -160,8 +164,7 @@ for (const [key, { name }] of Object.entries(screens))
 choose.value = id;
 choose.hidden = choose.options.length < 2;
 const go = (name, value) => {
-  if (value) query.set(name, value);
-  else query.delete(name);
+  put(name, value);
   location.search = query;
 };
 /** A list whose first row is the usual one. Gives the value that the address asks for. */
@@ -176,7 +179,7 @@ function chooser(name, first, rows) {
   list.addEventListener('change', () => go(name, list.value));
   return list.value;
 }
-// tvOS 27 has text sizes, but Apple gives no numbers for them. A React Native project has its own language.
+// A TV has its text sizes in the settings. A React Native project has its own language.
 const text = on === 'watch' ? chooser('text', 'Usual text', textSizes) : '';
 const locale = app ? '' : chooser('locale', 'English (US)', locales);
 choose.addEventListener('change', () => go('device', choose.value));
@@ -187,21 +190,40 @@ light.hidden = on === 'watch' || !!app;
 light.textContent = scheme === 'dark' ? 'Light' : 'Dark';
 light.addEventListener('click', () => go('scheme', scheme === 'dark' ? 'light' : 'dark'));
 
-// Symbols and letters change while the app runs. A React Native project draws its own.
-$('#more').hidden = !!app;
-const packsChosen = { symbols: query.get('symbols') ?? '', fonts: query.get('fonts') ?? '' };
-$('#settings').append(
-  createPacksPanel({
-    chosen: packsChosen,
-    async change(next) {
-      Object.assign(packsChosen, next);
-      for (const [name, id] of Object.entries(packsChosen)) query[id ? 'set' : 'delete'](name, id);
+// These change while the app runs. A React Native project draws its own, and has only the colours.
+const settings = { ...readSettings(query), ...(on === 'watch' && { text }) };
+const paint = () => paintFilter(document, settings.filter || 'none', glass);
+paint();
+const without = app ? settingNames.filter((name) => name !== 'filter') : on === 'watch' ? ['text'] : [];
+$('#settings').prepend(
+  createSettingsPanel({
+    chosen: settings,
+    without,
+    change(name, value) {
+      settings[name] = value;
+      put(name, value);
       history.replaceState(null, '', '?' + query);
-      if (!(await shown?.use?.(packsChosen))) say(noPack, true);
-      else say('');
+      if (name === 'filter') paint();
+      else shown?.set?.(settings);
     },
   }),
 );
+// Symbols and letters too. A React Native project draws its own.
+const packsChosen = { symbols: query.get('symbols') ?? '', fonts: query.get('fonts') ?? '' };
+if (app) $('[data-packs]').remove();
+else
+  $('#settings').append(
+    createPacksPanel({
+      chosen: packsChosen,
+      async change(next) {
+        Object.assign(packsChosen, next);
+        for (const [name, id] of Object.entries(packsChosen)) put(name, id);
+        history.replaceState(null, '', '?' + query);
+        if (!(await shown?.use?.(packsChosen))) say(noPack, true);
+        else say('');
+      },
+    }),
+  );
 
 // A TV can hide the edges of a picture. What matters stays inside this line.
 $('#safe').addEventListener('click', ({ currentTarget: button }) => {
@@ -263,7 +285,7 @@ try {
         id,
         device,
         scheme: on === 'watch' ? 'dark' : scheme,
-        text,
+        settings,
         locale,
         crown: $('#crown'),
         address: ours('source'),

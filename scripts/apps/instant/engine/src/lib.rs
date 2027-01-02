@@ -147,6 +147,8 @@ fn settings(args: &Json) -> Json {
         reduce_motion: on("motion"),
         reduce_transparency: on("transparency"),
         increase_contrast: on("contrast"),
+        bold: on("bold"),
+        without_color: on("colour"),
         tint: u32::try_from(tint).unwrap_or(100),
     });
     // `true` is the time of the computer, and a number the time at which the phone's stands still.

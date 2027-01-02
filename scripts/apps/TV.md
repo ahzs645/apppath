@@ -50,7 +50,20 @@ The crown changes a number with `digitalCrownRotation`, else it scrolls, else it
 
 **3D** shows the TV or the watch as a solid. Drag it to turn it, or press **Front**, **Angle**, **Side** or **Back**. The app on it is the live one, so you can still tap, swipe and drag the crown. `&look=3d` in the address opens it that way. It needs WebGL.
 
-**Text size**, on a watch, has the nine sizes that Apple lists. The usual one is the size of each case. `&text=accessibility3` in the address does the same. tvOS 27 has a text size too, but Apple gives no numbers for it, so a TV has none here.
+**Settings** has what Apple's Settings has for how an app looks. Each one changes the app while it runs, and stays in the address:
+
+| Setting                      | In the address                                       | What it does                                                                                              |
+| ---------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Bold Text                    | `bold=1`                                             | Heavier letters. The app reads it as `legibilityWeight`                                                   |
+| Text Size                    | `text=xLarge` to `xxxLarge`, `accessibility1` to `5` | Nine sizes, as tvOS 27 has. Lists, tabs, alerts and the keyboard grow too. A watch has it beside Settings |
+| Reduce Transparency          | `transparency=reduce`                                | A plain background, and plates that nothing shines through                                                |
+| Increase Contrast            | `contrast=more`                                      | Stronger grey text and plates                                                                             |
+| Differentiate Without Colour | `colour=1`                                           | Only tells the app                                                                                        |
+| Colours                      | `filter=grey`, `protan`, `deutan` or `tritan`        | Changes the whole screen, and works with a React Native project too                                       |
+| Reduce Motion                | `motion=reduce`                                      | Only tells the app                                                                                        |
+| Time and Time Zone           | `clock=real`, `zone=Asia/Tokyo`                      | An app starts at 9:41 unless you choose yours                                                             |
+
+Apple's **Focus Style** is not in it. It draws a ring around an icon on Apple's Home Screen. In Apple's simulator it changed none of our test screens, and no picture or card in an app.
 
 **Language and region** changes dates and numbers. Arabic, Hebrew and **Right to left, in English** turn the layout around: the time of a watch goes to the left and the title to the right, and the first thing with the focus on a TV is at the right. In the address it is `&locale=ar` or `&locale=rtl`. The apps keep their own words.
 
@@ -101,7 +114,7 @@ It opens each screen in Apple's simulator, draws the same code here, and puts bo
 
 ## Compared with Apple's TV
 
-On January 1, 2027, [43 small screens](tv/Tv.swift) were put next to Apple's tvOS 27.3 simulator, in dark and light, and AppPath's were changed until they fit. Titles, tabs, rows, buttons, cards, fields, alerts, sheets and the search keyboard are within a few points of Apple's, on a screen of 1920 by 1080. What has the focus first is the same on all 43.
+On January 1, 2027, [42 small screens](tv/Tv.swift) were put next to Apple's tvOS 27.3 simulator, in dark and light, and AppPath's were changed until they fit. Titles, tabs, rows, buttons, cards, fields, alerts, sheets and the search keyboard are within a few points of Apple's, on a screen of 1920 by 1080. What has the focus first is the same on all 42.
 
 Then the same keys were pressed on both, in 40 more layouts: rows, lists, tabs, pickers, split views and long pages. The focus goes where Apple's goes, and a page stops at the same place. Apple's rules, as we measured them:
 
@@ -116,6 +129,8 @@ Then the same keys were pressed on both, in 40 more layouts: rows, lists, tabs, 
 - A tap gesture alone cannot have the focus. With `.focusable()`, Select does what the tap does.
 - A TV of 1080p takes the `1x` picture of a set, and one made for a TV first.
 - A button is at least 66 points high, a small one 50 and a large one 85. Its corners are half of that, also when it is higher.
+
+The settings were compared too: all 42 screens with Bold Text, Increase Contrast and Reduce Transparency, in dark, and the last two in light. Large text was compared on all of them in `accessibility3`, and on 12 in `xxLarge` and `accessibility5`. We looked closely at about 16 of each.
 
 Real open source apps were compared the same way, screen by screen: Jelly-Shark, LocalMediaTV, QuietPlay, SwiftUI Kit, Mbient, HackerTube, Televisor and a tvOS sample guide. Most of what differed was in Swift itself, such as an alignment guide, a word list in another language or a font with its own spacing.
 
@@ -132,7 +147,9 @@ What still differs:
 - The keyboard for a text field is placed like the one of a search. Apple's was not measured.
 - That an arrow also moves the focus when a view listens to it is a guess.
 - There are no animations, and nothing was compared while it moves.
-- Right to left and the larger text of tvOS 27 were not compared.
+- With large text, a question in two lines starts at the left on Apple's TV. Here it stays in the middle.
+- With Reduce Transparency in light, Apple's simulator writes the other tabs in white on white. Here they are black.
+- Right to left was not compared. Settings were compared one at a time, not together.
 
 With a Mac, Xcode and `xcodebuild -downloadPlatform tvOS`, do it again:
 
@@ -140,7 +157,10 @@ With a Mac, Xcode and `xcodebuild -downloadPlatform tvOS`, do it again:
 npm run compare:tv
 npm run compare:tv -- List Form
 npm run compare:tv -- apple-tv-light
+npm run compare:tv -- List Form --with=text=accessibility3,contrast=more
 ```
+
+`--with` turns on settings of the TV by their names in the table above: `bold`, `text`, `transparency`, `contrast` and `motion`. It turns them off again at the end. Run one of these at a time: two would mix their pictures.
 
 The sheets go to `dist/tv-apple`. Apple's pictures are kept there until a screen's code changes. Never commit them.
 

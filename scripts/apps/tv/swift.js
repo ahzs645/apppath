@@ -1,9 +1,11 @@
 // Swift source on a TV or a watch, drawn by the engine of the instant preview.
+import { zonesIn } from '../instant/page/choices.js';
 import { createEngine } from '../instant/page/engine.js';
 import { languageOf, rightToLeft } from '../views/devices.js';
 import { createMemory, firstFocus, nextFocus } from './focus.js';
 import { createLook } from '../packs/pack.js';
 import { readSample } from './samples.js';
+import { forEngine } from './settings.js';
 import trails from './Trails.swift';
 
 const system = { tv: 'tvOS', watch: 'watchOS' };
@@ -62,7 +64,7 @@ export async function openSwift({
   id,
   device,
   scheme,
-  text,
+  settings,
   locale,
   crown,
   address,
@@ -91,15 +93,21 @@ export async function openSwift({
     ...(view && { view }),
   });
   if (opened.error) throw Error(opened.summary);
-  const set = engine.call('set_environment', {
-    device: id,
-    appearance: scheme,
-    ...((text || device.text) && { dynamic_type: text || device.text }),
-    ...(locale && {
-      locale: languageOf(locale).replace('-', '_'),
-      layout_direction: mirrored ? 'rightToLeft' : 'leftToRight',
-    }),
-  });
+  const zones = zonesIn(files);
+  /** Bold text, contrast, the time and so on, as a person has them now. */
+  function apply(settings) {
+    engine.call('settings', forEngine(settings, zones));
+    return engine.call('set_environment', {
+      device: id,
+      appearance: scheme,
+      dynamic_type: settings.text || device.text || 'large',
+      ...(locale && {
+        locale: languageOf(locale).replace('-', '_'),
+        layout_direction: mirrored ? 'rightToLeft' : 'leftToRight',
+      }),
+    });
+  }
+  const set = apply(settings);
   if (set.error) throw Error(set.summary);
   // It opened as large as a phone. What it does first, such as a scroll, is for this screen.
   engine.call('reset_state');
@@ -534,6 +542,12 @@ export async function openSwift({
       const found = await packs.use(next);
       refresh();
       return found;
+    },
+    /** Other settings, while the app runs. */
+    set(settings) {
+      apply(settings);
+      revealed = undefined;
+      refresh();
     },
     set spin(next) {
       spin = next;

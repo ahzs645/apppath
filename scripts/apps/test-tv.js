@@ -187,7 +187,7 @@ async function choices() {
   assert.match(page.url(), /locale=ar/);
 
   const tv = await open(base + 'lab/tv/?on=tv');
-  assert(await tv.locator('#text').isHidden(), 'Apple gives no numbers for the text sizes of a TV');
+  assert(await tv.locator('#text').isHidden(), 'The text size of a TV is in its settings');
   await Promise.all([tv.waitForURL('**locale=rtl*'), tv.selectOption('#locale', 'rtl')]);
   await tv.locator('html[data-screen=ready]').waitFor();
   // The first card is at the right, and the next one is to its left.
@@ -974,9 +974,89 @@ async function packs() {
   await page.close();
 }
 
+// The settings of a TV. The view says what the app reads of them.
+async function settings() {
+  controlsSource.files['Main.swift'] = `import SwiftUI
+struct Told: View {
+    @Environment(\\.legibilityWeight) private var weight
+    @Environment(\\.dynamicTypeSize) private var size
+    @Environment(\\.colorSchemeContrast) private var contrast
+    @Environment(\\.accessibilityReduceTransparency) private var solid
+    @Environment(\\.accessibilityDifferentiateWithoutColor) private var shapes
+    @Environment(\\.accessibilityReduceMotion) private var still
+    @Environment(\\.timeZone) private var zone
+    @State private var count = 0
+    var body: some View {
+        VStack {
+            Button("Count \\(count)") { count += 1 }
+            Text("A word").font(.body).accessibilityIdentifier("word")
+            Button("weight \\(weight == .bold) large \\(size.isAccessibilitySize)") {}
+            Button("contrast \\(contrast == .increased) solid \\(solid) shapes \\(shapes) still \\(still)") {}
+            Button("zone \\(zone.identifier)") {}
+        }
+    }
+}
+`;
+  const at = base + 'lab/tv/?on=tv&source=/controls.json&view=Told';
+  const page = await open(at);
+  const has = (text) =>
+    page.waitForFunction((text) => window.appPathTV.state().parts.some((part) => part.includes(text)), text);
+  const look = () => page.locator('#glass > canvas').evaluate((el) => el.toDataURL());
+  const search = () => page.evaluate(() => location.search);
+  await has('weight false large false');
+  await has('contrast false solid false shapes false still false');
+  while ((await state(page)).focus !== 'Count 0') await press(page, 'ArrowUp');
+  await press(page, 'Enter');
+  await focusIs(page, 'Count 1');
+  await page.locator('#more').click();
+  const row = (name) => page.locator(`#settings [name=${name}]`);
+  // Each one changes the app while it runs, and the picture too.
+  for (const [name, text, address] of [
+    ['bold', 'weight true large false', 'bold=1'],
+    ['contrast', 'contrast true solid false', 'contrast=more'],
+    ['transparency', 'contrast true solid true', 'transparency=reduce'],
+    ['colour', 'solid true shapes true still false', 'colour=1'],
+    ['motion', 'shapes true still true', 'motion=reduce'],
+  ]) {
+    const before = await look();
+    await row(name).check();
+    await has(text);
+    assert((await search()).includes(address), name);
+    assert.notEqual(await look(), before, name);
+  }
+  const height = () => page.locator('[data-focused]').evaluate(({ style }) => parseFloat(style.height));
+  const usual = await height();
+  await row('text').selectOption('accessibility3');
+  await has('weight true large true');
+  assert((await height()) > usual + 10, 'A button is higher with large text');
+  await row('zone').selectOption('Asia/Tokyo');
+  await has('zone Asia/Tokyo');
+  await page.screenshot({ path: out + '/tv-settings.png' });
+  // The colours are of the screen, and the app does not know.
+  await row('filter').selectOption('grey');
+  assert.match(await page.locator('#glass').evaluate((el) => getComputedStyle(el).filter), /url|gray/);
+  // What the app did is still there, and so is the focus.
+  assert.equal((await state(page)).focus, 'Count 1');
+  await row('bold').uncheck();
+  await has('weight false large true');
+  assert(!(await search()).includes('bold='));
+  // The address keeps them, and a wrong one is left out.
+  const again = await open(base + 'lab/tv/' + (await search()).replace('text=accessibility3', 'text=huge'));
+  assert((await state(again)).parts.some((part) => part.includes('contrast true solid true shapes true')));
+  assert((await state(again)).parts.some((part) => part.includes('weight false large false')));
+  assert.equal(await again.locator('#settings [name=text]').inputValue(), '');
+  assert(await again.locator('#settings [name=contrast]').isChecked());
+  // A watch has them too. Its text size is beside the picture.
+  const small = await open(at.replace('on=tv', 'on=watch') + '&contrast=more', { width: 620, height: 760 });
+  assert((await state(small)).parts.some((part) => part.includes('contrast true')));
+  assert.equal(await small.locator('#settings [name=text]').count(), 0);
+  for (const one of [page, again, small]) await one.close();
+}
+
 const only = process.argv[2];
 const all = {
   swiftTv,
+  settings,
   packs,
   watch,
   controls,

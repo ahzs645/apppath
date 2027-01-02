@@ -57,7 +57,9 @@ header button {
 #settings {
   position: fixed;
   inset: 64px 16px auto auto;
-  width: min(320px, calc(100vw - 64px));
+  width: min(380px, calc(100vw - 64px));
+  max-height: calc(100dvh - 128px);
+  overflow: auto;
   padding: 16px;
   border: 0;
   border-radius: 20px;
@@ -69,16 +71,27 @@ header button {
   margin: 0 0 10px;
   font-size: 15px;
 }
-.packs {
+:is(.packs, .rows) {
   display: grid;
   gap: 10px;
 }
-.packs label {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  align-items: center;
+#settings .rows h2:not(:first-child) {
+  margin-top: 10px;
 }
-.packs :is(select, button) {
+.rows {
+  margin-bottom: 20px;
+}
+:is(.packs, .rows) label {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.packs label {
+  grid-template-columns: 1fr 1.6fr;
+}
+:is(.packs, .rows) :is(select, button) {
+  min-width: 0;
   min-height: 36px;
   padding: 0 12px;
   border: 0;
@@ -86,6 +99,25 @@ header button {
   background: var(--page);
   color: inherit;
   font: inherit;
+}
+.rows label {
+  min-height: 36px;
+}
+.rows input {
+  appearance: none;
+  justify-self: end;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: radial-gradient(circle closest-side, #fff 95%, #0000) left / 22px 22px no-repeat content-box
+    light-dark(#8e8e93, #636366);
+  transition: background-position 0.2s;
+}
+.rows input:checked {
+  background-position: right;
+  background-color: light-dark(#248a3d, #30a14e);
 }
 .packs small {
   color: var(--soft);

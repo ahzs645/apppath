@@ -22,6 +22,30 @@ const words = process.argv.slice(tv ? 3 : 2);
 const asked = words.filter((word) => !word.startsWith('--'));
 // The symbols and fonts of a pack, see PACKS.md: --pack=apple
 const pack = words.find((word) => word.startsWith('--pack='))?.slice(7);
+// The settings of the TV that are on, by their names in the address of our page:
+// --with=bold,contrast=more,text=accessibility3
+const chosen = Object.fromEntries(
+  (words.find((word) => word.startsWith('--with='))?.slice(7) ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map((word) => word.split('='))
+    .map(([name, value = '1']) => [name, value]),
+);
+// Where tvOS keeps them.
+const keys = {
+  bold: 'EnhancedTextLegibilityEnabled',
+  contrast: 'DarkenSystemColors',
+  transparency: 'EnhancedBackgroundContrastEnabled',
+  motion: 'ReduceMotionEnabled',
+};
+const wrong = Object.keys(chosen).filter((name) => name !== 'text' && !keys[name]);
+if (wrong.length || (!tv && Object.keys(chosen).length)) throw Error('Not a setting of a TV: ' + wrong);
+const sizes = { xLarge: 'XL', xxLarge: 'XXL', xxxLarge: 'XXXL', accessibility1: 'AccessibilityM' };
+Object.assign(sizes, { accessibility2: 'AccessibilityL', accessibility3: 'AccessibilityXL' });
+Object.assign(sizes, { accessibility4: 'AccessibilityXXL', accessibility5: 'AccessibilityXXXL' });
+const suffix = Object.entries(chosen)
+  .map(([name, value]) => '-' + (name === 'text' ? value : name))
+  .join('');
 const pick = (list) => list.filter((name) => asked.includes(name));
 const names = pick(all).length ? pick(all) : all;
 // The devices of the simulator that have the size of one of ours.
@@ -102,7 +126,8 @@ function buildApp() {
 const devices = Object.values(
   JSON.parse(xcrun('simctl', 'list', 'devices', 'available', '-j')).devices,
 ).flat();
-const apples = (watch, name) => `${out}/${watch}-${name}.apple.png`;
+const apples = (watch, name) => `${out}/${watch}${suffix}-${name}.apple.png`;
+const ours = (watch, name) => `${out}/${watch}${suffix}-${name}.ours.png`;
 // The code of a screen is kept beside its picture, to see whether it changed.
 const codeOf = (name) => source.match(new RegExp(`^struct ${name}Screen: View[^]*?^}`, 'm'))[0];
 const keptCode = (watch, name) => apples(watch, name) + '.swift';
@@ -113,6 +138,16 @@ const lacks = (watch) =>
   });
 const run = promisify(execFile);
 const simctl = (...words) => run('xcrun', ['simctl', ...words]);
+/** Turns the chosen settings on, or off again. An app reads them when it starts. */
+async function choose(udid, on) {
+  for (const name of Object.keys(chosen).filter((name) => keys[name])) {
+    const where = ['com.apple.Accessibility', keys[name], '-bool', on ? 'YES' : 'NO'];
+    await simctl('spawn', udid, 'defaults', 'write', ...where);
+  }
+}
+const size = chosen.text
+  ? ['-UIPreferredContentSizeCategoryName', 'UICTContentSizeCategory' + sizes[chosen.text]]
+  : [];
 async function photograph(watch) {
   // One that is on already, or a new one that is deleted again: each takes a gigabyte.
   const known = devices.find(({ name, state }) => name === models[watch] && state === 'Booted');
@@ -121,17 +156,19 @@ async function photograph(watch) {
     if (!known) await simctl('boot', udid);
     await simctl('bootstatus', udid);
     await simctl('install', udid, app);
+    await choose(udid, true);
     for (const name of lacks(watch)) {
       // A TV goes to its home screen first, or the next start is lost.
       await simctl('terminate', udid, bundle).catch(() => {});
       if (tv) await wait(1200);
-      await simctl('launch', udid, bundle, '-screen', name, '-look', look(watch));
+      await simctl('launch', udid, bundle, '-screen', name, '-look', look(watch), ...size);
       // Its first picture needs a moment.
       await wait(tv ? 2500 : 1500);
       await simctl('io', udid, 'screenshot', apples(watch, name));
       writeFileSync(keptCode(watch, name), codeOf(name));
     }
   } finally {
+    await choose(udid, false).catch(() => {});
     if (!known) {
       await simctl('shutdown', udid).catch(() => {});
       await simctl('delete', udid);
@@ -155,11 +192,11 @@ async function draw(watch) {
       : { viewport: { width: 1000, height: 900 }, deviceScaleFactor: 2 },
   );
   for (const name of names) {
-    const query = `?on=${on}&device=${deviceOf(watch)}&scheme=${look(watch)}&source=/source.json&view=${name}Screen${pack ? `&symbols=${pack}&fonts=${pack}` : ''}`;
+    const query = `?on=${on}&device=${deviceOf(watch)}&scheme=${look(watch)}&source=/source.json&view=${name}Screen${pack ? `&symbols=${pack}&fonts=${pack}` : ''}&${new URLSearchParams(chosen)}`;
     await page.goto(base + 'lab/tv/' + query);
     await page.waitForFunction(() => document.documentElement.dataset.screen === 'ready');
     await wait(700);
-    const path = `${out}/${watch}-${name}.ours.png`;
+    const path = ours(watch, name);
     // The picture of the page, with what has the focus.
     if (tv) await page.locator('#glass').screenshot({ path });
     else {
@@ -171,13 +208,15 @@ async function draw(watch) {
 }
 const missing = watches.filter((watch) => lacks(watch).length);
 if (missing.length) buildApp();
-const drawing = Promise.all(watches.map(draw));
+// --apple takes only the pictures of the simulator.
+const alone = words.includes('--apple');
+const drawing = alone || Promise.all(watches.map(draw));
 // One after the other: each simulator is a whole watch.
 for (const watch of missing) await photograph(watch);
 await drawing;
 
 // One sheet for each: Apple's above, ours below.
-for (const watch of watches) {
+for (const watch of alone ? [] : watches) {
   const { size, corner } = screens[deviceOf(watch)];
   const [width, height] = size.map((side) => side / (tv ? 3 : 1));
   const page = await browser.newPage({
@@ -186,14 +225,13 @@ for (const watch of watches) {
   const image = (file) =>
     `<img width="${width}" height="${height}" src="data:image/png;base64,${readFileSync(file, 'base64')}">`;
   const cells = names.map(
-    (name) =>
-      `<div>${name}<br>${image(apples(watch, name))}<br>${image(`${out}/${watch}-${name}.ours.png`)}</div>`,
+    (name) => `<div>${name}<br>${image(apples(watch, name))}<br>${image(ours(watch, name))}</div>`,
   );
   await page.setContent(
     `<style>body{margin:6px;display:flex;flex-wrap:wrap;gap:12px;background:#555;color:#fff;font:12px sans-serif}img{border-radius:${corner}px;margin-top:4px}</style>${cells.join('')}`,
   );
-  await page.screenshot({ path: `${out}/${watch}.png`, fullPage: true });
-  console.log(`${out}/${watch}.png`);
+  await page.screenshot({ path: `${out}/${watch}${suffix}.png`, fullPage: true });
+  console.log(`${out}/${watch}${suffix}.png`);
 }
 await browser.close();
 server.close();
