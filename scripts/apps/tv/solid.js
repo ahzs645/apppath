@@ -1,102 +1,56 @@
 // The TV or the watch as a solid that you turn, with the app still running on it. WebGL
 // draws the body over the app and leaves an opening where the screen is. The app lies behind
-// it on the same plane. ../views/solid.js does the same for the phones.
+// it on the same plane. ../views/solid.js does the same for the phones, and the bodies of both
+// are Devicer's: see ../devices/body.js.
 import {
   Box3,
-  BoxGeometry,
-  DirectionalLight,
-  ExtrudeGeometry,
   Group,
-  HemisphereLight,
   Matrix4,
-  Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   NoBlending,
   PerspectiveCamera,
-  PMREMGenerator,
   Raycaster,
   Scene,
-  Shape,
-  ShapeGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { watchBody } from './watch.js';
+import { light, loadBody } from '../devices/body.js';
 
 export const looks = { front: [0, 0], angle: [-32, 12], side: [-72, 8], back: [200, 10] };
 const radians = (degrees) => (degrees * Math.PI) / 180;
-// Two pixels a point, at 326 pixels an inch.
-const pointsInMillimetre = 326 / 25.4 / 2;
+// A band for each kind of watch.
+const band = { style: 'sport', width: 22, metal: '#9a9ba0' };
+const colours = {
+  ultra: { color: '#31405c', accent: '#5b6d8f' },
+  series: { color: '#2b2b30', accent: '#4b4b52' },
+};
 
-function rounded(width, height, r) {
-  const [x, y] = [width / 2, height / 2];
-  const shape = new Shape().moveTo(-x + r, y).lineTo(x - r, y);
-  if (r) shape.absarc(x - r, y - r, r, Math.PI / 2, 0, true);
-  shape.lineTo(x, -y + r);
-  if (r) shape.absarc(x - r, -y + r, r, 0, -Math.PI / 2, true);
-  shape.lineTo(-x + r, -y);
-  if (r) shape.absarc(-x + r, -y + r, r, -Math.PI / 2, -Math.PI, true);
-  shape.lineTo(-x, y - r);
-  if (r) shape.absarc(-x + r, y - r, r, Math.PI, Math.PI / 2, true);
-  return shape;
-}
-
-// A plain TV of AppPath's own: a thin panel, a box behind its lower half and a stand.
-function tvBody([w, h]) {
-  const model = new Group();
-  const dark = new MeshStandardMaterial({ color: '#1b1b1e', roughness: 0.5, metalness: 0.4 });
-  const metal = new MeshStandardMaterial({ color: '#8b8b91', roughness: 0.35, metalness: 0.8 });
-  const plate = (shape, depth, material, x, y, z) => {
-    const bevel = { bevelSize: 3, bevelThickness: 3, bevelSegments: 3 };
-    const mesh = new Mesh(new ExtrudeGeometry(shape, { depth, curveSegments: 16, ...bevel }), material);
-    mesh.position.set(x, y, z);
-    model.add(mesh);
-    return mesh;
-  };
-  plate(rounded(w + 22, h + 22, 12), 20, dark, 0, 0, -24);
-  plate(rounded(w * 0.6, h * 0.42, 20), 62, dark, 0, -h * 0.22, -90);
-  const neck = new Mesh(new BoxGeometry(150, 120, 24), metal);
-  neck.position.set(0, -h / 2 - 50, -62);
-  model.add(neck);
-  plate(rounded(620, 300, 30), 8, metal, 0, -h / 2 - 118, -60).rotation.x = -Math.PI / 2;
-  return { model };
-}
-
-export function createSolid({ stage, glass, device, reduced, turn }) {
+/** `id` is the device's name in ./screens.js. */
+export async function createSolid({ stage, glass, device, id, reduced, turn }) {
   const [w, h] = device.size;
-  const tv = !device.case;
+  const tv = id === 'apple-tv';
+  // First, so that nothing is on the page if it does not come.
+  const { body, scale } = await loadBody(id, device);
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
   renderer.setClearColor(0, 0);
   const canvas = renderer.domElement;
   canvas.className = 'solid';
   canvas.setAttribute('aria-hidden', 'true');
   const scene = new Scene();
-  const maker = new PMREMGenerator(renderer);
-  scene.environment = maker.fromScene(new RoomEnvironment(), 0.04).texture;
-  maker.dispose();
-  scene.add(new HemisphereLight('#ffffff', '#8d9096', 1.1));
-  const lamp = new DirectionalLight('#fff8ec', 1.7);
-  lamp.position.set(-0.4, 0.7, 1);
-  scene.add(lamp);
+  light(scene, renderer);
 
-  // What is drawn, in points, and how far the eye is.
-  const { model, wheel } = tv
-    ? tvBody(device.size)
-    : watchBody({ size: device.case, ultra: device.ultra, colour: device.ultra ? '#b8b0a4' : '#8f9095' });
-  if (!tv) model.scale.setScalar(pointsInMillimetre);
+  // The crown turns with what it does, and turns what is on the screen.
+  const { crown: wheel, object: model } = body;
+  if (!tv) body.wear({ ...band, ...colours[/ultra/.test(body.spec.id) ? 'ultra' : 'series'] });
   const turned = new Group();
   turned.add(model);
   // It turns about the middle of its depth.
-  const middle = tv ? 40 : 24 * pointsInMillimetre;
+  const middle = (tv ? 25 : 24) * scale;
   model.position.z = middle;
   // Clears what is drawn, so the app behind it shows.
   const open = new MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, blending: NoBlending });
-  const opening = new Mesh(new ShapeGeometry(rounded(w, h, device.corner), 24), open);
-  opening.position.z = middle + (tv ? 2 : 0.6);
-  turned.add(opening);
+  for (const mesh of body.screens.main.meshes) mesh.material = open;
   scene.add(turned);
   // The corners of all of it, to see how much room it needs as it turns.
   const box = new Box3().setFromObject(turned);
@@ -156,7 +110,6 @@ export function createSolid({ stage, glass, device, reduced, turn }) {
     // From behind there is no screen.
     const facing = u.clone().cross(v).negate().dot(origin.clone().sub(camera.position)) < 0;
     glass.style.visibility = facing ? '' : 'hidden';
-    opening.visible = facing;
     // The other way, for a touch.
     toApp = (clientX, clientY) => {
       const box = stage.getBoundingClientRect();
@@ -199,7 +152,7 @@ export function createSolid({ stage, glass, device, reduced, turn }) {
     const box = stage.getBoundingClientRect();
     const at = [((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2];
     ray.setFromCamera(new Vector2(...at), camera);
-    const [first] = ray.intersectObjects([model, opening], true);
+    const [first] = ray.intersectObject(model, true);
     return first?.object.parent === wheel;
   };
   const listeners = {
@@ -234,7 +187,7 @@ export function createSolid({ stage, glass, device, reduced, turn }) {
     /** The crown turns with what it does. */
     spin(by) {
       if (!wheel) return;
-      wheel.rotation.z = by / 60;
+      wheel.rotation.x = by / 60;
       redraw();
     },
     remove() {
@@ -243,6 +196,7 @@ export function createSolid({ stage, glass, device, reduced, turn }) {
       watcher.disconnect();
       for (const [name, listener] of Object.entries(listeners)) stage.removeEventListener(name, listener);
       canvas.remove();
+      body.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       delete stage.dataset.solid;

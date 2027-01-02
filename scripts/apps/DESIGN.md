@@ -56,7 +56,7 @@ For a still screen, use `npm run pictures`, the agent's `take_screenshot`, or [c
 | Text sizes and spacing on the phone                   | [typography.js](controls/typography.js)                                                                                                        |
 | Haptics, and the dots for touches                     | [haptics.js](controls/haptics.js), [feedback.js](views/feedback.js)                                                                            |
 | Tab bar, edges and haptics in TCGer's Swift           | [ios-effects.patch](uikit/patches/ios-effects.patch), as the [app guide](README.md#rebuild-and-verify-on-linux) says                           |
-| Folding, and the phone in 3D                          | [fold.js](views/fold.js), [bend.js](views/bend.js), [solid.js](views/solid.js)                                                                 |
+| Folding, and the phone in 3D                          | [fold.js](views/fold.js), [bend.js](views/bend.js), [solid.js](views/solid.js), [the models](devices/body.js)                                  |
 | The colours, the font and the dark side of every page | [theme.css](views/theme.css)                                                                                                                   |
 | The viewer's buttons and layout                       | [views.css](views/views.css)                                                                                                                   |
 | The App map's page                                    | [atlas.js](atlas/atlas.js) uses the viewer's parts. [atlas.css](atlas/atlas.css) has only what the crawler adds                                |

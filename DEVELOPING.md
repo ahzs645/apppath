@@ -14,7 +14,7 @@ npm run build:mobile-lab
 npm run serve
 ```
 
-`setup:mobile-lab` fetches TCGer and PGMaps at fixed commits into `.sources/mobile`. The compiled Swift, Android and instant preview programs come from the published site, so most work needs no Swift or Kotlin. [The app guide](scripts/apps/README.md#rebuild-and-verify-on-linux) says how to rebuild them.
+`setup:mobile-lab` fetches TCGer and PGMaps at fixed commits into `.sources/mobile`, and the 3D models into `vendor/devicer`. The compiled Swift, Android and instant preview programs come from the published site, so most work needs no Swift or Kotlin. [The app guide](scripts/apps/README.md#rebuild-and-verify-on-linux) says how to rebuild them.
 
 After a change, build only what it touches:
 
@@ -44,6 +44,7 @@ After a change, build only what it touches:
 | `scripts/apps/phone`, `system`            | The whole phone, and what every app gets: camera, photos, place, Face ID | [Phone](scripts/apps/PHONE.md)                                                                       |
 | `scripts/apps/expo`                       | An Expo project on the phone                                             | [Expo](scripts/apps/EXPO.md)                                                                         |
 | `scripts/apps/tv`                         | A TV with a remote and a watch, for Swift and React Native               | [TV and watch](scripts/apps/TV.md)                                                                   |
+| `scripts/apps/devices`, `vendor/devicer`  | The 3D bodies of the phones, the TV and the watches                      | [3D models](#3d-models)                                                                              |
 | `scripts/apps/packs`                      | Symbols and letters that can be swapped                                  | [Packs](scripts/apps/PACKS.md)                                                                       |
 | `workspaces`                              | What was made with AppPath for TCGer and PGMaps                          | [Workspaces](workspaces/README.md)                                                                   |
 | `scripts/apps/agent`                      | The tools for coding agents                                              | [Agent](scripts/apps/AGENT.md)                                                                       |
@@ -62,6 +63,23 @@ After a change, build only what it touches:
 | `scripts/apps/research`                   | Private local builds and measurements, never published                   | [Research](scripts/apps/research/README.md)                                                          |
 
 The viewer is plain JavaScript modules without a build step. A new file must be added to a list in [views/build.js](scripts/apps/views/build.js), or it is not published. [check-site.js](scripts/apps/views/check-site.js) refuses files that it does not know.
+
+## 3D models
+
+The phones, the TV and the watches in 3D are [Devicer](https://github.com/ahzs645/Devicer), a repository of its own that other projects can use too. It is a Git submodule in `vendor/devicer`, at a fixed commit. If the folder is empty, run `git submodule update --init vendor/devicer`.
+
+- To change a model, its colours or its light, change Devicer. Nothing in `vendor/devicer` is edited here.
+- [models.json](scripts/apps/devices/models.json) says which model each phone and watch has. A new one needs a row there.
+- To take a newer Devicer:
+
+```sh
+git -C vendor/devicer fetch origin
+git -C vendor/devicer checkout <commit>
+npm run lock:devices
+npm test
+```
+
+`lock:devices` writes the fingerprint of every model that the site needs to [lock.json](scripts/apps/devices/lock.json). The site is checked against it before it is published, where the submodule is not there. Commit the lock together with the submodule. Then build with `npm run assemble:lab` and run `npm run test:devices -- solid`, `npm run test:phone-bar` and `npm run test:tv -- solid`.
 
 ## Check
 

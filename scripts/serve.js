@@ -9,6 +9,7 @@ import { listPacks } from './apps/packs/format.js';
 
 const types = {
   '.css': 'text/css; charset=utf-8',
+  '.glb': 'model/gltf-binary',
   '.gz': 'application/gzip',
   '.html': 'text/html; charset=utf-8',
   '.jpg': 'image/jpeg',

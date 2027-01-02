@@ -53,6 +53,7 @@
     "test:view-header": "node scripts/apps/test-view-header.js",
     "test:view-ride": "node scripts/apps/test-view-ride.js",
     "test:support": "node scripts/lab/test-support.js",
+    "lock:devices": "node scripts/apps/devices/site.js",
     "check:site": "node scripts/apps/views/check-site.js",
     "check:live": "python3 scripts/pages/verify-live.py",
     "check:pgmaps-catalogue": "python3 scripts/apps/pgmaps/check-catalogue.py",

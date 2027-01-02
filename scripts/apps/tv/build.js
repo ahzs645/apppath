@@ -1,7 +1,8 @@
 // The page with a TV and a watch, for the site.
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { publishModels, withDevicer } from '../devices/site.js';
 import { publishPacks } from '../packs/site.js';
 import { followProject, pageOf, projectAt } from './project.js';
 
@@ -22,7 +23,9 @@ export async function buildTv(site, projects = []) {
     loader: { '.swift': 'text' },
     external: ['./solid.js'],
   });
+  publishModels(site);
   await build({
+    ...withDevicer,
     entryPoints: [here + 'solid.js'],
     outfile: out + '/solid.js',
     bundle: true,
@@ -30,12 +33,9 @@ export async function buildTv(site, projects = []) {
     format: 'esm',
     target: 'es2022',
     legalComments: 'none',
-    banner: {
-      js: '/* Includes three.js and parts of threejs-iphone-18, both MIT. See NOTICES.txt. */',
-    },
+    banner: { js: '/* Includes three.js, MIT. See NOTICES.txt. */' },
   });
-  const notices = ['../node_modules/three/LICENSE', '../licenses/threejs-iphone-18.txt'];
-  writeFileSync(out + '/NOTICES.txt', notices.map((name) => readFileSync(here + name, 'utf8')).join('\n\n'));
+  copyFileSync(here + '../node_modules/three/LICENSE', out + '/NOTICES.txt');
   publishPacks(site);
   rmSync(out + '/apps', { recursive: true, force: true });
   const apps = [];

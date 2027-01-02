@@ -1,5 +1,13 @@
 # Changes
 
+## The same 3D devices everywhere
+
+Added on January 2, 2027. Tested in desktop Chromium on Linux, in light and dark. Not compared with real devices.
+
+- [Every iPhone in 3D](scripts/apps/TOOLS.md#in-3d) has its own shape, cameras, buttons and colour. Before, all had one plain body.
+- [The watches in 3D](scripts/apps/TV.md#the-buttons) have the case of their size, and an open band.
+- The models are in [Devicer](https://github.com/ahzs645/Devicer), a repository that other projects can use as well. [How AppPath uses it](DEVELOPING.md#3d-models).
+
 ## A Home Screen on the Apple TV
 
 Added on January 1, 2027. Compared with tvOS 27.3 in the Simulator. Not compared with a real Apple TV.

@@ -21,4 +21,6 @@ git -C "$sources/pgmaps" sparse-checkout add public/field
 git -C "$sources/pgmaps" submodule update --init --depth=1 packages/geo-toolkit vendor/spinnerwheel vendor/hart-ski-hill vendor/graph-kit
 checkout "$sources/pgmaps/vendor/bcdatamapper" ahzs645/bcdatamapper 2adfd95e4ffc314d0a3b8b793d21d0a31223d919 datascrapers/climate/climatedata-ca/bc-climate
 checkout .runtimes/glass pchelnikov/Liquid-Glass-Examples 07ef7a2ca5e1d361a41dc14a076f9f8a2b6ec0bc Documentation/Images LiquidGlassGallery
+# The 3D phones and watches.
+git submodule update --init --depth=1 vendor/devicer
 npm ci --ignore-scripts --prefix scripts/apps

@@ -231,6 +231,26 @@ const checks = {
     await settled();
     assert.equal(await page.locator('#phone iframe').evaluate((el) => el.contentWindow.innerWidth), 402);
     assert.equal(await buttons(), 'side,up,down,action,camera');
+    // The phone before stays until the model of the next one is there.
+    let send;
+    const asked = new Promise((done) => {
+      page.route('**/iphone-se-3rd-generation.glb', (route) => done((send = () => route.continue())));
+    });
+    await page.selectOption('#model', 'se');
+    await asked;
+    assert.equal(await page.locator('.solid-body').count(), 1);
+    assert.equal(await buttons(), 'side,up,down,action,camera');
+    await send();
+    await page.waitForFunction(() => window.appPathBent.buttons.join() === 'side,up,down,silent');
+    // Without its model a phone is flat, and another one can still be solid.
+    await page.route('**/iphone-air.glb', (route) => route.abort());
+    await page.selectOption('#model', 'air');
+    await page.getByText('This browser could not draw the phone in 3D.').waitFor();
+    assert.equal(await page.locator('.solid-body').count(), 0);
+    await page.selectOption('#model', '17-pro');
+    await page.click('#look [value="3d"]');
+    await page.locator('.solid-body').waitFor({ state: 'attached' });
+    await page.waitForFunction(() => window.appPathBent?.buttons.length === 5);
     await page.click('#look [value=flat]');
     assert.equal(await page.locator('.solid-body').count(), 0);
     assert.equal(await matrix(), '');

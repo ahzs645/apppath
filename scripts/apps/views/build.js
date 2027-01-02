@@ -12,6 +12,7 @@ import { composeAsset, composeFiles } from '../compose/assets.js';
 import { buildAtlas } from '../atlas/build.js';
 import { flowText, packPictures, siteFlowRows } from '../board/pack.js';
 import { packHistory } from '../history/pack.js';
+import { publishModels, withDevicer } from '../devices/site.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -286,6 +287,7 @@ export const compareNotices = () =>
 
 // The solid phone is the only part with a library in it.
 export const solidBundle = {
+  ...withDevicer,
   entryPoints: [join(root, 'solid.js')],
   bundle: true,
   minify: true,
@@ -319,6 +321,7 @@ export async function buildViews(site) {
   for (const name of composeFiles)
     copyFileSync(join(root, '../compose', composeAsset(name)), join(site, 'lab/compose', name));
   buildSync({ ...solidBundle, outfile: join(dir, 'solid.js') });
+  publishModels(site);
   buildSync({ ...packBundle, outfile: join(dir, 'workspace-pack.js') });
   copyFileSync(join(root, '../node_modules/three/LICENSE'), join(dir, 'three-LICENSE'));
   mkdirSync(join(site, 'lab/variants'), { recursive: true });

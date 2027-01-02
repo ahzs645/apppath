@@ -98,9 +98,10 @@ These names work in the address of the viewer. A phone opened on its own takes t
 
 **3D** shows any of the phones as a solid. Drag beside it to turn it, or press **Front**, **Angle**, **Side** or **Back**. The Duo folds with the same buttons as in the flat view. The app on it is the live one, so you can tap, scroll and type at any angle.
 
-- [solid.js](views/solid.js) draws the body with [three.js](https://threejs.org) (MIT), from the phone's own sizes. The app lies behind an opening in that drawing, on the same plane.
-- The body is AppPath's own shape. Apple's 3D model isn't used, because Apple owns it. The thickness of the Duo, 28 points for each half, is an estimate.
-- The drawing code is a separate file of 0.6 MB that loads when you first choose 3D.
+- Each iPhone has its own model, with its cameras and buttons where they are on the real one. The models come from [Devicer](https://github.com/ahzs645/Devicer) and are measured on Apple's drawings. No 3D model or picture of Apple's is used. Colours and lenses are matched by eye.
+- An Android phone has a plain body, because its sizes here are not those of a particular phone.
+- [solid.js](views/solid.js) draws the body with [three.js](https://threejs.org) (MIT). The app lies behind an opening in that drawing, on the same plane. The app draws the island or the notch, so **Island and home bar** still hides it.
+- The drawing code is a file of 0.7 MB and a model is 0.3 to 0.5 MB. They load when you first choose 3D, and for each other phone when you choose it.
 
 ### iPhone Duo
 

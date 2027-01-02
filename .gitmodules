@@ -1,0 +1,3 @@
+[submodule "vendor/devicer"]
+	path = vendor/devicer
+	url = https://github.com/ahzs645/Devicer.git

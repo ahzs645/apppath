@@ -291,13 +291,16 @@ async function showSolid(shows, sudden) {
     if (button.getAttribute('aria-pressed') !== 'true' || solid) return;
     $('#edge').hidden = true;
     $('#safe').setAttribute('aria-pressed', false);
-    solid = createSolid({
+    const made = await createSolid({
       stage,
       glass,
       device,
+      id,
       reduced: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
       turn: (by) => shown?.turn?.(by),
     });
+    if (button.getAttribute('aria-pressed') !== 'true' || solid) return made.remove();
+    solid = made;
     if (shown && 'spin' in shown) shown.spin = solid.spin;
     solid.look('front', true);
     solid.look('angle', sudden);
@@ -305,7 +308,7 @@ async function showSolid(shows, sudden) {
   } catch (error) {
     console.error(error);
     await showSolid(false);
-    say('3D needs WebGL, which this browser does not have', true);
+    say('This browser could not draw it in 3D', true);
   }
 }
 button.addEventListener('click', () => showSolid(button.getAttribute('aria-pressed') !== 'true'));

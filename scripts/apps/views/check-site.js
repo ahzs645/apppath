@@ -25,6 +25,7 @@ import inventory from '../pgmaps/inventory.cjs';
 import { listPacks } from '../packs/format.js';
 import { androidFiles, sharedControls } from '../android-ui/pack.js';
 import { composeAsset, composeFiles } from '../compose/assets.js';
+import { lock } from '../devices/site.js';
 
 const site = resolve(process.argv[2] || process.env.APPPATH_SITE_OUT || 'dist/pages');
 const read = (path) => readFileSync(join(site, path));
@@ -117,6 +118,16 @@ for (const file of [
   ...new Set(expected.map((row) => row.url.split('?')[0] + 'index.html')),
 ])
   assert(lstatSync(join(site, file)).size > 0, 'Empty ' + file);
+// The 3D models: the ones that the phones and the watches use, as Devicer made them.
+assert.deepEqual(readdirSync(join(site, 'lab/devices')).sort(), Object.keys(lock).sort());
+for (const [name, digest] of Object.entries(lock))
+  assert.equal(
+    createHash('sha256')
+      .update(read('lab/devices/' + name))
+      .digest('hex'),
+    digest,
+    'Publish the models again: ' + name,
+  );
 const pages = inventory.all.map(([id]) => id + '.png').sort();
 assert.deepEqual(
   readdirSync(join(site, 'lab/pgmaps-pages/views')).sort(),
