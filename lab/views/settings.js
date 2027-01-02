@@ -156,7 +156,13 @@ const ignoredByInstant = {
   ),
 };
 const ignoredByOthers = { ios: 'Only the instant preview can change its iOS' };
-const ignoredByCompiled = { ...ignoredByOthers, zone: 'The dates in these TCGer screens are fixed texts' };
+const ownSymbols = 'These screens have their symbols and letters inside of them';
+const ignoredByCompiled = {
+  ...ignoredByOthers,
+  symbols: ownSymbols,
+  fonts: ownSymbols,
+  zone: 'The dates in these TCGer screens are fixed texts',
+};
 /** The settings that the app of a view does not use, as `{ name: reason }`. */
 export const ignoredBy = ({ url = '' } = {}) =>
   ({ instant: ignoredByInstant, 'tcger-ios': ignoredByCompiled })[/(?:^|\/)lab\/([^/]+)\//.exec(url)?.[1]] ||

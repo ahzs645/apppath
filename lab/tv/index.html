@@ -19,6 +19,7 @@
       <select id="locale" aria-label="Language and region" hidden></select>
       <button id="light" type="button"></button>
       <button id="safe" class="tv" type="button" aria-pressed="false">Safe area</button>
+      <button id="more" type="button" popovertarget="settings">Settings</button>
       <button id="solid" type="button" aria-pressed="false">3D</button>
       <span id="looks" role="group" aria-label="Seen from" hidden>
         <button data-look="front" type="button">Front</button>
@@ -28,6 +29,9 @@
       </span>
       <span id="status" role="status">Loading…</span>
     </header>
+    <section id="settings" popover aria-label="Settings">
+      <h2 data-packs>Symbols and letters</h2>
+    </section>
     <main id="stage">
       <div id="case">
         <div id="glass"></div>
@@ -44,6 +48,12 @@
         <button data-press="down" aria-label="Down"></button>
       </div>
       <button data-press="menu" aria-label="Back">‹</button>
+      <button data-press="home" aria-label="Home Screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="12" rx="2" />
+          <path d="M9 20h6" />
+        </svg>
+      </button>
       <button data-press="playPause" aria-label="Play or pause">⏯</button>
     </aside>
     <footer>

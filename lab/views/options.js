@@ -6,6 +6,17 @@
 //   labels  the name of each value
 //   unit    what a number counts
 //   android whether an Android phone has it too
+const packs = {
+  group: 'Symbols and letters',
+  usual: 'usual',
+  labels: {
+    usual: 'AppPath’s own',
+    material: 'Material',
+    lucide: 'Lucide',
+    apple: 'Apple’s, from this Mac',
+    own: 'From your file',
+  },
+};
 const onOff = { usual: 'on', values: ['on', 'off'], labels: { on: 'On', off: 'Off' } };
 export const options = {
   ios: {
@@ -16,6 +27,19 @@ export const options = {
     labels: { 27: 'iOS 27', 26: 'iOS 26', 18: 'iOS 18' },
     words:
       'The iOS that the instant Swift preview draws and that `#available` is true for. 26 differs from 27 in a few measures. Other apps stay as they are',
+  },
+  symbols: {
+    ...packs,
+    title: 'Symbols',
+    values: ['usual', 'material', 'lucide', 'apple', 'own'],
+    words:
+      'The pack that SF Symbols are drawn with. apple is there after npm run packs -- apple on a Mac, own is a file that was added in this browser',
+  },
+  fonts: {
+    ...packs,
+    title: 'Letters',
+    values: ['usual', 'material', 'apple', 'own'],
+    words: 'The pack that text is written with',
   },
   camera: {
     group: 'Camera and Face ID',

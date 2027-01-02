@@ -123,6 +123,15 @@ const all = { ...devices, ...androids };
 export const deviceOf = (id) => (Object.hasOwn(all, id) ? all[id] : all[usualDevice]);
 export const isAndroid = (id) => Object.hasOwn(androids, id);
 
+/** The buttons that a device has, by its name here. */
+export function buttonsOf(id) {
+  if (id === 'se') return ['side', 'up', 'down', 'silent'];
+  if (id === 'duo') return ['side', 'up', 'down', 'camera'];
+  const action = /^(?:15-pro|16|17|18|air)/.test(id);
+  const camera = /^(?:16|17|18|air)/.test(id) && !/e$/.test(id);
+  return ['side', 'up', 'down', action ? 'action' : 'silent', ...(camera ? ['camera'] : [])];
+}
+
 // The screen that a page of this size is on. An app on a phone that folds sees
 // only its new size, as it does on the real one.
 export function screenOf(device, width, height) {

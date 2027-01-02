@@ -14,6 +14,7 @@ import {
   writeSettings,
 } from './settings.js';
 import { createFold, createHinge, foldShape, placeFold, postureOf } from './fold.js';
+import { createCase } from './phone-case.js';
 import { deviceOf, isAndroid } from './devices.js';
 import { createSizers } from './sizers.js';
 import { createPanel } from './panel.js';
@@ -203,6 +204,17 @@ if (
   Object.assign(settings, readSettings(new URLSearchParams(saved('phone-last') || '')));
 
 const fold = createFold(device, phone);
+// The phone's own buttons, where the page on it is the whole phone.
+const pressCase = (...what) => phone.querySelector('iframe')?.contentWindow?.appPathPhone?.button?.(...what);
+const phoneCase = createCase(device, pressCase);
+const hasCase = () => selected?.app === 'iPhone';
+function drawCase(shape) {
+  if (!hasCase()) return phoneCase.hide();
+  phoneCase.draw(settings.device, {
+    turned: settings.turn === 'landscape',
+    at: shape?.at.map((n) => -n),
+  });
+}
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 // The hinge goes to its setting as if by hand, and the phone is drawn on the way.
 const hinge = createHinge(
@@ -238,6 +250,7 @@ function fitSolid(model, angle) {
   const size = phoneSize({ ...settings, hinge: angle });
   const { style } = $('stage');
   fold.remove();
+  phoneCase.hide();
   device.style.left = device.style.top = '';
   for (const [name, value] of Object.entries({
     '--w': size[0] + 'px',
@@ -253,6 +266,9 @@ function fitSolid(model, angle) {
     still: hinge.still,
     level: tools?.marking,
     room: beside(),
+    press: hasCase() ? pressCase : undefined,
+    // solid.js is built on its own and has another copy of the list of phones.
+    id: settings.device,
   });
 }
 function fit() {
@@ -292,6 +308,7 @@ function fit() {
   let scale = Math.max(0.1, Math.min(1, room[0] / width, room[1] / height)),
     x = 0,
     y = 0;
+  let hinged;
   if (model.screens) {
     // Measure first, because the drawing is made for one scale.
     const turned = settings.turn === 'landscape';
@@ -300,13 +317,14 @@ function fit() {
       foldShape(model, flat && postureOf(angle) === 'partial' ? 180 : angle, turned),
       ...room,
     ));
-    fold.draw(model, angle, turned, scale, {
+    hinged = fold.draw(model, angle, turned, scale, {
       moving: hinge.moving,
       still: hinge.still,
       flat,
       level: tools?.marking,
     });
   } else fold.remove();
+  drawCase(hinged);
   const placed = model.screens || slot;
   device.style.left = placed ? left + (whole[0] - width * scale) / 2 + x + 'px' : '';
   device.style.top = placed ? top + over + (whole[1] - height * scale) / 2 + y + 'px' : '';
@@ -591,9 +609,14 @@ function fitBoard(model, angle) {
     '--corner': Math.max(5, model.corner) + 'px',
   }))
     $('stage').style.setProperty(name, value);
-  if (!model.screens) return fold.remove();
+  if (!model.screens) {
+    fold.remove();
+    return drawCase();
+  }
   const turned = settings.turn === 'landscape';
-  fold.draw(model, angle, turned, z, { moving: hinge.moving, still: hinge.still, level: tools?.marking });
+  drawCase(
+    fold.draw(model, angle, turned, z, { moving: hinge.moving, still: hinge.still, level: tools?.marking }),
+  );
 }
 // While the board moves, the phone moves with it as it was drawn. Then it is
 // drawn again, sharp at its new size.

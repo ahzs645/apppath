@@ -16,6 +16,7 @@ import {
 } from './recorder.js';
 import { maestroFlow, playwrightTest } from './export-test.js';
 import { createPlaceMap } from './place-map.js';
+import { addPack, listPacks, own } from '../packs/pack.js';
 import { optionGroups, options, sayOption } from './options.js';
 import { describePlace, handOver, readLines, sourceAt } from './source.js';
 import { readAloud } from './accessibility.js';
@@ -162,6 +163,44 @@ export function createTools({
       ),
     ]),
   );
+  // Packs of symbols and letters: those that this site or this computer has, and a file of your own.
+  const packKinds = ['symbols', 'fonts'];
+  const packNote = make('small', { role: 'status' });
+  const packFile = make('input', { type: 'file', accept: '.apppack', hidden: true });
+  const addOne = make('button', {
+    type: 'button',
+    textContent: 'Add a pack…',
+    onclick: () => packFile.click(),
+  });
+  $('option-fonts')
+    .closest('.card')
+    .append(make('div', { className: 'setting ios-only' }, packNote, addOne, packFile));
+  async function showPacks() {
+    const packs = await listPacks('lab/packs/');
+    for (const kind of packKinds)
+      for (const option of $('option-' + kind).options)
+        option.hidden = option.disabled =
+          option.value !== 'usual' &&
+          option.value !== settings[kind] &&
+          !packs[option.value]?.has.includes(kind);
+  }
+  showPacks();
+  packFile.onchange = async () => {
+    const [file] = packFile.files;
+    packFile.value = '';
+    if (!file) return;
+    try {
+      const { name, has } = await addPack(file);
+      packNote.textContent = name + ' was added. It stays in this browser.';
+      await showPacks();
+      // The same value again would change nothing.
+      if (has.some((kind) => settings[kind] === own))
+        set(Object.fromEntries(has.map((kind) => [kind, 'usual'])));
+      set(Object.fromEntries(has.map((kind) => [kind, own])));
+    } catch (error) {
+      packNote.textContent = error.message;
+    }
+  };
   function showOptions() {
     for (const [key, option] of Object.entries(options)) {
       $('option-' + key).value = settings[key];
@@ -194,7 +233,13 @@ export function createTools({
       $('option-' + key).closest('.setting').hidden = hidden.includes(key);
     for (const card of $('options').querySelectorAll('.card'))
       card.hidden = card.previousElementSibling.hidden = [...card.children].every((el) => el.hidden);
-    $('options-note').hidden = !hidden.length;
+    const note = $('options-note');
+    note.hidden = !hidden.length;
+    note.textContent = reasons.camera
+      ? 'The instant preview has no camera, Face ID, permissions or notifications. Its bars and its keyboard are its own. So the settings for them are not here.'
+      : hidden.length
+        ? reasons[hidden[0]] + '. So the settings for them are not here.'
+        : '';
   }
   function drawSettings() {
     for (const group of groups)
