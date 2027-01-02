@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { plainFiles } from '../widgets/pack.js';
 import { createHash } from 'node:crypto';
-import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {
@@ -181,6 +181,16 @@ assert.deepEqual(
   ].sort(),
 );
 
+// A script that asks for a file that is not on the site stops its whole page.
+function checkImports(file) {
+  const wanted = /^(?:import|export)\b[^'"`;]*?['"](\.{1,2}\/[^'"]+)['"]/gm;
+  for (const [, name] of read(file).toString().matchAll(wanted))
+    assert(
+      existsSync(join(site, file, '..', name.split('?')[0])),
+      `${file} needs ${name}, which is not on the site`,
+    );
+}
+
 let files = 0;
 function check(folder = '') {
   for (const name of readdirSync(join(site, folder))) {
@@ -213,6 +223,7 @@ function check(folder = '') {
         packedFonts[name],
         'Unreviewed font in ' + file,
       );
+    if (/\.m?js$/.test(name)) checkImports(file);
     if (/\.(?:html|js|css|json)$/i.test(name)) {
       // The original journey comparison embeds the open-source Mona Sans.
       const text = bytes.toString();

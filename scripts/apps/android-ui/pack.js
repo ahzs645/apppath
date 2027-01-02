@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 const root = dirname(fileURLToPath(import.meta.url));
 export const androidFiles = ['index.html', 'phone.js', 'phone.css', 'look.js', 'notice.js'];
 // The iPhone's own settings, which work for this phone too.
-export const sharedControls = ['settings.js', 'locale.js', 'location.js', 'network.js'];
+export const sharedControls = ['settings.js', 'locale.js', 'location.js', 'network.js', 'colours.js'];
 const programs = ['app.wasm', 'skiko.wasm'];
 
 export function packAndroid(site, { built = join(root, 'dist') } = {}) {
