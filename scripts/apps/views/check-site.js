@@ -43,7 +43,7 @@ const fonts = {
 // What instant/fonts.py makes of Noto Sans SC and KR, JetBrains Mono, Nunito and Source Serif 4.
 const packedFonts = {
   'han.ttf.gz': '588f452da1d710c1b4d6949fc70d252f5b6cad4659216a14aff05d286a1651cb',
-  'korean.ttf.gz': '24a5c4b789717355bd9975ba5fd4d56f83a1d1b0e504f759447e98e41b8424c8',
+  'korean.ttf.gz': 'de47e90197fcc99ecf626078ef3c128dd9360afd8c13fd0fa629dba9cab43794',
   'mono.ttf.gz': 'd5c3f93749c97abace4d48fac51afd5c8d01d3271b4fe3b8c8f86f1a276f9c28',
   'rounded.ttf.gz': '79ac91cb50f022ed2d5b3877624907f136a599227095ae8eed7e58612a109cc0',
   'serif.ttf.gz': '5b51e7c36b92c9fcd8670dfe92bb84d662cc690c5efba6ee0d3e28f0901af211',

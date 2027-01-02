@@ -34,6 +34,7 @@ try {
           contentType: 'text/javascript',
           body: 'export const canOfferRideEngine=()=>true,requestRideAdapter=async()=>({});',
         });
+      if (path === '/lab/packs/packs.json') return route.fulfill({ json: {} });
       // The viewer reads the last two a moment after it opened.
       if (
         ['/lab/pictures/list.json', '/lab/pictures/inspections.json', '/lab/views/components.json'].includes(
@@ -41,7 +42,7 @@ try {
         )
       )
         return route.fulfill({ json: {} });
-      if (/^\/lab\/(?:views|board|run)\/[a-z-]+\.(css|js)$/.test(path))
+      if (/^\/lab\/(?:views|board|run|packs)\/[a-z-]+\.(css|js)$/.test(path))
         return route.fulfill({ path: 'scripts/apps' + path.slice(4) });
       if (path === '/lab/atlas/screen.js') return route.fulfill({ path: 'scripts/apps/atlas/screen.js' });
       if (path.endsWith('.wasm.gz')) return route.fulfill({ status: 404, body: '' });

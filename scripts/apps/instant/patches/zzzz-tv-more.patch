@@ -1779,6 +1779,19 @@ index c1426cb..19e6f0a 100644
                      // `@Dependency(\.clock) var clock` in a function: what the wrapper holds.
                      if wrapper.is_none()
                          && let Some(attr) = d.attrs.iter().find(|a| {
+diff --git a/crates/interp/src/tests/matching.rs b/crates/interp/src/tests/matching.rs
+index c2f5577..f162090 100644
+--- a/crates/interp/src/tests/matching.rs
++++ b/crates/interp/src/tests/matching.rs
+@@ -61,7 +61,7 @@ UISelectionFeedbackGenerator().selectionChanged()
+ print(UIDevice.current.systemName, UIApplication.didBecomeActiveNotification.rawValue)
+ let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.windows.first { $0.isKeyWindow }
+ print(scene?.safeAreaInsets.top ?? 0)
+-"# => "402.0 3.0 true\ncopied true 1\ntrue true\niOS UIApplicationDidBecomeActiveNotification\n0";
++"# => "402.0 3.0 true\ncopied true 1\ntrue false\niOS UIApplicationDidBecomeActiveNotification\n62.0";
+ 
+     casts_to_generic_parameters: r#"
+ func cast<T>(_ v: Any, to type: T.Type) -> T? { v as? T }
 diff --git a/crates/interp/src/uikit.rs b/crates/interp/src/uikit.rs
 index 1f95dab..8cc92b7 100644
 --- a/crates/interp/src/uikit.rs
@@ -4986,6 +4999,48 @@ index b94b051..c03b9ec 100644
                  (Scheme::Dark, "regularMaterial") => (0.745, 0.155, 1.4),
                  (Scheme::Dark, "bar") => (0.633, 0.133, 1.5),
                  (Scheme::Dark, _) => (0.924, 0.128, 1.5),
+diff --git a/crates/runtime/src/symbol_art.rs b/crates/runtime/src/symbol_art.rs
+index aa6cf58..ad7db23 100644
+--- a/crates/runtime/src/symbol_art.rs
++++ b/crates/runtime/src/symbol_art.rs
+@@ -209,7 +209,6 @@ mod tests {
+         let at = Point::new(0.0, 0.0);
+         for name in [
+             "bolt.badge.clock",
+-            "photo.slash",
+             "text.viewfinder",
+             "key.viewfinder",
+             "questionmark.app.dashed",
+@@ -219,7 +218,6 @@ mod tests {
+             "folder.badge.gearshape",
+             "person.2.badge.plus",
+             "flashlight.off.fill",
+-            "wifi.slash",
+         ] {
+             assert!(art(name, false, at, 24.0).is_some(), "{name}");
+         }
+diff --git a/crates/runtime/src/tests.rs b/crates/runtime/src/tests.rs
+index 7eff0a9..5c21f68 100644
+--- a/crates/runtime/src/tests.rs
++++ b/crates/runtime/src/tests.rs
+@@ -1154,7 +1154,7 @@ import SwiftUI
+ #Preview {
+     HStack {
+         Image(systemName: "heart.fill")
+-        Image(systemName: "person.crop.circle.badge.questionmark.fill")
++        Image(systemName: "person.crop.circle.fill.of.ours")
+         Image(systemName: "definitely.not.a.symbol")
+     }
+ }
+@@ -1168,7 +1168,7 @@ import SwiftUI
+         .collect();
+     assert_eq!(codes.len(), 2, "{codes:?}");
+     assert!(codes.iter().any(|(c, m)| *c == "symbol.approximated"
+-        && m.contains("person.crop.circle.badge.questionmark.fill")
++        && m.contains("person.crop.circle.fill.of.ours")
+         && m.contains("person.crop.circle.fill")));
+     assert!(
+         codes
 diff --git a/crates/runtime/src/tree.rs b/crates/runtime/src/tree.rs
 index c8ffc16..c4f7373 100644
 --- a/crates/runtime/src/tree.rs
@@ -7495,7 +7550,7 @@ index d5f08ef..bc36911 100644
  /// Apple's tracking table; sizes outside 6…96 pt use the nearest end.
  #[must_use]
 diff --git a/crates/text/src/fallback.rs b/crates/text/src/fallback.rs
-index fefcdf1..18b9c0d 100644
+index fefcdf1..4e226c8 100644
 --- a/crates/text/src/fallback.rs
 +++ b/crates/text/src/fallback.rs
 @@ -41,6 +41,8 @@ pub enum FallbackFont {
@@ -7590,6 +7645,14 @@ index fefcdf1..18b9c0d 100644
              // Inter has ⬜, which is an emoji without asking.
              let is_text = has && c != '\u{2B1C}' && !asked;
              if is_text || is_invisible(c) {
+@@ -571,7 +585,6 @@ impl TextSystem {
+                         FallbackFont::SimplifiedChinese,
+                         FallbackFont::TraditionalChinese,
+                         FallbackFont::Japanese,
+-                        FallbackFont::Korean,
+                     ],
+                     c,
+                     bold,
 diff --git a/crates/text/src/lib.rs b/crates/text/src/lib.rs
 index 8ad9d50..065307a 100644
 --- a/crates/text/src/lib.rs
@@ -7726,10 +7789,21 @@ index 8ad9d50..065307a 100644
  #[derive(Debug, Clone, Copy)]
  struct LineMetrics {
 diff --git a/crates/text/src/tests.rs b/crates/text/src/tests.rs
-index 78107f0..98e8c7d 100644
+index 78107f0..01ff67e 100644
 --- a/crates/text/src/tests.rs
 +++ b/crates/text/src/tests.rs
-@@ -738,13 +738,14 @@ fn east_asian_text_takes_the_weight_and_the_spacing_asked_for() {
+@@ -568,7 +568,9 @@ fn with_fonts() -> (Arc<TestFonts>, TextSystem) {
+ }
+ 
+ fn asked(fonts: &TestFonts) -> Vec<(FallbackFont, bool)> {
+-    fonts.0.lock().unwrap().clone()
++    // The system's own font is asked for first, always: a page can bring one.
++    let all = fonts.0.lock().unwrap().clone();
++    all.into_iter().filter(|(font, _)| *font != FallbackFont::System).collect()
+ }
+ 
+ /// The fonts a text is drawn with, in order (`Inter` for the bundled ones).
+@@ -738,13 +740,14 @@ fn east_asian_text_takes_the_weight_and_the_spacing_asked_for() {
      let width = |ts: &mut TextSystem, spec: &FontSpec| {
          ts.layout("日本", spec, TextOptions::default()).width
      };

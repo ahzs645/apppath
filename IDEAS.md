@@ -70,6 +70,18 @@ On January 1, 2027 each setting was changed on a test screen and the pictures co
 | A real simulator in the page                 | It needs a Mac that sends the picture                                                                                                                                                                                                                                                                                                                |
 | macOS                                        | Its windows, menus and pointer have little in common with these                                                                                                                                                                                                                                                                                      |
 
+## One language for the whole device
+
+A later project, asked for on January 1, 2027. The language setting today reaches one app or one TV screen: its numbers, dates and direction, and its words if the app has them. The device around it stays in English. A language set on the phone, watch or TV itself would also change:
+
+| What                                                   | What it takes                                                                                             |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Home Screen, lock screen, Control Centre, Settings     | Our own words in each language, and the layout from right to left. Apple's translations cannot be copied  |
+| Words the system adds, such as Cancel, Done and Search | A table in the engine for each language. They are in English now                                          |
+| Apps that bring their words                            | Done for Swift (`.xcstrings` and `.strings`). The compiled and Android apps need their own way            |
+| The keyboard                                           | One layout for each language, and input by sound for Japanese and Chinese                                 |
+| Checks                                                 | The same screen in all its languages side by side, with words that are cut off or still in English marked |
+
 ## Running the real app or system
 
 These run more of the real thing than AppPath does. None suits the public site as its main preview. Figures without a note are the projects' own. See the [Android checks](scripts/apps/ANDROID-CHECKS.md) for the same TCGer APK across runtimes.

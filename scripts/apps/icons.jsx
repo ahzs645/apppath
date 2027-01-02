@@ -19,7 +19,7 @@ function rasterize(uri) {
   return cache.get(uri);
 }
 // The symbols that somebody chose for this phone. See packs/web.js.
-const look = PEACH ? undefined : globalThis.AppPathDevice?.look;
+const look = PEACH ? undefined : globalThis.AppPathDevice?.symbolLook;
 const never = () => () => {};
 export const useLook = () => {
   useSyncExternalStore(look?.subscribe ?? never, () => look?.version ?? 0);
