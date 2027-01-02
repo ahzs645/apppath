@@ -626,7 +626,7 @@ index 0000000..cf6c00a
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.92,210.62a8,8,0,1,1-11.84,10.76l-52-57.15a60,60,0,0,0-57.41,7.24,8,8,0,1,1-9.42-12.93A75.43,75.43,0,0,1,128,144c1.28,0,2.55,0,3.82.1L104.9,114.49A108,108,0,0,0,61,135.31,8,8,0,0,1,49.73,134,8,8,0,0,1,51,122.77a124.27,124.27,0,0,1,41.71-21.66L69.37,75.4a155.43,155.43,0,0,0-40.29,24A8,8,0,0,1,18.92,87,171.87,171.87,0,0,1,58,62.86L42.08,45.38A8,8,0,1,1,53.92,34.62ZM128,192a12,12,0,1,0,12,12A12,12,0,0,0,128,192ZM237.08,87A172.3,172.3,0,0,0,106,49.4a8,8,0,1,0,2,15.87A158.33,158.33,0,0,1,128,64a156.25,156.25,0,0,1,98.92,35.37A8,8,0,0,0,237.08,87ZM195,135.31a8,8,0,0,0,11.24-1.3,8,8,0,0,0-1.3-11.24,124.25,124.25,0,0,0-51.73-24.2A8,8,0,1,0,150,114.24,108.12,108.12,0,0,1,195,135.31Z"/></svg>
 \ No newline at end of file
 diff --git a/crates/api/src/swiftui.swiftinterface b/crates/api/src/swiftui.swiftinterface
-index d74bef1..69d9e3b 100644
+index d74bef1..7a5f9e3 100644
 --- a/crates/api/src/swiftui.swiftinterface
 +++ b/crates/api/src/swiftui.swiftinterface
 @@ -50,6 +50,7 @@ struct Color: View, ShapeStyle, Hashable {
@@ -637,7 +637,20 @@ index d74bef1..69d9e3b 100644
      init(hue: Double, saturation: Double, brightness: Double, opacity: Double = 1) {}
      init(uiColor: UIColor) {}
      init(_ uiColor: UIColor) {}
-@@ -994,6 +995,10 @@ struct NavigationView: View {
+@@ -671,6 +672,12 @@ struct SymbolVariants: Hashable {
+     static var circle: SymbolVariants
+     static var square: SymbolVariants
+     static var slash: SymbolVariants
++    static var rectangle: SymbolVariants
++    var fill: SymbolVariants
++    var circle: SymbolVariants
++    var square: SymbolVariants
++    var slash: SymbolVariants
++    var rectangle: SymbolVariants
+ }
+ 
+ protocol SymbolEffect {}
+@@ -994,6 +1001,10 @@ struct NavigationView: View {
      init(@ViewBuilder content: () -> View) {}
  }
  struct NavigationSplitView: View {
@@ -648,7 +661,7 @@ index d74bef1..69d9e3b 100644
      init(@ViewBuilder sidebar: () -> View, @ViewBuilder detail: () -> View) {}
      init(@ViewBuilder sidebar: () -> View, @ViewBuilder content: () -> View, @ViewBuilder detail: () -> View) {}
  }
-@@ -1027,6 +1032,11 @@ struct Tab: View {
+@@ -1027,6 +1038,11 @@ struct Tab: View {
      init(value: Any, @ViewBuilder content: () -> View, @ViewBuilder label: () -> View) {}
      init(value: Any, role: TabRole?, @ViewBuilder content: () -> View, @ViewBuilder label: () -> View) {}
  }
@@ -660,7 +673,7 @@ index d74bef1..69d9e3b 100644
  enum TabRole: Hashable { case search, prominent }
  struct ToolbarItem: ToolbarContent {
      init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> View) {}
-@@ -1100,6 +1110,7 @@ struct OpenURLAction {
+@@ -1100,6 +1116,7 @@ struct OpenURLAction {
  }
  struct URL: Hashable {
      init?(string: String) {}
@@ -668,7 +681,7 @@ index d74bef1..69d9e3b 100644
      init(fileURLWithPath path: String) {}
      var path: String { get }
      var absoluteString: String { get }
-@@ -1339,6 +1350,7 @@ extension PrimitiveButtonStyle {
+@@ -1339,6 +1356,7 @@ extension PrimitiveButtonStyle {
      static var plain: PlainButtonStyle
      static var card: CardButtonStyle
      static var glass: GlassButtonStyle
@@ -676,7 +689,7 @@ index d74bef1..69d9e3b 100644
      static var glassProminent: GlassProminentButtonStyle
  }
  /// iOS 26 Liquid Glass material (drawn as a flat translucent fill with a hairline).
-@@ -1794,7 +1806,9 @@ struct DurationFraction: Hashable {
+@@ -1794,7 +1812,9 @@ struct DurationFraction: Hashable {
      static func hide(rounded: FloatingPointRoundingRule) -> DurationFraction {}
      static func show(length: Int, rounded: FloatingPointRoundingRule = .toNearestOrEven, increment: Double? = nil) -> DurationFraction {}
  }
@@ -687,7 +700,7 @@ index d74bef1..69d9e3b 100644
  enum ListFormatWidth: Hashable { case standard, short, narrow }
  enum MeasurementWidth: Hashable { case wide, abbreviated, narrow }
  enum MeasurementUsage: Hashable { case general, asProvided, road, person, personHeight, personWeight, weather, food, workout, rainfall, snowfall, visibility, wind }
-@@ -2217,6 +2231,9 @@ extension View {
+@@ -2217,6 +2237,9 @@ extension View {
      func controlGroupStyle(_ style: ControlGroupStyle) -> some View {}
      func tabViewBottomAccessory(@ViewBuilder content: () -> View) -> some View {}
      func tabViewBottomAccessory(isEnabled: Bool, @ViewBuilder content: () -> View) -> some View {}
@@ -697,7 +710,7 @@ index d74bef1..69d9e3b 100644
      func tabViewStyle(_ style: TabViewStyle) -> some View {}
      func indexViewStyle(_ style: IndexViewStyle) -> some View {}
      func navigationViewStyle(_ style: NavigationViewStyle) -> some View {}
-@@ -2307,6 +2324,7 @@ extension View {
+@@ -2307,6 +2330,7 @@ extension View {
      func alert(_ title: String, isPresented: Binding<Bool>, @ViewBuilder actions: () -> View) -> some View {}
      func alert(_ title: String, isPresented: Binding<Bool>, @ViewBuilder actions: () -> View, @ViewBuilder message: () -> View) -> some View {}
      func alert(_ title: String, isPresented: Binding<Bool>, presenting data: Any?, @ViewBuilder actions: (Any) -> View, @ViewBuilder message: (Any) -> View) -> some View {}
@@ -2805,10 +2818,18 @@ index 7d44f85..5399d24 100644
  
  fn pairs(xs: &[i64]) -> Vec<(i64, i64)> {
 diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
-index 39a346e..f27bd8a 100644
+index 39a346e..6043a16 100644
 --- a/crates/runtime/src/build.rs
 +++ b/crates/runtime/src/build.rs
-@@ -42,6 +42,8 @@ pub(crate) struct SymbolBox {
+@@ -15,6 +15,7 @@ use swiftpeek_layout::{Alignment, Axis, Edges, FlexFrame, HAlign, Insets, Kind,
+ use swiftpeek_render::Color;
+ use swiftpeek_text::{Design, DynamicTypeSize, TextAlign};
+ 
++use crate::tree::SymbolLook;
+ use crate::assets::Assets;
+ use crate::interact::{Action, Field, Registered, Scope, UiState};
+ use crate::present::Presentation;
+@@ -42,44 +43,70 @@ pub(crate) struct SymbolBox {
      pub(crate) width: f32,
      pub(crate) height: f32,
      pub(crate) baseline: f32,
@@ -2817,67 +2838,96 @@ index 39a346e..f27bd8a 100644
  }
  
  /// The size of `Image(systemName:)`: the iOS Simulator metrics of the name (`crates/symbols`,
-@@ -52,15 +54,15 @@ pub(crate) struct SymbolBox {
- /// multiplies the medium size. A weight or scale grows a symbol about its centre, so the
- /// baseline moves by half of the height change.
- pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32) -> SymbolBox {
--    use swiftpeek_symbols::Scale;
--    let near = |v: f32| (scale - v).abs() < 1e-3;
--    let (s, extra) = if near(IMAGE_SCALE_LARGE) {
--        (Scale::Large, 1.0)
--    } else if near(IMAGE_SCALE_SMALL) {
--        (Scale::Small, 1.0)
--    } else {
--        (Scale::Medium, scale)
--    };
+ /// ADR-0019) at the font's size and weight and the image scale, or a square of 1.1 × the point
+-/// size for names that were not measured (names iOS does not know draw nothing in SwiftUI;
+-/// SwiftPeek still draws the glyph they map to). `scale` is the environment's image scale: the
+-/// small, medium and large scales use the measured factors; another value (a bar's icons)
+-/// multiplies the medium size. A weight or scale grows a symbol about its centre, so the
+-/// baseline moves by half of the height change.
+-pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32) -> SymbolBox {
++/// size for names that were not measured (SwiftPeek still draws the glyph they map to). `scale` is
++/// the environment's image scale: the small, medium and large scales use the measured factors;
++/// another value (a bar's icons) multiplies the medium size. A weight or scale grows a symbol about
++/// its centre, so the baseline moves by half of the height change.
++///
++/// With `px` pixels to a point, the room at each side is rounded, what is drawn is rounded up, and
++/// so are the two parts of the baseline: 98% of 5,040 sizes read from tvOS 27.3 are equal.
++pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32, px: f32) -> SymbolBox {
++    use swiftpeek_symbols::{Metrics, pack};
 +    let (s, extra) = symbol_scale(scale);
-+    if let Some((m, inner)) = swiftpeek_symbols::pack::measured(name, weight, s) {
-+        return SymbolBox {
-+            width: m.width * point * extra,
-+            height: m.height * point * extra,
-+            baseline: (m.baseline * point + m.height * point * (extra - 1.0) / 2.0).max(0.0),
-+            inner: (inner.0 * point * extra, inner.1 * point * extra),
++    let found = pack::measured(name, weight, s).or_else(|| {
++        let (m, [x, y, w, h]) = swiftpeek_symbols::measured(name)?;
++        let (fw, fh) = swiftpeek_symbols::factor(weight, s);
++        let frame = Metrics {
++            width: m.width * fw,
++            height: m.height * fh,
++            baseline: m.baseline + (m.height * fh - m.height) / 2.0,
 +        };
-+    }
-     match swiftpeek_symbols::metrics(name) {
-         Some(m) => {
-             let (fw, fh) = swiftpeek_symbols::factor(weight, s);
-@@ -70,6 +72,8 @@ pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32) -> Sy
-                 width: m.width * point * fw * extra,
-                 height,
-                 baseline: (m.baseline * point + (height - h0) / 2.0).max(0.0),
-+                inner: swiftpeek_symbols::inner(name)
-+                    .map_or((h0, h0), |(w, h)| (w * point * fw * extra, h * point * fh * extra)),
-             }
-         }
-         None => {
-@@ -78,11 +82,25 @@ pub(crate) fn symbol_size(name: &str, point: f32, weight: f32, scale: f32) -> Sy
-                 width: side,
-                 height: side,
-                 baseline: side * UNMEASURED_SYMBOL_BASELINE,
-+                inner: (side, side),
-             }
-         }
-     }
- }
- 
-+/// The image scale `scale` stands for, and what is left of it.
-+fn symbol_scale(scale: f32) -> (swiftpeek_symbols::Scale, f32) {
-+    use swiftpeek_symbols::Scale;
-+    let near = |v: f32| (scale - v).abs() < 1e-3;
-+    if near(IMAGE_SCALE_LARGE) {
-+        (Scale::Large, 1.0)
-+    } else if near(IMAGE_SCALE_SMALL) {
-+        (Scale::Small, 1.0)
-+    } else {
-+        (Scale::Medium, scale)
++        Some((frame, [x * fw, y * fh, w * fw, h * fh]))
++    });
++    let Some((m, [x, y, w, h])) = found else {
++        // A name that does not exist is an empty image.
++        if pack::complete() {
++            return SymbolBox { width: 0.0, height: 0.0, baseline: 0.0, inner: (0.0, 0.0) };
++        }
++        let side = point * 1.1 * scale;
++        let up = |v: f32| (v * px - 0.05).ceil().max(1.0) / px;
++        return SymbolBox {
++            width: up(side),
++            height: up(side),
++            baseline: up(side) * UNMEASURED_SYMBOL_BASELINE,
++            inner: (side, side),
++        };
++    };
++    let size = point * extra;
++    let round = |v: f32| (v * size * px - 0.008).round() / px;
++    let up = |v: f32| (v * size * px - 0.02).ceil().max(1.0) / px;
++    let (right, below) = (m.width - x - w, m.height - y - h);
++    SymbolBox {
++        width: (round(x) + up(w) + round(right)).max(1.0 / px),
++        height: (round(y) + up(h) + round(below)).max(1.0 / px),
++        baseline: (round(below)
++            + round(m.baseline - below + m.height * (extra - 1.0) / 2.0 / extra))
++        .max(0.0),
++        inner: (w * size, h * size),
 +    }
 +}
 +
- /// Deepest nesting of user views / builder values followed.
- const MAX_BUILD_DEPTH: usize = 96;
- /// Views still built once [`MAX_BUILD_DEPTH`] was reached: a view that contains itself twice doubles at
-@@ -290,6 +308,10 @@ pub(crate) struct Env {
++/// The image scale `scale` stands for, and what is left of it.
++fn symbol_scale(scale: f32) -> (swiftpeek_symbols::Scale, f32) {
+     use swiftpeek_symbols::Scale;
+     let near = |v: f32| (scale - v).abs() < 1e-3;
+-    let (s, extra) = if near(IMAGE_SCALE_LARGE) {
++    if near(IMAGE_SCALE_LARGE) {
+         (Scale::Large, 1.0)
+     } else if near(IMAGE_SCALE_SMALL) {
+         (Scale::Small, 1.0)
+     } else {
+         (Scale::Medium, scale)
+-    };
+-    match swiftpeek_symbols::metrics(name) {
+-        Some(m) => {
+-            let (fw, fh) = swiftpeek_symbols::factor(weight, s);
+-            let h0 = m.height * point;
+-            let height = h0 * fh * extra;
+-            SymbolBox {
+-                width: m.width * point * fw * extra,
+-                height,
+-                baseline: (m.baseline * point + (height - h0) / 2.0).max(0.0),
+-            }
+-        }
+-        None => {
+-            let side = point * 1.1 * scale;
+-            SymbolBox {
+-                width: side,
+-                height: side,
+-                baseline: side * UNMEASURED_SYMBOL_BASELINE,
+-            }
+-        }
+     }
+ }
+ 
+@@ -290,6 +317,10 @@ pub(crate) struct Env {
      pub(crate) line_patterns: [LinePattern; 2],
      pub(crate) button_style: ButtonStyle,
      pub(crate) button_border: ButtonBorder,
@@ -2888,7 +2938,17 @@ index 39a346e..f27bd8a 100644
      pub(crate) image_scale: f32,
      /// The accent of the app inside a bar, whose own tint is the label color.
      pub(crate) bar_accent: Option<Color>,
-@@ -349,8 +371,19 @@ pub(crate) struct Env {
+@@ -345,12 +376,29 @@ pub(crate) struct Env {
+     pub(crate) date_style: Option<&'static str>,
+     /// The second style of `foregroundStyle(_:_:)`.
+     pub(crate) secondary_style: Option<Fill>,
++    /// And the third.
++    pub(crate) tertiary_style: Option<Fill>,
++    /// `symbolRenderingMode(_:)`.
++    pub(crate) symbol_mode: Option<String>,
++    /// `symbolVariant(_:)`: what is added to the names of symbols.
++    pub(crate) symbol_variants: Vec<String>,
+     /// `onSubmit` action for the text fields below.
      pub(crate) on_submit: Option<Value>,
      /// `focused($binding)` / `focused($binding, equals: value)`.
      pub(crate) focus: Option<(Value, Option<Value>)>,
@@ -2908,7 +2968,7 @@ index 39a346e..f27bd8a 100644
      pub(crate) list_choice: Option<Value>,
      /// `.defaultFocus($binding, value)`: the value that has the focus first (`AppPath`).
      pub(crate) first_focus: Option<Value>,
-@@ -431,6 +464,8 @@ impl Env {
+@@ -431,6 +479,8 @@ impl Env {
              on_material: false,
              button_style: ButtonStyle::Automatic,
              button_border: ButtonBorder::Automatic,
@@ -2917,7 +2977,7 @@ index 39a346e..f27bd8a 100644
              image_scale: 1.0,
              bar_accent: None,
              in_list: false,
-@@ -441,6 +476,11 @@ impl Env {
+@@ -441,6 +491,11 @@ impl Env {
              picker_style: if crate::tv::on_tv() { PickerStyle::Automatic } else { PickerStyle::Menu },
              first_focus: None,
              in_split: false,
@@ -2929,15 +2989,20 @@ index 39a346e..f27bd8a 100644
              list_choice: None,
              toggle_style: ToggleStyle::Switch,
              rounded_fields: false,
-@@ -471,6 +511,7 @@ impl Env {
+@@ -469,8 +524,12 @@ impl Env {
+             control_group_plain: false,
+             date_style: None,
              secondary_style: None,
++            tertiary_style: None,
++            symbol_mode: None,
++            symbol_variants: Vec::new(),
              on_submit: None,
              focus: None,
 +            tap: None,
              close: None,
              objects: Vec::new(),
              values: None,
-@@ -533,7 +574,8 @@ impl Env {
+@@ -533,7 +592,8 @@ impl Env {
              ios: self.ios,
              foreground: self.foreground.clone().filter(|_| !self.label_levels),
              background: self.background.clone(),
@@ -2947,7 +3012,7 @@ index 39a346e..f27bd8a 100644
          }
      }
  
-@@ -679,13 +721,15 @@ pub(crate) struct Builder<'a> {
+@@ -679,13 +739,15 @@ pub(crate) struct Builder<'a> {
      pub(crate) refreshables: BTreeMap<String, (Value, Scope)>,
      pub(crate) turning: crate::turning::Turning,
      /// What the links of a split view of a TV open, and the key of the chosen one.
@@ -2964,7 +3029,7 @@ index 39a346e..f27bd8a 100644
      /// Editable text fields, by node identity.
      pub(crate) fields: BTreeMap<String, Field>,
      pub(crate) deferred: Vec<crate::preferences::Deferred>,
-@@ -832,6 +876,7 @@ impl<'a> Builder<'a> {
+@@ -832,6 +894,7 @@ impl<'a> Builder<'a> {
              drags: crate::drag::Drags::default(),
              scrolling: crate::scrolling::Scrolling::default(),
              matched: Vec::new(),
@@ -2972,7 +3037,61 @@ index 39a346e..f27bd8a 100644
              fields: BTreeMap::new(),
              deferred: Vec::new(),
              detent: None,
-@@ -1583,7 +1628,8 @@ impl<'a> Builder<'a> {
+@@ -1549,6 +1612,33 @@ impl<'a> Builder<'a> {
+         nodes
+     }
+ 
++    /// How the layers of a symbol are painted.
++    fn symbol_look(&self, name: &str, env: &Env) -> SymbolLook {
++        match env.symbol_mode.as_deref() {
++            Some("monochrome") => return SymbolLook::One,
++            Some("hierarchical") => return SymbolLook::Levels,
++            Some("multicolor") => {
++                let color = |name: &String| match name.as_str() {
++                    "tintColor" | "controlAccentColor" => env.foreground_fill(),
++                    "white" => Fill::Color(Color::WHITE),
++                    "black" => Fill::Color(Color::BLACK),
++                    other => match other.strip_prefix('#').and_then(|h| u32::from_str_radix(h, 16).ok()) {
++                        Some(rgb) => Fill::Color(crate::style::hex(rgb, 1.0)),
++                        None => system_color_for(other.trim_end_matches("Color"), env.scheme, env.ios)
++                            .map_or_else(|| env.foreground_fill(), Fill::Color),
++                    },
++                };
++                let colors = swiftpeek_symbols::pack::colors(name);
++                return SymbolLook::Colors(
++                    colors.iter().map(|c| c.as_ref().map_or_else(|| env.foreground_fill(), color)).collect(),
++                );
++            }
++            _ => {}
++        }
++        let more = env.secondary_style.iter().chain(&env.tertiary_style).cloned().collect::<Vec<_>>();
++        if more.is_empty() { SymbolLook::Automatic } else { SymbolLook::Palette(more) }
++    }
++
+     /// An SF Symbol leaf sized from the font with the measured metrics of its name
+     /// ([`symbol_size`]), rounded up to the pixel like the iOS Simulator.
+     pub(crate) fn symbol_node(
+@@ -1559,10 +1649,10 @@ impl<'a> Builder<'a> {
+         fill: Option<Fill>,
+     ) -> NodeId {
+         let spec = env.font_spec();
+-        let m = symbol_size(name, spec.size, spec.weight, env.image_scale);
+-        let px =
+-            |v: f32| ((v.max(1.0) * self.scale - 0.05).ceil() / self.scale).max(1.0 / self.scale);
+-        let (width, height) = (px(m.width), px(m.height));
++        let varied = variant(name, &env.symbol_variants);
++        let name = varied.as_deref().unwrap_or(name);
++        let m = symbol_size(name, spec.size, spec.weight, env.image_scale, self.scale);
++        let (width, height) = (m.width, m.height);
+         let baseline = if m.height > 0.0 {
+             (m.baseline / m.height).clamp(0.0, 1.0)
+         } else {
+@@ -1579,11 +1669,12 @@ impl<'a> Builder<'a> {
+                     name.to_owned()
+                 },
+                 fill: fill.unwrap_or_else(|| match &env.secondary_style {
+-                    Some(s) if name.ends_with(".fill") => s.clone(),
++                    Some(s) if name.ends_with(".fill") && !swiftpeek_symbols::pack::has(name) => s.clone(),
                      _ => env.foreground_fill(),
                  }),
                  // The open marks are thinner than Apple's at the same weight.
@@ -2982,17 +3101,18 @@ index 39a346e..f27bd8a 100644
                      && ["plus", "minus", "xmark", "checkmark", "ellipsis", "chevron"]
                          .contains(&name.split('.').next().unwrap_or(name))
                      && !name.contains("circle")
-@@ -1592,6 +1638,9 @@ impl<'a> Builder<'a> {
+@@ -1592,6 +1683,10 @@ impl<'a> Builder<'a> {
                  } else {
                      spec.weight
                  },
 +                scale: symbol_scale(env.image_scale).0,
++                look: self.symbol_look(name, env),
 +                inner: Size::new(m.inner.0, m.inner.1),
 +                resizable: false,
                  baseline,
              },
          );
-@@ -1793,7 +1842,7 @@ impl<'a> Builder<'a> {
+@@ -1793,23 +1888,42 @@ impl<'a> Builder<'a> {
                      Some(Value::Nil) | None => e.foreground = None,
                      Some(s) => {
                          if let Some(f) = self.fill_of(s, env) {
@@ -3001,7 +3121,33 @@ index 39a346e..f27bd8a 100644
                          }
                      }
                  }
-@@ -1806,10 +1855,11 @@ impl<'a> Builder<'a> {
+                 // `foregroundStyle(primary, secondary)`: filled symbols (a shape with the mark
+                 // knocked out) take the secondary style, like palette rendering.
+-                e.secondary_style = match n.args.get(1).map(|a| a.1.clone()) {
+-                    Some(s) => self.fill_of(&s, env),
+-                    None => None,
++                let mut style = |i: usize| {
++                    let s = n.args.get(i).map(|a| a.1.clone())?;
++                    self.fill_of(&s, env)
+                 };
++                (e.secondary_style, e.tertiary_style) = (style(1), style(2));
++                true
++            }
++            "symbolRenderingMode" => {
++                e.symbol_mode = member_name(first.as_ref());
++                true
++            }
++            "symbolVariant" => {
++                // `.circle.fill` is a member of a member.
++                let mut names = Vec::new();
++                let mut at = first.as_ref();
++                while let Some(one) = at.and_then(native) {
++                    names.push(one.member.to_string());
++                    at = one.recv.as_ref();
++                }
++                for name in names.into_iter().rev() {
++                    if name == "none" { e.symbol_variants.clear() } else { e.symbol_variants.push(name) }
++                }
                  true
              }
              "tint" | "accentColor" => {
@@ -3017,7 +3163,7 @@ index 39a346e..f27bd8a 100644
                  e.tint_value = first;
                  true
              }
-@@ -2005,6 +2055,7 @@ impl<'a> Builder<'a> {
+@@ -2005,6 +2119,7 @@ impl<'a> Builder<'a> {
                  e.page_tabs = e.page_down
                      || style.as_deref() == Some("page")
                      || swiftpeek_syntax::ifconfig::system() == "watchOS";
@@ -3025,7 +3171,7 @@ index 39a346e..f27bd8a 100644
                  e.page_dots_hidden = first
                      .as_ref()
                      .and_then(native)
-@@ -2150,6 +2201,16 @@ impl<'a> Builder<'a> {
+@@ -2150,6 +2265,16 @@ impl<'a> Builder<'a> {
                  };
                  true
              }
@@ -3042,7 +3188,7 @@ index 39a346e..f27bd8a 100644
              "tabViewBottomAccessory" => {
                  e.tab_accessory = match n.arg("isEnabled") {
                      Some(Value::Bool(false)) => None,
-@@ -2453,8 +2514,9 @@ impl<'a> Builder<'a> {
+@@ -2453,8 +2578,9 @@ impl<'a> Builder<'a> {
                          && matches!(node.draw, Draw::Image { .. } | Draw::Symbol { .. })
                      {
                          node.layout = Kind::Flexible;
@@ -3054,7 +3200,16 @@ index 39a346e..f27bd8a 100644
                          }
                          node.props.push(("resizable".to_owned(), "true".to_owned()));
                      }
-@@ -2825,6 +2887,23 @@ impl<'a> Builder<'a> {
+@@ -2505,7 +2631,7 @@ impl<'a> Builder<'a> {
+                 }
+                 return kids;
+             }
+-            "interpolation" | "antialiased" | "symbolRenderingMode" | "symbolVariant" => {
++            "interpolation" | "antialiased" => {
+                 return kids;
+             }
+             "trim" => {
+@@ -2825,6 +2951,23 @@ impl<'a> Builder<'a> {
              "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
                  self.tv_focusable(env, path, |b, e| b.build(base, e, path))
              }
@@ -3078,7 +3233,7 @@ index 39a346e..f27bd8a 100644
              "defaultFocus" if crate::tv::on_tv() => {
                  let mut e = env.clone();
                  e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
-@@ -2840,6 +2919,11 @@ impl<'a> Builder<'a> {
+@@ -2840,6 +2983,11 @@ impl<'a> Builder<'a> {
                  };
                  self.tv_command(kids, name, action, path)
              }
@@ -3090,7 +3245,7 @@ index 39a346e..f27bd8a 100644
              "onTapGesture" => {
                  let kids = self.build(base, env, path);
                  let action = closure("action");
-@@ -3099,6 +3183,7 @@ impl<'a> Builder<'a> {
+@@ -3099,6 +3247,7 @@ impl<'a> Builder<'a> {
                              min_width: f("minWidth"),
                              ideal_width: f("idealWidth"),
                              max_width: f("maxWidth"),
@@ -3098,7 +3253,7 @@ index 39a346e..f27bd8a 100644
                              min_height: f("minHeight"),
                              ideal_height: f("idealHeight"),
                              max_height: f("maxHeight"),
-@@ -3191,6 +3276,7 @@ impl<'a> Builder<'a> {
+@@ -3191,6 +3340,7 @@ impl<'a> Builder<'a> {
              }
              "background" | "overlay" => self.decoration(n, member, k, env, path),
              "alignmentGuide" if self.separator_guide(n, k) => k,
@@ -3106,7 +3261,7 @@ index 39a346e..f27bd8a 100644
              "rotationEffect"
              | "rotation3DEffect"
              | "transformEffect"
-@@ -3708,6 +3794,45 @@ impl<'a> Builder<'a> {
+@@ -3708,6 +3858,45 @@ impl<'a> Builder<'a> {
          true
      }
  
@@ -3152,7 +3307,7 @@ index 39a346e..f27bd8a 100644
      fn unsupported_modifier(&mut self, member: &str) {
          self.diag(
              "view.unsupported-modifier",
-@@ -3887,6 +4012,9 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3887,6 +4076,9 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "progressViewStyle"
                  | "controlSize"
                  | "tabViewStyle"
@@ -3162,7 +3317,7 @@ index 39a346e..f27bd8a 100644
                  | "indexViewStyle"
                  | "symbolEffect"
                  | "contentTransition"
-@@ -3943,6 +4071,7 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3943,6 +4135,7 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "activityBackgroundTint"
                  | "activitySystemActionForegroundColor"
                  | "geometryGroup"
@@ -3170,6 +3325,31 @@ index 39a346e..f27bd8a 100644
                  | "transaction"
                  | "defaultAppStorage"
                  | "allowedDynamicRange"
+@@ -3995,6 +4188,24 @@ fn accessibility_traits(v: &Value) -> Vec<String> {
+     }
+ }
+ 
++/// `name` with what `symbolVariant(_:)` asks for, if there is such a symbol. As on tvOS 27.3: a
++/// name that is filled stays as it is, and a slash is more important than a shape around it.
++fn variant(name: &str, more: &[String]) -> Option<String> {
++    if more.is_empty() || name.ends_with(".fill") {
++        return None;
++    }
++    let has = |part: &str| more.iter().any(|m| m == part);
++    let slash = if has("slash") { ".slash" } else { "" };
++    let around = ["circle", "square", "rectangle"].into_iter().find(|s| has(s));
++    let around = around.map_or(String::new(), |s| format!(".{s}"));
++    let fill = if has("fill") { ".fill" } else { "" };
++    [format!("{slash}{around}"), slash.to_owned(), around, String::new()]
++        .iter()
++        .flat_map(|part| [format!("{name}{part}{fill}"), format!("{name}{part}")])
++        .find(|n| swiftpeek_symbols::contains(n))
++        .filter(|n| n != name)
++}
++
+ /// The glyph a directional symbol is drawn with right to left: `*.forward` and
+ /// `*.backward` names swap when both are mapped (`chevron.forward` points left).
+ fn mirrored_symbol(name: &str) -> String {
 diff --git a/crates/runtime/src/controls.rs b/crates/runtime/src/controls.rs
 index d7f826f..487715e 100644
 --- a/crates/runtime/src/controls.rs
@@ -3513,10 +3693,18 @@ index 33ff14b..25f97b3 100644
              let header = first && has_header && m.row_line.is_some();
              (if header { PLAIN_HEADER_GAP } else { 0.0 }, 0.0)
 diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
-index 3b9d5c3..5c095ae 100644
+index 3b9d5c3..abfd5e8 100644
 --- a/crates/runtime/src/paint.rs
 +++ b/crates/runtime/src/paint.rs
-@@ -133,8 +133,57 @@ pub(crate) fn enclosed(
+@@ -10,6 +10,7 @@ use swiftpeek_render::{
+ };
+ use swiftpeek_text::{FontSpec, TextLayout, TextOptions, TextSpan, TextSystem};
+ 
++use crate::tree::SymbolLook;
+ use crate::tree::{Draw, Fill, NodeId, ShapeKind, TextDraw, ViewTree};
+ 
+ /// Draws a vector asset scaled to `f` (stretched like a resizable image), clipped to it;
+@@ -133,8 +134,116 @@ pub(crate) fn enclosed(
  }
  
  pub(crate) fn glyph_path(glyph: &swiftpeek_symbols::Glyph, at: Point, s: f32) -> Vec<PathEl> {
@@ -3525,8 +3713,19 @@ index 3b9d5c3..5c095ae 100644
 +    placed(glyph.elements(), |x, y| Point::new(at.x + x * s, at.y + y * s))
 +}
 +
-+/// A symbol of the pack in the frame `f`, with what its layers cut out of each other.
-+fn pack_path(symbol: &swiftpeek_symbols::pack::Drawn, resizable: bool, f: Rect) -> Vec<PathEl> {
++/// How strong the primary, secondary and tertiary levels of a symbol are.
++const LEVELS: [f32; 3] = [1.0, 0.5, 0.25];
++
++/// A symbol of the pack in the frame `f`: what can be seen of its layers, each with its paint.
++fn pack_paths(
++    symbol: &swiftpeek_symbols::pack::Drawn,
++    (fill, look): (&Fill, &SymbolLook),
++    resizable: bool,
++    size: Size,
++    f: Rect,
++) -> Vec<(Vec<PathEl>, Fill)> {
++    use crate::boolean::Layer;
++    use swiftpeek_symbols::pack::Way;
 +    let m = symbol.frame;
 +    let (at, sx, sy) = if symbol.boxed {
 +        let s = f.width.max(f.height);
@@ -3537,13 +3736,61 @@ index 3b9d5c3..5c095ae 100644
 +        let (sx, sy) = (f.width / w.max(0.01), f.height / h.max(0.01));
 +        (Point::new(f.x - x * sx, f.y - y * sy), sx, sy)
 +    } else {
-+        (Point::new(f.x, f.y), f.width / m.width.max(0.01), f.height / m.height.max(0.01))
++        // The drawing keeps its size, in the middle of the space the rounded frame has for it.
++        let [x, y, w, h] = symbol.inner;
++        let (s, t) = (size.width / w.max(0.01), size.height / h.max(0.01));
++        let (left, right) = (x * s, (m.width - x - w) * s);
++        let (above, below) = (y * t, (m.height - y - h) * t);
++        let mid = |from: f32, len: f32, a: f32, b: f32| from + (len + a - b) / 2.0;
++        let (cx, cy) = (mid(f.x, f.width, left, right), mid(f.y, f.height, above, below));
++        (Point::new(cx - (x + w / 2.0) * s, cy - (y + h / 2.0) * t), s, t)
 +    };
 +    let place = |x: f32, y: f32| Point::new(at.x + x * sx, at.y + y * sy);
-+    let layers: Vec<(bool, Vec<PathEl>)> = (symbol.layers.iter())
-+        .map(|layer| (layer.erases, placed(layer.path.iter().copied(), place)))
-+        .collect();
-+    crate::boolean::layered(&layers)
++    let way = match look {
++        SymbolLook::One => Way::One,
++        SymbolLook::Automatic if !symbol.levels => Way::One,
++        SymbolLook::Automatic | SymbolLook::Levels | SymbolLook::Palette(_) => Way::Levels,
++        SymbolLook::Colors(_) => Way::Colors,
++    };
++    fn all(
++        layers: &[swiftpeek_symbols::pack::Layer],
++        way: swiftpeek_symbols::pack::Way,
++        place: &impl Fn(f32, f32) -> Point,
++    ) -> Vec<crate::boolean::Layer> {
++        layers
++            .iter()
++            .map(|l| Layer {
++                cuts: l.cuts(way),
++                draws: l.draws(way),
++                path: placed(l.path.iter().copied(), place),
++                inside: all(&l.inside, way, place),
++            })
++            .collect()
++    }
++    let layers = all(&symbol.layers, way, &place);
++    if way == Way::One {
++        return vec![(crate::boolean::layered(&layers), fill.clone())];
++    }
++    let mut out = Vec::new();
++    for (i, (layer, own)) in layers.iter().zip(&symbol.layers).enumerate() {
++        if !layer.draws {
++            continue;
++        }
++        // Those above only cut from it.
++        let over = layers.iter().skip(i + 1).filter(|l| l.cuts);
++        let mut seen = vec![Layer { cuts: false, ..layer.clone() }];
++        seen.extend(over.map(|l| Layer { draws: false, ..l.clone() }));
++        let paint = match look {
++            SymbolLook::Palette(more) if own.level > 0 => {
++                more.get(own.level - 1).or(more.last()).unwrap_or(fill).clone()
++            }
++            SymbolLook::Palette(_) => fill.clone(),
++            SymbolLook::Colors(colors) => colors.get(i).unwrap_or(fill).clone(),
++            _ => fill.clone().with_opacity(LEVELS.get(own.level).copied().unwrap_or(0.25)),
++        };
++        out.push((crate::boolean::layered(&seen), paint));
++    }
++    out
 +}
 +
 +/// `path` made to fill `f` from edge to edge, as `.resizable()` does with a symbol.
@@ -3576,7 +3823,7 @@ index 3b9d5c3..5c095ae 100644
          .map(|e| match e {
              swiftpeek_symbols::El::MoveTo(x, y) => PathEl::MoveTo(p(x, y)),
              swiftpeek_symbols::El::LineTo(x, y) => PathEl::LineTo(p(x, y)),
-@@ -215,6 +264,8 @@ pub(crate) fn layout_tree(tree: &ViewTree) -> Tree {
+@@ -215,6 +324,8 @@ pub(crate) fn layout_tree(tree: &ViewTree) -> Tree {
          node.ignores_safe_area = n.ignores_safe_area;
          node.extends_content = n.extends_content;
          node.safe_region = n.safe_region;
@@ -3585,7 +3832,7 @@ index 3b9d5c3..5c095ae 100644
          node.fill = n.fill;
          node.cell = n.cell;
          t.push(node);
-@@ -399,6 +450,7 @@ impl Measure for Measurer<'_> {
+@@ -399,6 +510,7 @@ impl Measure for Measurer<'_> {
      fn look(&mut self, node: LayoutId) -> swiftpeek_layout::EdgeLook {
          use swiftpeek_layout::EdgeLook;
          match self.tree.get(node).map(|n| &n.draw) {
@@ -3593,7 +3840,7 @@ index 3b9d5c3..5c095ae 100644
              Some(Draw::Text(t)) => EdgeLook::Text(t.font.size),
              Some(Draw::Symbol { .. }) => EdgeLook::Symbol,
              _ => EdgeLook::Other,
-@@ -473,6 +525,8 @@ pub(crate) struct Painter<'a> {
+@@ -473,6 +585,8 @@ pub(crate) struct Painter<'a> {
      pub(crate) watch: Option<(f32, Size)>,
      /// The safe area of a TV, and the size of its screen.
      pub(crate) tv: Option<(Rect, Size)>,
@@ -3602,7 +3849,7 @@ index 3b9d5c3..5c095ae 100644
      /// Text nodes drawn truncated (a line limit or a frame too short for the paragraph).
      pub(crate) truncated: Vec<NodeId>,
      /// The node being painted is laid out right to left (switches, sliders and progress
-@@ -832,6 +886,7 @@ impl<'a> Painter<'a> {
+@@ -832,6 +946,7 @@ impl<'a> Painter<'a> {
              bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
              watch: crate::watch::on_watch().then_some((screen.safe_area.y, screen.size)),
              tv: crate::tv::on_tv().then_some((screen.safe_area, screen.size)),
@@ -3610,7 +3857,7 @@ index 3b9d5c3..5c095ae 100644
              truncated: Vec::new(),
              rtl: false,
              redacted: false,
-@@ -911,7 +966,18 @@ impl Painter<'_> {
+@@ -911,7 +1026,18 @@ impl Painter<'_> {
          if let Some(under) = self.under_inset(id) {
              self.bottoms.push(under);
          }
@@ -3629,7 +3876,7 @@ index 3b9d5c3..5c095ae 100644
          self.bottoms.truncate(bottoms);
          self.rtl = outer;
          self.redacted = shown;
-@@ -968,6 +1034,31 @@ impl Painter<'_> {
+@@ -968,6 +1094,31 @@ impl Painter<'_> {
                  }
                  if let (swiftpeek_layout::Kind::Scroll { .. }, Some((safe, size))) = (&n.layout, self.tv) {
                      clip = crate::tv::scroll_clip(clip, safe, size);
@@ -3661,34 +3908,35 @@ index 3b9d5c3..5c095ae 100644
                  }
                  let clip = self.shape(*shape, clip);
                  self.items.push(Item::PushClip(clip));
-@@ -1119,8 +1210,8 @@ impl Painter<'_> {
+@@ -1119,8 +1270,8 @@ impl Painter<'_> {
                  None => {}
              },
              Draw::Symbol {
 -                name, fill, weight, ..
 -            } => self.symbol(name, fill, *weight, f),
-+                name, fill, weight, scale, resizable, ..
-+            } => self.symbol(name, fill, (*weight, *scale), *resizable, f),
++                name, fill, weight, scale, resizable, inner, look, ..
++            } => self.symbol(name, (fill, look), (*weight, *scale), (*resizable, *inner), f),
              Draw::Divider(c) => self.items.push(Item::Fill {
                  shape: Shape::Rect(f),
                  paint: Paint::Solid(*c),
-@@ -1476,7 +1567,7 @@ impl Painter<'_> {
+@@ -1476,7 +1627,7 @@ impl Painter<'_> {
      /// or a neutral glyph when the name is not mapped. The frame has the SF Symbol's measured
      /// proportions (ADR-0019) while a Phosphor / Lucide glyph is drawn in a square box whose
      /// dominant dimension it fills, so the box is the frame's longer side, centred.
 -    fn symbol(&mut self, name: &str, fill: &Fill, weight: f32, f: Rect) {
-+    fn symbol(&mut self, name: &str, fill: &Fill, (weight, scale): (f32, swiftpeek_symbols::Scale), resizable: bool, f: Rect) {
++    fn symbol(&mut self, name: &str, (fill, look): (&Fill, &SymbolLook), (weight, scale): (f32, swiftpeek_symbols::Scale), (resizable, size): (bool, Size), f: Rect) {
          if self.redacted {
              self.items.push(Item::Fill {
                  shape: Shape::Rect(f),
-@@ -1488,21 +1579,27 @@ impl Painter<'_> {
+@@ -1488,21 +1639,28 @@ impl Painter<'_> {
          let s = f.width.max(f.height);
          let cx = f.x + f.width / 2.0;
          let cy = f.y + f.height / 2.0;
 -        if crate::symbol_art::absent(name) {
 +        if let Some(symbol) = swiftpeek_symbols::pack::drawn(name, weight, scale) {
-+            let shape = Shape::Path(pack_path(&symbol, resizable, f));
-+            self.items.push(Item::Fill { shape, paint });
++            for (path, fill) in pack_paths(&symbol, (fill, look), resizable, size, f) {
++                self.items.push(Item::Fill { shape: Shape::Path(path), paint: paint_of(&fill, f) });
++            }
 +            return;
 +        }
 +        if crate::symbol_art::absent(name) || swiftpeek_symbols::pack::complete() {
@@ -3712,7 +3960,7 @@ index 3b9d5c3..5c095ae 100644
              if let swiftpeek_symbols::Match::Approximate(used) = sym.matched
                  && !self.approximated_symbols.iter().any(|(u, _)| u == name)
              {
-@@ -1513,6 +1610,7 @@ impl Painter<'_> {
+@@ -1513,6 +1671,7 @@ impl Painter<'_> {
                  None => glyph_path(&sym.glyph, corner, s),
                  Some(around) => enclosed(&sym.glyph, &around, corner, s),
              };
@@ -3720,7 +3968,7 @@ index 3b9d5c3..5c095ae 100644
              self.items.push(Item::Fill {
                  shape: Shape::Path(els),
                  paint,
-@@ -1666,7 +1764,13 @@ impl Painter<'_> {
+@@ -1666,7 +1825,13 @@ impl Painter<'_> {
              paint: Paint::Solid(track),
          });
          let w = f.width * fraction;
@@ -4609,9 +4857,18 @@ index 0000000..9323e97
 +    }
 +}
 diff --git a/crates/runtime/src/style.rs b/crates/runtime/src/style.rs
-index b94b051..e9a8d47 100644
+index b94b051..c03b9ec 100644
 --- a/crates/runtime/src/style.rs
 +++ b/crates/runtime/src/style.rs
+@@ -84,7 +84,7 @@ pub(crate) fn angle_turns(v: &Value) -> Option<f32> {
+     Some(turns)
+ }
+ 
+-fn hex(rgb: u32, a: f32) -> Color {
++pub(crate) fn hex(rgb: u32, a: f32) -> Color {
+     let [_, r, g, b] = rgb.to_be_bytes();
+     Color::rgb8(r, g, b, a)
+ }
 @@ -252,6 +252,26 @@ pub fn system_color_for(name: &str, scheme: Scheme, ios: u8) -> Option<Color> {
      system_color(name, scheme)
  }
@@ -6207,7 +6464,7 @@ index c2f2a9b..2bcb662 100644
 +arrow.triangle.2.circlepath.icloud      ph arrows-clockwise
 +macbook                                 ph laptop
 diff --git a/crates/symbols/src/lib.rs b/crates/symbols/src/lib.rs
-index 65c2c1f..ed2fafd 100644
+index 65c2c1f..d2f8e50 100644
 --- a/crates/symbols/src/lib.rs
 +++ b/crates/symbols/src/lib.rs
 @@ -15,8 +15,9 @@
@@ -6217,7 +6474,7 @@ index 65c2c1f..ed2fafd 100644
 +pub mod pack;
  
 -pub use metrics::{Metrics, Scale, factor, metrics, metrics_count, size};
-+pub use metrics::{Metrics, Scale, factor, inner, metrics, metrics_count, size};
++pub use metrics::{Metrics, Scale, factor, measured, metrics, metrics_count, size};
  
  /// Name of this crate, used by `swiftpeek --version --verbose` and diagnostics.
  pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
@@ -6235,7 +6492,7 @@ index 65c2c1f..ed2fafd 100644
  
  /// Every mapped name, sorted, with its icon set.
 diff --git a/crates/symbols/src/metrics.rs b/crates/symbols/src/metrics.rs
-index 369cb37..abc54d7 100644
+index 369cb37..492539b 100644
 --- a/crates/symbols/src/metrics.rs
 +++ b/crates/symbols/src/metrics.rs
 @@ -10,7 +10,7 @@
@@ -6293,22 +6550,27 @@ index 369cb37..abc54d7 100644
      t
  }
  
-@@ -138,6 +147,20 @@ pub fn metrics(name: &str) -> Option<Metrics> {
+@@ -138,6 +147,25 @@ pub fn metrics(name: &str) -> Option<Metrics> {
          .map(|r| r.1)
  }
  
-+/// The room above and below a symbol in its frame.
-+const ABOVE: f32 = 0.0715;
++/// The room above and below a symbol in its frame. The measured heights are of 17 points at three
++/// pixels to a point, where it is rounded down to 0.0715.
++const ABOVE: f32 = 0.087;
++const MEASURED_ABOVE: f32 = 0.0715;
 +
-+/// The width and height of `name` without the room around it, which is what a resizable one
-+/// stretches (exact name only). A badge can make it wider than the frame.
++/// The size of `name` and the box in it that a resizable one fills the space with (x, y, width,
++/// height), for a size of 1 point (exact name only). A badge can make the box wider than the frame.
 +#[must_use]
-+pub fn inner(name: &str) -> Option<(f32, f32)> {
++pub fn measured(name: &str) -> Option<(Metrics, [f32; 4])> {
 +    let m = metrics(name)?;
 +    let t = table();
 +    let i = t.margins.binary_search_by(|r| r.0.cmp(name)).ok();
 +    let (left, right) = i.and_then(|i| t.margins.get(i)).map_or((0.0875, 0.0875), |r| r.1);
-+    Some(((m.width - left - right).max(0.01), (m.height - 2.0 * ABOVE).max(0.01)))
++    let more = ABOVE - MEASURED_ABOVE;
++    let frame = Metrics { height: m.height + 2.0 * more, baseline: m.baseline + more, ..m };
++    let inner = [left, ABOVE, (m.width - left - right).max(0.01), (m.height - 2.0 * MEASURED_ABOVE).max(0.01)];
++    Some((frame, inner))
 +}
 +
  /// Number of measured names.
@@ -6316,10 +6578,10 @@ index 369cb37..abc54d7 100644
  pub fn metrics_count() -> usize {
 diff --git a/crates/symbols/src/pack.rs b/crates/symbols/src/pack.rs
 new file mode 100644
-index 0000000..7a1cebd
+index 0000000..4d929e6
 --- /dev/null
 +++ b/crates/symbols/src/pack.rs
-@@ -0,0 +1,358 @@
+@@ -0,0 +1,364 @@
 +//! Symbols given at run time, which are drawn instead of the built-in ones (AppPath's packs).
 +//!
 +//! The data: `APSP`, a version, flags (1: a name that is not in it does not exist, 2: shapes in a
@@ -6602,15 +6864,21 @@ index 0000000..7a1cebd
 +    Some(Drawn { frame, inner, levels, layers, boxed: pack.boxed })
 +}
 +
-+/// The size of `name` for a size of 1 point, and the width and height of a resizable one, if the
-+/// pack knows them.
++/// The size of `name` for a size of 1 point, and the box (x, y, width, height) that fills the
++/// space of a resizable one, if the pack knows them.
 +#[must_use]
-+pub fn measured(name: &str, weight: f32, scale: Scale) -> Option<(Metrics, (f32, f32))> {
++pub fn measured(name: &str, weight: f32, scale: Scale) -> Option<(Metrics, [f32; 4])> {
 +    let pack = pack().filter(|p| !p.boxed)?;
 +    let data = pack.find(name)?;
 +    let mut r = Reader { data, at: 0, drawings: pack.drawings, mix: pack.mix(weight, scale) };
-+    let (frame, [_, _, width, height]) = r.frame()?;
-+    Some((frame, (width, height)))
++    r.frame()
++}
++
++/// The colour of each layer of `name` in `.multicolor`.
++#[must_use]
++pub fn colors(name: &str) -> Vec<Option<String>> {
++    let found = drawn(name, 400.0, Scale::Medium);
++    found.map(|d| d.layers.into_iter().map(|l| l.color).collect()).unwrap_or_default()
 +}
 +
 +/// The pack has `name`.

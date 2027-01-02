@@ -626,3 +626,36 @@ struct SymbolsScreen: View {
         }
     }
 }
+
+// The ways to paint the layers of a symbol, and its variants.
+struct SymbolLooksScreen: View {
+    private let names = ["cloud.sun.rain.fill", "speaker.wave.3.fill", "person.crop.circle.badge.plus", "inset.filled.rectangle.and.person", "externaldrive.badge.wifi", "cloud.rainbow.crop.fill", "battery.100.bolt"]
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            HStack(spacing: 50) {
+                ForEach(names, id: \.self) { name in
+                    VStack(spacing: 30) {
+                        Image(systemName: name)
+                        Image(systemName: name).symbolRenderingMode(.monochrome)
+                        Image(systemName: name).symbolRenderingMode(.hierarchical)
+                        Image(systemName: name).symbolRenderingMode(.palette).foregroundStyle(.red, .green, .blue)
+                        Image(systemName: name).foregroundStyle(.white, .orange)
+                        Image(systemName: name).symbolRenderingMode(.multicolor)
+                        Image(systemName: name).symbolRenderingMode(.multicolor).foregroundStyle(.pink)
+                    }
+                }
+                VStack(spacing: 30) {
+                    Image(systemName: "bell").symbolVariant(.fill)
+                    Image(systemName: "bell").symbolVariant(.slash)
+                    Image(systemName: "bell").symbolVariant(.circle)
+                    Image(systemName: "bell").symbolVariant(.circle.fill)
+                    Image(systemName: "bell.fill").symbolVariant(.slash)
+                    Image(systemName: "gearshape").symbolVariant(.slash)
+                    Image(systemName: "no.such.symbol").border(.red)
+                }
+            }
+            .font(.system(size: 80))
+        }
+    }
+}

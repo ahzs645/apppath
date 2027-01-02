@@ -89,6 +89,7 @@
     "test:tv": "node scripts/apps/test-tv.js",
     "compare:watch": "node scripts/apps/tv/compare.js",
     "compare:tv": "node scripts/apps/tv/compare.js tv",
+    "packs": "node scripts/apps/packs/make.js",
     "test:expo": "node scripts/apps/test-expo.js",
     "test:expo-iphone": "node scripts/apps/test-expo-iphone.js",
     "setup:samples": "bash scripts/apps/research/samples/setup.sh",

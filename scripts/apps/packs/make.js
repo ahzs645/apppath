@@ -31,7 +31,7 @@ export function applePack(file = join(localPacks, 'apple.apppack')) {
   try {
     writeFileSync(join(work, 'names'), names.join('\n'));
     run('swiftc', '-O', join(here, 'outlines.swift'), '-o', join(work, 'outlines'));
-    console.log('Reading ' + names.length + ' symbols. This takes about a minute.');
+    console.log('Reading ' + names.length + ' symbols. This takes about three minutes.');
     run(join(work, 'outlines'), join(work, 'names'), join(work, 'out'));
     const known = new Set(names);
     symbols = readFileSync(join(work, 'out'), 'utf8')
@@ -69,26 +69,15 @@ export function applePack(file = join(localPacks, 'apple.apppack')) {
   return { file, symbols: symbols.length };
 }
 
-/**
- * One symbol from the numbers of outlines.swift, which are for a size of 1000. AppKit leaves
- * 0.0155 more room above and below than SwiftUI's `Image` does.
- */
+/** One symbol from the numbers of outlines.swift, which are for a size of 1000. */
 export function appleSymbol({ name, mode, parts, frames, shapes }) {
-  const room = 15.5;
-  const moved = (path) => {
-    let n = 0;
-    return path
-      .replace(/-?\d+(\.\d+)?/g, (number) => (n++ % 2 ? Number(number) - room : Number(number)) / 1000 + ' ')
-      .replace(/\s+/g, ' ');
-  };
+  const small = (path) => path.replace(/-?\d+(\.\d+)?/g, (number) => Number(number) / 1000 + ' ');
   return {
     name,
     mode,
     parts,
-    frames: frames.map(([width, height, baseline, x, y, ...inner]) =>
-      [width, height - 2 * room, baseline - room, x, y - room, ...inner].map((value) => value / 1000),
-    ),
-    shapes: shapes.map((drawing) => drawing.map(moved)),
+    frames: frames.map((numbers) => numbers.map((value) => value / 1000)),
+    shapes: shapes.map((drawing) => drawing.map(small)),
   };
 }
 
