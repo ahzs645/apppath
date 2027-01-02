@@ -50,6 +50,32 @@ The apps of a folder that you remove stay in the App Library. A folder goes when
 
 The sizes, the menu and the words are from iOS 27.2 in the Simulator. How long an icon has to rest, and how the glass grows under it, are guesses: a script cannot drag an icon there. Our folder has one page, because there are nine apps.
 
+## Two apps side by side
+
+The iPhone Duo shows two apps at once when it is open and on its side. Each has one half. The halves are always equal, as on Apple's.
+
+| To do                           | By finger                                                                    | By keyboard                                           |
+| ------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Put an app in a half            | Swipe up from the bottom, rest in the middle, then move to the left or right | The menu key on its icon, **Open in Split View**      |
+| Choose the other one            | Tap its icon. The home screen has the free half                              | Enter on its icon                                     |
+| Change places                   | The same swipe under one app, to the other side                              | The left or right arrow on its **Home Screen** button |
+| Keep them as a pair             | Tap the line between them. From then on either icon opens both               | Enter on the line                                     |
+| One app alone, and end the pair | Pull the line to the side of the app that should go                          | The left or right arrow on the line                   |
+| Send one half home              | Swipe up under that app                                                      | Enter on its **Home Screen** button                   |
+
+Closed, the phone shows the app that you touched last. Held upright it shows one too. Both are back when it is open and on its side again. In the left half the tab bar stands at the left edge, and the clock is only at the right.
+
+`appPathPhone.split('photos', 'notes')` opens two apps from a script, and the view **Split View** starts that way.
+
+The gestures, the equal halves and what a pair does are from [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo) and from descriptions of the phone ([iGeeksBlog](https://www.igeeksblog.com/how-to-use-split-view-on-iphone-duo/), [TapSmart](https://www.tapsmart.com/tips-and-tricks/iphone-duo-split-view/)). The gap of 14 points and the corners of 29 are measured in Apple's diagram. **Nothing here was compared with Apple's Duo or its simulator yet.** These are guesses: the two lit halves while you choose, the blur while you pull the line, and that only one half goes home when the two are not a pair.
+
+Ours is different in this:
+
+- An app has one window, so it cannot stand beside itself. Apple's can.
+- A pair has two cards among the open apps. Apple's has one.
+- The keyboard is as wide as its half.
+- A swipe along the bottom does not go to the last app while two are open.
+
 ## The buttons
 
 In the viewer the phone has the buttons of the real one on its edges, flat and in 3D. They are the same for a mouse, a finger and the keyboard, where Enter or Space presses one for as long as you hold it.
@@ -133,7 +159,7 @@ Expo's `image-picker`, `camera`, `image-manipulator`, `location`, `notifications
 
 ## How it is made
 
-[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). [items.js](phone/items.js) has the rules for icons, widgets, folders and the dock. [buttons.js](phone/buttons.js) has what a press means, [hardware.jsx](phone/hardware.jsx) what it does on the screen, and [phone-case.js](views/phone-case.js) where each button is. PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
+[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). [items.js](phone/items.js) has the rules for icons, widgets, folders and the dock. [split.js](phone/split.js) has the rules of the two halves, and [split.jsx](phone/split.jsx) the line between them. [buttons.js](phone/buttons.js) has what a press means, [hardware.jsx](phone/hardware.jsx) what it does on the screen, and [phone-case.js](views/phone-case.js) where each button is. PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
 
 ```sh
 npm run test:phone

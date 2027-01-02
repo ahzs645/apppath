@@ -1,5 +1,12 @@
 # Changes
 
+## Two apps side by side on the iPhone Duo
+
+Added on January 1, 2027. Made after Apple's guidelines and descriptions of the phone. Not compared with Apple's Duo or its simulator.
+
+- [Split View](scripts/apps/PHONE.md#two-apps-side-by-side) gives each of two apps half of the open phone, by a swipe, from a menu or by keyboard.
+- The apps change places, stay together as a pair, and come back after the phone was folded.
+
 ## Folders and a dock that you can change
 
 Added on January 1, 2027. Compared with iOS 27.2 in the Simulator, but not the movement of an icon into a folder.

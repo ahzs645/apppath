@@ -5,6 +5,7 @@ export const screens = [
   ['asleep', 'Always On display', 'The phone'],
   ['power', 'Power Off', 'The phone'],
   ['switcher', 'App Switcher', 'The phone'],
+  ['split', 'Split View', 'The phone'],
   ['search', 'Search', 'The phone'],
   ['centre', 'Control Centre', 'The phone'],
   ['notices', 'Notification Centre', 'The phone'],

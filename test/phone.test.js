@@ -4,6 +4,7 @@ import test from 'node:test';
 import { isOurs, joined, upstreamOf, withInsets } from '../scripts/apps/expo/server.js';
 import { phoneOptions, usualPhone } from '../scripts/apps/phone/options.js';
 import { screens } from '../scripts/apps/phone/screens.js';
+import * as split from '../scripts/apps/phone/split.js';
 import { letGo } from '../scripts/apps/phone/gesture.js';
 import { nameOf, twinOf } from '../scripts/apps/views/app-menu.js';
 import { catalogue } from '../scripts/apps/views/build.js';
@@ -75,4 +76,36 @@ test('The phone names no file that is missing', () => {
   for (const { title } of Object.values(options)) assert(title.length < 34, title);
   for (const name of ['phone/main.jsx', 'phone/windows.js', 'system/install.js'])
     assert(guide.includes(name) && existsSync('scripts/apps/' + name), name);
+});
+
+test('Split View gives each of two apps half of the open iPhone Duo', () => {
+  assert(split.canSplit('duo', 951, 669));
+  for (const other of [
+    ['duo', 669, 951],
+    ['duo', 466, 678],
+    ['17-pro', 874, 402],
+  ])
+    assert(!split.canSplit(...other), other.join());
+  const [left, right] = split.sides.map((side) => split.boxOfSide(side, 951));
+  assert.deepEqual([left.left, left.width, right.left], [0, 468.5, 482.5]);
+  assert.deepEqual(
+    [100, 475, 900].map((x) => split.sideAt(x, 951)),
+    ['left', undefined, 'right'],
+  );
+  const one = split.inHalf(null, 'notes', 'left');
+  assert.equal(split.freeSide(one), 'right');
+  const two = split.inHalf(one, 'photos', 'right');
+  assert.deepEqual([two.left, two.right, split.freeSide(two)], ['notes', 'photos', undefined]);
+  // To the other half they change places, and a pair stays one.
+  const turned = split.inHalf({ ...two, paired: true }, 'photos', 'left');
+  assert.deepEqual(turned, { left: 'photos', right: 'notes', paired: true });
+  assert.equal(split.inHalf(turned, 'clock', 'left').paired, false);
+  assert.deepEqual(split.inHalf(one, 'notes', 'right'), { left: null, right: 'notes', paired: false });
+  assert.deepEqual(split.outOfHalf(two, 'notes'), { left: null, right: 'photos', paired: false });
+  assert.equal(split.outOfHalf(one, 'notes'), null);
+  // An app is in one pair at most.
+  const pairs = split.paired(split.paired([], two), { left: 'clock', right: 'notes' });
+  assert.deepEqual(pairs, [['clock', 'notes']]);
+  assert.equal(split.pairOf(pairs, 'notes'), pairs[0]);
+  assert.deepEqual(split.unpaired(pairs, 'clock'), []);
 });

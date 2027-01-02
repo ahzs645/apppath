@@ -149,7 +149,14 @@ async function start(mode,options) {
   // and 24 pt from the top on a phone turned on its side.
   const phone=()=>deviceOf(settings.get().device);
   const screen=()=>screenOf(phone(),innerWidth,innerHeight);
-  const area=()=>phone().screens?safeArea(phone(),innerWidth,innerHeight):
+  // In Split View the left app has its controls at the left. The whole phone says so.
+  const side=()=>{
+    try {
+      return window.frameElement?.appPathPhone?.side;
+    } catch { /* Another site's page holds it. */ }
+  };
+  const outer=insets=>side()==='left'?{...insets,left:insets.right,right:insets.left}:insets;
+  const area=()=>phone().screens?outer(safeArea(phone(),innerWidth,innerHeight)):
     // A phone on its side, or any other window as low as one.
     landscape.matches?safeArea(phone(),2,1):safeArea(phone(),1,2);
   const navTop=()=>phone().screens||!landscape.matches?area().top:24;
@@ -158,13 +165,14 @@ async function start(mode,options) {
   addRailStyle();
   let last;
   function setInsets(){
-    const insets=area(), facts=JSON.stringify([insets,navTop(),rail(),screen().cutout]);
+    const insets=area(), facts=JSON.stringify([insets,navTop(),rail(),side(),screen().cutout]);
     if(facts===last)return;
     last=facts;
     window.appPathSafeArea=insets;
     page.dataset.cutout=screen().cutout;
     if(rail())page.dataset.rail=rail();
     else delete page.dataset.rail;
+    page.toggleAttribute('data-left',side()==='left');
     page.toggleAttribute('data-folds',!!phone().screens);
     page.style.setProperty('--ap-top',insets.top+'px');
     // The corners of the screen, by the height of its status area. See views/devices.js.

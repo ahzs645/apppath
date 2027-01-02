@@ -10,7 +10,7 @@ export const saysFolder = ({ name, folder }) =>
   `${name} folder, ${folder.length} ${folder.length === 1 ? 'app' : 'apps'}`;
 
 export function FolderButton({ item, open, menu, badge, bare, still }) {
-  const hold = useHold(still ? undefined : (node) => menu(item, node));
+  const hold = useHold(still || !menu ? undefined : (node) => menu(item, node));
   return (
     <button
       type="button"

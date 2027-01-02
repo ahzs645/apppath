@@ -34,6 +34,8 @@ const fresh = () => ({
   quiet: false,
   notices: [],
   ...usualWidgets(),
+  // The apps that open together in Split View, as [left, right].
+  pairs: [],
   notes: [
     {
       id: 'welcome',

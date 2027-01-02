@@ -110,6 +110,7 @@ These names work in the address of the viewer. A phone opened on its own takes t
 - TCGer's tab bar is the system's, so it stands at the side. PGMaps builds its own, which stays at the bottom, as Apple describes for custom bars.
 - On a real Duo, toolbar buttons move to the side too. Here they stay on top.
 - The movement follows a recording of iOS 27.1. The screen in use goes black, and the other wakes dim. The half that moves is out of focus and dark towards its outer edge, while the picture stays flat like a view through a window. At rest it clears from the hinge outward and [lies on the tilted panel](views/bend.js). Touches on that half reach what you see there. Reduce Motion shows only the end of the movement.
+- On [the whole phone](PHONE.md#two-apps-side-by-side) two apps can share the inside screen.
 - The bent picture needs a browser built on Chromium. Safari and Firefox keep it flat.
 - [fold.js](views/fold.js) draws the flat view. The idea of blurring and shading the half that moves is from [iphone-duo](https://github.com/chuspeeism/iphone-duo) (MIT). None of its code is used. It has no phone model of its own: it downloads Apple's.
 

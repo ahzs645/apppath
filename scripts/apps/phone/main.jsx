@@ -1,7 +1,8 @@
 // The whole phone: a home screen whose apps are the real ones, each in a frame.
 import { letGo } from './gesture.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
+import { stillness } from '../system/sheet.js';
 import { createRoot } from 'react-dom/client';
 import { galleryPrograms } from '../views/programs.js';
 import { askPermission } from '../system/permissions.js';
@@ -16,10 +17,23 @@ import { change, device, phone } from './link.js';
 import { ControlCentre, Lock, NoticeCentre } from './panels.jsx';
 import { Search } from './search.jsx';
 import { learned } from './smart.js';
+import { Divider, useRoomForTwo, Zones } from './split.jsx';
+import {
+  freeSide,
+  inHalf,
+  otherSide,
+  outOfHalf,
+  paired,
+  pairOf,
+  sideAt,
+  sideOf,
+  sides,
+  unpaired,
+} from './split.js';
 import { allow, get, permissionOf, set, useStore } from './state.js';
 import { Wallpaper } from './wallpaper.jsx';
 import { forTests } from './widgets.jsx';
-import { asCard, createWindows, pulled, sampleDrag, whole } from './windows.js';
+import { asCard, createWindows, overIcon, pulled, sampleDrag, whole } from './windows.js';
 
 const page = document.documentElement;
 const program = galleryPrograms();
@@ -109,6 +123,8 @@ function follow(frame) {
     statusStyle: doc.dataset.statusStyle,
     locating: doc.hasAttribute('data-locating') ? '' : undefined,
   }));
+  // The app that you used last is the one that the cover screen shows.
+  doc.addEventListener('pointerdown', () => phone.touched(frame.closest('.ph-window')?.dataset.app), true);
   new frame.contentWindow.MutationObserver(showStatus).observe(doc, {
     attributes: true,
     attributeFilter: ['data-status-style', 'data-locating'],
@@ -128,11 +144,20 @@ function Phone() {
   const [adjusting, setAdjusting] = useState(null);
   // on, asleep, off, or starts while it comes back.
   const [power, setPower] = useState('on');
+  // Which app has which half. Folded or held upright the phone shows one of them, and both
+  // are back once there is room again.
+  const [split, setSplit] = useState(null);
+  const [drop, setDrop] = useState(null);
+  // An app keeps its half while it leaves it.
+  const [goes, setGoes] = useState({});
   const { notices, gestures, dim } = useStore();
+  const room = useRoomForTwo();
   const nodes = useRef(new Map()).current;
   const home = useRef(null);
   const state = useRef({});
-  state.current = { open, front, switching };
+  const halves = room ? split : null;
+  const free = freeSide(halves);
+  state.current = { open, front, switching, halves, room };
   const windows = useMemo(
     () =>
       createWindows({
@@ -152,51 +177,162 @@ function Phone() {
   // What is still on its way when something else begins no longer counts.
   const turn = useRef(0);
 
-  const rest = (except) => {
-    for (const [id, node] of nodes) if (id !== except) node.style.visibility = 'hidden';
+  /** The apps on the screen: none, one, or one for each half. */
+  const onScreen = () => {
+    const { halves, front, switching } = state.current;
+    return halves ? sides.map((side) => halves[side]).filter(Boolean) : front && !switching ? [front] : [];
   };
-  const settle = (id) => {
-    rest(id);
-    windows.covered();
+  const rest = () => {
+    const on = onScreen();
+    for (const [id, node] of nodes) if (!on.includes(id)) node.style.visibility = 'hidden';
+  };
+  const settle = () => {
+    rest();
+    if (!freeSide(state.current.halves)) windows.covered();
   };
   phone.open = (id, asked, from) => {
     turn.current++;
     setPanel(null);
     if (get().learn && !asked?.quick) set(({ uses }) => ({ uses: learned(uses, id, Date.now()) }));
-    const { front: now, switching: cards } = state.current;
+    const { front: now, switching: cards, halves, room } = state.current;
+    const { side, ...more } = asked || {};
+    const pair = !side && pairOf(get().pairs, id);
+    const here = !cards && !side && sideOf(halves, id);
+    // It takes the half that is free, the one that was asked for, or comes with its pair.
+    const next = here
+      ? halves
+      : side && room
+        ? inHalf(null, id, side)
+        : !cards && freeSide(halves)
+          ? inHalf(halves, id, freeSide(halves))
+          : pair
+            ? { left: pair[0], right: pair[1], paired: true }
+            : null;
+    const both = next ? sides.map((side) => next[side]).filter(Boolean) : [id];
     setOpen((before) => {
       const old = before.find((app) => app.id === id);
       const url = asked?.url ? new URL('../../' + asked.url, location.href).href : undefined;
-      const next = { ...old, id, ...(asked && { asked }), ...(url && { url }) };
-      return [...before.filter((app) => app.id !== id), next].slice(-get().keep);
+      const mine = { ...old, id, ...(Object.keys(more).length && { asked: more }), ...(url && { url }) };
+      const others = both
+        .filter((one) => one !== id)
+        .map((one) => before.find((app) => app.id === one) || { id: one });
+      return [...before.filter((app) => !both.includes(app.id)), ...others, mine].slice(
+        -Math.max(both.length, get().keep),
+      );
     });
-    if (now === id && !cards) return;
-    starting.current = { id, from, quick: !!asked?.quick };
+    setSplit(next);
     setFront(id);
+    if (here || (now === id && !cards && !next)) return;
+    starting.current = { id, from, quick: !!asked?.quick, beside: !!freeSide(next) && room };
+    // The other one of a pair comes with it. In a split it is there already.
+    if (room) starting.current.along = both.filter((one) => one !== id && !sideOf(halves, one));
     setSwitching(false);
   };
   useLayoutEffect(() => {
     if (!starting.current || starting.current.id !== front) return;
-    const { id, from, quick } = starting.current;
+    const { id, from, quick, beside, along = [] } = starting.current;
     starting.current = null;
     const mine = turn.current;
-    windows.open(id, { from: from || undefined, quick }).then(() => mine === turn.current && settle(id));
-  }, [front, open]);
+    const how = { from: from || undefined, quick, beside };
+    for (const one of along) windows.open(one, how);
+    windows.open(id, how).then(() => mine === turn.current && settle());
+  }, [front, open, split]);
+  // The status bar is over the app on the right.
+  const lead = halves ? halves.right : front;
   useEffect(() => {
-    fronted = front && nodes.get(front)?.querySelector('iframe');
+    fronted = lead && nodes.get(lead)?.querySelector('iframe');
     showStatus();
-    page.dataset.shows = switching
-      ? 'switcher'
-      : front && !apps[front].dark
-        ? 'app'
-        : front
-          ? 'dark'
-          : 'home';
+    page.dataset.shows = switching ? 'switcher' : lead ? (apps[lead].dark ? 'dark' : 'app') : 'home';
+    page.toggleAttribute('data-split', !!halves);
+  }, [lead, switching, open, !halves]);
+  useEffect(() => {
     if (front) document.activeElement?.blur?.();
   }, [front, switching, open]);
+  // The phone folds, or turns upright: one app has the screen, and later both again.
+  const before = useRef(room);
+  useLayoutEffect(() => {
+    if (before.current === room) return;
+    before.current = room;
+    if (!split || switching) return;
+    turn.current++;
+    for (const id of onScreen()) windows.place(id, whole(nodes.get(id)));
+    for (const id of onScreen()) nodes.get(id).style.visibility = 'visible';
+    windows.back(!free, false);
+    settle();
+  }, [room]);
+  // An app has its controls at the outer edge of its half.
+  useLayoutEffect(() => {
+    for (const [id, node] of nodes)
+      for (const frame of node.querySelectorAll('.ph-frame iframe')) {
+        const side = sideOf(halves, id);
+        if (!frame.appPathPhone || frame.appPathPhone.side === side) continue;
+        frame.appPathPhone.side = side;
+        try {
+          frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('resize'));
+        } catch {
+          // A page of another site lays itself out.
+        }
+      }
+  }, [halves, open]);
+  phone.canSplit = () => room;
+  phone.touched = (id) => {
+    if (state.current.front !== id && sideOf(state.current.halves, id)) setFront(id);
+  };
+  const boxes = () => {
+    const all = {};
+    for (const id of onScreen()) all[id] = nodes.get(id).getBoundingClientRect();
+    return all;
+  };
+  /** An app goes to a half from where it is, and one that is there to the other half. */
+  const toHalf = (id, side) => {
+    const was = boxes();
+    const next = inHalf(state.current.halves, id, side);
+    const mine = ++turn.current;
+    flushSync(() => {
+      setSplit(next);
+      setFront(id);
+    });
+    if (next.paired) set(({ pairs }) => ({ pairs: paired(pairs, next) }));
+    windows.back(!freeSide(next));
+    Promise.all(onScreen().map((one) => windows.land(one, was[one]))).then(
+      () => mine === turn.current && settle(),
+    );
+  };
+  phone.toHalf = (id = state.current.front, side = 'left') => {
+    if (state.current.room && id) toHalf(id, side);
+  };
+  const join = () => {
+    const { halves } = state.current;
+    if (!halves || freeSide(halves) || halves.paired) return;
+    setSplit({ ...halves, paired: true });
+    set(({ pairs }) => ({ pairs: paired(pairs, halves) }));
+  };
+  /** The divider went to one side: what was there goes, and the other app has the screen. */
+  const dismiss = (side) => {
+    const { halves } = state.current;
+    const stays = halves[otherSide(side)];
+    const mine = ++turn.current;
+    set(({ pairs }) => ({ pairs: unpaired(pairs, ...onScreen()) }));
+    flushSync(() => {
+      setSplit(null);
+      setFront(stays);
+    });
+    if (!stays) return void rest();
+    const node = nodes.get(stays);
+    for (const one of nodes.values()) for (const animation of one.getAnimations()) animation.cancel();
+    Object.assign(node.style, whole(node));
+    if (!stillness())
+      node.querySelector('.ph-inside').animate([{ filter: 'blur(12px)' }, { filter: 'blur(0px)' }], {
+        duration: 240,
+        easing: 'ease-out',
+      });
+    windows.back(true, false);
+    if (mine === turn.current) settle();
+  };
 
-  const goHome = (velocity) => {
-    const { front: id, switching: cards } = state.current;
+  /** `who` is the app of one half that leaves. Without it everything does. */
+  const goHome = (velocity, who) => {
+    const { front: id, switching: cards, halves } = state.current;
     setPanel(null);
     if (cards) {
       turn.current++;
@@ -216,8 +352,17 @@ function Phone() {
     }
     if (!id) return phone.firstPage();
     const mine = ++turn.current;
-    setFront(null);
-    windows.close(id, { velocity }).then(() => mine === turn.current && rest());
+    const gone = who ? [who] : onScreen();
+    const next = who ? outOfHalf(halves, who) : null;
+    flushSync(() => {
+      setGoes(Object.fromEntries(gone.map((one) => [one, sideOf(halves, one)])));
+      setSplit(next);
+      setFront(next ? next.left || next.right : null);
+    });
+    Promise.all(gone.map((one) => windows.close(one, { velocity }))).then(() => {
+      setGoes({});
+      if (mine === turn.current) rest();
+    });
   };
   phone.home = () => goHome();
   // The cards of the open apps, with the one in the middle counted from the last.
@@ -235,10 +380,14 @@ function Phone() {
     turn.current++;
     setPanel(null);
     middle.current = 0;
+    // Two halves are two cards. A pair comes back as one from either of them.
+    const was = state.current.halves ? boxes() : {};
+    if (state.current.halves) flushSync(() => setSplit(null));
+    for (const [id, box] of Object.entries(was)) windows.place(id, overIcon(box, ...size()));
     // One that is not in front comes in from the side.
     const list = state.current.open;
     list.forEach(({ id }, i) => {
-      if (id !== state.current.front) windows.place(id, asCard(i - list.length + 0.4, ...size()));
+      if (id !== state.current.front && !was[id]) windows.place(id, asCard(i - list.length + 0.4, ...size()));
       nodes.get(id).querySelector('.ph-cover').style.opacity = 0;
     });
     windows.back(true);
@@ -280,6 +429,7 @@ function Phone() {
     once.clear();
     setOpen([]);
     setFront(null);
+    setSplit(null);
     setSwitching(false);
     setGallery(null);
     setAdjusting(null);
@@ -316,37 +466,18 @@ function Phone() {
   // The strip at the bottom: up for home, up and rest for the open apps, along for the
   // app before. A tap goes to what is under it.
   const pull = useRef(null);
-  const strip = {
-    onPointerDown(event) {
-      if (!event.isPrimary || event.button || !front || switching) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      pull.current = {
-        id: event.pointerId,
-        fromX: event.clientX,
-        fromY: event.clientY,
-        lastY: event.clientY,
-        lastTime: event.timeStamp,
-        velocity: 0,
-      };
-    },
-    onPointerMove(event) {
-      const drag = pull.current;
-      if (event.pointerId !== drag?.id) return;
-      sampleDrag(drag, event.clientY, event.timeStamp);
-      Object.assign(drag, { x: event.clientX, y: event.clientY });
-      if (!drag.on && Math.hypot(drag.x - drag.fromX, drag.y - drag.fromY) < 7) return;
-      if (!drag.on) {
-        if (!get().gestures) return;
-        drag.on = true;
-        turn.current++;
-      }
-      windows.place(front, pulled(drag, ...size()));
-    },
-    onPointerUp(event) {
+  /** The strip under the app `who`, or under both of a pair. */
+  const strip = (who) => {
+    const moves = who ? [who] : halves ? onScreen() : [front];
+    const end = (event) => {
       const drag = pull.current;
       pull.current = null;
+      clearTimeout(drag?.timer);
+      setDrop(null);
       if (event.pointerId !== drag?.id) return;
-      if (!drag.on) return gestures ? tapBelow(event) : goHome();
+      if (!drag.on) return gestures ? tapBelow(event) : goHome(0, who);
+      if (drag.half && event.type !== 'pointercancel') return toHalf(moves[0], drag.half);
+      if (drag.aside) return stay(moves);
       // A finger that rested before it left has no speed.
       const velocity = event.timeStamp - drag.lastTime > 90 ? 0 : drag.velocity;
       const what =
@@ -357,18 +488,79 @@ function Phone() {
               across: event.clientX - drag.fromX,
               velocity,
               height: innerHeight,
-              apps: open.length,
+              apps: halves ? 1 : open.length,
             });
-      if (what === 'home') return goHome(velocity);
+      if (what === 'home') return goHome(velocity, who);
       if (what === 'switcher') return phone.switcher();
-      if (what === 'back') return stay();
+      if (what === 'back') return stay(moves);
       beside(what);
-    },
-    onPointerCancel: (event) => strip.onPointerUp(event),
+    };
+    return {
+      onPointerDown(event) {
+        if (!event.isPrimary || event.button || !front || switching) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        pull.current = {
+          id: event.pointerId,
+          fromX: event.clientX,
+          fromY: event.clientY,
+          lastY: event.clientY,
+          lastTime: event.timeStamp,
+          velocity: 0,
+        };
+      },
+      onPointerMove(event) {
+        const drag = pull.current;
+        if (event.pointerId !== drag?.id) return;
+        sampleDrag(drag, event.clientY, event.timeStamp);
+        Object.assign(drag, { x: event.clientX, y: event.clientY });
+        if (!drag.on && Math.hypot(drag.x - drag.fromX, drag.y - drag.fromY) < 7) return;
+        if (!drag.on) {
+          if (!get().gestures) return;
+          drag.on = true;
+          turn.current++;
+        }
+        for (const id of moves) {
+          const node = nodes.get(id);
+          const alone = moves.length === 1;
+          const at = alone ? 0 : node.offsetLeft;
+          windows.place(id, pulled(drag, alone ? node.offsetWidth : innerWidth, innerHeight, at));
+        }
+        // Once it has rested in the middle it can go to a half.
+        if (!room || moves.length > 1) return;
+        if (!drag.held) {
+          clearTimeout(drag.timer);
+          if (drag.fromY - drag.y > innerHeight * 0.15)
+            drag.timer = setTimeout(() => Object.assign(drag, { held: true, heldX: drag.x }), 200);
+          return;
+        }
+        if (Math.abs(drag.x - drag.heldX) > 40) drag.aside = true;
+        const half = drag.aside ? sideAt(drag.x, innerWidth) : undefined;
+        if (drag.aside && (half !== drag.half || !drag.shows)) setDrop({ side: half });
+        drag.shows ||= drag.aside;
+        drag.half = half;
+      },
+      onPointerUp: end,
+      onPointerCancel: end,
+      onClick(event) {
+        // A pointer has done its work already. This is a key or a screen reader.
+        if (event.detail) return;
+        if (event.shiftKey) phone.switcher();
+        else goHome(0, who);
+      },
+      onKeyDown(event) {
+        const side = { ArrowLeft: 'left', ArrowRight: 'right' }[event.key];
+        if (!side || !room || moves.length > 1) return;
+        event.preventDefault();
+        toHalf(moves[0], side);
+      },
+    };
   };
-  const stay = () => {
+  const stay = (ids = [front]) => {
     const mine = turn.current;
-    windows.glide(front, whole()).then((how) => how !== 'stopped' && mine === turn.current && settle(front));
+    if (free) windows.back(false);
+    Promise.all(ids.map((id) => windows.glide(id, whole(nodes.get(id))))).then(
+      (how) => !how.includes('stopped') && mine === turn.current && settle(),
+    );
   };
   function beside(way) {
     const list = open.map(({ id }) => id);
@@ -382,7 +574,7 @@ function Phone() {
     nodes.get(next).querySelector('.ph-cover').style.opacity = 0;
     windows.place(next, aside(side * width));
     windows.glide(next, whole());
-    windows.glide(front, aside(-side * width)).then(() => mine === turn.current && settle(next));
+    windows.glide(front, aside(-side * width)).then(() => mine === turn.current && settle());
     setFront(next);
     // The one that you left stays next to it, so the same swipe goes back.
     setOpen((before) => [
@@ -392,9 +584,14 @@ function Phone() {
     ]);
   }
   function tapBelow({ clientX, clientY }) {
-    const frame = nodes.get(front)?.querySelector('iframe');
+    const id = onScreen().find((one) => {
+      const { left, right } = nodes.get(one).getBoundingClientRect();
+      return clientX >= left && clientX < right;
+    });
+    const frame = nodes.get(id)?.querySelector('iframe');
     try {
-      frame?.contentDocument?.elementFromPoint(clientX, clientY)?.click();
+      const { left } = frame.getBoundingClientRect();
+      frame.contentDocument?.elementFromPoint(clientX - left, clientY)?.click();
     } catch {
       // Another site's page takes no taps from here.
     }
@@ -541,6 +738,7 @@ function Phone() {
       for (const id of ['notes', 'photos', 'clock']) phone.open(id, { quick: true });
       setTimeout(phone.switcher, 300);
     } else if (['lock', 'search', 'centre', 'notices'].includes(view)) setPanel(view);
+    else if (view === 'split') window.appPathPhone.split('photos', 'notes');
     else if (view === 'asleep') phone.sleep();
     else if (view === 'power') phone.powerOff();
     else if (view === 'edit') phone.edit();
@@ -593,8 +791,10 @@ function Phone() {
         search={() => setPanel('search')}
         notices={notices}
         running={open.map(({ id }) => id)}
-        away={!!front || switching || !!panel}
+        away={switching || !!panel || (halves ? !free : !!front)}
+        half={halves ? free : undefined}
       />
+      {drop && <Zones over={drop.side} />}
       <div
         className="ph-windows"
         data-switching={switching || undefined}
@@ -603,13 +803,15 @@ function Phone() {
       >
         {open.map(({ id, asked, url }) => {
           const { View, url: own } = apps[id];
-          const shown = front === id && !switching;
+          const side = sideOf(halves, id);
+          const shown = !switching && (halves ? !!side : front === id);
           return (
             <section
               key={id}
               ref={(node) => (node ? nodes.set(id, node) : nodes.delete(id))}
               className="ph-window"
               data-app={id}
+              data-half={side || goes[id]}
               data-dark={apps[id].dark}
               // Its glass and its controls are dark too, whatever the phone is.
               data-appearance={apps[id].dark && 'dark'}
@@ -617,6 +819,7 @@ function Phone() {
               tabIndex={switching ? 0 : undefined}
               aria-label={switching ? `${nameOf(id)}. Enter opens it, Delete closes it` : nameOf(id)}
               aria-hidden={(!shown && !switching) || undefined}
+              onPointerDownCapture={() => phone.touched(id)}
               onKeyDown={(event) => {
                 if (!switching) return;
                 if (['Enter', ' '].includes(event.key)) phone.open(id, undefined, 'card');
@@ -702,20 +905,44 @@ function Phone() {
         setLight={setLight}
       />
       {!panel && <div className="ph-top" aria-hidden="true" {...onTop} />}
-      {(front || switching) && !panel && (
+      {halves && !panel && !switching && (
+        <Divider
+          halves={halves}
+          nodes={nodes}
+          join={join}
+          dismiss={dismiss}
+          touched={() => turn.current++}
+          back={settle}
+        />
+      )}
+      {(front || switching) && !panel && (!halves || halves.paired) && (
         <button
           type="button"
           className="ph-strip-home"
+          data-bar={!!halves || undefined}
+          data-dark={apps[front]?.dark}
           aria-label={switching ? 'Home Screen' : 'Home Screen. Hold Shift for the open apps'}
-          {...strip}
-          onClick={(event) => {
-            // A pointer has done its work already. This is a key or a screen reader.
-            if (event.detail) return;
-            if (event.shiftKey) phone.switcher();
-            else goHome();
-          }}
+          {...strip()}
         />
       )}
+      {halves &&
+        !halves.paired &&
+        !panel &&
+        sides.map(
+          (side) =>
+            halves[side] && (
+              <button
+                key={side}
+                type="button"
+                className="ph-strip-home"
+                data-bar
+                data-half={side}
+                data-dark={apps[halves[side]].dark}
+                aria-label={`Home Screen, ${nameOf(halves[side])}. The arrow keys move it to the other half`}
+                {...strip(halves[side])}
+              />
+            ),
+        )}
     </div>
   );
 }
@@ -735,6 +962,11 @@ window.appPathPhone = {
   button: (name, how, by) => phone.button?.(name, how, by),
   get buttons() {
     return phone.buttons || [];
+  },
+  /** One app for each half, on the open iPhone Duo. */
+  split: (left, right) => {
+    phone.open(left, { side: 'left', quick: true });
+    if (right) setTimeout(() => phone.open(right, { quick: true }), 60);
   },
   apps: Object.fromEntries(Object.entries(apps).map(([id, { name }]) => [id, name])),
   change,

@@ -329,6 +329,127 @@ const tests = {
     assert.deepEqual((await it.store()).removed.sort(), ['controls', 'notes']);
     return it;
   },
+  async 'two apps share the open iPhone Duo, change places and stay a pair'() {
+    const it = await phone(undefined, { 'ap-device': 'duo' }, { viewport: { width: 951, height: 669 } });
+    const { page } = it;
+    const halves = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.ph-window')]
+          .filter((node) => getComputedStyle(node).visibility === 'visible')
+          .map((node) => [node.dataset.app, Math.round(node.getBoundingClientRect().left), node.offsetWidth])
+          .sort((a, b) => a[1] - b[1]),
+      );
+    /** Up to the middle, a rest there, and then to a side. */
+    const toSide = async (from, to) => {
+      const touch = await page.context().newCDPSession(page);
+      const send = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+      const path = [
+        ...Array.from({ length: 10 }, (_, i) => [from, 660 - i * 34]),
+        'rest',
+        ...Array.from({ length: 12 }, (_, i) => [from + ((to - from) * (i + 1)) / 12, 352]),
+      ];
+      await send('touchStart', [{ x: from, y: 664 }]);
+      for (const at of path) {
+        if (at === 'rest') await page.waitForTimeout(320);
+        else await send('touchMove', [{ x: at[0], y: at[1] }]);
+        await page.waitForTimeout(14);
+      }
+      assert.equal(await page.locator('.ph-zones [data-over]').count(), 1);
+      await send('touchEnd', []);
+      await page.waitForTimeout(800);
+    };
+    await it.icon('Notes').tap();
+    await page.waitForTimeout(800);
+    await toSide(475, 180);
+    assert.deepEqual(await halves(), [['notes', 0, 469]]);
+    // The home screen has the other half, for the second app.
+    const home = page.locator('.ph-home');
+    assert.equal(await home.getAttribute('data-half'), 'right');
+    const narrow = await home
+      .locator('[data-now] [data-item]')
+      .evaluateAll((all) =>
+        all.every(
+          (node) => node.getBoundingClientRect().left > 480 && node.getBoundingClientRect().right < 951,
+        ),
+      );
+    assert(narrow, 'the home screen fits into its half');
+    await page.screenshot({ path: out + '/split-home.png' });
+    await page.locator('.ph-dock [data-app=settings]').tap();
+    await page.waitForTimeout(800);
+    assert.deepEqual(await halves(), [
+      ['notes', 0, 469],
+      ['settings', 483, 469],
+    ]);
+    await toSide(235, 800);
+    assert.deepEqual(
+      (await halves()).map(([app]) => app),
+      ['settings', 'notes'],
+    );
+    await page.screenshot({ path: out + '/split.png' });
+    // Folded, the app that you used last is on the cover screen. Open, both are back.
+    await page.locator('.ph-window[data-app=settings] h1').first().tap();
+    await page.setViewportSize({ width: 466, height: 678 });
+    await page.waitForTimeout(400);
+    assert.deepEqual(await halves(), [['settings', 0, 466]]);
+    await page.setViewportSize({ width: 951, height: 669 });
+    await page.waitForTimeout(400);
+    assert.equal((await halves()).length, 2);
+    // A tap on the divider makes them a pair, which opens from either icon.
+    const divider = page.locator('.ph-divider button');
+    await divider.tap();
+    assert.deepEqual((await it.store()).pairs, [['settings', 'notes']]);
+    assert.equal(await page.locator('.ph-strip-home').count(), 1);
+    await page.evaluate(() => window.appPathPhone.home());
+    await page.waitForTimeout(800);
+    assert.deepEqual(await halves(), []);
+    await it.icon('Notes').tap();
+    await page.waitForTimeout(900);
+    assert.deepEqual(
+      (await halves()).map(([app]) => app),
+      ['settings', 'notes'],
+    );
+    // Pulled to one side the divider takes the app there away, and the pair ends.
+    await it.swipe([475, 335], [150, 335]);
+    assert.deepEqual(await halves(), [['notes', 0, 951]]);
+    assert.deepEqual((await it.store()).pairs, []);
+    return it;
+  },
+  async 'Split View works from a menu and by keyboard, and one half can go home'() {
+    const it = await phone(undefined, { 'ap-device': 'duo' }, { viewport: { width: 951, height: 669 } });
+    const { page } = it;
+    const sides = () =>
+      page.evaluate(() =>
+        Object.fromEntries(
+          [...document.querySelectorAll('.ph-window[data-half]')].map(({ dataset }) => [
+            dataset.half,
+            dataset.app,
+          ]),
+        ),
+      );
+    await choose(await holdOn(it, it.icon('Photos')), 'Open in Split View');
+    await page.waitForTimeout(800);
+    await page.locator('.ph-dock [data-app=settings]').tap();
+    await page.waitForTimeout(800);
+    assert.deepEqual(await sides(), { left: 'photos', right: 'settings' });
+    await page.getByRole('button', { name: /^Home Screen, Photos/ }).press('ArrowRight');
+    await page.waitForTimeout(700);
+    assert.deepEqual(await sides(), { left: 'settings', right: 'photos' });
+    // Up from under one app: only that half goes home.
+    await it.swipe([235, 664], [235, 480], { steps: 5 });
+    await page.waitForTimeout(500);
+    assert.deepEqual(await sides(), { right: 'photos' });
+    assert.equal(await page.locator('.ph-home').getAttribute('data-half'), 'left');
+    await page.locator('.ph-divider button').press('ArrowLeft');
+    await page.waitForTimeout(700);
+    assert.deepEqual(await sides(), {});
+    assert.equal(await it.front(), 'photos');
+    // Other phones have no such thing.
+    const plain = await phone();
+    const menu = await holdOn(plain, plain.icon('Photos'));
+    assert.equal(await menu.getByRole('menuitem', { name: 'Open in Split View' }).count(), 0);
+    await plain.close();
+    return it;
+  },
   async 'folders and the dock work by keyboard too'() {
     const it = await phone('edit');
     const { page } = it;

@@ -104,7 +104,8 @@ function useRoom(box, ...reasons) {
       if (!page) return;
       const style = getComputedStyle(page);
       const [tall, gap] = [style.gridAutoRows, style.rowGap].map(parseFloat);
-      const columns = style.gridTemplateColumns.split(' ').length;
+      // Things that stand beyond the last column would count as columns too.
+      const columns = Number(style.getPropertyValue('--columns')) || 4;
       const rows = Math.max(2, Math.floor((box.current.clientHeight + gap + 1) / (tall + gap)));
       set((old) => (old.columns === columns && old.rows === rows ? old : { columns, rows }));
     };
@@ -116,7 +117,7 @@ function useRoom(box, ...reasons) {
   return room;
 }
 
-export const Home = React.forwardRef(function Home({ open, search, notices, running, away }, ref) {
+export const Home = React.forwardRef(function Home({ open, search, notices, running, away, half }, ref) {
   const [menu, setMenu] = useState(null);
   const turns = useRef(0);
   const show = (next) => setMenu({ ...next, turn: ++turns.current });
@@ -178,7 +179,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   const list = () => places().home;
 
   const asked = useRef();
-  phone.edit = (on = true) => edit(on);
+  phone.edit = (on = true) => edit(on && !half);
   phone.customize = () => setOver({ what: 'look' });
   phone.library = () => setPage(Infinity);
   // Home closes a folder first.
@@ -218,6 +219,13 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
     return () => removeEventListener('keydown', key);
   }, [editing, over, unfolded]);
 
+  // In one half of Split View it only opens apps, as somebody chooses the second one.
+  useEffect(() => {
+    if (!half) return;
+    edit(false);
+    setMenu(null);
+    setOver(null);
+  }, [half]);
   // In a right to left language the next page is on the left.
   const way = () => (getComputedStyle(document.documentElement).direction === 'rtl' ? -1 : 1);
 
@@ -561,7 +569,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
         ...{ id: event.pointerId, x, y, item, empty, last: x, lastY: y, time: event.timeStamp, speed: 0 },
         stack: target.closest('.ph-stack'),
       };
-      if (empty && !editing && !inLibrary)
+      if (empty && !editing && !inLibrary && !half)
         finger.current.timer = setTimeout(() => {
           swiped.current = true;
           edit(true);
@@ -607,7 +615,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       drag.by = beyond ? dx / 3 : dx;
       for (const animation of strip.current.getAnimations()) animation.cancel();
       strip.current.style.transform = `translateX(calc(${-way() * now * 100}% + ${drag.by}px))`;
-      reveal(now - pages.length + 1 - (way() * drag.by) / innerWidth, true);
+      reveal(now - pages.length + 1 - (way() * drag.by) / main.current.clientWidth, true);
     },
     onPointerUp(event) {
       const drag = finger.current;
@@ -619,10 +627,8 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       if (drag.on === 'pages') {
         const speed = event.timeStamp - drag.time > 90 ? 0 : drag.speed;
         const far = way() * (drag.by + speed * 160);
-        const to =
-          event.type === 'pointercancel'
-            ? now
-            : now + (far < -innerWidth / 3 ? 1 : far > innerWidth / 3 ? -1 : 0);
+        const third = main.current.clientWidth / 3;
+        const to = event.type === 'pointercancel' ? now : now + (far < -third ? 1 : far > third ? -1 : 0);
         const next = Math.max(0, Math.min(last, to));
         if (next === now) {
           slide(getComputedStyle(strip.current).transform);
@@ -704,6 +710,11 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
 
   const count = (id) => notices.filter((notice) => notice.app === id).length;
   const editItem = ['Edit Home Screen', () => edit(true), { sign: 'home' }];
+  // On the open iPhone Duo. The home screen stays on the other half for the second app.
+  const splitItem = (id) =>
+    phone.canSplit()
+      ? [['Open in Split View', () => phone.open(id, { side: 'left' }), { sign: 'split' }]]
+      : [];
   const removeApp = (id) =>
     askRemove(
       `Remove “${apps[id].name}”?`,
@@ -751,6 +762,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
         : [],
       items: [
         ...(quick[id] || []),
+        ...splitItem(id),
         editItem,
         ['Remove App', () => removeApp(id), { sign: 'remove', danger: true }],
       ],
@@ -760,6 +772,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
   const libraryMenu = (id) => {
     const items = [
       ...(quick[id] || []),
+      ...splitItem(id),
       ...(removed.includes(id)
         ? [
             [
@@ -771,7 +784,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
         : []),
     ];
     // A hold is never a tap, also when there is nothing to offer.
-    return (_, node) => items.length && show({ node, name: apps[id].name, items });
+    return (_, node) => items.length && !half && show({ node, name: apps[id].name, items });
   };
   // `bare` is an icon without its name, as in the dock. Only one on a page has sizes.
   const icon = (id, bare, alone = bare) => (
@@ -782,7 +795,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       still={editing}
       badge={badges ? count(id) : 0}
       bare={bare || !labels}
-      menu={(app, node) => iconMenu(app, node, alone)}
+      menu={half ? undefined : (app, node) => iconMenu(app, node, alone)}
       place={arrange}
     />
   );
@@ -793,7 +806,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       still={editing}
       badge={badges ? item.folder.reduce((sum, id) => sum + count(id), 0) : 0}
       bare={bare || !labels}
-      menu={folderMenu}
+      menu={half ? undefined : folderMenu}
     />
   );
   const minus = (id) => (
@@ -909,7 +922,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
                 time={time}
                 away={away}
                 editing={editing}
-                menu={menuOf}
+                menu={half ? undefined : menuOf}
               />
               {labels && <span className="ph-label">{apps[appOf(shownIn(item).kind)].name}</span>}
             </>
@@ -958,6 +971,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       data-large={large || undefined}
       data-library={inLibrary || undefined}
       data-folder={unfolded || undefined}
+      data-half={half}
       style={{ '--hue': look.hue, '--strength': look.strength + '%' }}
       {...events}
     >
@@ -1123,7 +1137,7 @@ function faceIn(face, node) {
   return { left, top, width: face.offsetWidth, height: face.offsetHeight };
 }
 function WidgetButton({ item, likely, time, away, editing, menu }) {
-  const hold = useHold(editing ? undefined : (node) => menu(item, node));
+  const hold = useHold(editing || !menu ? undefined : (node) => menu(item, node));
   const press = editing ? (_, node) => menu(item, node) : undefined;
   if (item.stack) return <Stack {...{ item, likely, time, away, editing, hold, press }} />;
   return (
@@ -1153,7 +1167,7 @@ function SizeHandle({ sizes, size, name, change }) {
         const style = getComputedStyle(grid);
         const wide =
           (grid.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) /
-          style.gridTemplateColumns.split(' ').length;
+          (Number(style.getPropertyValue('--columns')) || 4);
         drag.current = {
           ...{ x: event.clientX, y: event.clientY, width: face.offsetWidth, height: face.offsetHeight },
           ...{ wide, tall: parseFloat(style.gridAutoRows) + parseFloat(style.rowGap) },

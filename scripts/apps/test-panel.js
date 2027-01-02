@@ -111,7 +111,16 @@ const checks = {
       said.every((text) => /The instant preview (?:is|has)/.test(text)),
       said.join(),
     );
-    assert.equal(await page.locator('#options h3:visible').count(), 1, 'A heading without settings');
+    const empty = await page.locator('#options h3:visible').evaluateAll((all) =>
+      all
+        .filter((heading) => {
+          let next = heading.nextElementSibling;
+          while (next && next.tagName !== 'H3' && !next.checkVisibility()) next = next.nextElementSibling;
+          return !next || next.tagName === 'H3';
+        })
+        .map((heading) => heading.textContent),
+    );
+    assert.deepEqual(empty, [], 'A heading without settings');
     assert(await page.locator('#options-note').isVisible());
     await page.goto(base + 'AppPath-Views.html#uikit-home');
     await page.locator('#option-island').waitFor();
