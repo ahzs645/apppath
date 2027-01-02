@@ -50,6 +50,28 @@ The apps of a folder that you remove stay in the App Library. A folder goes when
 
 The sizes, the menu and the words are from iOS 27.2 in the Simulator. How long an icon has to rest, and how the glass grows under it, are guesses: a script cannot drag an icon there. Our folder has one page, because there are nine apps.
 
+## Wallpapers
+
+Hold an empty place on the lock screen, and all your wallpapers stand side by side. Each one is a pair: a picture for the lock screen with its clock, and what the home screen does with it.
+
+| To do                        | By finger                                                             | By keyboard                                    |
+| ---------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| See all of them              | Hold the lock screen or Notification Centre                           | **Wallpapers** on the lock screen, or Settings |
+| Use one                      | Swipe to it and tap it                                                | The left and right arrows, then Enter          |
+| Add one                      | **+**, then pick a photo, emoji, a colour or a scene                  | The same button                                |
+| Delete one. One always stays | Push its card up, then the bin                                        | Delete on its card                             |
+| Change the lock screen       | **Customize**. Swipe for another style, tap the clock for its letters | The arrows on **Style**, and the buttons       |
+| Change the home screen       | The brush on the home screen, then **Edit Wallpaper**                 | The same, or Settings                          |
+
+The home screen takes the same picture, one colour, a gradient or a photo, and can blur a picture. Your photos stay in this browser.
+
+It was compared with iOS 27.2 in the Simulator: the places and sizes of the cards, buttons and panels, the names and the swatches. The six styles of a colour are a rule that we fitted to a blue and an orange wallpaper. It gives Apple's colours within 30 of 255 steps, but the top of **Deep** is up to 55 off. Different from Apple's:
+
+- The letters of the clock are free ones or those of your computer. Its glass does not bend the picture, and it cannot be made taller.
+- There is no depth, where the picture covers a part of the clock, and no Focus.
+- The widgets and the two buttons of the lock screen are the same for all wallpapers.
+- Photos have two styles, as they are and black and white. Apple's emoji styles were not compared.
+
 ## Two apps side by side
 
 The iPhone Duo shows two apps at once when it is open and on its side. Each has one half. The halves are always equal, as on Apple's.
@@ -159,7 +181,7 @@ Expo's `image-picker`, `camera`, `image-manipulator`, `location`, `notifications
 
 ## How it is made
 
-[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). [items.js](phone/items.js) has the rules for icons, widgets, folders and the dock. [split.js](phone/split.js) has the rules of the two halves, and [split.jsx](phone/split.jsx) the line between them. [buttons.js](phone/buttons.js) has what a press means, [hardware.jsx](phone/hardware.jsx) what it does on the screen, and [phone-case.js](views/phone-case.js) where each button is. PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
+[main.jsx](phone/main.jsx) keeps each app in a frame of its own and only moves and cuts that frame, so an app never lays out again while it opens. [windows.js](phone/windows.js) has the numbers of the movements. An app finds the phone through its frame: see [install.js](system/install.js). [items.js](phone/items.js) has the rules for icons, widgets, folders and the dock. [paper.js](phone/paper.js) has the rules of the wallpapers, and [posters.jsx](phone/posters.jsx) their editors. [split.js](phone/split.js) has the rules of the two halves, and [split.jsx](phone/split.jsx) the line between them. [buttons.js](phone/buttons.js) has what a press means, [hardware.jsx](phone/hardware.jsx) what it does on the screen, and [phone-case.js](views/phone-case.js) where each button is. PGMaps takes about 240 MB while it is open and TCGer about 35 MB, so the oldest app closes when there are too many.
 
 ```sh
 npm run test:phone

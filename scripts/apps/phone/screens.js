@@ -2,6 +2,10 @@
 export const screens = [
   ['home', 'Home Screen', 'The phone'],
   ['lock', 'Lock Screen', 'The phone'],
+  ['wallpapers', 'Your wallpapers', 'Wallpapers'],
+  ['wallpapers:new', 'New wallpaper', 'Wallpapers'],
+  ['wallpapers:lock', 'Edit the lock screen', 'Wallpapers'],
+  ['wallpapers:home', 'Edit the home screen picture', 'Wallpapers'],
   ['asleep', 'Always On display', 'The phone'],
   ['power', 'Power Off', 'The phone'],
   ['switcher', 'App Switcher', 'The phone'],

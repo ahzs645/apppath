@@ -1,5 +1,14 @@
 # Changes
 
+## Wallpapers as on an iPhone
+
+Added on January 1, 2027. Compared with iOS 27.2 in the Simulator. Not compared with a real iPhone.
+
+- [Hold the lock screen](scripts/apps/PHONE.md#wallpapers) to see all your wallpapers, add one from photos, emoji, colours and scenes, or delete one.
+- The clock has five kinds of letters, a weight, twelve colours, and looks like glass or solid. It is as large as Apple's now.
+- The home screen can have the same picture, a colour, a gradient or a photo, and blur it.
+- The iPhone Duo opens in 3D again, and each iPhone has its own buttons there.
+
 ## Two apps side by side on the iPhone Duo
 
 Added on January 1, 2027. Made after Apple's guidelines and descriptions of the phone. Not compared with Apple's Duo or its simulator.

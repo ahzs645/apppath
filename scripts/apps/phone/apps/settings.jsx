@@ -3,19 +3,17 @@ import { Range, Segments } from '../../controls/form.jsx';
 import { ChoiceMenu } from '../../controls/picker.jsx';
 import { presentAlert } from '../../controls/alert.js';
 import { kinds } from '../../system/permissions.js';
-import { sceneNames } from '../../system/scene.js';
 import { colourFilters, deviceOf, locales, places, timeZones } from '../../views/devices.js';
 import { textSizes } from '../../views/settings.js';
 import { options, sayOption } from '../../views/options.js';
 import { phoneGroups, phoneOptions, usualPhone } from '../options.js';
-import { photoURL } from '../../system/photos.js';
 import { Choice, Group, Page, Row, Stack, Switch } from '../kit.jsx';
 import { AppIcon } from '../icons.jsx';
 import { allow, permissionOf, reset, set, usualLook, usualWidgets, useStore } from '../state.js';
 import { change, device, phone } from '../link.js';
 import { apps, nameOf } from '../apps.jsx';
-import { usePhotos } from './photos.jsx';
-import { sceneURL } from '../wallpaper.jsx';
+import { paperOf } from '../paper.js';
+import { PosterPair } from '../posters.jsx';
 
 let last;
 /** The phone's settings. The answer is the same object until one of them changes. */
@@ -229,24 +227,22 @@ export const pages = {
     icon: 'picture',
     colour: '#30b0c7',
     Body() {
-      const { wallpaper } = useStore();
-      const photos = usePhotos().filter(({ kind, sample }) => kind === 'image' && !sample);
-      const face = (id, url, name) => (
-        <button
-          type="button"
-          key={id}
-          aria-label={name}
-          aria-pressed={wallpaper === id}
-          onClick={() => set({ wallpaper: id })}
-        >
-          <img src={url} alt="" />
-        </button>
-      );
+      const paper = paperOf(useStore());
+      const go = (view) => () => phone.wallpapers(view);
       return (
-        <div className="ph-papers">
-          {sceneNames.map((name) => face(name, sceneURL(name), capital(name)))}
-          {photos.map((photo) => face('photo:' + photo.id, photoURL(photo), photo.name))}
-        </div>
+        <>
+          <Group title="Current">
+            <div className="ph-paper-now">
+              <PosterPair paper={paper} />
+            </div>
+            <Row title="Lock Screen" detail="Its picture, its clock and its widgets" onPress={go('lock')} />
+            <Row title="Home Screen" detail="The same picture, a colour or a photo" onPress={go('home')} />
+          </Group>
+          <Group note="Hold the lock screen to see all of yours.">
+            <Row title="Your wallpapers" onPress={go('all')} />
+            <Row title="Add New Wallpaper" onPress={go('new')} />
+          </Group>
+        </>
       );
     },
   },

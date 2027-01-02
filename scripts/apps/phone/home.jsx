@@ -886,7 +886,7 @@ export const Home = React.forwardRef(function Home({ open, search, notices, runn
       items: [
         ['Add Widget', () => phone.gallery({ place: 'Home Screen' }), { sign: 'addWidget' }],
         ['Customize', () => (edit(false), setOver({ what: 'look' })), { sign: 'customize' }],
-        ['Edit Wallpaper', () => phone.open('settings', { page: 'wallpaper' }), { sign: 'wallpaper' }],
+        ['Edit Wallpaper', () => phone.wallpapers('home'), { sign: 'wallpaper' }],
         ['Edit Pages', () => setOver({ what: 'pages' }), { sign: 'pages' }],
       ],
     });

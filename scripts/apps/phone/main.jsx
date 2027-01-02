@@ -31,6 +31,7 @@ import {
   unpaired,
 } from './split.js';
 import { allow, get, permissionOf, set, useStore } from './state.js';
+import { Posters } from './posters.jsx';
 import { Wallpaper } from './wallpaper.jsx';
 import { forTests } from './widgets.jsx';
 import { asCard, createWindows, overIcon, pulled, sampleDrag, whole } from './windows.js';
@@ -141,6 +142,7 @@ function Phone() {
   const [panel, setPanel] = useState(null);
   const [light, setLight] = useState(false);
   const [gallery, setGallery] = useState(null);
+  const [posters, setPosters] = useState(null);
   const [adjusting, setAdjusting] = useState(null);
   // on, asleep, off, or starts while it comes back.
   const [power, setPower] = useState('on');
@@ -436,6 +438,8 @@ function Phone() {
     setLight(false);
   };
   phone.gallery = (asked = {}) => setGallery({ ...asked, key: Date.now() });
+  // All of them, a new one, or the editor of the lock screen or the home screen.
+  phone.wallpapers = (view = 'all') => setPosters({ view, key: Date.now() });
   phone.adjust = (id, node) => setAdjusting({ id, node });
   phone.notice = (app, { title = '', body = '', link, pressed }) => {
     const notice = { id: crypto.randomUUID(), app, title, body, link, time: Date.now() };
@@ -743,7 +747,10 @@ function Phone() {
     else if (view === 'power') phone.powerOff();
     else if (view === 'edit') phone.edit();
     else if (view === 'customize') phone.customize();
-    else if (view === 'library') phone.library();
+    else if (view === 'wallpapers') {
+      if (!part || part === 'all') setPanel('lock');
+      phone.wallpapers(part);
+    } else if (view === 'library') phone.library();
     else if (view === 'widgets') phone.gallery({ kind: part && 'tcger:' + part });
     const ready = () => (page.dataset.phone = 'ready');
     if (apps[view]?.url) addEventListener('ph-loaded', ready, { once: true });
@@ -776,7 +783,8 @@ function Phone() {
   }, []);
 
   const shut = () => setPanel(null);
-  const paper = useMemo(() => <Wallpaper />, []);
+  const paper = useMemo(() => <Wallpaper place="home" />, []);
+  const lockPaper = useMemo(() => <Wallpaper place="lock" />, []);
   return (
     <div
       className="ph-phone"
@@ -863,8 +871,8 @@ function Phone() {
           />,
           document.body,
         )}
-      {panel === 'notices' && <NoticeCentre gone={shut} wallpaper={paper} />}
-      {panel === 'lock' && <Lock gone={shut} wallpaper={paper} light={light} setLight={setLight} />}
+      {panel === 'notices' && <NoticeCentre gone={shut} wallpaper={lockPaper} />}
+      {panel === 'lock' && <Lock gone={shut} wallpaper={lockPaper} light={light} setLight={setLight} />}
       {panel === 'centre' && (
         <ControlCentre
           gone={shut}
@@ -873,6 +881,7 @@ function Phone() {
           lock={() => setTimeout(() => setPanel('lock'), 260)}
         />
       )}
+      {posters && <Posters key={posters.key} asked={posters.view} shut={() => setPosters(null)} />}
       {gallery && (
         <Gallery
           key={gallery.key}
@@ -882,6 +891,8 @@ function Phone() {
             const first = home.current.querySelector('[data-now] [data-item]')?.dataset.item;
             const id = addWidget(kind, family, { before: first, stack });
             if (stack) return;
+            // The editor of the lock screen stays open for its own widgets.
+            if (place === 'Lock Screen' && posters) return;
             if (place !== 'Home Screen') return setPanel(place === 'Lock Screen' ? 'lock' : 'centre');
             const inFront = front || switching || panel;
             if (panel) shut();

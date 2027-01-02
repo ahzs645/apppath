@@ -13,6 +13,8 @@ import { useNow } from './kit.jsx';
 import { loudest, setVolume } from './sound.js';
 import { get, set, useStore } from './state.js';
 import { change, device, phone } from './link.js';
+import { paperOf } from './paper.js';
+import { LockClock, useWallpaperHold } from './posters.jsx';
 import { ControlFace, isKind, pressControl, useWidgets, Widget, widgetOf } from './widgets.jsx';
 
 /** A layer that a finger pushes back up. `gone` is called when it has left. */
@@ -459,8 +461,11 @@ function LockWidget({ item, enter, menu }) {
     />
   );
 }
-function Cover({ children, foot, drop, label }) {
+function Cover({ children, foot, drop, label, wallpaper }) {
   const now = useNow();
+  const paper = paperOf(useStore());
+  // Holding an empty place shows your wallpapers.
+  const hold = useWallpaperHold();
   return (
     <div
       ref={drop.box}
@@ -471,12 +476,10 @@ function Cover({ children, foot, drop, label }) {
       tabIndex={-1}
       {...drop.events}
     >
-      <p className="ph-date">
-        {now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-      </p>
-      <time className="ph-time">
-        {(now.getHours() % 12 || 12) + ':' + String(now.getMinutes()).padStart(2, '0')}
-      </time>
+      <div className="ph-lock-paper" {...hold}>
+        {wallpaper}
+      </div>
+      <LockClock paper={paper} now={now} />
       {children}
       {foot}
     </div>
@@ -486,8 +489,7 @@ export function NoticeCentre({ gone, wallpaper }) {
   const drop = useDrop(gone, { slides: true });
   const { notices } = useStore();
   return (
-    <Cover drop={drop} label="Notification Centre">
-      <div className="ph-lock-paper">{wallpaper}</div>
+    <Cover drop={drop} label="Notification Centre" wallpaper={wallpaper}>
       <Notices open={(notice) => (drop.close(), phone.follow(notice))} />
       {!notices.length && <p className="ph-lock-note">No notices</p>}
       <button type="button" className="ph-lock-open" onClick={drop.close}>
@@ -527,6 +529,7 @@ export function Lock({ gone, wallpaper, light, setLight }) {
     <Cover
       drop={look}
       label="Lock Screen"
+      wallpaper={wallpaper}
       foot={
         <footer>
           <button
@@ -539,9 +542,14 @@ export function Lock({ gone, wallpaper, light, setLight }) {
           >
             <Symbol name="light" size={24} />
           </button>
-          <button type="button" className="ph-lock-open" onClick={() => enter()}>
-            Swipe up to open
-          </button>
+          <span>
+            <button type="button" className="ph-lock-open" onClick={() => enter()}>
+              Swipe up to open
+            </button>
+            <button type="button" className="ph-lock-papers" onClick={() => phone.wallpapers()}>
+              Wallpapers
+            </button>
+          </span>
           <button
             type="button"
             className="ph-round"
@@ -554,7 +562,6 @@ export function Lock({ gone, wallpaper, light, setLight }) {
         </footer>
       }
     >
-      <div className="ph-lock-paper">{wallpaper}</div>
       <LockWidgets enter={enter} />
       <Notices open={(notice) => enter(() => phone.follow(notice))} />
       <p className="ph-lock-note" role="status">

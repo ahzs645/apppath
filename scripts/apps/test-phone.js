@@ -329,6 +329,99 @@ const tests = {
     assert.deepEqual((await it.store()).removed.sort(), ['controls', 'notes']);
     return it;
   },
+  async 'holding the lock screen shows the wallpapers, adds one and deletes one'() {
+    const it = await phone('lock');
+    const { page } = it;
+    await page.waitForTimeout(500);
+    const all = page.getByRole('dialog', { name: 'Wallpapers' });
+    const press = async (name) => {
+      await all.getByRole('button', { name, exact: typeof name === 'string' }).tap();
+      await page.waitForTimeout(450);
+    };
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 560 }] });
+    await all.waitFor();
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(500);
+    const card = all.locator('.ph-posters-row > [data-now]');
+    const { x, y, width, height } = await card.boundingBox();
+    assert.deepEqual([x, y, width, height].map(Math.round), [60, 131, 281, 612], 'as large as on iOS');
+    await press('Add a wallpaper');
+    await page.screenshot({ path: out + '/wallpapers.png' });
+    await press(/^Colour, Bright$/);
+    await page.getByRole('dialog', { name: 'Background Colour' }).getByRole('radio', { name: 'Coral' }).tap();
+    await page.touchscreen.tap(200, 380);
+    // A swipe changes the treatment.
+    const style = page.getByRole('slider', { name: 'Style' });
+    await it.swipe([320, 520], [90, 520]);
+    assert.equal(await style.getAttribute('aria-valuetext'), 'Solid');
+    await style.press('ArrowLeft');
+    await press('Font and colour of the clock');
+    const clock = page.getByRole('dialog', { name: 'Font & Colour' });
+    await clock.getByRole('radio', { name: 'Serif' }).tap();
+    await clock.getByRole('radio', { name: 'White' }).tap();
+    await clock.getByRole('radio', { name: 'Solid' }).tap();
+    await page.screenshot({ path: out + '/wallpaper-clock.png' });
+    await page.keyboard.press('Escape');
+    await press('Add');
+    await press('Customize Home Screen');
+    await all.getByRole('radio', { name: 'Colour' }).tap();
+    await page.screenshot({ path: out + '/wallpaper-home.png' });
+    await press('Done');
+    const { papers, paper } = await it.store();
+    assert.equal(papers.length, 2);
+    assert.equal(paper, papers[1].id);
+    assert.deepEqual(papers[1].art, { kind: 'colour', colour: '#ffa57d', style: 'bright' });
+    assert.deepEqual(papers[1].clock, { font: 'serif', weight: 600, colour: '#ffffff', solid: true });
+    assert.deepEqual([papers[1].home.kind, papers[1].home.colour], ['colour', '#ffa57d']);
+    // A tap on the card in the middle goes back to the lock screen with it.
+    await card.locator('button').first().tap();
+    await all.waitFor({ state: 'detached' });
+    const time = page.locator('.ph-lock .ph-time');
+    assert.match(await time.evaluate((node) => getComputedStyle(node).fontFamily), /serif/);
+    assert.equal(await time.evaluate((node) => getComputedStyle(node).color), 'rgb(255, 255, 255)');
+    await page.keyboard.press('Tab');
+    await page.getByRole('button', { name: 'Wallpapers' }).press('Enter');
+    await page.waitForTimeout(500);
+    // Pushed up, its card shows a bin. The other one comes in its place.
+    await it.swipe([200, 560], [200, 340]);
+    await press('Delete this wallpaper');
+    await question(it).getByRole('button', { name: 'Delete Wallpaper' }).tap();
+    await page.waitForTimeout(500);
+    assert.deepEqual(
+      (await it.store()).papers.map(({ id }) => id),
+      ['first'],
+    );
+    assert.equal((await it.store()).paper, 'first');
+    await it.swipe([200, 560], [200, 340]);
+    assert.equal(await all.getByRole('button', { name: 'Delete this wallpaper' }).count(), 0, 'one stays');
+    return it;
+  },
+  async 'a saved wallpaper of before is kept, and Settings and the home screen open the editors'() {
+    const it = await phone('settings:wallpaper', {}, { store: { wallpaper: 'lake' } });
+    const { page } = it;
+    const all = page.getByRole('dialog', { name: 'Wallpapers' });
+    await page.getByRole('button', { name: /^Home Screen The same/ }).tap();
+    await all.getByRole('button', { name: 'Blur' }).tap();
+    await all.getByRole('button', { name: 'Done' }).tap();
+    await all.waitFor({ state: 'detached' });
+    const { papers, wallpaper } = await it.store();
+    assert.deepEqual([papers.length, papers[0].art.scene, papers[0].home.blur], [1, 'lake', true]);
+    assert.equal(wallpaper, undefined);
+    assert.equal(await page.locator('.ph-phone > .ph-wallpaper[data-blur]').count(), 1);
+    await it.close();
+    const next = await phone('edit');
+    await brush(next, 'Edit Wallpaper');
+    const home = next.page.getByRole('dialog', { name: 'Wallpapers' });
+    await home.getByRole('radio', { name: 'Gradient' }).tap();
+    // Nothing is kept after Cancel, and there is nothing to blur in a gradient.
+    assert(await home.getByRole('button', { name: 'Blur' }).isDisabled());
+    await next.page.keyboard.press('Escape');
+    await home.waitFor({ state: 'detached' });
+    assert.equal(await next.page.locator('.ph-phone > .ph-home').count(), 1);
+    assert.equal((await next.store()).papers?.[0].home.kind ?? 'pair', 'pair');
+    return next;
+  },
   async 'two apps share the open iPhone Duo, change places and stay a pair'() {
     const it = await phone(undefined, { 'ap-device': 'duo' }, { viewport: { width: 951, height: 669 } });
     const { page } = it;

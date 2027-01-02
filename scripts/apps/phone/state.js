@@ -2,6 +2,7 @@
 // the widgets, TCGer's binders and the notices that nobody has read. It stays in this browser.
 import { useSyncExternalStore } from 'react';
 import { usualPhone } from './options.js';
+import { fromName, usualPapers } from './paper.js';
 
 /** Icons and widgets as they are, dark, like clear glass, or in one colour. */
 // `from` is where the colour comes from: the case, the wallpaper, or your own choice.
@@ -23,7 +24,9 @@ export const usualWidgets = () => ({
 });
 const fresh = () => ({
   ...usualPhone,
-  wallpaper: 'dusk',
+  // The wallpapers, and the name of the one in use. See paper.js.
+  papers: usualPapers(),
+  paper: 'first',
   look: usualLook,
   dim: false,
   volume: 8,
@@ -52,7 +55,9 @@ const fresh = () => ({
 });
 function read() {
   try {
-    return { ...fresh(), ...JSON.parse(localStorage.getItem(key)) };
+    const { wallpaper, ...saved } = JSON.parse(localStorage.getItem(key)) || {};
+    // There was one wallpaper, by its name, before there were several.
+    return { ...fresh(), ...(wallpaper && { papers: fromName(wallpaper) }), ...saved };
   } catch {
     return fresh();
   }

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { isOurs, joined, upstreamOf, withInsets } from '../scripts/apps/expo/server.js';
 import { phoneOptions, usualPhone } from '../scripts/apps/phone/options.js';
 import { screens } from '../scripts/apps/phone/screens.js';
+import * as paper from '../scripts/apps/phone/paper.js';
 import * as split from '../scripts/apps/phone/split.js';
 import { letGo } from '../scripts/apps/phone/gesture.js';
 import { nameOf, twinOf } from '../scripts/apps/views/app-menu.js';
@@ -108,4 +109,54 @@ test('Split View gives each of two apps half of the open iPhone Duo', () => {
   assert.deepEqual(pairs, [['clock', 'notes']]);
   assert.equal(split.pairOf(pairs, 'notes'), pairs[0]);
   assert.deepEqual(split.unpaired(pairs, 'clock'), []);
+});
+
+test('A wallpaper has a picture for the lock screen and one for the home screen', () => {
+  const near = (hex, [r, g, b], most, what) => {
+    const own = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    const off = Math.max(...[r, g, b].map((n, i) => Math.abs(n - own[i])));
+    assert(off <= most, `${what}: ${own} instead of ${[r, g, b]}`);
+  };
+  for (const hex of ['#74a7ff', '#ffa57d', '#000000', '#ffffff', '#808080'])
+    assert.equal(paper.hexOfHsl(paper.hslOf(hex)), hex);
+  // The top and the bottom of these in the iOS 27.2 Simulator, without the shade of its buttons.
+  const measured = [
+    ['#70a2f9', 'vibrant', [68, 206, 246], [150, 147, 249]],
+    ['#70a2f9', 'tone', [142, 189, 245], [33, 77, 183]],
+    ['#70a2f9', 'bright', [220, 185, 242], [4, 128, 250]],
+    ['#f79f77', 'vibrant', [246, 158, 178], [231, 170, 63]],
+    ['#f79f77', 'tone', [245, 182, 142], [159, 68, 13]],
+    ['#f79f77', 'deep', [89, 78, 3], [121, 4, 1]],
+    ['#f79f77', 'vapour', [96, 123, 94], [175, 178, 146]],
+  ];
+  for (const [colour, style, top, bottom] of measured) {
+    const [first, last] = paper.endsOf(colour, style);
+    // The top of Deep does not follow one rule for both colours.
+    near(first, top, style === 'deep' ? 55 : 30, `${colour} ${style} top`);
+    near(last, bottom, 30, `${colour} ${style} bottom`);
+  }
+  assert.equal(paper.shade('#74a7ff', 0), '#ffffff');
+  assert.equal(paper.shade('#74a7ff', 0.5), '#74a7ff');
+
+  const first = paper.usualPapers()[0];
+  assert.equal(paper.homeArt(first), first.art);
+  assert(paper.canBlur(first));
+  const plain = { ...first, home: { kind: 'colour', colour: '#123456' } };
+  assert.deepEqual(paper.homeArt(plain), { kind: 'colour', colour: '#123456', style: 'solid' });
+  assert(!paper.canBlur(plain));
+  assert.equal(paper.fromName('photo:a')[0].art.photo, 'a');
+  assert.equal(paper.fromName('lake')[0].art.scene, 'lake');
+
+  // A new one is the one in use. Its neighbour follows when it goes, and one always stays.
+  const next = paper.newPaper(paper.offers.colour[0]);
+  let state = paper.withPaper({ papers: [first], paper: 'first' }, next);
+  assert.deepEqual([state.papers.length, paper.paperOf(state)], [2, next]);
+  assert.equal(paper.withPaper(state, { ...next, clock: {} }).papers.length, 2);
+  state = paper.withoutPaper(state, next.id);
+  assert.deepEqual(state, { papers: [first], paper: 'first' });
+  assert.deepEqual(paper.withoutPaper(state, 'first'), state);
+
+  assert.equal(paper.styleBeside({ kind: 'colour', style: 'tone' }, 1), 'deep');
+  assert.equal(paper.styleBeside({ kind: 'colour', style: 'vibrant' }, -1), 'vibrant');
+  assert.equal(paper.styleBeside({ kind: 'photo' }, 1), 'mono');
 });
