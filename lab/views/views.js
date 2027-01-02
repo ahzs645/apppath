@@ -225,28 +225,44 @@ const hinge = createHinge(
   () => stillness.matches || settings.motion === 'reduce',
   () => (settings.slowmo ? 0.1 : 1),
 );
-// The solid phone and its drawing code load when they are first asked for.
-let solid, solidLoading;
+// The solid phone and its drawing code load when they are first asked for, and the body of
+// each phone when that phone is.
+let solid, solidCode, solidFor;
 async function loadSolid() {
-  solidLoading ||= import('./solid.js').then(({ createSolid }) => {
-    solid = createSolid($('stage'), device, phone, () => stillness.matches || settings.motion === 'reduce');
-    solid.repaint = fit;
-    // Where the bent half lies, for a check of the touches on it.
-    Object.defineProperty(window, 'appPathBent', { get: () => (settings.look === '3d' ? solid : undefined) });
-    solid.look('angle', true);
-  });
+  const id = settings.device;
+  if (solidFor === id) return;
+  solidFor = id;
   try {
-    await solidLoading;
+    solidCode ||= import('./solid.js').then(({ createSolid }) => {
+      const made = createSolid(
+        $('stage'),
+        device,
+        phone,
+        () => stillness.matches || settings.motion === 'reduce',
+      );
+      made.repaint = fit;
+      // Where the bent half lies, for a check of the touches on it.
+      Object.defineProperty(window, 'appPathBent', {
+        get: () => (settings.look === '3d' ? solid : undefined),
+      });
+      return made;
+    });
+    const made = await solidCode;
+    await made.prepare(deviceOf(id), id);
+    if (!solid) made.look('angle', true);
+    solid = made;
   } catch (error) {
     console.error(error);
-    settings.look = 'flat';
-    tell('This browser could not draw the phone in 3D.');
-    tools.draw();
-    fit();
+    if (settings.device === id && settings.look === '3d') {
+      settings.look = 'flat';
+      tell('This browser could not draw the phone in 3D.');
+      tools.draw();
+    }
   }
+  if (solidFor === id) solidFor = undefined;
+  fit();
 }
 function fitSolid(model, angle) {
-  if (!solid) return void loadSolid();
   const size = phoneSize({ ...settings, hinge: angle });
   const { style } = $('stage');
   fold.remove();
@@ -267,8 +283,6 @@ function fitSolid(model, angle) {
     level: tools?.marking,
     room: beside(),
     press: hasCase() ? pressCase : undefined,
-    // solid.js is built on its own and has another copy of the list of phones.
-    id: settings.device,
   });
 }
 function fit() {
@@ -276,8 +290,10 @@ function fit() {
   const model = deviceOf(settings.device);
   const angle = hinge.angle ?? settings.hinge;
   if (settings.look === '3d') {
-    fitSolid(model, angle);
-    if (solid) return;
+    if (solid?.has(settings.device)) return fitSolid(model, angle);
+    loadSolid();
+    // The phone before this one stays until the next one is there.
+    if ($('stage').dataset.solid === '') return;
   } else solid?.remove();
   if (board?.on && !docked()) return fitBoard(model, angle);
   const [width, height] = phoneSize({ ...settings, hinge: angle });
