@@ -726,6 +726,25 @@ index d74bef1..8e8bd38 100644
      func alert(isPresented: Binding<Bool>, content: () -> Alert) -> some View {}
      func confirmationDialog(_ title: String, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> View) -> some View {}
      func confirmationDialog(_ title: String, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> View, @ViewBuilder message: () -> View) -> some View {}
+diff --git a/crates/engine/src/engine.rs b/crates/engine/src/engine.rs
+index 5c53f24..c73eae5 100644
+--- a/crates/engine/src/engine.rs
++++ b/crates/engine/src/engine.rs
+@@ -601,6 +601,14 @@ impl Engine {
+             .unwrap_or_default()
+     }
+ 
++    /// The URLs that the app opened since this was asked (`AppPath`).
++    pub fn take_opened_urls(&mut self) -> Vec<String> {
++        self.default_session()
++            .and_then(|id| self.with_slot(id, |s, _| s.active.as_mut().map(|a| a.session.take_opened_urls())))
++            .flatten()
++            .unwrap_or_default()
++    }
++
+     /// The accessibility inspector's VoiceOver stops of session `id`, in order (for the
+     /// window's overlay and `get_ui_tree`).
+     pub fn accessibility_items_of(&mut self, id: SessionId) -> Vec<AccessibilityItem> {
 diff --git a/crates/engine/src/ui.rs b/crates/engine/src/ui.rs
 index 041803d..11aa403 100644
 --- a/crates/engine/src/ui.rs
@@ -2940,7 +2959,7 @@ index 7d44f85..01eabc6 100644
              if list.is_empty() {
                  from.remove(&cur);
 diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
-index 39a346e..fe7432e 100644
+index 39a346e..3f0d126 100644
 --- a/crates/runtime/src/build.rs
 +++ b/crates/runtime/src/build.rs
 @@ -15,6 +15,7 @@ use swiftpeek_layout::{Alignment, Axis, Edges, FlexFrame, HAlign, Insets, Kind,
@@ -3368,7 +3387,18 @@ index 39a346e..fe7432e 100644
                  return kids;
              }
              "trim" => {
-@@ -2825,6 +2963,23 @@ impl<'a> Builder<'a> {
+@@ -2783,8 +2921,9 @@ impl<'a> Builder<'a> {
+                         (member, text_of_value(self.interp, &v))
+                     }),
+                 };
++                let on = kids.first().map(|&k| self.tv_element(k));
+                 if let Some((key, value)) = prop
+-                    && let Some(node) = kids.first().and_then(|&k| self.tree.nodes.get_mut(k))
++                    && let Some(node) = on.and_then(|k| self.tree.nodes.get_mut(k))
+                 {
+                     match node.props.iter_mut().find(|(k, _)| k == key) {
+                         // Traits accumulate; the innermost label, value and hint win.
+@@ -2825,6 +2964,23 @@ impl<'a> Builder<'a> {
              "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
                  self.tv_focusable(env, path, |b, e| b.build(base, e, path))
              }
@@ -3392,7 +3422,7 @@ index 39a346e..fe7432e 100644
              "defaultFocus" if crate::tv::on_tv() => {
                  let mut e = env.clone();
                  e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
-@@ -2840,6 +2995,11 @@ impl<'a> Builder<'a> {
+@@ -2840,6 +2996,11 @@ impl<'a> Builder<'a> {
                  };
                  self.tv_command(kids, name, action, path)
              }
@@ -3404,7 +3434,7 @@ index 39a346e..fe7432e 100644
              "onTapGesture" => {
                  let kids = self.build(base, env, path);
                  let action = closure("action");
-@@ -3099,6 +3259,7 @@ impl<'a> Builder<'a> {
+@@ -3099,6 +3260,7 @@ impl<'a> Builder<'a> {
                              min_width: f("minWidth"),
                              ideal_width: f("idealWidth"),
                              max_width: f("maxWidth"),
@@ -3412,7 +3442,7 @@ index 39a346e..fe7432e 100644
                              min_height: f("minHeight"),
                              ideal_height: f("idealHeight"),
                              max_height: f("maxHeight"),
-@@ -3191,6 +3352,7 @@ impl<'a> Builder<'a> {
+@@ -3191,6 +3353,7 @@ impl<'a> Builder<'a> {
              }
              "background" | "overlay" => self.decoration(n, member, k, env, path),
              "alignmentGuide" if self.separator_guide(n, k) => k,
@@ -3420,7 +3450,7 @@ index 39a346e..fe7432e 100644
              "rotationEffect"
              | "rotation3DEffect"
              | "transformEffect"
-@@ -3708,6 +3870,45 @@ impl<'a> Builder<'a> {
+@@ -3708,6 +3871,45 @@ impl<'a> Builder<'a> {
          true
      }
  
@@ -3466,7 +3496,7 @@ index 39a346e..fe7432e 100644
      fn unsupported_modifier(&mut self, member: &str) {
          self.diag(
              "view.unsupported-modifier",
-@@ -3887,6 +4088,9 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3887,6 +4089,9 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "progressViewStyle"
                  | "controlSize"
                  | "tabViewStyle"
@@ -3476,7 +3506,7 @@ index 39a346e..fe7432e 100644
                  | "indexViewStyle"
                  | "symbolEffect"
                  | "contentTransition"
-@@ -3943,6 +4147,7 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3943,6 +4148,7 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "activityBackgroundTint"
                  | "activitySystemActionForegroundColor"
                  | "geometryGroup"
@@ -3484,7 +3514,7 @@ index 39a346e..fe7432e 100644
                  | "transaction"
                  | "defaultAppStorage"
                  | "allowedDynamicRange"
-@@ -3995,6 +4200,24 @@ fn accessibility_traits(v: &Value) -> Vec<String> {
+@@ -3995,6 +4201,24 @@ fn accessibility_traits(v: &Value) -> Vec<String> {
      }
  }
  
@@ -3765,7 +3795,7 @@ index 800a0da..0f5bd44 100644
      Step {
          binding: Option<Value>,
 diff --git a/crates/runtime/src/lib.rs b/crates/runtime/src/lib.rs
-index f40def7..b998318 100644
+index f40def7..9a4e6d0 100644
 --- a/crates/runtime/src/lib.rs
 +++ b/crates/runtime/src/lib.rs
 @@ -43,6 +43,8 @@ mod screens;
@@ -3793,7 +3823,19 @@ index f40def7..b998318 100644
          interp.set_style_reader(style::style_reader(assets.clone(), options.ios_major()));
          let mut text = TextSystem::new();
          text.set_project_fonts(assets.fonts());
-@@ -903,6 +907,7 @@ impl Session {
+@@ -760,6 +764,11 @@ impl Session {
+         &self.opened_urls
+     }
+ 
++    /// The URLs opened since this was asked, for a page that follows them (`AppPath`).
++    pub fn take_opened_urls(&mut self) -> Vec<String> {
++        std::mem::take(&mut self.opened_urls)
++    }
++
+     /// Virtual time since the session started, in milliseconds.
+     #[must_use]
+     pub fn clock_ms(&self) -> f64 {
+@@ -903,6 +912,7 @@ impl Session {
              // The moved view's wrapper reports where it is drawn (identifiers sit on it).
              animate::report_moved(&builder.tree, &mut frames, &builder.matched);
          }
@@ -3801,7 +3843,7 @@ index f40def7..b998318 100644
          builder.join_glass(&mut frames);
          // `ViewThatFits`: only the child that fits stays in the tree (the others are neither
          // drawn nor reported).
-@@ -1160,7 +1165,7 @@ impl Session {
+@@ -1160,7 +1170,7 @@ impl Session {
                  code: "symbol.unmapped",
                  severity: swiftpeek_index::Severity::Info,
                  category: swiftpeek_index::Category::Asset,
@@ -3810,7 +3852,21 @@ index f40def7..b998318 100644
                      format!("iOS has no SF Symbol `{name}`; it draws nothing.")
                  } else {
                      format!(
-@@ -1818,6 +1823,11 @@ impl Session {
+@@ -1793,6 +1803,13 @@ impl Session {
+     }
+ 
+     fn act_on(&mut self, id: &str, scope: Scope, action: Action, at: Option<Point>) -> bool {
++        let done = self.act_in(id, scope.clone(), action, at);
++        // A binding can open a URL or close a screen too.
++        self.handle_requests(&scope);
++        done
++    }
++
++    fn act_in(&mut self, id: &str, scope: Scope, action: Action, at: Option<Point>) -> bool {
+         match action {
+             Action::Run { closure, close } => {
+                 if let Some(c) = &close {
+@@ -1818,6 +1835,11 @@ impl Session {
                  }
                  ok
              }
@@ -3822,7 +3878,7 @@ index f40def7..b998318 100644
              Action::Step {
                  binding,
                  delta,
-@@ -2224,6 +2234,7 @@ pub fn set_system(name: &str) -> bool {
+@@ -2224,6 +2246,7 @@ pub fn set_system(name: &str) -> bool {
      if known {
          swiftpeek_text::set_text_system(name);
          swiftpeek_layout::set_watch(name == "watchOS");
@@ -3831,10 +3887,61 @@ index f40def7..b998318 100644
      known
  }
 diff --git a/crates/runtime/src/list.rs b/crates/runtime/src/list.rs
-index 33ff14b..586fe13 100644
+index 33ff14b..ea1328f 100644
 --- a/crates/runtime/src/list.rs
 +++ b/crates/runtime/src/list.rs
-@@ -219,6 +219,7 @@ impl Builder<'_> {
+@@ -102,6 +102,42 @@ impl Builder<'_> {
+         self.section(&parts, env, place)
+     }
+ 
++    /// `rows.font(.headline)`, where `rows` holds sections: the modifier goes to each of them.
++    fn parts_of_groups(&mut self, items: Vec<(Value, String)>) -> Vec<(Value, String)> {
++        let mut out = Vec::new();
++        for (item, ip) in items {
++            let mut modifiers = Vec::new();
++            let mut base = item.clone();
++            while let Value::Native(n) = &base {
++                let Some(recv) = n.recv.clone() else { break };
++                modifiers.push(Rc::clone(n));
++                base = recv;
++            }
++            let mut parts = Vec::new();
++            if !modifiers.is_empty() {
++                self.flatten(&base, &ip, &mut parts);
++                if parts.len() > 1 || parts.iter().any(|(_, q)| *q != ip) {
++                    parts = self.parts_of_groups(parts);
++                }
++            }
++            let grouped = parts.iter().any(|(_, q)| *q != ip)
++                && parts.iter().any(|(v, _)| self.interp.leads_to(v, "Section"));
++            if !grouped {
++                out.push((item, ip));
++                continue;
++            }
++            for (part, q) in parts {
++                let whole = modifiers.iter().rev().fold(part, |recv, n| {
++                    let mut with = (**n).clone();
++                    with.recv = Some(recv);
++                    Value::Native(Rc::new(with))
++                });
++                out.push((whole, q));
++            }
++        }
++        out
++    }
++
+     /// `List` / `Form`.
+     pub(crate) fn list(&mut self, n: &NativeValue, env: &Env, p: &str, ty: &str) -> NodeId {
+         let mut e = env.clone();
+@@ -124,6 +160,7 @@ impl Builder<'_> {
+             let content = self.content_value(&c);
+             self.flatten(&content, p, &mut items);
+         }
++        let items = self.parts_of_groups(items);
+         // Group loose rows into implicit sections.
+         let mut sections: Vec<ListPart> = Vec::new();
+         let mut loose: Vec<(Value, String)> = Vec::new();
+@@ -219,6 +256,7 @@ impl Builder<'_> {
              bottom: bottom + around.bottom,
              ..around
          };
@@ -3842,7 +3949,18 @@ index 33ff14b..586fe13 100644
          let padded = self.padded(column, around);
          let offset = self.ui.scroll_offsets.get(p).copied().unwrap_or((0.0, 0.0));
          let scroll = self.container(
-@@ -336,7 +337,7 @@ impl Builder<'_> {
+@@ -233,8 +271,9 @@ impl Builder<'_> {
+             vec![padded],
+         );
+         let options = env.scroll.as_deref().cloned().unwrap_or_default();
++        let clips = !options.unclipped;
+         self.register_scroll(scroll, options, Insets::default());
+-        if let Some(node) = self.tree.nodes.get_mut(scroll) {
++        if let Some(node) = self.tree.nodes.get_mut(scroll).filter(|_| clips) {
+             node.draw = Draw::Clip(ShapeKind::Rect);
+         }
+         let style_name = match style {
+@@ -336,7 +375,7 @@ impl Builder<'_> {
          let mut see_through = false;
          let mut lines: Vec<RowLine> = Vec::new();
          // The footer of a plain section is one more row (iOS 27).
@@ -3851,7 +3969,7 @@ index 33ff14b..586fe13 100644
              .then_some(s.footer.as_ref())
              .flatten();
          let rows = (s.rows.iter().map(|(row, rp)| (row, rp.clone())))
-@@ -346,7 +347,7 @@ impl Builder<'_> {
+@@ -346,7 +385,7 @@ impl Builder<'_> {
              self.row = defaults.clone();
              let lit;
              let built = if i < s.rows.len() && env.in_split && self.lit(rp) {
@@ -3860,7 +3978,7 @@ index 33ff14b..586fe13 100644
                  self.build(row, &lit, rp)
              } else if i < s.rows.len() {
                  self.build(row, env, rp)
-@@ -356,7 +357,8 @@ impl Builder<'_> {
+@@ -356,7 +395,8 @@ impl Builder<'_> {
              let opts = std::mem::take(&mut self.row);
              for (j, node) in built.into_iter().enumerate() {
                  if env.in_split {
@@ -3870,7 +3988,7 @@ index 33ff14b..586fe13 100644
                      backed.push(true);
                      continue;
                  }
-@@ -507,6 +509,18 @@ impl Builder<'_> {
+@@ -507,6 +547,18 @@ impl Builder<'_> {
              self.wrap(card, ".clipShape", Kind::Passthrough, Draw::Clip(shape))
          };
          let mut parts = Vec::new();
@@ -3889,7 +4007,7 @@ index 33ff14b..586fe13 100644
          let mut caption_env = env.clone();
          caption_env.in_list = false;
          caption_env.foreground = Some(Fill::Color(env.color("secondaryLabel")));
-@@ -517,6 +531,9 @@ impl Builder<'_> {
+@@ -517,6 +569,9 @@ impl Builder<'_> {
                  let (font, fill) = Self::tv_header(env);
                  he.font = font;
                  he.foreground = Some(fill);
@@ -3899,7 +4017,7 @@ index 33ff14b..586fe13 100644
              } else if plain {
                  he.font = FontDesc {
                      base: Some(FontBase::Style(m.plain_header_style)),
-@@ -557,7 +574,7 @@ impl Builder<'_> {
+@@ -557,7 +612,7 @@ impl Builder<'_> {
              let kids = self.section_part(h, &he, &format!("{p}/header"));
              for k in kids {
                  parts.push(if on_tv {
@@ -3908,7 +4026,7 @@ index 33ff14b..586fe13 100644
                  } else if plain && m.row_line.is_some() {
                      // The first header is as far from a large title as in a card list.
                      let (top, bottom) = m.header_padding;
-@@ -595,6 +612,9 @@ impl Builder<'_> {
+@@ -595,6 +650,9 @@ impl Builder<'_> {
                  base: Some(FontBase::Style(m.footer_style)),
                  ..FontDesc::default()
              };
@@ -3918,7 +4036,7 @@ index 33ff14b..586fe13 100644
              if env.font.base.is_some() {
                  fe.font = env.font;
              }
-@@ -602,7 +622,7 @@ impl Builder<'_> {
+@@ -602,7 +660,7 @@ impl Builder<'_> {
                  fe.foreground.clone_from(&env.foreground);
              }
              let kids = self.section_part(f, &fe, &format!("{p}/footer"));
@@ -3927,7 +4045,7 @@ index 33ff14b..586fe13 100644
              for k in kids {
                  parts.push(self.padded(k, Insets::new(top, inside, bottom, inside)));
              }
-@@ -621,7 +641,15 @@ impl Builder<'_> {
+@@ -621,7 +679,15 @@ impl Builder<'_> {
          let empty = (m.empty_header_footer * self.scale).ceil() / self.scale.max(1.0);
          let (above, below) = if on_tv {
              // A form starts lower.
@@ -5415,7 +5533,7 @@ index c8ffc16..c4f7373 100644
              fill: None,
              cell: None,
 diff --git a/crates/runtime/src/tv.rs b/crates/runtime/src/tv.rs
-index ae6c5e7..7b992b1 100644
+index ae6c5e7..b8eec3e 100644
 --- a/crates/runtime/src/tv.rs
 +++ b/crates/runtime/src/tv.rs
 @@ -7,13 +7,13 @@ use std::collections::BTreeMap;
@@ -5971,21 +6089,27 @@ index ae6c5e7..7b992b1 100644
 +            stops: stops.iter().map(|&(at, light)| (at, white(light))).collect(),
 +            start: UnitPoint { x: 0.5, y: 0.0 },
 +            end: UnitPoint { x: 0.5, y: 1.0 },
-+        };
+         };
+-        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
+-            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
 +        let light = if edges {
 +            down(&[(0.0, 0.14), (0.2, 0.075), (0.4, 0.025), (0.6, 0.0)])
 +        } else {
 +            down(&[(0.0, 0.1), (0.45, 0.02), (0.55, 0.0)])
-         };
--        matches!(n.draw, Draw::Image { .. } | Draw::Symbol { .. })
--            || n.children.iter().any(|&c| self.holds_picture(c, depth + 1))
++        };
 +        let pane = self.shape_node(shape, Some(light), &path, "Light");
 +        if edges && let Some(Draw::Shape { stroke, .. }) = self.tree.nodes.get_mut(pane).map(|n| &mut n.draw) {
 +            *stroke = Some((down(&[(0.0, 0.3), (0.3, 0.1), (1.0, 0.08)]), 3.0, true));
 +        }
 +        self.overlaid(node, pane, Alignment::CENTER)
-+    }
-+
+     }
+ 
+-    /// The picture of a button without a border comes nearer, and what is under it makes room.
+-    fn lift_picture(&mut self, root: NodeId) -> NodeId {
+-        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
+-        let Some((name, parts)) = parts else { return root };
+-        if name != "VStack" || parts.len() < 2 {
+-            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
 +    /// `hoverEffect(.highlight)`: round corners, and with the focus nearer and in the light.
 +    /// A symbol (`picture` is `false`) is only nearer.
 +    pub(crate) fn highlight(&mut self, child: NodeId, env: &Env, lit: bool, picture: bool, shadow: bool) -> NodeId {
@@ -6008,20 +6132,15 @@ index ae6c5e7..7b992b1 100644
 +        let n = self.tree.get(id).filter(|_| depth < 40)?;
 +        if is(n) {
 +            return Some(vec![id]);
-+        }
+         }
+-        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
 +        n.children.iter().find_map(|&c| {
 +            let mut way = self.way_to(c, is, depth + 1)?;
 +            way.insert(0, id);
 +            Some(way)
 +        })
-     }
- 
--    /// The picture of a button without a border comes nearer, and what is under it makes room.
--    fn lift_picture(&mut self, root: NodeId) -> NodeId {
--        let parts = self.tree.get(root).map(|n| (n.name.clone(), n.children.clone()));
--        let Some((name, parts)) = parts else { return root };
--        if name != "VStack" || parts.len() < 2 {
--            return if self.holds_picture(root, 0) { self.lifted(root) } else { root };
++    }
++
 +    /// A button without a border: its picture has the highlight, and what is under it makes room.
 +    fn picture_button(&mut self, root: NodeId, env: &Env, lit: bool) -> NodeId {
 +        let marked = self.way_to(root, &|n| n.name == "Highlight", 0);
@@ -6045,8 +6164,7 @@ index ae6c5e7..7b992b1 100644
 +                None => root = new,
 +            }
 +            way.push(new);
-         }
--        let Some(at) = parts.iter().position(|&c| self.holds_picture(c, 0)) else {
++        }
 +        // The stack around it, unless the app set its spacing.
 +        let free = |n: &ViewNode| {
 +            matches!(n.layout, Kind::Stack { axis: swiftpeek_layout::Axis::Vertical, spacing: None, .. })
@@ -6536,7 +6654,7 @@ index ae6c5e7..7b992b1 100644
      /// A view with `.focusable()`.
      pub(crate) fn tv_focusable(&mut self, env: &Env, path: &str, build: impl FnOnce(&mut Self, &Env) -> Vec<NodeId>) -> Vec<NodeId> {
          let id = format!("{path}|focusable");
-@@ -888,7 +1258,7 @@ impl Builder<'_> {
+@@ -888,11 +1258,25 @@ impl Builder<'_> {
          node.children.push(kid);
          let node = self.push(node);
          if !env.disabled {
@@ -6545,7 +6663,25 @@ index ae6c5e7..7b992b1 100644
          }
          vec![node]
      }
-@@ -909,11 +1279,16 @@ impl Builder<'_> {
+ 
++    /// The view with `.focusable()` in what `onMoveCommand` and the like put around it: what
++    /// VoiceOver reads belongs to it.
++    pub(crate) fn tv_element(&self, id: NodeId) -> NodeId {
++        let mut at = id;
++        while let Some(node) = self.tree.get(at).filter(|n| matches!(n.layout, Kind::Passthrough)) {
++            match node.children.as_slice() {
++                _ if node.name == "Focusable" => return at,
++                [kid] => at = *kid,
++                _ => break,
++            }
++        }
++        id
++    }
++
+     /// `onMoveCommand`, `onExitCommand` and `onPlayPauseCommand` of the views `kids`.
+     pub(crate) fn tv_command(&mut self, kids: Vec<NodeId>, name: &'static str, action: Option<Value>, path: &str) -> Vec<NodeId> {
+         let Some(action) = action.filter(|_| self.hidden_tab == 0) else {
+@@ -909,11 +1293,16 @@ impl Builder<'_> {
  
      /// The first thing behind a screen of a TV.
      pub(crate) fn tv_backdrop(&mut self, root: NodeId, scheme: Scheme) -> NodeId {
@@ -6567,7 +6703,7 @@ index ae6c5e7..7b992b1 100644
          let mut layers = vec![self.push(node)];
          layers.push(root);
 diff --git a/crates/runtime/src/views.rs b/crates/runtime/src/views.rs
-index f1f6086..6745284 100644
+index f1f6086..bc058d6 100644
 --- a/crates/runtime/src/views.rs
 +++ b/crates/runtime/src/views.rs
 @@ -106,7 +106,11 @@ impl Builder<'_> {
@@ -6638,6 +6774,16 @@ index f1f6086..6745284 100644
              row.push(self.symbol_node(
                  env.chevron(true),
                  &chevron_env,
+@@ -850,7 +865,8 @@ impl Builder<'_> {
+             Kind::Stack {
+                 axis: Axis::Horizontal,
+                 alignment: Alignment::CENTER,
+-                spacing: Some(8.0),
++                // As far as the value of a picker is from its arrow.
++                spacing: Some(if crate::tv::on_tv() && env.in_list { 50.0 } else { 8.0 }),
+             },
+             row,
+         );
 diff --git a/crates/symbols/data/more-metrics.txt b/crates/symbols/data/more-metrics.txt
 new file mode 100644
 index 0000000..6e24803

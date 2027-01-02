@@ -267,6 +267,8 @@ pub unsafe extern "C" fn call(ptr: *mut u8, len: usize) -> usize {
             },
         };
         answer["state"] = state(&host.engine);
+        // The links that the app opened, for the page to follow.
+        answer["opened"] = json!(host.engine.take_opened_urls());
         host.answer = answer.to_string().into_bytes();
         host.answer.len()
     })

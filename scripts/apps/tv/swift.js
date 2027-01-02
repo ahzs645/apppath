@@ -6,6 +6,7 @@ import { createMemory, firstFocus, nextFocus } from './focus.js';
 import { createLook } from '../packs/pack.js';
 import { readSample } from './samples.js';
 import { forEngine } from './settings.js';
+import ownSettings from './Settings.swift';
 import trails from './Trails.swift';
 
 const system = { tv: 'tvOS', watch: 'watchOS' };
@@ -46,7 +47,12 @@ async function program() {
 }
 
 /** AppPath's own sample, an app from GitHub, or the files that `npm run tv` found around a Swift file. */
-async function source({ address, sample, on, told }) {
+async function source({ address, sample, on, told, settings, locale = '' }) {
+  if (sample === 'settings') {
+    // What the app cannot ask the TV.
+    const words = Object.entries({ ...settings, locale }).map((pair) => pair.join('='));
+    return { files: { 'Settings.swift': ownSettings }, open: 'Settings.swift', arguments: words };
+  }
   if (sample) return readSample(sample, on, told);
   if (!address) return { files: { 'Trails.swift': trails }, open: 'Trails.swift' };
   const response = await fetch(address);
@@ -71,6 +77,7 @@ export async function openSwift({
   sample,
   view,
   told,
+  follow,
   symbols,
   fonts,
 }) {
@@ -80,7 +87,7 @@ export async function openSwift({
   const context = canvas.getContext('2d');
   const [compiled, { files, open, arguments: words = [] }] = await Promise.all([
     program(),
-    source({ address, sample, on, told }),
+    source({ address, sample, on, told, settings, locale }),
   ]);
   const engine = await createEngine(compiled, files);
   // First of all: it decides which parts of a file are read.
@@ -153,6 +160,9 @@ export async function openSwift({
   let covered = 0;
   const memory = createMemory();
   const names = () => parts.map(({ key }) => key);
+  // Where the focus was on each page, for a part that has another name now.
+  const places = new Map();
+  const at = (path) => (path ? parts.findIndex(({ node }) => node.path === path) : -1);
 
   // The engine names the designs of a font that a text asks for.
   const packs = createLook({
@@ -238,8 +248,11 @@ export async function openSwift({
     // A page is its title and where it is in the navigation.
     const deep = found.find(({ role, bar }) => role !== 'tab' && !bar)?.node.path ?? '';
     const next = (data.title || '') + (deep.match(/[/|]screen\d*/g)?.join('') ?? '');
-    if (title !== undefined && next !== title) memory.leave(title, before);
     const was = parts[focus]?.node.path;
+    if (title !== undefined && next !== title) {
+      memory.leave(title, before);
+      if (was) places.set(title, was);
+    }
     parts = found;
     // When an alert closes, the focus is again on what opened it.
     while (under.length < open) under.push(was);
@@ -253,12 +266,15 @@ export async function openSwift({
     } else if (open > covered) {
       focus = first();
     } else if (next !== title) {
-      const known = memory.find(next, names());
+      let known = memory.find(next, names());
+      // `Appearance Dark` may be `Appearance Light` by now.
+      if (known < 0) known = at(places.get(next));
       // A page that something else than a tab opened has the focus itself.
       focus = known >= 0 ? known : first(!before || before.startsWith('tab '));
     } else {
       // The same thing, or what is in its place now.
-      const same = names().indexOf(before);
+      let same = names().indexOf(before);
+      if (same < 0) same = at(was);
       focus = same >= 0 ? same : Math.min(focus, parts.length - 1);
       if (focus < 0) focus = first();
     }
@@ -295,7 +311,13 @@ export async function openSwift({
     waiting ??= requestAnimationFrame(() => ((waiting = undefined), draw()));
   };
   const middle = ([x, y, width, height]) => [x + width / 2, y + height / 2];
-  const input = (kind, [x, y], more) => engine.call('input', { kind, x, y, ...more });
+  const input = (kind, [x, y], more) => send({ kind, x, y, ...more });
+  /** Does something to the app. The links that it opens are followed when the picture is right again. */
+  function send(what) {
+    const answer = engine.call('input', what);
+    if (answer.opened?.length) queueMicrotask(() => answer.opened.forEach((link) => follow?.(link)));
+    return answer;
+  }
 
   /**
    * Scrolls as a TV does. What has the focus stays 180 points from the top and the bottom of
@@ -360,7 +382,7 @@ export async function openSwift({
       by(0, dy - (before - now()[1]), down.box);
     } else by(0, dy, down.box);
   }
-  const command = (name, side = '') => engine.call('input', { kind: 'command', name, side }).data.reacted;
+  const command = (name, side = '') => send({ kind: 'command', name, side }).data.reacted;
   const openTab = () => parts.findIndex(({ role, node }) => role === 'tab' && node.selected);
   /** The tabs are at the top of the page, which may have scrolled. */
   function toTabs() {
@@ -544,7 +566,8 @@ export async function openSwift({
       return found;
     },
     /** Other settings, while the app runs. */
-    set(settings) {
+    set(settings, look) {
+      scheme = look;
       apply(settings);
       revealed = undefined;
       refresh();

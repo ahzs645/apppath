@@ -974,6 +974,72 @@ async function packs() {
   await page.close();
 }
 
+// AppPath's own Settings on the TV changes the TV, and the panel of the page follows.
+async function settingsApp() {
+  const page = await open(base + 'lab/tv/?on=tv&sample=settings');
+  const keys = async (...all) => {
+    for (const key of all) await press(page, key);
+  };
+  const search = () => page.evaluate(() => location.search);
+  const row = (name) => page.locator(`#settings [name=${name}]`);
+  await focusIs(page, 'General');
+  await keys('ArrowDown', 'Enter');
+  await focusIs(page, 'Display & Text Size');
+  await keys('Enter');
+  await focusIs(page, 'Bold Text Off');
+  await keys('Enter');
+  await focusIs(page, 'Bold Text On');
+  assert((await search()).includes('bold=1'));
+  assert(await row('bold').isChecked(), 'The panel shows what the TV chose');
+  // And the other way round.
+  await page.locator('#more').click();
+  await row('bold').uncheck();
+  await focusIs(page, 'Bold Text Off');
+  await page.keyboard.press('Escape');
+  await page.locator('#glass').focus();
+  await keys('ArrowDown', 'Enter');
+  await focusIs(page, 'Text Size');
+  await keys('ArrowLeft', 'ArrowRight', 'ArrowRight');
+  await page.waitForFunction(() => location.search.includes('text=xxLarge'));
+  assert.equal(await row('text').inputValue(), 'xxLarge');
+  await keys('Escape');
+  for (const name of ['Reduce Transparency', 'Increase Contrast', 'Differentiate Without Colour']) {
+    await keys('ArrowDown');
+    await focusIs(page, name + ' Off');
+    await keys('Enter');
+    await focusIs(page, name + ' On');
+  }
+  for (const part of ['transparency=reduce', 'contrast=more', 'colour=1'])
+    assert((await search()).includes(part), part);
+  await keys('ArrowDown', 'Enter');
+  await focusIs(page, 'Off');
+  await keys('ArrowDown', 'Enter');
+  assert.equal(await row('filter').inputValue(), 'grey');
+  assert.match(await page.locator('#glass').evaluate((el) => getComputedStyle(el).filter), /url|gray/);
+  await page.screenshot({ path: out + '/tv-settings-app.png' });
+  // Light and dark change while it runs. Another language starts it again.
+  await keys('Escape', 'Escape', 'Escape', 'ArrowUp', 'Enter', 'ArrowDown', 'Enter', 'ArrowUp', 'Enter');
+  await page.waitForFunction(() => location.search.includes('scheme=light'));
+  assert.equal(await page.locator('#light').innerText(), 'Dark');
+  await keys('Escape', 'ArrowDown', 'Enter', 'ArrowDown', 'ArrowDown');
+  await focusIs(page, 'French');
+  await keys('Enter');
+  await page.waitForURL(/locale=fr-FR/);
+  // Another app cannot change the TV.
+  controlsSource.files['Main.swift'] = `import SwiftUI
+struct Link: View {
+    @Environment(\\.openURL) private var openURL
+    @State private var count = 0
+    var body: some View { Button("Count \\(count)") { count += 1; openURL(URL(string: "apppath:bold=1")!) } }
+}
+`;
+  const other = await open(base + 'lab/tv/?on=tv&source=/controls.json&view=Link');
+  await press(other, 'Enter');
+  await focusIs(other, 'Count 1');
+  assert(!(await other.evaluate(() => location.search)).includes('bold'));
+  for (const one of [page, other]) await one.close();
+}
+
 // The settings of a TV. The view says what the app reads of them.
 async function settings() {
   controlsSource.files['Main.swift'] = `import SwiftUI
@@ -1057,6 +1123,7 @@ const only = process.argv[2];
 const all = {
   swiftTv,
   settings,
+  settingsApp,
   packs,
   watch,
   controls,

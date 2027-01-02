@@ -5,6 +5,7 @@
 Added on January 1, 2027. Compared with tvOS 27.3 in the Simulator, one setting at a time. Not compared with a real Apple TV.
 
 - [Settings](scripts/apps/TV.md#the-buttons) on the page for a TV and a watch: Bold Text, Text Size, Increase Contrast, Reduce Transparency, colour filters, Reduce Motion, the time and its zone. An app changes while it runs.
+- [Settings on the TV itself](scripts/apps/TV.md#settings-on-the-tv), to change them with the remote.
 - A TV has the nine text sizes of tvOS 27. Lists, tabs, buttons, alerts and the keyboard grow as Apple's do.
 - `npm run compare:tv -- --with=contrast=more` compares a screen with a setting turned on.
 

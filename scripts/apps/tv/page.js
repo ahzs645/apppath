@@ -5,7 +5,7 @@
 //   ?look=3d   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
 import { locales } from '../views/devices.js';
 import { createRemote } from './remote.js';
-import { samples } from './samples.js';
+import { samples as fromGitHub } from './samples.js';
 import { screens } from './screens.js';
 import { paintFilter } from '../controls/colours.js';
 import { createPacksPanel } from '../packs/panel.js';
@@ -23,6 +23,8 @@ const ours = (name) => {
   return url && url.origin === location.origin ? url.href : undefined;
 };
 const app = ours('app');
+// AppPath's own Settings changes the TV that it runs on.
+const samples = { settings: { name: 'Settings, by AppPath', tv: {} }, ...fromGitHub };
 let on = query.get('on') === 'watch' && !app ? 'watch' : 'tv';
 const known = !app && !query.has('source') && query.get('sample');
 const sample = known && Object.hasOwn(samples, known) ? known : undefined;
@@ -149,7 +151,7 @@ apps.addEventListener('change', () => {
   location.search = next;
 });
 fillApps();
-if (sample) {
+if (samples[sample]?.repo) {
   const { name, about, repo, commit, licence, lacks } = samples[sample];
   const link = $('#from a');
   link.textContent = name;
@@ -183,12 +185,20 @@ function chooser(name, first, rows) {
 const text = on === 'watch' ? chooser('text', 'Usual text', textSizes) : '';
 const locale = app ? '' : chooser('locale', 'English (US)', locales);
 choose.addEventListener('change', () => go('device', choose.value));
-const scheme = query.get('scheme') === 'light' ? 'light' : 'dark';
+let scheme;
 const light = $('#light');
 // A watch is always dark.
 light.hidden = on === 'watch' || !!app;
-light.textContent = scheme === 'dark' ? 'Light' : 'Dark';
-light.addEventListener('click', () => go('scheme', scheme === 'dark' ? 'light' : 'dark'));
+function setScheme(next) {
+  scheme = next === 'light' ? 'light' : 'dark';
+  light.textContent = scheme === 'dark' ? 'Light' : 'Dark';
+  if (!shown) return;
+  put('scheme', scheme === 'light' && scheme);
+  history.replaceState(null, '', '?' + query);
+  shown.set?.(settings, scheme);
+}
+setScheme(query.get('scheme'));
+light.addEventListener('click', () => setScheme(scheme === 'dark' ? 'light' : 'dark'));
 
 // These change while the app runs. A React Native project draws its own, and has only the colours.
 const settings = { ...readSettings(query), ...(on === 'watch' && { text }) };
@@ -199,15 +209,31 @@ $('#settings').prepend(
   createSettingsPanel({
     chosen: settings,
     without,
-    change(name, value) {
-      settings[name] = value;
-      put(name, value);
-      history.replaceState(null, '', '?' + query);
-      if (name === 'filter') paint();
-      else shown?.set?.(settings);
-    },
+    change,
   }),
 );
+/** Another setting, from the panel or from the Settings on the TV. */
+function change(name, value) {
+  settings[name] = value;
+  put(name, value);
+  history.replaceState(null, '', '?' + query);
+  if (name === 'filter') paint();
+  else shown?.set?.(settings, scheme);
+  // The other place shows it too.
+  const row = $(`#settings .rows [name=${name}]`);
+  if (row?.type === 'checkbox') row.checked = !!value;
+  else if (row) row.value = value;
+}
+/** What the Settings on the TV asks for: `apppath:bold=1`. */
+function follow(link) {
+  const [, name, value] = /^apppath:(\w+)=([\w/-]*)$/.exec(link) ?? [];
+  if (sample !== 'settings' || !name) return;
+  // A TV starts again in another language.
+  if (name === 'locale') go(name, value);
+  else if (name === 'scheme') setScheme(value);
+  else if (settingNames.includes(name))
+    change(name, readSettings(new URLSearchParams({ [name]: value }))[name]);
+}
 // Symbols and letters too. A React Native project draws its own.
 const packsChosen = { symbols: query.get('symbols') ?? '', fonts: query.get('fonts') ?? '' };
 if (app) $('[data-packs]').remove();
@@ -290,6 +316,7 @@ try {
         crown: $('#crown'),
         address: ours('source'),
         sample,
+        follow,
         told: (done, all) => say(`Reading from GitHub… ${done} of ${all}`),
         view: query.get('view'),
         symbols: query.get('symbols'),

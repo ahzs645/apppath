@@ -8,15 +8,16 @@ See a Swift file or a React Native TV app on a TV with a remote, and a Swift fil
 
 Choose one in the list at the top. Each is a real open source app, drawn from its own code. The page reads one fixed version from GitHub, and your browser keeps it.
 
-| App                | On           | What you can do                                                     | What is missing                                   |
-| ------------------ | ------------ | ------------------------------------------------------------------- | ------------------------------------------------- |
-| Trails             | TV and watch | AppPath's own small sample                                          |                                                   |
-| WODrounds          | TV and watch | Set a workout and start it. The timer runs                          | Sound, Health and the iPhone                      |
-| TVFocusKit         | TV           | Move through three shelves of films                                 | Its own focus code                                |
-| OpenHikes          | Watch        | Its sample hikes, then a recording on the next page                 | Maps, GPS and the iPhone                          |
-| WatchKit UI Sample | Watch        | Most controls, one page each. **Digital Crown** turns a number      | Maps, 3D, media, motion, haptics and its own font |
-| ComplicationKit    | Watch        | Six pages of complications. Swipe up or turn the crown              | Real watch faces                                  |
-| Campus Hub TV      | TV           | See [below](#campus-hub-tv). Only on a page that you build yourself |                                                   |
+| App                | On           | What you can do                                                      | What is missing                                   |
+| ------------------ | ------------ | -------------------------------------------------------------------- | ------------------------------------------------- |
+| Trails             | TV and watch | AppPath's own small sample                                           |                                                   |
+| Settings           | TV           | AppPath's own. [Change this TV](#settings-on-the-tv) with the remote |                                                   |
+| WODrounds          | TV and watch | Set a workout and start it. The timer runs                           | Sound, Health and the iPhone                      |
+| TVFocusKit         | TV           | Move through three shelves of films                                  | Its own focus code                                |
+| OpenHikes          | Watch        | Its sample hikes, then a recording on the next page                  | Maps, GPS and the iPhone                          |
+| WatchKit UI Sample | Watch        | Most controls, one page each. **Digital Crown** turns a number       | Maps, 3D, media, motion, haptics and its own font |
+| ComplicationKit    | Watch        | Six pages of complications. Swipe up or turn the crown               | Real watch faces                                  |
+| Campus Hub TV      | TV           | See [below](#campus-hub-tv). Only on a page that you build yourself  |                                                   |
 
 They are in [samples.js](tv/samples.js). After a change there, `npm run tv:samples` lists their files again. Not here: react-watchos needs its own JavaScript engine on the watch, and SimRun, serve-sim and Baguette need a Mac.
 
@@ -68,6 +69,10 @@ Apple's **Focus Style** is not in it. It draws a ring around an icon on Apple's 
 **Language and region** changes dates and numbers. Arabic, Hebrew and **Right to left, in English** turn the layout around: the time of a watch goes to the left and the title to the right, and the first thing with the focus on a TV is at the right. In the address it is `&locale=ar` or `&locale=rtl`. The apps keep their own words.
 
 **Safe area** draws the line that a TV always shows: 60 points from the top and bottom, and 80 from the sides.
+
+## Settings on the TV
+
+The same settings are in an app on the TV: choose **Settings** in the list of apps, or `&sample=settings`. Its rows are where Apple's are, and change the TV, the address and the panel at once. It has light and dark and the language too. It is a [Swift file](tv/Settings.swift) of AppPath, with other pictures than Apple's and only the rows that do something here. What it chose stays when you open another app. No other app can change the TV.
 
 ## What is right, and what is a guess
 
