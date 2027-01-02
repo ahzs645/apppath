@@ -8,6 +8,7 @@ import { installScrollBounce } from './scroll-bounce.js';
 import { playHaptic } from './haptics.js';
 import { reportFeedback } from '../views/feedback.js';
 import { createSettings } from './settings.js';
+import { createWebLook } from '../packs/web.js';
 import { addRailStyle, ring } from './rail.js';
 import { notify as showNotice, openLink } from './notify.js';
 import { installSystem } from '../system/install.js';
@@ -17,6 +18,8 @@ export { tabBar, openLink };
 window.AppPathFont = typography;
 // Before any other script, so that none keeps the browser's own values.
 export const settings = createSettings(window);
+/** The symbols and letters of the phone. See packs/web.js. */
+export const look = createWebLook({ settings, typography });
 export const notify = (notice) => showNotice({ seconds: settings.get().banner, ...notice });
 // The camera, photos, sharing, notifications and Face ID of the phone.
 export const system = installSystem(window, settings, {
@@ -116,6 +119,8 @@ async function start(mode,options) {
     }
   }
   const font=await typography.installTypography(fonts);
+  // The symbols and letters that somebody chose are there before the first picture.
+  await look.ready;
   if(mode==='classic')return font;
   const skia=await canvasMode();
   installMotion(page);

@@ -9,6 +9,7 @@ import { createSettings } from '../../controls/settings.js';
 import { addRailStyle, ring } from '../../controls/rail.js';
 import { deviceOf, languageOf, rightToLeft, screenOf } from '../../views/devices.js';
 import { textSizes } from './sizes.js';
+import { createLook } from '../../packs/pack.js';
 
 const $ = (selector) => document.querySelector(selector);
 const page = document.documentElement;
@@ -147,24 +148,28 @@ const bringPictures = createPictures(missingPictures, (files) => {
 
 // The engine has letters for Latin, Greek, Cyrillic, Arabic and Hebrew. It names the
 // other fonts that a text needs: Chinese and Japanese, and the designs of a font.
-const fonts = new Map();
-function bringFonts(names) {
-  for (const name of names || []) {
-    if (fonts.has(name)) continue;
-    page.dataset.fonts = 'loading';
-    fonts.set(name, false);
-    unpack(`./fonts/${name}.ttf.gz`)
-      .then((stream) => new Response(stream).arrayBuffer())
-      // Without it the letters stay as they are.
-      .catch(() => new ArrayBuffer(0))
-      .then((file) => {
-        engine.addFont(name, new Uint8Array(file));
-        fonts.set(name, true);
-        if (![...fonts.values()].includes(false)) delete page.dataset.fonts;
-        refresh();
-      });
-  }
+let look;
+const chosenPacks = () => {
+  const { symbols, fonts } = settings.get();
+  return { symbols: symbols === 'usual' ? '' : symbols, fonts: fonts === 'usual' ? '' : fonts };
+};
+let used = { symbols: '', fonts: '' };
+async function usePacks() {
+  const next = chosenPacks();
+  if (next.symbols === used.symbols && next.fonts === used.fonts) return;
+  used = next;
+  if (!(await look.use(next))) console.warn('This pack is not here, so AppPath’s own symbols and letters are used.');
 }
+const startLook = () =>
+  createLook({
+    engine,
+    usual: async (name) => new Uint8Array(await new Response(await unpack(`./fonts/${name}.ttf.gz`)).arrayBuffer()),
+    waits(waiting) {
+      if (waiting) page.dataset.fonts = 'loading';
+      else delete page.dataset.fonts;
+    },
+    changed: () => page.dataset.instant === 'ready' && refresh(),
+  });
 
 // The controls. An element stays while its control does, so that a field keeps
 // its focus.
@@ -236,7 +241,7 @@ function describe() {
   const { data, state } = engine.call('get_ui_tree', { include: ['frames', 'source'] });
   data.elements?.forEach((node) => visit(node));
   drawBorders(edges);
-  bringFonts(state.fonts);
+  look.need(state.fonts);
   shown = next;
   for (const el of [...layer.children]) if (!rows.includes(el)) el.remove();
   rows.forEach((el, i) => layer.children[i] !== el && layer.insertBefore(el, layer.children[i] || null));
@@ -551,8 +556,11 @@ try {
     }
   }
   if (failure) throw failure;
+  look = startLook();
+  await usePacks();
   page.dataset.version = version.name;
   settings.subscribe(applySettings);
+  settings.subscribe(() => usePacks());
   for (const query of [
     dark,
     ...['reduced-motion: reduce', 'contrast: more', 'reduced-transparency: reduce'].map((text) =>

@@ -63,6 +63,31 @@ export function letterSpacing(size, weight = 400) {
   return Math.round(amount * 1000) / 1000;
 }
 
+/** Other letters than the phone's own, such as those of a pack. Without a file, the phone's own again. */
+export async function useLetters(file, apple) {
+  const state = window[key];
+  if (!state) return;
+  await state.ready;
+  state.usual ??= { face: state.face, family: state.family };
+  const face = file && (await new FontFace('AppPath Letters', file, { weight: '1 1000' }).load());
+  if (state.letters) document.fonts.delete(state.letters);
+  state.fonts = state.fonts.filter((one) => one !== state.letters);
+  state.letters = face;
+  if (face) {
+    document.fonts.add(face);
+    state.fonts.push(face);
+  }
+  // Apple's file needs the spaces of CoreText. Another font is as its maker drew it.
+  Object.assign(
+    state,
+    face ? { face: apple ? 'sf-pro' : 'system', family: '"AppPath Letters", ' + system } : state.usual,
+  );
+  const page = document.documentElement;
+  page.style.setProperty('--app-font', state.family);
+  page.style.setProperty('--app-text-spacing', letterSpacing(17) + 'px');
+  page.dataset.appFont = face ? 'pack' : state.face;
+}
+
 export function labelStyle(style, flatten, scale = 1) {
   const state = window[key];
   if (!state) return style;

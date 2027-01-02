@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { SymbolView } from '../icons.jsx';
+import { PackGlyph, SymbolView, useLook } from '../icons.jsx';
 import { releaseCurve, sampleDrag, trackStretch } from './motion.js';
 
 import { Glyph, glyphSource } from './glyphs.jsx';
@@ -10,6 +10,7 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
   const drag = useRef(null);
   const lens = useRef(null);
   const stretch = useRef(null);
+  const look = useLook();
   const [width, measure] = useState(0);
   const [scrub, setScrub] = useState(null);
   // On iOS a short tap raises the glass too. It lands about 0.3 seconds later.
@@ -163,7 +164,9 @@ export function MapBar({ tabs, selectedTab, onSelectionChange, dark, selectedCol
               onKeyDown={(event) => key(event, i)}
               onClick={() => choose(i)}
             >
-              {glyphSource(t.ios) ? (
+              {look?.chosen(t.ios) ? (
+                <PackGlyph name={t.ios} active={active === i} size={29} />
+              ) : glyphSource(t.ios) ? (
                 <Glyph name={t.ios} active={active === i} />
               ) : (
                 <SymbolView name={t.ios} size={25} />

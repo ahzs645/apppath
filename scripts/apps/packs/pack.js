@@ -11,11 +11,12 @@ const read = (answer) => {
   return answer.blob();
 };
 
-/** `{ id: { name, about, licence, has } }`, `has` being `symbols`, `fonts` or both. */
-export async function listPacks() {
-  const list = await fetch(packsAt + 'packs.json')
+/** `{ id: { name, about, licence, has } }`, `has` being `symbols`, `fonts` or both. `at` is the folder. */
+export async function listPacks(at = packsAt) {
+  const list = await fetch(at + 'packs.json')
     .then((answer) => (answer.ok ? answer.json() : {}))
     .catch(() => ({}));
+  for (const [id, { hidden }] of Object.entries(list)) if (hidden) delete list[id];
   const mine = await kept();
   if (mine) {
     const { about, names } = await openPack(mine).catch(() => ({}));
@@ -70,23 +71,27 @@ export function pack(id) {
 
 /**
  * Brings symbols and fonts to an engine. `usual` reads one of AppPath's own fonts by its name, and
- * `changed` is called when something new can be drawn.
+ * `changed` is called when something new can be drawn. `waits` hears whether files are on the way.
  */
-export function createLook({ engine, watch = false, usual, changed }) {
+export function createLook({ engine, watch = false, usual, changed, waits = () => {} }) {
   // The names that the engine asked for, and the pack that each came from.
   const asked = new Map();
   let fonts;
   const nothing = new Uint8Array(0);
+  let coming = 0;
+  const wait = (more) => waits((coming += more) > 0);
   async function bring(name) {
     const from = fonts;
     asked.set(name, from);
+    wait(1);
     // A watch has narrower letters of its own.
     const narrow = { system: 'compact', rounded: 'compact-rounded' }[name];
     const given = (watch && from?.part(narrow)) || from?.part(name);
     const file = given ?? (name === 'system' ? nothing : await usual(name).catch(() => nothing));
-    if (asked.get(name) !== from) return;
-    engine.addFont(name, file, !!given && !!from.about.own);
-    changed();
+    const late = asked.get(name) !== from;
+    if (!late) engine.addFont(name, file, !!given && !!from.about.own);
+    wait(-1);
+    if (!late) changed();
   }
   return {
     /** The fonts that a text on the screen needs. */

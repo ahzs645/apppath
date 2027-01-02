@@ -7,12 +7,15 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 // The licences that come with each of them.
 const notices = [
   ['Lucide', '../../../node_modules/lucide-react/LICENSE'],
+  ['Phosphor', '../licenses/phosphor.txt'],
   ['Material Symbols', '../android-ui/web/licenses/Apache-2.0.txt'],
 ];
 
 export function publishPacks(site) {
   const out = site + '/lab/packs';
   mkdirSync(out, { recursive: true });
+  // The viewer's files are not bundled.
+  for (const file of ['pack.js', 'kept.js']) copyFileSync(here + file, out + '/' + file);
   const packs = listPacks(here + 'free');
   for (const [id, { name, local }] of Object.entries(packs)) {
     if (local) throw new Error(`The pack ${name} is for one computer only, so it cannot be on the site.`);
