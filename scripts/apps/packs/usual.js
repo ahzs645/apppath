@@ -43,5 +43,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = fileURLToPath(new URL('./free/usual.apppack', import.meta.url));
   const about = { name: 'AppPath’s own', licence: 'Phosphor, MIT, and Lucide, ISC', hidden: true };
   writePack(file, about, { symbols: packSymbols(symbols, { boxed: true }) });
-  console.log(symbols.length + ' drawings for ' + symbols.reduce((sum, { also }) => sum + 1 + also.length, 0) + ' names');
+  console.log(
+    symbols.length +
+      ' drawings for ' +
+      symbols.reduce((sum, { also }) => sum + 1 + also.length, 0) +
+      ' names',
+  );
 }

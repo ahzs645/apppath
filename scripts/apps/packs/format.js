@@ -12,7 +12,12 @@ const letters = { M: 0, L: 1, Q: 2, C: 3, Z: 4 };
 export const steps = (path) =>
   [...path.matchAll(/([MLQCZ])([^MLQCZ]*)/g)].map(([, letter, rest]) => [
     letter,
-    rest.trim() ? rest.trim().split(/[\s,]+/).map(Number) : [],
+    rest.trim()
+      ? rest
+          .trim()
+          .split(/[\s,]+/)
+          .map(Number)
+      : [],
   ]);
 
 /**
@@ -34,7 +39,8 @@ export function packSymbols(symbols, { complete = false, boxed = false } = {}) {
     const out = Buffer.alloc(values.length * 2);
     values.forEach((value, at) => {
       const whole = Math.round(value * unit);
-      if (!Number.isFinite(whole) || Math.abs(whole) > 32767) throw new Error('A number is too large: ' + value);
+      if (!Number.isFinite(whole) || Math.abs(whole) > 32767)
+        throw new Error('A number is too large: ' + value);
       out.writeInt16LE(whole, at * 2);
     });
     return out;
@@ -48,8 +54,12 @@ export function packSymbols(symbols, { complete = false, boxed = false } = {}) {
       const same = shapes.map((drawing) => steps(drawing[at]));
       for (const [step, [letter, first]] of same[0].entries()) {
         const all = same.map((drawing) => drawing[step]);
-        if (all.some((other) => other?.[0] !== letter)) throw new Error(name + ' has other parts in another weight.');
-        out.push(Buffer.of(letters[letter]), numbers(first.flatMap((_, n) => all.map(([, values]) => values[n]))));
+        if (all.some((other) => other?.[0] !== letter))
+          throw new Error(name + ' has other parts in another weight.');
+        out.push(
+          Buffer.of(letters[letter]),
+          numbers(first.flatMap((_, n) => all.map(([, values]) => values[n]))),
+        );
       }
     };
     const layers = (list) => {

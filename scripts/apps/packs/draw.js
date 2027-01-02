@@ -59,7 +59,8 @@ export function openSymbols(bytes) {
   function read(name, weight) {
     const [start, length] = rows.get(name);
     const end = start + length;
-    const mix = drawings === 1 ? [1] : (mixes[Math.min(9, Math.max(1, Math.round(weight / 100))) * 100] ?? mixes[400]);
+    const mix =
+      drawings === 1 ? [1] : (mixes[Math.min(9, Math.max(1, Math.round(weight / 100))) * 100] ?? mixes[400]);
     const number = (at) => view.getInt16(at, true) / 4096;
     // The width and height of its frame, as each drawing starts with them.
     const frame = Array.from({ length: 2 }, (_, i) =>
@@ -96,7 +97,8 @@ export function openSymbols(bytes) {
   }
 
   const places = ({ path, inside }, n) =>
-    inside?.flatMap((one) => places(one, n)) ?? (path.match(/-?[\d.]+/g) ?? []).filter((_, i) => i % 2 === n).map(Number);
+    inside?.flatMap((one) => places(one, n)) ??
+    (path.match(/-?[\d.]+/g) ?? []).filter((_, i) => i % 2 === n).map(Number);
 
   return {
     /** A name that is not in it does not exist. */

@@ -24,7 +24,10 @@ export async function listPacks(at = packsAt) {
   }
   return list;
 }
-const kinds = (names) => [names.includes('symbols') && 'symbols', names.some((name) => name !== 'symbols') && 'fonts'].filter(Boolean);
+const kinds = (names) =>
+  [names.includes('symbols') && 'symbols', names.some((name) => name !== 'symbols') && 'fonts'].filter(
+    Boolean,
+  );
 
 /** Reads a pack from a file. Throws words that can be shown. */
 export async function openPack(blob) {
@@ -32,7 +35,8 @@ export async function openPack(blob) {
     .arrayBuffer()
     .catch(() => undefined);
   const view = plain?.byteLength > 8 && new DataView(plain);
-  if (!view || view.getUint32(0) !== 0x4150504b) throw Error('This file is not a pack. Make one with npm run packs.');
+  if (!view || view.getUint32(0) !== 0x4150504b)
+    throw Error('This file is not a pack. Make one with npm run packs.');
   const start = 8 + view.getUint32(4, true);
   const { parts, ...about } = JSON.parse(new TextDecoder().decode(new Uint8Array(plain, 8, start - 8)));
   const names = parts.map(({ name }) => name);
@@ -57,7 +61,8 @@ const opened = new Map();
 /** The pack `id`, or nothing when the page has none with this name. */
 export function pack(id) {
   if (!opened.has(id)) {
-    const from = id === own ? kept() : /^[a-z0-9-]+$/.test(id) ? fetch(`${packsAt}${id}.apppack`).then(read) : undefined;
+    const from =
+      id === own ? kept() : /^[a-z0-9-]+$/.test(id) ? fetch(`${packsAt}${id}.apppack`).then(read) : undefined;
     opened.set(
       id,
       Promise.resolve(from)

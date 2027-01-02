@@ -167,7 +167,11 @@ export function createTools({
   const packKinds = ['symbols', 'fonts'];
   const packNote = make('small', { role: 'status' });
   const packFile = make('input', { type: 'file', accept: '.apppack', hidden: true });
-  const addOne = make('button', { type: 'button', textContent: 'Add a pack…', onclick: () => packFile.click() });
+  const addOne = make('button', {
+    type: 'button',
+    textContent: 'Add a pack…',
+    onclick: () => packFile.click(),
+  });
   $('option-fonts')
     .closest('.card')
     .append(make('div', { className: 'setting ios-only' }, packNote, addOne, packFile));
@@ -176,7 +180,9 @@ export function createTools({
     for (const kind of packKinds)
       for (const option of $('option-' + kind).options)
         option.hidden = option.disabled =
-          option.value !== 'usual' && option.value !== settings[kind] && !packs[option.value]?.has.includes(kind);
+          option.value !== 'usual' &&
+          option.value !== settings[kind] &&
+          !packs[option.value]?.has.includes(kind);
   }
   showPacks();
   packFile.onchange = async () => {
@@ -188,7 +194,8 @@ export function createTools({
       packNote.textContent = name + ' was added. It stays in this browser.';
       await showPacks();
       // The same value again would change nothing.
-      if (has.some((kind) => settings[kind] === own)) set(Object.fromEntries(has.map((kind) => [kind, 'usual'])));
+      if (has.some((kind) => settings[kind] === own))
+        set(Object.fromEntries(has.map((kind) => [kind, 'usual'])));
       set(Object.fromEntries(has.map((kind) => [kind, own])));
     } catch (error) {
       packNote.textContent = error.message;

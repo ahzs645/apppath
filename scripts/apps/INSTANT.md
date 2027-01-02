@@ -38,7 +38,7 @@ The engine cannot load anything. It names each picture that it lacks, and [the p
 - **Grey boxes** stand in for maps and video. A web view is a quiet card with its address. Also missing are 3D charts. [The whole list](research/samples/README.md#what-is-still-missing) says what each would take. The app's own UIKit views are drawn, but not SpriteKit, Metal or the camera. Pack opening is mostly empty.
 - **Wishlists shows an empty list.** The interpreter cannot follow that screen's data.
 - **Binders.** In New Binder we saw check marks on every color. Check the selection in compiled Swift. A new binder survived switching to Full APK and back. Editing the Swift title or loading a late card picture can reset sample data, including a new binder. Let the card backs load before trying the binder check.
-- **Text and symbols are close, not equal.** Apple's fonts and SF Symbols cannot be shipped, so it uses [open ones](#fonts). A symbol that the engine does not know is a plain square.
+- **Text and symbols are close, not equal.** Apple's fonts and SF Symbols cannot be shipped, so it uses [open ones](#fonts). [On your own Mac](PACKS.md) it can use Apple's. A symbol that the engine does not know is a plain square.
 - It covers TCGer only. PGMaps is a React Native app, whose hot reload is exact already.
 - A Swift error that only the compiler can find is not reported. Syntax errors are, with the line, and the last good screen stays.
 

@@ -61,7 +61,7 @@ test('Each setting that an app does not use exists and has a reason', () => {
   for (const key of ['island', 'tabs', 'rim', 'slowmo', 'camera']) assert(instant[key], key);
   for (const key of ['motion', 'contrast', 'transparency', 'glass', 'borders', 'clock', 'zone', 'ios'])
     assert(!instant[key], key);
-  assert.deepEqual(Object.keys(ignoredBy({ url: 'lab/tcger-ios/?ap-view=uikit-home' })), ['ios', 'zone']);
+  assert.deepEqual(Object.keys(ignoredBy({ url: 'lab/tcger-ios/?ap-view=uikit-home' })), ['ios', 'symbols', 'fonts', 'zone']);
   for (const url of ['lab/pgmaps-uikit/?page=maps', undefined])
     assert.deepEqual(Object.keys(ignoredBy({ url })), ['ios']);
   // The renderer is the viewer's own choice.

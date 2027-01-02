@@ -22,6 +22,7 @@ import {
 } from './build.js';
 import { flowText, pictureFile, siteFlowRows } from '../board/pack.js';
 import inventory from '../pgmaps/inventory.cjs';
+import { listPacks } from '../packs/format.js';
 import { androidFiles, sharedControls } from '../android-ui/pack.js';
 import { composeAsset, composeFiles } from '../compose/assets.js';
 
@@ -47,6 +48,9 @@ const packedFonts = {
   'rounded.ttf.gz': '79ac91cb50f022ed2d5b3877624907f136a599227095ae8eed7e58612a109cc0',
   'serif.ttf.gz': '5b51e7c36b92c9fcd8670dfe92bb84d662cc690c5efba6ee0d3e28f0901af211',
 };
+// Apple's symbols and fonts are for the computer that they come from.
+for (const [id, { name, local }] of Object.entries(listPacks(join(site, 'lab/packs'))))
+  assert(!local, `lab/packs/${id}.apppack has ${name}'s own symbols and must not be published`);
 const expected = catalogue({ instant: hasInstant(site), android: hasAndroid(site), phone: hasPhone(site) });
 for (const [file, code] of Object.entries(launchers()))
   assert(read('lab/views/' + file).equals(Buffer.from(code)), 'Rebuild the launch controls in ' + file);

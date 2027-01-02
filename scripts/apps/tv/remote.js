@@ -59,9 +59,11 @@ export function createRemote(press, type = () => false) {
       (event) => {
         const name = ofKey[event.code];
         if (event.metaKey || event.ctrlKey || event.altKey) return;
-        if (event.target?.matches?.('input, textarea, select') || event.target?.closest?.('[popover]')) return;
+        if (event.target?.matches?.('input, textarea, select') || event.target?.closest?.('[popover]'))
+          return;
         // The open panel is closed first.
-        if (name === 'menu' && event.code === 'Escape' && view.document.querySelector(':popover-open')) return;
+        if (name === 'menu' && event.code === 'Escape' && view.document.querySelector(':popover-open'))
+          return;
         if ((event.key.length === 1 || event.key === 'Backspace') && type(event.key)) return take(event);
         if (!name) return;
         take(event);

@@ -3,7 +3,16 @@
 //   npm run packs -- ./my-icons --name "My icons"       from SVG files named like the symbols
 //   npm run packs -- ./my-icons --font Inter.ttf --names names.txt
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -60,7 +69,10 @@ export function applePack(file = join(localPacks, 'apple.apppack')) {
   mkdirSync(localPacks, { recursive: true });
   const about = {
     name: 'Apple',
-    about: 'SF Symbols and San Francisco, read from this Mac (macOS ' + run('sw_vers', '-productVersion').trim() + ').',
+    about:
+      'SF Symbols and San Francisco, read from this Mac (macOS ' +
+      run('sw_vers', '-productVersion').trim() +
+      ').',
     licence: 'Apple’s. For this computer only: do not publish it or send it to anybody.',
     local: true,
     own: true,
@@ -95,7 +107,8 @@ export function folderPack({ folder, name, names, fonts = {}, licence = '', file
   // A filled symbol takes the filled icon, when the set has one that is named like that.
   if (names)
     for (const [symbol, icon] of [...wanted])
-      if (!wanted.has(symbol + '.fill') && files.has(icon + '-fill.svg')) wanted.set(symbol + '.fill', icon + '-fill');
+      if (!wanted.has(symbol + '.fill') && files.has(icon + '-fill.svg'))
+        wanted.set(symbol + '.fill', icon + '-fill');
   const symbols = [];
   for (const [symbol, icon] of wanted) {
     if (!files.has(icon + '.svg')) {
@@ -138,15 +151,22 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   let made;
   if (from === 'apple') made = applePack(values.out);
   else {
-    if (!statSync(from, { throwIfNoEntry: false })?.isDirectory()) throw new Error('There is no folder ' + from);
+    if (!statSync(from, { throwIfNoEntry: false })?.isDirectory())
+      throw new Error('There is no folder ' + from);
     const name = values.name ?? basename(from);
     const fonts = Object.fromEntries(
-      [['system', values.font], ['rounded', values.rounded], ['mono', values.mono], ['serif', values.serif]].filter(
-        ([, font]) => font,
-      ),
+      [
+        ['system', values.font],
+        ['rounded', values.rounded],
+        ['mono', values.mono],
+        ['serif', values.serif],
+      ].filter(([, font]) => font),
     );
     mkdirSync(localPacks, { recursive: true });
-    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const id = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
     made = folderPack({
       folder: from,
       name,
@@ -156,6 +176,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       file: values.out ?? join(localPacks, id + '.apppack'),
     });
   }
-  console.log(made.file + ': ' + made.symbols + ' symbols, ' + (statSync(made.file).size / 1e6).toFixed(1) + ' MB');
+  console.log(
+    made.file + ': ' + made.symbols + ' symbols, ' + (statSync(made.file).size / 1e6).toFixed(1) + ' MB',
+  );
   console.log('Choose it under Symbols and fonts.');
 }

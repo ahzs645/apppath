@@ -1,5 +1,15 @@
 # Changes
 
+## Your own symbols and letters
+
+Added on January 1, 2027. Compared with Apple's tvOS 27.3 simulator. Not compared with a real phone.
+
+- [Packs](scripts/apps/PACKS.md) swap the symbols and letters of a phone, a TV or a watch while an app runs. Material and Lucide are there for everybody.
+- On a Mac, `npm run packs -- apple` takes Apple's own from your computer, for you alone. They are never on the site.
+- `symbolRenderingMode`, `symbolVariant` and styles with two or three colours work.
+- A symbol takes as much room as Apple's, to the pixel.
+- React Native apps have the same 1,707 symbols as Swift ones. They had 184, and a circle for the others.
+
 ## More real TV apps, side by side
 
 Added on January 1, 2027. Eight open source apps were opened in Apple's tvOS 27.3 simulator and here, and AppPath was changed until they fit. Not compared with a real Apple TV, and animations are still missing.

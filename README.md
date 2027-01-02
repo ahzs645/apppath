@@ -29,6 +29,7 @@ Try [motion and glass](scripts/apps/MOTION.md) in Explorer, the keyboard and the
 - **[Instant Swift preview](scripts/apps/INSTANT.md):** see an edit to TCGer's Swift source in a fraction of a second, as an estimate.
 - **[Android](scripts/apps/ANDROID.md)** lets you [preview Kotlin without a build](scripts/apps/ANDROID.md#try-kotlin-without-a-build), check TCGer's compiled Compose screens or [run a signed APK](scripts/apps/ANDROID.md#run-a-full-apk) in a local WasmDroid phone. Try `npm run compose -- scripts/apps/compose/samples` for the counter and price switch.
 - **[A whole iPhone](scripts/apps/PHONE.md):** home screen, app switcher, search, Settings, a camera and photos, with both apps on it.
+- **[Symbols and letters](scripts/apps/PACKS.md):** swap them for Material, Lucide, Apple's from your own Mac or your own.
 - **[A TV and a watch](scripts/apps/TV.md):** run `npm run tv` with a React Native TV project or a Swift file, and use a remote or the crown.
 - **[Your Expo app](scripts/apps/EXPO.md):** run `npm run expo` and use your own project on that phone.
 - **[Tools for coding agents](scripts/apps/AGENT.md):** let Claude Code open, use and check the phones.

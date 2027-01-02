@@ -23,13 +23,19 @@ export function createPacksPanel({ chosen, change }) {
   let packs = {};
   const say = (text) => {
     const used = [...new Set(Object.values(lists).map(({ value }) => value))].filter((id) => packs[id]);
-    note.textContent = text ?? used.map((id) => `${packs[id].name}: ${packs[id].licence || 'no licence given'}`).join('. ');
+    note.textContent =
+      text ?? used.map((id) => `${packs[id].name}: ${packs[id].licence || 'no licence given'}`).join('. ');
   };
-  async function fill(wanted = Object.fromEntries(Object.entries(lists).map(([kind, { value }]) => [kind, value]))) {
+  async function fill(
+    wanted = Object.fromEntries(Object.entries(lists).map(([kind, { value }]) => [kind, value])),
+  ) {
     packs = await listPacks();
     for (const [kind, list] of Object.entries(lists)) {
       const rows = Object.entries(packs).filter(([, { has }]) => has.includes(kind));
-      list.replaceChildren(new Option(kinds[kind][1], ''), ...rows.map(([id, { name }]) => new Option(name, id)));
+      list.replaceChildren(
+        new Option(kinds[kind][1], ''),
+        ...rows.map(([id, { name }]) => new Option(name, id)),
+      );
       const id = wanted[kind] ?? '';
       // A pack of another computer.
       if (id && !packs[id]?.has.includes(kind)) list.append(new Option(id + ', not here', id));
@@ -50,7 +56,10 @@ export function createPacksPanel({ chosen, change }) {
     try {
       const { name, has } = await addPack(chosen);
       const now = Object.fromEntries(has.map((kind) => [kind, own]));
-      await fill({ ...Object.fromEntries(Object.entries(lists).map(([kind, { value }]) => [kind, value])), ...now });
+      await fill({
+        ...Object.fromEntries(Object.entries(lists).map(([kind, { value }]) => [kind, value])),
+        ...now,
+      });
       say(name + ' was added. It stays in this browser.');
       change(now);
     } catch (error) {

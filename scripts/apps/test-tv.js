@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../../src/runtimes/web.js';
+import { packSymbols, writePack } from './packs/format.js';
 import { buildTv } from './tv/build.js';
 import { serveSwift, serveTv } from './tv/server.js';
 
@@ -916,9 +917,67 @@ async function yours() {
   await page.screenshot({ path: out + '/project-play.png' });
 }
 
+// Symbols and letters change under a running app, from a pack of the site and from a file.
+async function packs() {
+  const page = await open(base + 'lab/tv/?on=tv');
+  await focusIs(page, 'River Loop 4.2 km');
+  await press(page, 'ArrowRight');
+  await focusIs(page, 'Lookout 7.8 km');
+  const picture = () => page.locator('#glass canvas').evaluate((canvas) => canvas.toDataURL());
+  const changes = async (act) => {
+    const before = await picture();
+    await act();
+    await page.waitForFunction(
+      (before) => document.querySelector('#glass canvas').toDataURL() !== before,
+      before,
+    );
+    return picture();
+  };
+  const usual = await picture();
+  await page.click('#more');
+  await page.locator('#settings option[value=material]').first().waitFor({ state: 'attached' });
+  await changes(() => page.selectOption('#settings [name=symbols]', 'material'));
+  await changes(() => page.selectOption('#settings [name=fonts]', 'material'));
+  assert.match(page.url(), /symbols=material&fonts=material/);
+  assert.equal(await page.locator('#settings small').innerText(), 'Material: Apache 2.0 and OFL 1.1');
+  await page.screenshot({ path: out + '/packs-material.png' });
+  await focusIs(page, 'Lookout 7.8 km');
+  await page.selectOption('#settings [name=fonts]', '');
+  await page.selectOption('#settings [name=symbols]', '');
+  await page.waitForFunction((usual) => document.querySelector('#glass canvas').toDataURL() === usual, usual);
+
+  // A file of one's own, in which a symbol that it lacks does not exist.
+  const box = { name: 'tree.fill', frames: [[1, 1, 0.2, 0, 0, 1, 1]], shapes: [['M0 0L1 0L1 1L0 1Z']] };
+  const mine = join(folder, 'mine.apppack');
+  writePack(mine, { name: 'Mine' }, { symbols: packSymbols([box], { complete: true }) });
+  await changes(() => page.setInputFiles('#settings input[type=file]', mine));
+  assert.equal(await page.inputValue('#settings [name=symbols]'), 'own');
+  await page.screenshot({ path: out + '/packs-own.png' });
+  const { diagnostics } = (await state(page)).problems;
+  assert(
+    diagnostics.some(({ message }) => message.includes('iOS has no SF Symbol `mountain.2.fill`')),
+    JSON.stringify(diagnostics),
+  );
+  await page.setInputFiles('#settings input[type=file]', {
+    name: 'a.apppack',
+    mimeType: '',
+    buffer: Buffer.from('no'),
+  });
+  await page.getByText('This file is not a pack.').waitFor();
+  // Escape closes the panel and is not Back.
+  await page.keyboard.press('Escape');
+  assert(!(await page.locator('#settings').isVisible()));
+  await focusIs(page, 'Lookout 7.8 km');
+  await page.reload();
+  await page.locator('html[data-screen=ready]').waitFor();
+  assert.equal(await page.locator('#status').innerText(), '');
+  await page.close();
+}
+
 const only = process.argv[2];
 const all = {
   swiftTv,
+  packs,
   watch,
   controls,
   choices,

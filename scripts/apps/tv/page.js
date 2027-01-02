@@ -140,7 +140,8 @@ async function fillApps() {
 }
 apps.addEventListener('change', () => {
   const next = new URLSearchParams(apps.value);
-  for (const name of ['scheme', 'text', 'locale', 'symbols', 'fonts']) if (query.get(name)) next.set(name, query.get(name));
+  for (const name of ['scheme', 'text', 'locale', 'symbols', 'fonts'])
+    if (query.get(name)) next.set(name, query.get(name));
   location.search = next;
 });
 fillApps();

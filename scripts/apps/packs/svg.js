@@ -106,13 +106,15 @@ function arc([x1, y1], [rx, ry], degrees, large, sweep, [x2, y2]) {
 const circle = (x, y, rx, ry = rx) =>
   `M${x - rx} ${y}A${rx} ${ry} 0 1 1 ${x + rx} ${y}A${rx} ${ry} 0 1 1 ${x - rx} ${y}Z`;
 
-/** A line `width` wide along `path`: a strip for each part and a circle at ends and corners. */
-function stroked(path, width) {
+/** A line `width` wide along `path`: a strip for each part and a circle at corners, and at ends that are `round`. */
+function stroked(path, width, round) {
   const half = width / 2;
   let out = '';
   let line = [];
   const end = (closed) => {
-    const points = line.filter((p, n) => !n || Math.hypot(p[0] - line[n - 1][0], p[1] - line[n - 1][1]) > 1e-6);
+    const points = line.filter(
+      (p, n) => !n || Math.hypot(p[0] - line[n - 1][0], p[1] - line[n - 1][1]) > 1e-6,
+    );
     line = [];
     if (!points.length) return;
     if (closed && Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) > 1e-6)
@@ -125,10 +127,12 @@ function stroked(path, width) {
       out += `M${ax + nx} ${ay + ny}L${ax - nx} ${ay - ny}L${bx - nx} ${by - ny}L${bx + nx} ${by + ny}Z`;
       const way = Math.atan2(by - ay, bx - ax);
       // Where the line bends a little, the strips meet without a gap that can be seen.
-      if (before === undefined || Math.abs(Math.sin((way - before) / 2)) > 0.12) out += circle(ax, ay, half);
+      const first = before === undefined;
+      if (first ? closed || round : Math.abs(Math.sin((way - before) / 2)) > 0.12)
+        out += circle(ax, ay, half);
       before = way;
     }
-    out += circle(...points.at(-1), half);
+    if (closed || round || points.length === 1) out += circle(...points.at(-1), half);
   };
   for (const [letter, ...p] of path) {
     if (letter === 'M') {
@@ -141,7 +145,10 @@ function stroked(path, width) {
       for (let n = 1; n <= pieces; n++) {
         const t = n / pieces;
         const at = (axis) =>
-          (1 - t) ** 3 * from[axis] + 3 * (1 - t) ** 2 * t * p[axis] + 3 * (1 - t) * t * t * p[2 + axis] + t ** 3 * p[4 + axis];
+          (1 - t) ** 3 * from[axis] +
+          3 * (1 - t) ** 2 * t * p[axis] +
+          3 * (1 - t) * t * t * p[2 + axis] +
+          t ** 3 * p[4 + axis];
         line.push([at(0), at(1)]);
       }
     } else {
@@ -154,13 +161,53 @@ function stroked(path, width) {
   return curves(out);
 }
 
+/** The same picture for a path whose holes are where an even number of its parts lie (`evenodd`). */
+function nested(path) {
+  const parts = [];
+  for (const step of path) {
+    if (step[0] === 'M') parts.push([]);
+    parts.at(-1)?.push(step);
+  }
+  // Corners are enough to say which part lies in which.
+  const corners = parts.map((part) =>
+    part.filter(([letter]) => letter !== 'Z').map((step) => step.slice(-2)),
+  );
+  const around = (points, test) =>
+    points.reduce((sum, [ax, ay], n) => sum + test([ax, ay], points[(n + 1) % points.length]), 0);
+  const inside = ([x, y], points) =>
+    around(
+      points,
+      ([ax, ay], [bx, by]) => +(ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax),
+    ) % 2;
+  return parts.flatMap((part, n) => {
+    const depth = corners.filter((other, m) => m !== n && inside(corners[n][0], other)).length;
+    const clockwise = around(corners[n], ([ax, ay], [bx, by]) => ax * by - bx * ay) > 0;
+    return clockwise === !(depth % 2) ? part : backwards(part);
+  });
+}
+function backwards(part) {
+  const steps = part.filter(([letter]) => letter !== 'Z');
+  const out = [['M', ...steps.at(-1).slice(-2)]];
+  for (let n = steps.length - 1; n; n--) {
+    const [letter, ...p] = steps[n];
+    const to = steps[n - 1].slice(-2);
+    out.push(letter === 'C' ? ['C', p[2], p[3], p[0], p[1], ...to] : [letter, ...to]);
+  }
+  return [...out, ['Z']];
+}
+
 /** The filled shapes of the SVG in `text`, in a square from 0 to 1. */
 export function shapesOf(text) {
   const clean = text.replace(/<!--[\s\S]*?-->|<(defs|clipPath|mask|title|desc)[\s\S]*?<\/\1>/g, '');
   const attributes = (tag) =>
-    Object.fromEntries([...tag.matchAll(/([\w-]+)\s*=\s*"([^"]*)"/g)].map(([, name, value]) => [name, value]));
+    Object.fromEntries(
+      [...tag.matchAll(/([\w-]+)\s*=\s*"([^"]*)"/g)].map(([, name, value]) => [name, value]),
+    );
   const root = attributes(clean.match(/<svg[^>]*>/)?.[0] ?? '');
-  const box = root.viewBox?.trim().split(/[\s,]+/).map(Number) ?? [0, 0, parseFloat(root.width), parseFloat(root.height)];
+  const box = root.viewBox
+    ?.trim()
+    .split(/[\s,]+/)
+    .map(Number) ?? [0, 0, parseFloat(root.width), parseFloat(root.height)];
   const side = Math.max(box[2], box[3]);
   if (!(side > 0)) throw new Error('The picture has no size.');
   if (/\stransform=/.test(clean)) throw new Error('A picture with `transform` cannot be read.');
@@ -182,16 +229,22 @@ export function shapesOf(text) {
     } else d = 'M' + (own.points ?? '') + (kind === 'polygon' ? 'Z' : '');
     const fill = own.fill ?? root.fill ?? 'black';
     const stroke = own.stroke ?? root.stroke ?? 'none';
+    const cap = own['stroke-linecap'] ?? root['stroke-linecap'] ?? 'butt';
     const path = curves(d);
     if (!path.length) continue;
-    if (fill !== 'none') shapes.push(path);
-    if (stroke !== 'none') shapes.push(stroked(path, n('stroke-width', parseFloat(root['stroke-width'] ?? 1))));
+    const rule = own['fill-rule'] ?? root['fill-rule'];
+    if (fill !== 'none') shapes.push(rule === 'evenodd' ? nested(path) : path);
+    if (stroke !== 'none')
+      shapes.push(stroked(path, n('stroke-width', parseFloat(root['stroke-width'] ?? 1)), cap !== 'butt'));
   }
   if (!shapes.length) throw new Error('The picture has no shapes.');
   const [left, top] = [box[0] - (side - box[2]) / 2, box[1] - (side - box[3]) / 2];
   return shapes.map((path) =>
     path
-      .map(([letter, ...p]) => letter + p.map((value, n) => round((value - (n % 2 ? top : left)) / side)).join(' '))
+      .map(
+        ([letter, ...p]) =>
+          letter + p.map((value, n) => round((value - (n % 2 ? top : left)) / side)).join(' '),
+      )
       .join(''),
   );
 }

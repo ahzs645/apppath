@@ -72,7 +72,18 @@ function Icon({ name, systemName, variant, weight, type, paints, size = 20, colo
       };
     }
   }, [src]);
-  if (!PEACH) return <img src={src} alt="" data-symbol={systemName} data-icon={from ?? name} width={size} height={size} draggable={false} />;
+  if (!PEACH)
+    return (
+      <img
+        src={src}
+        alt=""
+        data-symbol={systemName}
+        data-icon={from ?? name}
+        width={size}
+        height={size}
+        draggable={false}
+      />
+    );
   const style = { width: size, height: size };
   return png ? (
     <NativeImage style={style} source={{ uri: png }} imageBase64={png.split(',')[1]} />
