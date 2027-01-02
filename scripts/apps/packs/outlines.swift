@@ -6,7 +6,7 @@
 //           fills the space when the symbol is resizable.
 //   shapes  for the same weights, the paths, from the top left of the frame
 //   parts   the layers from the back, [mono,hierarchical,multicolor,level,colour,shape or parts].
-//           The first three are 1 when the layer is cut out of those before it, plus 2 when it is drawn.
+//           The first three are 0 when this way does not have the layer, and 1 when the layer is cut out of those before it, plus 2 when it is drawn.
 //   mode    how it is drawn when nobody asks for a mode: 1 mono, 3 hierarchical, as AppKit counts them
 // Numbers are for a size of 1000 points. Apple does not document the names `vectorGlyph`,
 // `monochromeLayers`, `isEraserLayer` and the others here, so a new macOS may need another way.
@@ -52,11 +52,8 @@ func read(_ name: String, _ weight: NSFont.Weight) -> Glyph? {
           let layers = glyph.value(forKey: "monochromeLayers") as? [NSObject],
           let inner = (glyph.value(forKey: "alignmentRect") as? NSValue)?.rectValue,
           let corner = corner(image) else { return nil }
-    // The other ways to draw it have the same shapes in the same order.
-    let others = ["hierarchicalLayers", "multicolorLayers"].map { way -> [NSObject] in
-        let found = glyph.value(forKey: way) as? [NSObject] ?? []
-        return found.count == layers.count ? found : layers
-    }
+    let hierarchical = glyph.value(forKey: "hierarchicalLayers") as? [NSObject] ?? []
+    let multicolor = glyph.value(forKey: "multicolorLayers") as? [NSObject] ?? []
     let levels = glyph.value(forKey: "hierarchyLevels") as? [Int] ?? []
     let names = glyph.value(forKey: "multicolorLayerColorNames") as? [String] ?? []
     var shapes: [CGPath] = []
@@ -73,13 +70,31 @@ func read(_ name: String, _ weight: NSFont.Weight) -> Glyph? {
         }
         return inside.isEmpty ? nil : inside
     }
-    let parts = layers.enumerated().compactMap { at, layer -> [Any]? in
-        part(layer).map { found in
-            let level = levels.count == layers.count ? levels[at] : 0
-            var color = names.count == layers.count ? names[at] : ""
-            if color == "custom" { color = sample(glyph, at, image.size) ?? "" }
-            return [does(layer), does(others[0][at]), does(others[1][at]), level, color, found]
-        }
+    func level(_ at: Int) -> Int { levels.count == hierarchical.count ? levels[at] : 0 }
+    func color(_ at: Int) -> String {
+        guard names.count == multicolor.count else { return "" }
+        let name = names[at] == "custom" ? sample(glyph, at, image.size) ?? "" : names[at]
+        // Glass is see-through: `tintColor@30` is 30%.
+        let strong = multicolor[at].value(forKey: "opacity") as? Double ?? 1
+        return strong > 0 && strong < 1 ? (name.isEmpty ? "tintColor" : name) + "@" + short(strong * 100) : name
+    }
+    // The other ways to draw it mostly have the same shapes in the same order. Otherwise they have
+    // parts of their own, which the first way does not draw.
+    func same(_ others: [NSObject]) -> Bool {
+        others.count == layers.count && zip(others, layers).allSatisfy { shape($0)?.boundingBoxOfPath == shape($1)?.boundingBoxOfPath }
+    }
+    let (levelsToo, colorsToo) = (same(hierarchical), same(multicolor))
+    var parts = layers.enumerated().compactMap { at, layer -> [Any]? in
+        part(layer).map { [
+            does(layer), levelsToo ? does(hierarchical[at]) : 0, colorsToo ? does(multicolor[at]) : 0,
+            levelsToo ? level(at) : 0, colorsToo ? color(at) : "", $0,
+        ] }
+    }
+    if !levelsToo {
+        parts += hierarchical.enumerated().compactMap { at, layer in part(layer).map { [0, does(layer), 0, level(at), "", $0] } }
+    }
+    if !colorsToo {
+        parts += multicolor.enumerated().compactMap { at, layer in part(layer).map { [0, 0, does(layer), 0, color(at), $0] } }
     }
     // What is drawn starts where the first shape that can be seen does.
     let seen = parts.filter { ($0[0] as! Int) & 2 > 0 }.flatMap { all($0[5]) }.map { shapes[$0].boundingBoxOfPath }
@@ -124,8 +139,8 @@ func sample(_ glyph: NSObject, _ layer: Int, _ size: CGSize) -> String? {
     to.scaleBy(x: scale, y: scale)
     typealias Draw = @convention(c) (AnyObject, Selector, Int, CGContext, AnyObject?) -> Void
     unsafeBitCast(glyph.method(for: name), to: Draw.self)(glyph, name, layer, to, nil)
-    guard let at = (0..<width * height).first(where: { pixels[$0 * 4 + 3] == 255 }) else { return nil }
-    return "#" + (0..<3).map { String(format: "%02x", pixels[at * 4 + $0]) }.joined()
+    guard let at = (0..<width * height).max(by: { pixels[$0 * 4 + 3] < pixels[$1 * 4 + 3] }), pixels[at * 4 + 3] > 0 else { return nil }
+    return "#" + (0..<3).map { String(format: "%02x", min(255, Int(pixels[at * 4 + $0]) * 255 / Int(pixels[at * 4 + 3]))) }.joined()
 }
 
 let words = CommandLine.arguments

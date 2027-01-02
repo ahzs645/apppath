@@ -2,6 +2,7 @@
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { publishPacks } from '../packs/site.js';
 import { followProject, pageOf, projectAt } from './project.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -35,6 +36,7 @@ export async function buildTv(site, projects = []) {
   });
   const notices = ['../node_modules/three/LICENSE', '../licenses/threejs-iphone-18.txt'];
   writeFileSync(out + '/NOTICES.txt', notices.map((name) => readFileSync(here + name, 'utf8')).join('\n\n'));
+  publishPacks(site);
   rmSync(out + '/apps', { recursive: true, force: true });
   const apps = [];
   for (const project of projects.map(projectAt)) {

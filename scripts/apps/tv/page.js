@@ -1,12 +1,14 @@
 // A TV with its remote, or a watch with its crown, and an app on it.
 //   ?on=tv | watch   ?device=watch-46   ?scheme=dark | light   ?app=/address of a project
 //   ?text=xxLarge, for a watch   ?locale=ar | fr-FR | rtl
+//   ?symbols=material   ?fonts=material, the names of packs
 //   ?look=3d   ?sample=wodrounds   ?source=/address of Swift files   ?view=TrailView
 import { locales } from '../views/devices.js';
 import { createRemote } from './remote.js';
 import { samples } from './samples.js';
 import { screens } from './screens.js';
-import { openSwift, textSizes } from './swift.js';
+import { createPacksPanel } from '../packs/panel.js';
+import { noPack, openSwift, textSizes } from './swift.js';
 
 const query = new URLSearchParams(location.search);
 const $ = (selector) => document.querySelector(selector);
@@ -138,7 +140,7 @@ async function fillApps() {
 }
 apps.addEventListener('change', () => {
   const next = new URLSearchParams(apps.value);
-  for (const name of ['scheme', 'text', 'locale']) if (query.get(name)) next.set(name, query.get(name));
+  for (const name of ['scheme', 'text', 'locale', 'symbols', 'fonts']) if (query.get(name)) next.set(name, query.get(name));
   location.search = next;
 });
 fillApps();
@@ -183,6 +185,22 @@ const light = $('#light');
 light.hidden = on === 'watch' || !!app;
 light.textContent = scheme === 'dark' ? 'Light' : 'Dark';
 light.addEventListener('click', () => go('scheme', scheme === 'dark' ? 'light' : 'dark'));
+
+// Symbols and letters change while the app runs. A React Native project draws its own.
+$('#more').hidden = !!app;
+const packsChosen = { symbols: query.get('symbols') ?? '', fonts: query.get('fonts') ?? '' };
+$('#settings').append(
+  createPacksPanel({
+    chosen: packsChosen,
+    async change(next) {
+      Object.assign(packsChosen, next);
+      for (const [name, id] of Object.entries(packsChosen)) query[id ? 'set' : 'delete'](name, id);
+      history.replaceState(null, '', '?' + query);
+      if (!(await shown?.use?.(packsChosen))) say(noPack, true);
+      else say('');
+    },
+  }),
+);
 
 // A TV can hide the edges of a picture. What matters stays inside this line.
 $('#safe').addEventListener('click', ({ currentTarget: button }) => {

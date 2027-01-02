@@ -95,7 +95,7 @@ export function createLook({ engine, watch = false, usual, changed }) {
     },
     /** `symbols` and `fonts` are the names of packs, or empty for AppPath's own. */
     async use({ symbols, fonts: wanted }) {
-      const [drawn, written] = await Promise.all([symbols && pack(symbols), wanted && pack(wanted)]);
+      const [drawn, written] = await Promise.all([symbols, wanted].map((id) => (id ? pack(id) : undefined)));
       const missing = (symbols && !drawn?.names.includes('symbols')) || (wanted && !written);
       engine.setSymbols(drawn?.part('symbols') ?? nothing);
       fonts = written;

@@ -84,12 +84,18 @@ export function appleSymbol({ name, mode, parts, frames, shapes }) {
 /** SVG files with the names of the symbols, such as `heart.fill.svg`, or a list `heart.fill favorite`. */
 export function folderPack({ folder, name, names, fonts = {}, licence = '', file }) {
   const files = new Set(readdirSync(folder).filter((entry) => entry.endsWith('.svg')));
-  const wanted = names
-    ? readFileSync(names, 'utf8')
-        .split('\n')
-        .map((line) => line.replace(/#.*/, '').trim().split(/\s+/))
-        .filter(([symbol, icon]) => symbol && icon)
-    : [...files].map((entry) => [entry.slice(0, -4), entry.slice(0, -4)]);
+  const wanted = new Map(
+    names
+      ? readFileSync(names, 'utf8')
+          .split('\n')
+          .map((line) => line.replace(/#.*/, '').trim().split(/\s+/))
+          .filter(([symbol, icon]) => symbol && icon)
+      : [...files].map((entry) => [entry.slice(0, -4), entry.slice(0, -4)]),
+  );
+  // A filled symbol takes the filled icon, when the set has one that is named like that.
+  if (names)
+    for (const [symbol, icon] of [...wanted])
+      if (!wanted.has(symbol + '.fill') && files.has(icon + '-fill.svg')) wanted.set(symbol + '.fill', icon + '-fill');
   const symbols = [];
   for (const [symbol, icon] of wanted) {
     if (!files.has(icon + '.svg')) {

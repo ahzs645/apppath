@@ -54,6 +54,45 @@ header button {
   color: inherit;
   font: inherit;
 }
+#settings {
+  position: fixed;
+  inset: 64px 16px auto auto;
+  width: min(320px, calc(100vw - 64px));
+  padding: 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--part);
+  color: inherit;
+  box-shadow: 0 12px 40px #0004;
+}
+#settings h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.packs {
+  display: grid;
+  gap: 10px;
+}
+.packs label {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  align-items: center;
+}
+.packs :is(select, button) {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--page);
+  color: inherit;
+  font: inherit;
+}
+.packs small {
+  color: var(--soft);
+}
+.packs small:empty {
+  display: none;
+}
 #status[data-wrong] {
   color: light-dark(#b3261e, #ff8a80);
 }

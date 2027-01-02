@@ -2628,10 +2628,20 @@ index adf4cad..cd0be75 100644
                  let name = if swiftpeek_symbols::contains(&filled) && !known {
                      filled
 diff --git a/crates/runtime/src/boolean.rs b/crates/runtime/src/boolean.rs
-index 7d44f85..5399d24 100644
+index 7d44f85..01eabc6 100644
 --- a/crates/runtime/src/boolean.rs
 +++ b/crates/runtime/src/boolean.rs
-@@ -59,8 +59,8 @@ struct Edge {
+@@ -51,6 +51,9 @@ const MAX_EDGES: usize = 6000;
+ /// Most slabs: thousands of tiny ones only come from noise.
+ const MAX_SLABS: usize = 20_000;
+ 
++/// How far apart two ends can be that belong together, on the grid.
++const NEAR: i64 = 24;
++
+ /// An edge going down (`y0 < y1`), and its winding.
+ #[derive(Debug, Clone, Copy)]
+ struct Edge {
+@@ -59,8 +62,8 @@ struct Edge {
      x1: f64,
      y1: f64,
      dir: i32,
@@ -2642,7 +2652,7 @@ index 7d44f85..5399d24 100644
  }
  
  impl Edge {
-@@ -78,7 +78,7 @@ fn snap(v: f32) -> f64 {
+@@ -78,7 +81,7 @@ fn snap(v: f32) -> f64 {
      }
  }
  
@@ -2651,7 +2661,7 @@ index 7d44f85..5399d24 100644
      let mut start = Point::default();
      let mut cur = Point::default();
      let mut line = |a: Point, b: Point| {
-@@ -89,7 +89,7 @@ fn edges(path: &[PathEl], second: bool, out: &mut Vec<Edge>) {
+@@ -89,7 +92,7 @@ fn edges(path: &[PathEl], second: bool, out: &mut Vec<Edge>) {
              x1,
              y1,
              dir,
@@ -2660,7 +2670,7 @@ index 7d44f85..5399d24 100644
          };
          if ay < by {
              out.push(edge(ax, ay, bx, by, 1));
-@@ -97,7 +97,7 @@ fn edges(path: &[PathEl], second: bool, out: &mut Vec<Edge>) {
+@@ -97,7 +100,7 @@ fn edges(path: &[PathEl], second: bool, out: &mut Vec<Edge>) {
              out.push(edge(bx, by, ax, ay, -1));
          }
      };
@@ -2669,7 +2679,7 @@ index 7d44f85..5399d24 100644
          match e {
              PathEl::MoveTo(p) => {
                  line(cur, start);
-@@ -127,11 +127,103 @@ fn node(x: f64, y: f64) -> Node {
+@@ -127,11 +130,103 @@ fn node(x: f64, y: f64) -> Node {
  
  /// `a op b`, as closed polygons (non-zero winding).
  pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
@@ -2776,7 +2786,7 @@ index 7d44f85..5399d24 100644
      }
      let mut ys: Vec<f64> = all.iter().flat_map(|e| [e.y0, e.y1]).collect();
      for (i, p) in all.iter().enumerate() {
-@@ -144,7 +236,7 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
+@@ -144,7 +239,7 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
      ys.sort_by(f64::total_cmp);
      ys.dedup_by(|a, b| (*a - *b).abs() < 0.5 / GRID);
      if ys.len() > MAX_SLABS {
@@ -2785,7 +2795,7 @@ index 7d44f85..5399d24 100644
      }
      all.sort_by(|p, q| p.y0.total_cmp(&q.y0));
      // The outline, the inside on the right of each side going down.
-@@ -162,17 +254,15 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
+@@ -162,17 +257,15 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
          active.retain(|e| e.y1 >= bottom - 0.25 / GRID);
          let mid = f64::midpoint(top, bottom);
          active.sort_by(|p, q| p.at(mid).total_cmp(&q.at(mid)));
@@ -2808,7 +2818,7 @@ index 7d44f85..5399d24 100644
              if now != inside {
                  let (t, b) = (node(e.at(top), top), node(e.at(bottom), bottom));
                  sides.push(if now { (b, t) } else { (t, b) });
-@@ -190,7 +280,7 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
+@@ -190,7 +283,7 @@ pub(crate) fn combine(a: &[PathEl], b: &[PathEl], op: Boolean) -> Vec<PathEl> {
      if let Some(&last) = ys.last() {
          horizontal(&above, &[], node(0.0, last).1, &mut sides);
      }
@@ -2817,8 +2827,31 @@ index 7d44f85..5399d24 100644
  }
  
  fn pairs(xs: &[i64]) -> Vec<(i64, i64)> {
+@@ -247,7 +340,21 @@ fn join(sides: &[(Node, Node)]) -> Vec<PathEl> {
+     while let Some((&start, _)) = from.iter().next() {
+         let mut ring = vec![start];
+         let mut cur = start;
+-        while let Some(list) = from.get_mut(&cur) {
++        loop {
++            // Two edges that cross within less than the grid leave their ends a little apart.
++            if !from.contains_key(&cur) {
++                let far = |n: Node| (n.0 - cur.0).abs().max((n.1 - cur.1).abs());
++                let near = from
++                    .range((cur.0 - NEAR, i64::MIN)..=(cur.0 + NEAR, i64::MAX))
++                    .map(|(n, _)| *n)
++                    .filter(|n| far(*n) <= NEAR)
++                    .min_by_key(|n| far(*n));
++                match near {
++                    Some(n) if ring.len() < 3 || far(n) < far(start) => cur = n,
++                    _ => break,
++                }
++            }
++            let Some(list) = from.get_mut(&cur) else { break };
+             let next = list.pop();
+             if list.is_empty() {
+                 from.remove(&cur);
 diff --git a/crates/runtime/src/build.rs b/crates/runtime/src/build.rs
-index 39a346e..6043a16 100644
+index 39a346e..b34c50b 100644
 --- a/crates/runtime/src/build.rs
 +++ b/crates/runtime/src/build.rs
 @@ -15,6 +15,7 @@ use swiftpeek_layout::{Alignment, Axis, Edges, FlexFrame, HAlign, Insets, Kind,
@@ -3037,7 +3070,7 @@ index 39a346e..6043a16 100644
              fields: BTreeMap::new(),
              deferred: Vec::new(),
              detent: None,
-@@ -1549,6 +1612,33 @@ impl<'a> Builder<'a> {
+@@ -1549,6 +1612,39 @@ impl<'a> Builder<'a> {
          nodes
      }
  
@@ -3047,7 +3080,7 @@ index 39a346e..6043a16 100644
 +            Some("monochrome") => return SymbolLook::One,
 +            Some("hierarchical") => return SymbolLook::Levels,
 +            Some("multicolor") => {
-+                let color = |name: &String| match name.as_str() {
++                let color = |name: &str| match name {
 +                    "tintColor" | "controlAccentColor" => env.foreground_fill(),
 +                    "white" => Fill::Color(Color::WHITE),
 +                    "black" => Fill::Color(Color::BLACK),
@@ -3059,7 +3092,13 @@ index 39a346e..6043a16 100644
 +                };
 +                let colors = swiftpeek_symbols::pack::colors(name);
 +                return SymbolLook::Colors(
-+                    colors.iter().map(|c| c.as_ref().map_or_else(|| env.foreground_fill(), color)).collect(),
++                    colors
++                        .iter()
++                        .map(|c| match c.as_deref().map(|c| c.split_once('@').unwrap_or((c, "100"))) {
++                            Some((c, strong)) => color(c).with_opacity(strong.parse().unwrap_or(100.0) / 100.0),
++                            None => env.foreground_fill(),
++                        })
++                        .collect(),
 +                );
 +            }
 +            _ => {}
@@ -3071,7 +3110,7 @@ index 39a346e..6043a16 100644
      /// An SF Symbol leaf sized from the font with the measured metrics of its name
      /// ([`symbol_size`]), rounded up to the pixel like the iOS Simulator.
      pub(crate) fn symbol_node(
-@@ -1559,10 +1649,10 @@ impl<'a> Builder<'a> {
+@@ -1559,10 +1655,10 @@ impl<'a> Builder<'a> {
          fill: Option<Fill>,
      ) -> NodeId {
          let spec = env.font_spec();
@@ -3086,7 +3125,7 @@ index 39a346e..6043a16 100644
          let baseline = if m.height > 0.0 {
              (m.baseline / m.height).clamp(0.0, 1.0)
          } else {
-@@ -1579,11 +1669,12 @@ impl<'a> Builder<'a> {
+@@ -1579,11 +1675,12 @@ impl<'a> Builder<'a> {
                      name.to_owned()
                  },
                  fill: fill.unwrap_or_else(|| match &env.secondary_style {
@@ -3101,7 +3140,7 @@ index 39a346e..6043a16 100644
                      && ["plus", "minus", "xmark", "checkmark", "ellipsis", "chevron"]
                          .contains(&name.split('.').next().unwrap_or(name))
                      && !name.contains("circle")
-@@ -1592,6 +1683,10 @@ impl<'a> Builder<'a> {
+@@ -1592,6 +1689,10 @@ impl<'a> Builder<'a> {
                  } else {
                      spec.weight
                  },
@@ -3112,7 +3151,7 @@ index 39a346e..6043a16 100644
                  baseline,
              },
          );
-@@ -1793,23 +1888,42 @@ impl<'a> Builder<'a> {
+@@ -1793,23 +1894,42 @@ impl<'a> Builder<'a> {
                      Some(Value::Nil) | None => e.foreground = None,
                      Some(s) => {
                          if let Some(f) = self.fill_of(s, env) {
@@ -3163,7 +3202,7 @@ index 39a346e..6043a16 100644
                  e.tint_value = first;
                  true
              }
-@@ -2005,6 +2119,7 @@ impl<'a> Builder<'a> {
+@@ -2005,6 +2125,7 @@ impl<'a> Builder<'a> {
                  e.page_tabs = e.page_down
                      || style.as_deref() == Some("page")
                      || swiftpeek_syntax::ifconfig::system() == "watchOS";
@@ -3171,7 +3210,7 @@ index 39a346e..6043a16 100644
                  e.page_dots_hidden = first
                      .as_ref()
                      .and_then(native)
-@@ -2150,6 +2265,16 @@ impl<'a> Builder<'a> {
+@@ -2150,6 +2271,16 @@ impl<'a> Builder<'a> {
                  };
                  true
              }
@@ -3188,7 +3227,7 @@ index 39a346e..6043a16 100644
              "tabViewBottomAccessory" => {
                  e.tab_accessory = match n.arg("isEnabled") {
                      Some(Value::Bool(false)) => None,
-@@ -2453,8 +2578,9 @@ impl<'a> Builder<'a> {
+@@ -2453,8 +2584,9 @@ impl<'a> Builder<'a> {
                          && matches!(node.draw, Draw::Image { .. } | Draw::Symbol { .. })
                      {
                          node.layout = Kind::Flexible;
@@ -3200,7 +3239,7 @@ index 39a346e..6043a16 100644
                          }
                          node.props.push(("resizable".to_owned(), "true".to_owned()));
                      }
-@@ -2505,7 +2631,7 @@ impl<'a> Builder<'a> {
+@@ -2505,7 +2637,7 @@ impl<'a> Builder<'a> {
                  }
                  return kids;
              }
@@ -3209,7 +3248,7 @@ index 39a346e..6043a16 100644
                  return kids;
              }
              "trim" => {
-@@ -2825,6 +2951,23 @@ impl<'a> Builder<'a> {
+@@ -2825,6 +2957,23 @@ impl<'a> Builder<'a> {
              "focusable" if crate::tv::on_tv() && !matches!(first, Some(Value::Bool(false))) => {
                  self.tv_focusable(env, path, |b, e| b.build(base, e, path))
              }
@@ -3233,7 +3272,7 @@ index 39a346e..6043a16 100644
              "defaultFocus" if crate::tv::on_tv() => {
                  let mut e = env.clone();
                  e.first_focus = n.arg("value").or_else(|| n.args.get(1).map(|(_, v)| v)).cloned();
-@@ -2840,6 +2983,11 @@ impl<'a> Builder<'a> {
+@@ -2840,6 +2989,11 @@ impl<'a> Builder<'a> {
                  };
                  self.tv_command(kids, name, action, path)
              }
@@ -3245,7 +3284,7 @@ index 39a346e..6043a16 100644
              "onTapGesture" => {
                  let kids = self.build(base, env, path);
                  let action = closure("action");
-@@ -3099,6 +3247,7 @@ impl<'a> Builder<'a> {
+@@ -3099,6 +3253,7 @@ impl<'a> Builder<'a> {
                              min_width: f("minWidth"),
                              ideal_width: f("idealWidth"),
                              max_width: f("maxWidth"),
@@ -3253,7 +3292,7 @@ index 39a346e..6043a16 100644
                              min_height: f("minHeight"),
                              ideal_height: f("idealHeight"),
                              max_height: f("maxHeight"),
-@@ -3191,6 +3340,7 @@ impl<'a> Builder<'a> {
+@@ -3191,6 +3346,7 @@ impl<'a> Builder<'a> {
              }
              "background" | "overlay" => self.decoration(n, member, k, env, path),
              "alignmentGuide" if self.separator_guide(n, k) => k,
@@ -3261,7 +3300,7 @@ index 39a346e..6043a16 100644
              "rotationEffect"
              | "rotation3DEffect"
              | "transformEffect"
-@@ -3708,6 +3858,45 @@ impl<'a> Builder<'a> {
+@@ -3708,6 +3864,45 @@ impl<'a> Builder<'a> {
          true
      }
  
@@ -3307,7 +3346,7 @@ index 39a346e..6043a16 100644
      fn unsupported_modifier(&mut self, member: &str) {
          self.diag(
              "view.unsupported-modifier",
-@@ -3887,6 +4076,9 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3887,6 +4082,9 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "progressViewStyle"
                  | "controlSize"
                  | "tabViewStyle"
@@ -3317,7 +3356,7 @@ index 39a346e..6043a16 100644
                  | "indexViewStyle"
                  | "symbolEffect"
                  | "contentTransition"
-@@ -3943,6 +4135,7 @@ fn is_semantic_modifier(m: &str) -> bool {
+@@ -3943,6 +4141,7 @@ fn is_semantic_modifier(m: &str) -> bool {
                  | "activityBackgroundTint"
                  | "activitySystemActionForegroundColor"
                  | "geometryGroup"
@@ -3325,7 +3364,7 @@ index 39a346e..6043a16 100644
                  | "transaction"
                  | "defaultAppStorage"
                  | "allowedDynamicRange"
-@@ -3995,6 +4188,24 @@ fn accessibility_traits(v: &Value) -> Vec<String> {
+@@ -3995,6 +4194,24 @@ fn accessibility_traits(v: &Value) -> Vec<String> {
      }
  }
  
@@ -3693,7 +3732,7 @@ index 33ff14b..25f97b3 100644
              let header = first && has_header && m.row_line.is_some();
              (if header { PLAIN_HEADER_GAP } else { 0.0 }, 0.0)
 diff --git a/crates/runtime/src/paint.rs b/crates/runtime/src/paint.rs
-index 3b9d5c3..abfd5e8 100644
+index 3b9d5c3..dfb878c 100644
 --- a/crates/runtime/src/paint.rs
 +++ b/crates/runtime/src/paint.rs
 @@ -10,6 +10,7 @@ use swiftpeek_render::{
@@ -3704,7 +3743,7 @@ index 3b9d5c3..abfd5e8 100644
  use crate::tree::{Draw, Fill, NodeId, ShapeKind, TextDraw, ViewTree};
  
  /// Draws a vector asset scaled to `f` (stretched like a resizable image), clipped to it;
-@@ -133,8 +134,116 @@ pub(crate) fn enclosed(
+@@ -133,8 +134,117 @@ pub(crate) fn enclosed(
  }
  
  pub(crate) fn glyph_path(glyph: &swiftpeek_symbols::Glyph, at: Point, s: f32) -> Vec<PathEl> {
@@ -3769,6 +3808,7 @@ index 3b9d5c3..abfd5e8 100644
 +    }
 +    let layers = all(&symbol.layers, way, &place);
 +    if way == Way::One {
++        let layers: Vec<Layer> = layers.into_iter().filter(|l| l.draws || l.cuts).collect();
 +        return vec![(crate::boolean::layered(&layers), fill.clone())];
 +    }
 +    let mut out = Vec::new();
@@ -3823,7 +3863,7 @@ index 3b9d5c3..abfd5e8 100644
          .map(|e| match e {
              swiftpeek_symbols::El::MoveTo(x, y) => PathEl::MoveTo(p(x, y)),
              swiftpeek_symbols::El::LineTo(x, y) => PathEl::LineTo(p(x, y)),
-@@ -215,6 +324,8 @@ pub(crate) fn layout_tree(tree: &ViewTree) -> Tree {
+@@ -215,6 +325,8 @@ pub(crate) fn layout_tree(tree: &ViewTree) -> Tree {
          node.ignores_safe_area = n.ignores_safe_area;
          node.extends_content = n.extends_content;
          node.safe_region = n.safe_region;
@@ -3832,7 +3872,7 @@ index 3b9d5c3..abfd5e8 100644
          node.fill = n.fill;
          node.cell = n.cell;
          t.push(node);
-@@ -399,6 +510,7 @@ impl Measure for Measurer<'_> {
+@@ -399,6 +511,7 @@ impl Measure for Measurer<'_> {
      fn look(&mut self, node: LayoutId) -> swiftpeek_layout::EdgeLook {
          use swiftpeek_layout::EdgeLook;
          match self.tree.get(node).map(|n| &n.draw) {
@@ -3840,7 +3880,7 @@ index 3b9d5c3..abfd5e8 100644
              Some(Draw::Text(t)) => EdgeLook::Text(t.font.size),
              Some(Draw::Symbol { .. }) => EdgeLook::Symbol,
              _ => EdgeLook::Other,
-@@ -473,6 +585,8 @@ pub(crate) struct Painter<'a> {
+@@ -473,6 +586,8 @@ pub(crate) struct Painter<'a> {
      pub(crate) watch: Option<(f32, Size)>,
      /// The safe area of a TV, and the size of its screen.
      pub(crate) tv: Option<(Rect, Size)>,
@@ -3849,7 +3889,7 @@ index 3b9d5c3..abfd5e8 100644
      /// Text nodes drawn truncated (a line limit or a frame too short for the paragraph).
      pub(crate) truncated: Vec<NodeId>,
      /// The node being painted is laid out right to left (switches, sliders and progress
-@@ -832,6 +946,7 @@ impl<'a> Painter<'a> {
+@@ -832,6 +947,7 @@ impl<'a> Painter<'a> {
              bottoms: vec![(screen.safe_area.max_y(), screen.size.height)],
              watch: crate::watch::on_watch().then_some((screen.safe_area.y, screen.size)),
              tv: crate::tv::on_tv().then_some((screen.safe_area, screen.size)),
@@ -3857,7 +3897,7 @@ index 3b9d5c3..abfd5e8 100644
              truncated: Vec::new(),
              rtl: false,
              redacted: false,
-@@ -911,7 +1026,18 @@ impl Painter<'_> {
+@@ -911,7 +1027,18 @@ impl Painter<'_> {
          if let Some(under) = self.under_inset(id) {
              self.bottoms.push(under);
          }
@@ -3876,7 +3916,7 @@ index 3b9d5c3..abfd5e8 100644
          self.bottoms.truncate(bottoms);
          self.rtl = outer;
          self.redacted = shown;
-@@ -968,6 +1094,31 @@ impl Painter<'_> {
+@@ -968,6 +1095,31 @@ impl Painter<'_> {
                  }
                  if let (swiftpeek_layout::Kind::Scroll { .. }, Some((safe, size))) = (&n.layout, self.tv) {
                      clip = crate::tv::scroll_clip(clip, safe, size);
@@ -3908,7 +3948,7 @@ index 3b9d5c3..abfd5e8 100644
                  }
                  let clip = self.shape(*shape, clip);
                  self.items.push(Item::PushClip(clip));
-@@ -1119,8 +1270,8 @@ impl Painter<'_> {
+@@ -1119,8 +1271,8 @@ impl Painter<'_> {
                  None => {}
              },
              Draw::Symbol {
@@ -3919,7 +3959,7 @@ index 3b9d5c3..abfd5e8 100644
              Draw::Divider(c) => self.items.push(Item::Fill {
                  shape: Shape::Rect(f),
                  paint: Paint::Solid(*c),
-@@ -1476,7 +1627,7 @@ impl Painter<'_> {
+@@ -1476,7 +1628,7 @@ impl Painter<'_> {
      /// or a neutral glyph when the name is not mapped. The frame has the SF Symbol's measured
      /// proportions (ADR-0019) while a Phosphor / Lucide glyph is drawn in a square box whose
      /// dominant dimension it fills, so the box is the frame's longer side, centred.
@@ -3928,7 +3968,7 @@ index 3b9d5c3..abfd5e8 100644
          if self.redacted {
              self.items.push(Item::Fill {
                  shape: Shape::Rect(f),
-@@ -1488,21 +1639,28 @@ impl Painter<'_> {
+@@ -1488,21 +1640,28 @@ impl Painter<'_> {
          let s = f.width.max(f.height);
          let cx = f.x + f.width / 2.0;
          let cy = f.y + f.height / 2.0;
@@ -3960,7 +4000,7 @@ index 3b9d5c3..abfd5e8 100644
              if let swiftpeek_symbols::Match::Approximate(used) = sym.matched
                  && !self.approximated_symbols.iter().any(|(u, _)| u == name)
              {
-@@ -1513,6 +1671,7 @@ impl Painter<'_> {
+@@ -1513,6 +1672,7 @@ impl Painter<'_> {
                  None => glyph_path(&sym.glyph, corner, s),
                  Some(around) => enclosed(&sym.glyph, &around, corner, s),
              };
@@ -3968,7 +4008,7 @@ index 3b9d5c3..abfd5e8 100644
              self.items.push(Item::Fill {
                  shape: Shape::Path(els),
                  paint,
-@@ -1666,7 +1825,13 @@ impl Painter<'_> {
+@@ -1666,7 +1826,13 @@ impl Painter<'_> {
              paint: Paint::Solid(track),
          });
          let w = f.width * fraction;

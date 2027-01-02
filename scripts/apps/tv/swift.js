@@ -19,6 +19,7 @@ const presses = new Set([
   'textField',
 ]);
 /** The text sizes that Apple lists for a watch, by SwiftUI's names. */
+export const noPack = 'This pack is not here, so AppPath’s own symbols and letters are used.';
 export const textSizes = {
   xSmall: 'Extra small text',
   small: 'Small text',
@@ -525,9 +526,15 @@ export async function openSwift({
   }
   return {
     type,
-    warning: !found ? 'This pack is not here, so AppPath’s own symbols and letters are used.' : wrong && `${wrong.file?.split('/').at(-1) ?? open}: ${wrong.message}`,
+    warning: !found ? noPack : wrong && `${wrong.file?.split('/').at(-1) ?? open}: ${wrong.message}`,
     press,
     turn,
+    /** Other symbols and letters, while the app runs. */
+    async use(next) {
+      const found = await packs.use(next);
+      refresh();
+      return found;
+    },
     set spin(next) {
       spin = next;
     },
